@@ -125,6 +125,7 @@
         }
       ],
       "./plugins/withFirebaseConfigure",
+      "./plugins/withTrustedVersionLists",
       [
         "@kingstinct/react-native-healthkit",
         {
