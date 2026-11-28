@@ -905,7 +905,7 @@ export function ingredientIconFor(name: unknown): IconChoice | null {
       const icon =
         found.icon !== null &&
         !oilDrawings().has(found.icon) &&
-        (read.indexOf(' oil ', found.end) >= 0 || read.startsWith(' minyak '))
+        (namesTheOil(read, found.end) || read.startsWith(' minyak '))
           ? 'cooking-oil'
           : found.icon
       const set = icon ? SET_OF.get(icon) : undefined
@@ -913,6 +913,24 @@ export function ingredientIconFor(name: unknown): IconChoice | null {
     }
   }
   return iconFor(name)
+}
+
+/** Words that put a food beside its oil, or cook it in it, rather than name the oil. */
+const OIL_JOINS = new Set(['with', 'and', 'or', 'of', 'for', 'in', 'into', 'on', 'plus', 'to'])
+
+/**
+ * Whether the phrase ending at `end` names the oil after it: "corn oil", "rice
+ * bran oil", "garlic infused oil". A word or two may come between, but no word
+ * that joins two things. Any "oil" later on the line used to count, which drew
+ * "Chicken thighs, brushed with oil" and "Butter or oil" as a bottle of oil.
+ */
+function namesTheOil(read: string, end: number): boolean {
+  const at = read.indexOf(' oil ', end)
+  if (at < 0) return false
+  const between = read.slice(end, at).trim()
+  if (between === '') return true
+  const words = between.split(' ')
+  return words.length <= 2 && !words.some((word) => OIL_JOINS.has(word))
 }
 
 /**
