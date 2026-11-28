@@ -10924,8 +10924,9 @@ is why Bundle runs on `main` as well, where nothing waits on it.
 `ios/` and `android/` are prebuild output and are never in a CI checkout, so
 nothing under them can name a cache.
 
-**A warm Gradle cache must not need the network.** Gradle lists the versions
-in a range again once its list is a day old, and the restored cache always is.
+**A version range must not send a warm Gradle cache to the network.** Gradle
+lists the versions in a range again once its list is a day old, and the
+restored cache always is.
 expo-updates' Bouncy Castle asks for bcprov `[1.81,1.82)`, so every Android
 release fetched that one list from Maven Central. When the request failed,
 Gradle switched Maven Central off for the rest of the build. Two of the three
@@ -10933,7 +10934,10 @@ Android releases on 27 and 28 November 2026 failed that way ("Could not
 resolve org.bouncycastle:bcprov-jdk15to18:[1.81,1.82)"), and CI's log never
 said why the request failed. `plugins/withTrustedVersionLists` tells Gradle to
 trust a cached list for a year. A range then resolves as it did when the cache
-was built, and a new lockfile builds a new cache with a fresh list.
+was built, and a new lockfile builds a new cache with a fresh list. It covers
+the app's and the libraries' dependencies, not Gradle plugins, and it applies on
+a developer's machine too, where `~/.gradle` is not tied to the lockfile:
+`--refresh-dependencies` lists everything again.
 
 **The compiler cache is most of what a store build no longer does.** With it
 and the Swift cache below both warm, the build step went from about 30 minutes
