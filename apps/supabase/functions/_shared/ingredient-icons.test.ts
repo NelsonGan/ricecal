@@ -139,8 +139,25 @@ Deno.test('a food cooked with oil, or listed beside it, is still the food', () =
     ['Chicken breast, rubbed with oil and salt', 'chicken-breast'],
     ['Salt and oil', 'salt-shaker'],
     ['Butter or oil', 'butter'],
+    // A comma, slash or "&" splits the line however it normalises.
+    ['Butter/oil', 'butter'],
+    ['Butter, oil', 'butter'],
+    ['Salt & oil', 'salt-shaker'],
+    ['Chicken thighs, oil', 'chicken-thigh'],
+    // An amount, or no oil at all, does not name one.
+    ['Chicken thighs, a little oil', 'chicken-thigh'],
+    ['Eggplant without oil', 'aubergine'],
+    ['Rice 1 tbsp oil', 'rice-grains'],
   ]) {
     eq([name, drawn(name)], [name, icon])
+  }
+  // Two sources for one oil are still an oil.
+  for (const name of [
+    'Soybean or corn oil',
+    'Avocado or grapeseed oil',
+    'Scallion and ginger oil',
+  ]) {
+    eq([name, drawn(name)], [name, 'cooking-oil'])
   }
 })
 

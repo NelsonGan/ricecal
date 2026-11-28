@@ -905,7 +905,7 @@ export function ingredientIconFor(name: unknown): IconChoice | null {
       const icon =
         found.icon !== null &&
         !oilDrawings().has(found.icon) &&
-        (namesTheOil(read, found.end) || read.startsWith(' minyak '))
+        ((found.within !== head && namesTheOil(name, found.phrase)) || read.startsWith(' minyak '))
           ? 'cooking-oil'
           : found.icon
       const set = icon ? SET_OF.get(icon) : undefined
@@ -915,30 +915,49 @@ export function ingredientIconFor(name: unknown): IconChoice | null {
   return iconFor(name)
 }
 
-/** Words that put a food beside its oil, or cook it in it, rather than name the oil. */
-const OIL_JOINS = new Set(['with', 'and', 'or', 'of', 'for', 'in', 'into', 'on', 'plus', 'to'])
+/**
+ * Words that cook a food in oil, set it beside oil or measure the oil, rather
+ * than name what the oil is pressed from.
+ */
+const NOT_A_SOURCE = new Set([
+  ...['with', 'without', 'of', 'for', 'from', 'in', 'into', 'on', 'plus', 'to', 'no'],
+  ...['a', 'an', 'the', 'some', 'little', 'extra', 'more', 'any', 'enough'],
+  ...['drizzle', 'splash', 'dash', 'tbsp', 'tsp', 'tablespoon', 'tablespoons'],
+  ...['teaspoon', 'teaspoons', 'cup', 'cups', 'ml', 'l', 'g', 'oz'],
+])
 
 /**
- * Whether the phrase ending at `end` names the oil after it: "corn oil", "rice
- * bran oil", "garlic infused oil". A word or two may come between, but no word
- * that joins two things. Any "oil" later on the line used to count, which drew
- * "Chicken thighs, brushed with oil" and "Butter or oil" as a bottle of oil.
+ * Whether `phrase` names the oil after it on the line: "corn oil", "rice bran
+ * oil", "garlic infused oil", "soybean or corn oil". At most two words may come
+ * between, none of them one that cooks, measures or lists beside ("brushed with
+ * oil", "a little oil", "butter or oil"), and the oil must sit in the same part
+ * of the line, since normalising drops the "," of "Butter, oil". Any "oil"
+ * later on the line used to count, which drew all of those as a bottle of oil.
  */
-function namesTheOil(read: string, end: number): boolean {
-  const at = read.indexOf(' oil ', end)
-  if (at < 0) return false
-  const between = read.slice(end, at).trim()
-  if (between === '') return true
-  const words = between.split(' ')
-  return words.length <= 2 && !words.some((word) => OIL_JOINS.has(word))
+function namesTheOil(name: unknown, phrase: string): boolean {
+  for (const part of String(name ?? '').split(/[,/&;+]/)) {
+    const text = normaliseName(part)
+    const at = text.lastIndexOf(` ${phrase} `)
+    if (at < 0) continue
+    const end = at + phrase.length + 1
+    const oil = text.indexOf(' oil ', end)
+    if (oil < 0) continue
+    const gap = text.slice(end, oil).trim().split(' ').filter(Boolean)
+    if (gap.length > 2) continue
+    const last = gap[gap.length - 1]
+    if (last === 'and' || last === 'or') continue
+    if (gap.some((word) => NOT_A_SOURCE.has(word) || /^[0-9]/.test(word))) continue
+    return true
+  }
+  return false
 }
 
 /**
- * The most specific recipe phrase in `text`, with where it ends, or null when
+ * The most specific recipe phrase in `text`, or null when
  * none is there. The icon is null when the table decided a phrase has no
  * drawing.
  */
-function recipeMatch(text: string): { icon: string | null; end: number; within: string } | null {
+function recipeMatch(text: string): { icon: string | null; phrase: string; within: string } | null {
   const all = recipePhrases()
   for (let i = 0; i < all.length; i++) {
     let best = all[i]
@@ -954,8 +973,7 @@ function recipeMatch(text: string): { icon: string | null; end: number; within: 
         at = later
       }
     }
-    // `end` is the space after the phrase, where a following word starts.
-    return { icon: recipeTable()[best.text] ?? null, end: at + best.text.length + 1, within: text }
+    return { icon: recipeTable()[best.text] ?? null, phrase: best.text, within: text }
   }
   return null
 }
