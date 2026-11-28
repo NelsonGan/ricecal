@@ -125,6 +125,7 @@
         }
       ],
       "./plugins/withFirebaseConfigure",
+      "./plugins/withPinnedBouncyCastle",
       [
         "@kingstinct/react-native-healthkit",
         {
