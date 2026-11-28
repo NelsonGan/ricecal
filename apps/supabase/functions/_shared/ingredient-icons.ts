@@ -171,17 +171,17 @@ export const INGREDIENT_DRAWINGS: Record<string, readonly string[]> = {
   'dark-soy-sauce': ['dark soy', 'dark soy sauce', 'thick soy sauce', 'kicap pekat'],
   'kecap-manis': ['kecap manis', 'sweet soy sauce', 'kicap manis'],
   'hoisin-sauce': ['hoisin', 'hoisin sauce'],
-  'chilli-sauce': ['chilli sauce', 'chili sauce', 'sos cili'],
+  'chilli-sauce': [
+    'chilli sauce',
+    'chili sauce',
+    'sos cili',
+    'chilli garlic sauce',
+    'chili garlic sauce',
+  ],
   'sweet-chilli-sauce': ['sweet chilli sauce', 'sweet chili sauce', 'thai sweet chilli sauce'],
   'hot-sauce': ['hot sauce', 'sriracha', 'tabasco'],
-  // A source with an oil drawing of its own, named with the words before it
-  // ("toasted sesame", "dried chilli"), outranked the shorter oil phrase and
-  // was then drawn as a bottle of plain oil.
-  'chilli-oil': [
-    ...['chilli oil', 'chili oil', 'chili crisp', 'chilli crisp', 'la yu', 'minyak cili'],
-    ...['dried chilli oil', 'dried chili oil', 'chilli garlic oil', 'chili garlic oil'],
-  ],
-  'sesame-oil': ['sesame oil', 'toasted sesame oil', 'sesame seed oil', 'minyak bijan'],
+  'chilli-oil': ['chilli oil', 'chili oil', 'chili crisp', 'chilli crisp', 'la yu'],
+  'sesame-oil': ['sesame oil', 'minyak bijan'],
   'olive-oil': ['olive oil', 'extra virgin olive oil', 'minyak zaitun'],
   'coconut-oil': ['coconut oil', 'minyak kelapa'],
   ghee: ['ghee', 'minyak sapi'],
@@ -908,11 +908,14 @@ export function ingredientIconFor(name: unknown): IconChoice | null {
       // An oil named for its source is a bottle of oil, not the source: "corn
       // oil", "rice bran oil for frying", "minyak jagung". On length alone the
       // source's phrase beat "oil" and drew a corn cob or a sack of rice.
+      const named = found.within !== head ? oilNamedBy(name, found.phrase) : null
+      const oil = named ?? (read.startsWith(' minyak ') ? read : null)
+      // Plain oil is refined too: "minyak cili" reads as "minyak", plain oil.
       const icon =
         found.icon !== null &&
-        !oilDrawings().has(found.icon) &&
-        ((found.within !== head && namesTheOil(name, found.phrase)) || read.startsWith(' minyak '))
-          ? 'cooking-oil'
+        (found.icon === 'cooking-oil' || !oilDrawings().has(found.icon)) &&
+        oil !== null
+          ? flavouredOil(oil)
           : found.icon
       const set = icon ? SET_OF.get(icon) : undefined
       return icon && set ? { set, name: icon } : null
@@ -933,14 +936,15 @@ const NOT_A_SOURCE = new Set([
 ])
 
 /**
- * Whether `phrase` names the oil after it on the line: "corn oil", "rice bran
- * oil", "garlic infused oil", "soybean or corn oil". At most two words may come
- * between, none of them one that cooks, measures or lists beside ("brushed with
- * oil", "a little oil", "butter or oil"), and the oil must sit in the same part
- * of the line, since normalising drops the "," of "Butter, oil". Any "oil"
- * later on the line used to count, which drew all of those as a bottle of oil.
+ * The words naming the oil, when `phrase` names the oil after it on the line:
+ * "corn oil", "rice bran oil", "garlic infused oil", "soybean or corn oil".
+ * Null otherwise. At most two words may come between, none of them one that
+ * cooks, measures or lists beside ("brushed with oil", "a little oil", "butter
+ * or oil"), and the oil must sit in the same part of the line, since
+ * normalising drops the "," of "Butter, oil". Any "oil" later on the line used
+ * to count, which drew all of those as a bottle of oil.
  */
-function namesTheOil(name: unknown, phrase: string): boolean {
+function oilNamedBy(name: unknown, phrase: string): string | null {
   for (const part of String(name ?? '').split(/[,/&;+]/)) {
     const text = normaliseName(part)
     const at = text.lastIndexOf(` ${phrase} `)
@@ -953,9 +957,21 @@ function namesTheOil(name: unknown, phrase: string): boolean {
     const last = gap[gap.length - 1]
     if (last === 'and' || last === 'or') continue
     if (gap.some((word) => NOT_A_SOURCE.has(word) || /^[0-9]/.test(word))) continue
-    return true
+    return text.slice(0, oil + 1)
   }
-  return false
+  return null
+}
+
+/**
+ * The bottle for an oil named by `words`. Chilli and sesame oils have drawings
+ * of their own; a source that outranked "chilli oil" or "sesame oil" ("toasted
+ * sesame oil", "dried chilli oil", "chilli garlic oil", "minyak cili") drew a
+ * bottle of plain oil.
+ */
+function flavouredOil(words: string): string {
+  if (/ (chilli|chili|chillies|chilies|chile|cili) /.test(words)) return 'chilli-oil'
+  if (/ (sesame|bijan) /.test(words)) return 'sesame-oil'
+  return 'cooking-oil'
 }
 
 /**

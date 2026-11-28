@@ -127,6 +127,15 @@ Deno.test('an oil named for its source is drawn as oil', () => {
     ['Chilli garlic oil', 'chilli-oil'],
     ['Chili garlic oil', 'chilli-oil'],
     ['Minyak cili', 'chilli-oil'],
+    ['Crushed chilli oil', 'chilli-oil'],
+    ['Dried chillies oil', 'chilli-oil'],
+    ['Chilli flakes oil', 'chilli-oil'],
+    // Listed beside oil rather than naming it, they are still the source.
+    ['Dried chilli, oil', 'dried-chilli'],
+    ['Toasted sesame, oil', 'sesame-seeds'],
+    ['Chilli, garlic, oil', 'garlic'],
+    // Not an oil at all.
+    ['Chilli garlic sauce', 'chilli-sauce'],
   ]) {
     eq([name, drawn(name)], [name, icon])
   }
