@@ -276,6 +276,18 @@ function neverArrived(status: number, error: { message?: string }): boolean {
 }
 
 /**
+ * A request sent with a token that expired before it arrived: 401, "JWT
+ * expired" (`PGRST303` now, `PGRST301` on older PostgREST). A sync can start in
+ * the moment before the session refreshes, and the next sync sends a fresh
+ * one: the request is refused for when it was sent, not for what it says. The
+ * message is checked, not only the code, because the same codes also cover a
+ * token that is wrong for good (audience, not yet valid), and that is news.
+ */
+function tokenExpired(status: number, error: { message?: string }): boolean {
+  return status === 401 && /\bJWT expired\b/i.test(error.message ?? '')
+}
+
+/**
  * Writes one reading. Every statement is an upsert onto a key the provider
  * cannot collide with, so calling this twice with the same reading is
  * indistinguishable from calling it once.
@@ -302,8 +314,9 @@ async function persist(
     // copy, and leftover copies go. An upsert alone only ever adds: one run
     // showed four times on Today. A failure costs only that tidying, so it is
     // reported and the upsert still goes ahead, unless the request never
-    // arrived: the client's fetch already reports a host that stays unreachable
-    // (lib/network.ts), and one dropped connection is not news.
+    // arrived or its token had just expired: the client's fetch already reports
+    // a host that stays unreachable (lib/network.ts), the next sync sends a
+    // fresh token, and neither is news.
     let reconciled = 0
     if (reading.workouts.length > 0) {
       const span = workoutWindow(window.from, window.to)
@@ -315,7 +328,7 @@ async function persist(
         p_user_id: userId,
       })
       if (error) {
-        if (!neverArrived(status, error))
+        if (!neverArrived(status, error) && !tokenExpired(status, error))
           reportError(error, { scope: 'health_reconcile', provider })
       } else if (typeof data === 'number') reconciled = data
     }

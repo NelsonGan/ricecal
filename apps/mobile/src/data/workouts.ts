@@ -661,9 +661,9 @@ export function useLastSets(exerciseIds: readonly string[]) {
  * by whom it was sent. Only the SQLSTATE classes about the data itself count:
  * 22 (a value out of range) and 23 (a constraint). Everything else with a code
  * passes on a later try, and treating it as final lost workouts: an expired
- * token (`PGRST301`), a refresh that failed on a weak signal so the request
- * went out as anon (`42501`), a timeout (`57014`), the database flipped read
- * only (`25006`).
+ * token (`PGRST303`, or `PGRST301` from older PostgREST), a refresh that failed
+ * on a weak signal so the request went out as anon (`42501`), a timeout
+ * (`57014`), the database flipped read only (`25006`).
  */
 export function wasRefused(error: unknown): boolean {
   const code = (error as { code?: unknown })?.code
