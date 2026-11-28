@@ -174,8 +174,14 @@ export const INGREDIENT_DRAWINGS: Record<string, readonly string[]> = {
   'chilli-sauce': ['chilli sauce', 'chili sauce', 'sos cili'],
   'sweet-chilli-sauce': ['sweet chilli sauce', 'sweet chili sauce', 'thai sweet chilli sauce'],
   'hot-sauce': ['hot sauce', 'sriracha', 'tabasco'],
-  'chilli-oil': ['chilli oil', 'chili oil', 'chili crisp', 'chilli crisp', 'la yu'],
-  'sesame-oil': ['sesame oil', 'minyak bijan'],
+  // A source with an oil drawing of its own, named with the words before it
+  // ("toasted sesame", "dried chilli"), outranked the shorter oil phrase and
+  // was then drawn as a bottle of plain oil.
+  'chilli-oil': [
+    ...['chilli oil', 'chili oil', 'chili crisp', 'chilli crisp', 'la yu', 'minyak cili'],
+    ...['dried chilli oil', 'dried chili oil', 'chilli garlic oil', 'chili garlic oil'],
+  ],
+  'sesame-oil': ['sesame oil', 'toasted sesame oil', 'sesame seed oil', 'minyak bijan'],
   'olive-oil': ['olive oil', 'extra virgin olive oil', 'minyak zaitun'],
   'coconut-oil': ['coconut oil', 'minyak kelapa'],
   ghee: ['ghee', 'minyak sapi'],

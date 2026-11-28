@@ -117,6 +117,19 @@ Deno.test('an oil named for its source is drawn as oil', () => {
   eq(drawn('Chilli oil'), 'chilli-oil')
   eq(drawn('Minyak bijan'), 'sesame-oil')
   eq(drawn('Minyak sapi'), 'ghee')
+  // Also when the words before it name a source with a drawing of its own,
+  // which outranked "sesame oil" and then read as a bottle of plain oil.
+  for (const [name, icon] of [
+    ['Toasted sesame oil', 'sesame-oil'],
+    ['1 tbsp toasted sesame oil', 'sesame-oil'],
+    ['Sesame seed oil', 'sesame-oil'],
+    ['Dried chilli oil', 'chilli-oil'],
+    ['Chilli garlic oil', 'chilli-oil'],
+    ['Chili garlic oil', 'chilli-oil'],
+    ['Minyak cili', 'chilli-oil'],
+  ]) {
+    eq([name, drawn(name)], [name, icon])
+  }
   // What sits in the oil is still that thing, whatever the oil is called.
   eq(drawn('Tuna in oil'), 'tuna-can')
   eq(drawn('Sardines in soybean oil'), 'sardines')
