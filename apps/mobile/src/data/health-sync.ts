@@ -276,13 +276,15 @@ function neverArrived(status: number, error: { message?: string }): boolean {
 }
 
 /**
- * A request sent with a token that expired before it arrived (PostgREST's
- * `PGRST303`). A sync can start in the moment before the session refreshes,
- * and the next sync sends a fresh one: the request is refused for when it was
- * sent, not for what it says. Any other refusal of a token is still news.
+ * A request sent with a token that expired before it arrived: 401, "JWT
+ * expired" (`PGRST303` now, `PGRST301` on older PostgREST). A sync can start in
+ * the moment before the session refreshes, and the next sync sends a fresh
+ * one: the request is refused for when it was sent, not for what it says. The
+ * message is checked, not only the code, because the same codes also cover a
+ * token that is wrong for good (audience, not yet valid), and that is news.
  */
-function tokenExpired(status: number, error: { code?: string }): boolean {
-  return status === 401 && error.code === 'PGRST303'
+function tokenExpired(status: number, error: { message?: string }): boolean {
+  return status === 401 && /\bJWT expired\b/i.test(error.message ?? '')
 }
 
 /**

@@ -183,18 +183,29 @@ describe('a reconcile that fails', () => {
   // the upsert after it fails the same way and is tried again on the next sync.
   // The token is refused for its age, not for anything the request said.
   it('with a token that expired on the way is not reported', async () => {
-    failWith({ error: { message: 'JWT expired', code: 'PGRST303' }, status: 401 })
-    await sync([run()])
+    // PGRST303 from today's PostgREST, PGRST301 from older ones.
+    for (const code of ['PGRST303', 'PGRST301']) {
+      supabase.from.mockClear()
+      failWith({ error: { message: 'JWT expired', code }, status: 401 })
+      await sync([run()])
+      expect(supabase.from).toHaveBeenCalledWith('activity_sessions')
+    }
     expect(reporter).not.toHaveBeenCalled()
   })
 
   it('with any other refusal of the token is still reported', async () => {
-    failWith({ error: { message: 'JWT could not be decoded', code: 'PGRST301' }, status: 401 })
-    await sync([run()])
-    expect(reporter).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 'PGRST301' }),
-      expect.objectContaining({ scope: 'health_reconcile' }),
-    )
+    for (const [code, message] of [
+      ['PGRST301', 'JWT could not be decoded'],
+      ['PGRST303', 'JWT not in audience'],
+    ]) {
+      reporter.mockClear()
+      failWith({ error: { message, code }, status: 401 })
+      await sync([run()])
+      expect(reporter).toHaveBeenCalledWith(
+        expect.objectContaining({ code, message }),
+        expect.objectContaining({ scope: 'health_reconcile' }),
+      )
+    }
   })
 
   it('with a client-side throw that is not the transport is still reported', async () => {
