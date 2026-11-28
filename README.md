@@ -10937,7 +10937,9 @@ trust a cached list for a year. A range then resolves as it did when the cache
 was built, and a new lockfile builds a new cache with a fresh list. It covers
 the app's and the libraries' dependencies, not Gradle plugins, and it applies on
 a developer's machine too, where `~/.gradle` is not tied to the lockfile:
-`--refresh-dependencies` lists everything again.
+`--refresh-dependencies` lists everything again. If an SDK upgrade turns the
+generated `android/build.gradle` into Kotlin, the plugin only prints a prebuild
+warning and the failure can come back; port the block then.
 
 **The compiler cache is most of what a store build no longer does.** With it
 and the Swift cache below both warm, the build step went from about 30 minutes
