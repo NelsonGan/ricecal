@@ -179,6 +179,24 @@ describe('a reconcile that fails', () => {
     expect(reporter).not.toHaveBeenCalled()
   })
 
+  // A sync can start in the moment before the session refreshes its token, and
+  // the upsert after it fails the same way and is tried again on the next sync.
+  // The token is refused for its age, not for anything the request said.
+  it('with a token that expired on the way is not reported', async () => {
+    failWith({ error: { message: 'JWT expired', code: 'PGRST303' }, status: 401 })
+    await sync([run()])
+    expect(reporter).not.toHaveBeenCalled()
+  })
+
+  it('with any other refusal of the token is still reported', async () => {
+    failWith({ error: { message: 'JWT could not be decoded', code: 'PGRST301' }, status: 401 })
+    await sync([run()])
+    expect(reporter).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'PGRST301' }),
+      expect.objectContaining({ scope: 'health_reconcile' }),
+    )
+  })
+
   it('with a client-side throw that is not the transport is still reported', async () => {
     failWith({ error: { message: 'TypeError: undefined is not a function', code: '' }, status: 0 })
     await sync([run()])
