@@ -126,6 +126,41 @@ Deno.test('an oil named for its source is drawn as oil', () => {
   eq(drawn('Chicken in soy sauce'), 'soy-sauce')
 })
 
+// Only the words naming the oil make it an oil. A food cooked with oil, or set
+// beside it, is still that food: any "oil" later on the line drew every one of
+// these as a bottle of oil.
+Deno.test('a food cooked with oil, or listed beside it, is still the food', () => {
+  for (const [name, icon] of [
+    ['Chicken thighs, brushed with oil', 'chicken-thigh'],
+    ['Eggplant, brushed with oil', 'aubergine'],
+    ['Tofu, deep fried with oil', 'tofu'],
+    ['Potatoes, with oil', 'potato'],
+    ['Anchovies, drained of oil', 'anchovies'],
+    ['Chicken breast, rubbed with oil and salt', 'chicken-breast'],
+    ['Salt and oil', 'salt-shaker'],
+    ['Butter or oil', 'butter'],
+    // A comma, slash or "&" splits the line however it normalises.
+    ['Butter/oil', 'butter'],
+    ['Butter, oil', 'butter'],
+    ['Salt & oil', 'salt-shaker'],
+    ['Chicken thighs, oil', 'chicken-thigh'],
+    // An amount, or no oil at all, does not name one.
+    ['Chicken thighs, a little oil', 'chicken-thigh'],
+    ['Eggplant without oil', 'aubergine'],
+    ['Rice 1 tbsp oil', 'rice-grains'],
+  ]) {
+    eq([name, drawn(name)], [name, icon])
+  }
+  // Two sources for one oil are still an oil.
+  for (const name of [
+    'Soybean or corn oil',
+    'Avocado or grapeseed oil',
+    'Scallion and ginger oil',
+  ]) {
+    eq([name, drawn(name)], [name, 'cooking-oil'])
+  }
+})
+
 // A flavour does not outrank what it flavours, as in the catalogue.
 Deno.test('a weak word still goes last', () => {
   eq(drawn('Honey'), 'honey')
