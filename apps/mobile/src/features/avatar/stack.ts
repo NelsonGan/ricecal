@@ -48,6 +48,9 @@ function hairClip(hat: string | null, hair: string): LayerClip | undefined {
   return { top, scraps }
 }
 
+/** Boots whose shaft rises past a long hem, hidden above the hem across the leg. */
+const TALL_BOOTS: ReadonlySet<string> = new Set(['boots', 'hiking', 'rain-boots'])
+
 /** Face details on the upper lip, drawn over glasses that reach down to it. */
 const ON_LIP: ReadonlySet<string> = new Set(['moustache', 'handlebar', 'milk-moustache'])
 
@@ -98,7 +101,8 @@ export function buildStack(outfit: Outfit, pose: Pose): StackEntry[] {
   const clip = hidesHair ? undefined : hairClip(hat, outfit.hair)
   // A boot's shaft is hidden above the hem, so it never shows beside a leg narrower than it.
   const hem = `bottom-${outfit.bottom}`
-  const shoesClip = hem in EDGES ? { edge: hem } : undefined
+  const boot = TALL_BOOTS.has(outfit.shoes) && `${hem}-boot` in EDGES
+  const shoesClip = hem in EDGES ? { edge: boot ? `${hem}-boot` : hem } : undefined
   // A forearm drawn over the top goes under its sleeve, down to the hem. A
   // thumbs up is raised in front of the chest and the other sleeve, so it stays whole.
   const sleeves = `sleeves-top-${outfit.top}`
