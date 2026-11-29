@@ -193,6 +193,14 @@ describe('buildStack', () => {
     expect(stack).toContain('held-satay')
     expect(stack).toContain('arm-R-hold-over')
   })
+
+  it('keeps the hands and what they hold in front of a tudung’s drape', () => {
+    const girl = { ...defaultOutfit('girl'), headwear: 'tudung' as const, held: 'satay' as const }
+    const holding = names(girl, moodPose('onTrack', true))
+    expect(holding.indexOf('hat-tudung-drape')).toBeLessThan(holding.indexOf('held-satay'))
+    const thumbs = names(girl, moodPose('close', false))
+    expect(thumbs.indexOf('hat-tudung-drape')).toBeLessThan(thumbs.indexOf('arm-R-thumb-over'))
+  })
 })
 
 describe('withBase', () => {

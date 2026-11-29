@@ -21,8 +21,9 @@ function has(name: string): name is AvatarLayerName {
  * whole trick of the figure:
  *
  *   hair behind, body, head, ears, arms where a sleeve covers them, shoes,
- *   bottom, top, what the hand holds, arms in front of the clothes, face,
- *   hair in front, glasses, headwear, the spoon and the eating arm, effects
+ *   bottom, top, a tudung's drape, what the hand holds, arms in front of the
+ *   clothes, face, hair in front, glasses, headwear, the spoon and the eating
+ *   arm, effects
  *
  * An arm at rest is cut in two (README: The avatar on Today, *How the layers
  * fit*): the part a sleeve covers sits under the top and the hand in front of
@@ -49,15 +50,16 @@ export function buildStack(outfit: Outfit, pose: Pose): StackEntry[] {
   push(`shoes-${outfit.shoes}`)
   push(`bottom-${outfit.bottom}`)
   push(`top-${outfit.top}`)
+  // A tudung's drape lies on the shoulders like another garment and stays with
+  // the body; only the hood turns with the head. It goes under the hands, so a
+  // thumbs up or a satay in front of the chest is not hidden behind it.
+  push(hat ? `hat-${hat}-drape` : '')
   push(pose.armR === 'hold' && outfit.held ? `held-${outfit.held}` : '')
   push(`arm-L-${pose.armL}-over`)
   push(eating ? '' : `arm-R-${pose.armR}-over`)
   push(`face-${outfit.base}-${pose.face}`, 'head')
   push(hidesHair ? '' : `hair-${outfit.hair}-front`, 'head', clip)
   push(outfit.accessory ? `acc-${outfit.accessory}` : '', 'head')
-  // A tudung's drape lies on the shoulders and stays with the body; only the
-  // hood turns with the head.
-  push(hat ? `hat-${hat}-drape` : '')
   push(hat ? `hat-${hat}` : '', 'head')
   // The spoon and the hand raised to the mouth are in front of everything,
   // hair falling over a shoulder and glasses included.
