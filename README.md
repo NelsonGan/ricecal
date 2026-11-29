@@ -11517,7 +11517,11 @@ survive, including `alg` being pinned to ES256, without which `alg: none` and an
 HMAC over the public key are both accepted forgeries.
 
 **A barcode is a GTIN-14, at both ends.** Normalized where it is stored and where
-it is asked for. The check digit is not validated, on purpose.
+it is asked for. The check digit is not validated, on purpose. Our own server
+sends `/product` the code as a JSON number, which has lost its leading zeros, so
+the Worker pads a number back (`productBarcode`) before the rule applies. Read as
+a typed code, an EAN-8 such as 04963406 was seven digits and every packet with
+one was refused.
 
 **D1 takes at most 100 bound parameters in a statement.** The candidate list in
 `search` is bound one id per parameter, so it is capped at that. Uncapped it

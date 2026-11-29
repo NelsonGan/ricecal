@@ -25,7 +25,7 @@
 
 import { verifyUser } from './auth.ts'
 import { errorText } from './log.ts'
-import { asTyped, ftsQuery, gtin14, normalize, quote, trigrams } from './text.ts'
+import { asTyped, ftsQuery, gtin14, normalize, productBarcode, quote, trigrams } from './text.ts'
 
 export interface Env {
   DB: D1Database
@@ -834,7 +834,7 @@ export default {
             return json({ ok: false, error: 'POST only' }, 405)
           }
           const body = (await request.json()) as Record<string, unknown>
-          const code = gtin14(String(body.barcode ?? ''))
+          const code = productBarcode(body.barcode)
           if (!code) return json({ ok: false, error: 'not a usable barcode' }, 400)
           if (!body.name || typeof body.kcal !== 'number') {
             return json({ ok: false, error: 'name and kcal are required' }, 400)

@@ -46,6 +46,23 @@ export function gtin14(code: string): string | null {
   return digits.padStart(14, '0')
 }
 
+/**
+ * The barcode in a `/product` body, as a GTIN-14.
+ *
+ * The edge functions send it as a JSON number (`Number(gtin14(code))`, the
+ * column's type), and a number has no leading zeros. An EAN-8 such as 01234565
+ * arrives as 1234565, seven digits, which `gtin14` rightly refuses from a
+ * scanner, so every packet with a short code was turned away and stayed a live
+ * Open Food Facts call for everyone. A whole number lost its zeros in transit,
+ * not on the packet, so it is padded back before the rule applies.
+ */
+export function productBarcode(value: unknown): string | null {
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value > 0 ? gtin14(String(value).padStart(14, '0')) : null
+  }
+  return gtin14(String(value ?? ''))
+}
+
 /** Terms that cannot distinguish a food; the same list `search_tsquery` used. */
 const STOPWORDS = new Set([
   'a',
