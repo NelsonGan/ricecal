@@ -17,7 +17,7 @@
  *   from under the brim instead of being sliced flat where the line crosses
  *   them. Buns (`BUNS`) keep the flat line, which hides them whole.
  * - Each bottom's hem, widened a little to each side. Shoes are hidden above
- *   it, so a boot's shaft or a slipper's ears do not show beside a trouser leg
+ *   it, so a boot's shaft does not show beside a trouser leg
  *   narrower than the boot.
  * - Each bottom's width, row by row. The body is hidden outside it, so the
  *   briefs or a thigh never show as a pale strip and a second outline beside a
@@ -50,6 +50,8 @@ const RUN_GAP = 12
 const SOLID = 128
 /** How far past a trouser leg its hem still hides a shoe, in canvas units. */
 const HEM_REACH = 14
+/** How far above the hem beside it a garment's foot is, to count as beside the leg. */
+const ABOVE_HEM = 30
 /** Rows between the samples of a bottom's width, joined by straight lines. */
 const SPAN_STEP = 2
 /** Alpha at which a garment's edge counts as covering what is under it. */
@@ -133,10 +135,17 @@ async function edgeOf(name, { firstRun, pick, reach = 0 }) {
     }
     foot.push(found)
   }
-  // Each column takes the lowest foot within `reach` of it.
-  const wide = foot.map((_, x) => {
+  // A column the layer covers keeps its own foot; one beside it, within
+  // `reach`, takes the highest foot near it. Taking the lowest cut a shoe below
+  // the hem at its curved corners, a sneaker's top flat and a slipper's ears off.
+  // A column whose own foot is far above the hem beside it (a samping's cloth
+  // over the trousers) is beside the leg too, and takes the leg's hem.
+  const wide = foot.map((own, x) => {
     const near = foot.slice(Math.max(0, x - reach), x + reach + 1).filter((y) => y !== null)
-    return near.length ? Math.max(...near) : null
+    if (near.length === 0) return null
+    const hem = Math.max(...near)
+    if (own !== null && hem - own <= ABOVE_HEM) return own
+    return Math.min(...near.filter((y) => hem - y <= ABOVE_HEM))
   })
   const first = wide.findIndex((y) => y !== null)
   const last = wide.length - 1 - [...wide].reverse().findIndex((y) => y !== null)
@@ -183,7 +192,7 @@ for (const hat of hats) {
 }
 const bottoms = Object.keys(LAYERS).filter((name) => name.startsWith('bottom-'))
 for (const bottom of bottoms)
-  edges[bottom] = await edgeOf(bottom, { firstRun: false, pick: Math.max, reach: HEM_REACH })
+  edges[bottom] = await edgeOf(bottom, { firstRun: false, pick: Math.min, reach: HEM_REACH })
 
 // Each top's sleeve hems, for the forearms drawn over it: a hand at rest or
 // holding something is drawn over the top, and its straight upper edge cut
