@@ -5846,6 +5846,63 @@ It leaves health connections and day totals alone. The variants cover missing
 distance, missing heart readings, summaries without zones, zones without
 summaries, zero values, indoor cycling and an unknown sport with a long label.
 
+### Adding an activity by hand
+
+The budget hears movement from the health store, which leaves out everyone the
+store never saw: an Android phone whose tracker writes no active energy, an
+iPhone without Health connected, the badminton game played with the phone in the
+bag. So the Activity card on Today has a **+**, beside its heading as the water
+card's is, and it opens `app/activity/add.tsx` for the day Today is showing. The
+person picks the sport, the start, the length, and types the calories it burned.
+A row added this way opens the same page to edit or delete it.
+
+- **It is a row of `activity_sessions` under the provider `manual`**, not a table
+  of its own, so Today's day list, the group boards and chat cards and the
+  reviews' session counts show it as they show a recorded workout, with its burn
+  in hibiscus. `save_manual_activity` writes it (an id minted on the phone, so a
+  retried save lands on the same row; refusals are class 22). Every sync write,
+  reconcile and dismissal is scoped to the store's own provider, so no sync can
+  touch it, and the dismissal trigger and `delete_activity_session` let it
+  through: two activities that start together are two activities, and a deleted
+  one leaves nothing behind. `ProviderId` in the app excludes `manual`, since no
+  connection or provider object is ever one.
+- **Its calories extend the budget as the store's active energy does**: added to
+  it, not written into `activity_days`, which every sync rewrites from the store.
+  `useActivityDay` reads the day's manual total beside the store's row
+  (`manualKcal`), returning a day for a date the store never reported whose steps
+  are null rather than zero, and `burnedKcal` is the one sum Today's ring, the log
+  screen and the widget use. On the server `day_marks` and `review_days` add the
+  same figure to `active_kcal`; it is in `session_kcal` too, so the walking
+  remainder in a review stays the store's. `has_activity` still means the store
+  reported the day, so a typed-in run does not average a zero step count into a
+  review; the burn is averaged over those days and every day with a typed-in
+  activity (`review_summary`, `activity_series`, `activity_summary`). A review
+  with typed-in activities and no scale or watch keeps its body step, showing the
+  burn without the steps and exercise minutes only a store measures.
+- **A save is sent once.** The id is minted once for the page, so a save whose
+  reply was lost and is tapped again lands on the same row rather than adding the
+  calories twice. An edit that leaves the start alone keeps its day, which the
+  same instant worked out in another timezone would not.
+- **One that ended within the last day is shared to the person's groups** as a
+  synced workout is (`group_share_activity`), "Badminton (75 min)"; one typed in
+  days later is not, for the reason a late workout is not.
+- **Nothing guards against typing in an hour the watch also recorded.** That is
+  the person's word against the watch, and the page says nothing about it because
+  nearly everyone who uses it has no watch.
+- **The calories are the person's.** Beside the field is an estimate to tap,
+  priced as a logged workout is (`estimateActivityKcal` in
+  `features/activity/manual.ts`): one general-effort MET per sport from the 2024
+  Adult Compendium, times body weight and time, less the person's resting energy.
+  It shows only with a body weight to price it from, and is a starting point, not
+  a measurement: the page asks nothing about pace. The field holds 1 to 5,000.
+- **After the fact only**: the start picker stops at now, and the server refuses
+  a start in the future. The sport is one row like the start and the length,
+  and opens a sheet listing all nineteen with their drawings
+  (`ActivityKindSheet`). A grid of tiles took half the page and read as a puzzle.
+- Old binaries list a manual row among the day's workouts but leave its calories
+  out of their ring, which reads `activity_days` directly. Their week strip and
+  reviews, which ask the server, include it.
+
 ### Syncing
 
 `src/data/health-sync.ts`. A **week-deep backfill** on connect, then the last
@@ -6370,10 +6427,12 @@ after saving its own copy. The watch's samples reach the phone's Health by
 Apple's own sync, separate from the trace, and most arrive during the session;
 any that lag are picked up by the next foreground pass.
 
-**Nothing in the budget reads that column.** The budget hears movement only
-from the health store (see "Activity and health"), so a workout reaches the day
-by being saved to Apple Health, where its energy is a sample over the workout's
-own window, and coming back through the sync like any other active energy. A
+**Nothing in the budget reads that column.** The budget hears movement from the
+health store (see "Activity and health") and from activities typed in by hand
+(see "Adding an activity by hand"), never from a logged workout, so a workout
+reaches the day by being saved to Apple Health, where its energy is a sample
+over the workout's own window, and coming back through the sync like any other
+active energy. A
 watch that recorded the same minutes wins over it in Health's own
 deduplication, which prefers the watch to any app. That is the point: two
 estimates of one hour must not both reach the budget.
@@ -11448,7 +11507,9 @@ diary into a scoreboard people play by eating less.
 
 **Only active energy reaches the budget.** The goal is already Mifflin-St Jeor
 with an activity multiplier, so adding the store's resting figure would credit a
-user about 1,500 kcal for being alive twice.
+user about 1,500 kcal for being alive twice. An activity typed in by hand is
+active energy too, and is added beside the store's (`burnedKcal`); see "Adding an
+activity by hand".
 
 **Null is not zero in `activity_days`.** Health Connect has no stand hours at
 all, and a store reports only what its writers wrote; a confident zero there is a

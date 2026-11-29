@@ -50,7 +50,10 @@ as $$
     coalesce(n.entry_count, 0),
     n.kcal,
     g.kcal,
-    a.active_kcal
+    -- Null on a day with neither, as before; an activity typed in by hand
+    -- extends the budget as the store's energy does (`94_manual_activity.sql`).
+    case when a.active_kcal is null and m.kcal is null then null
+         else coalesce(a.active_kcal, 0) + coalesce(m.kcal, 0) end
   from calendar c
   -- The range is repeated beside the join because it is the only half Postgres
   -- can push into the view. `n.log_date = c.at` is a join condition, so without
@@ -59,6 +62,11 @@ as $$
   left join public.daily_nutrition n on n.user_id = p_user_id and n.log_date = c.at
     and n.log_date between p_from and p_to
   left join public.activity_days   a on a.user_id = p_user_id and a.log_date = c.at
+  left join lateral (
+    select sum(s.active_kcal)::integer as kcal
+    from public.activity_sessions s
+    where s.user_id = p_user_id and s.log_date = c.at and s.provider::text = 'manual'
+  ) m on true
   left join lateral (
     select gg.kcal
     from public.daily_goals gg

@@ -14,7 +14,14 @@ import type { Enums } from '@/lib/database.types'
  * itself instead of showing a confident zero.
  */
 
-export type ProviderId = Enums<'health_provider'>
+/**
+ * A health store, or the generated one. Not `manual`: that value of the enum
+ * is an activity somebody typed in, which no store reads or writes.
+ */
+export type ProviderId = Exclude<Enums<'health_provider'>, 'manual'>
+
+/** Who wrote a stored day or workout: a store, or the person (`manual`). */
+export type SessionProvider = Enums<'health_provider'>
 
 /** `yyyy-MM-dd`, in the user's own timezone. Never an instant — see `log_date`. */
 export type LocalDate = string

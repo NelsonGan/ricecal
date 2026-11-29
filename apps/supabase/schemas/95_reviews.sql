@@ -124,7 +124,9 @@ as $$
     g.water_ml::integer,
     w.weight_kg,
     (a.user_id is not null),
-    coalesce(a.active_kcal, 0),
+    -- With what was typed in by hand, as on Today; it is in `session_kcal`
+    -- too, so the walking remainder stays the store's.
+    coalesce(a.active_kcal, 0) + coalesce(s.manual_kcal, 0),
     a.resting_kcal,
     coalesce(a.steps, 0),
     a.distance_m,
@@ -146,7 +148,8 @@ as $$
     select
       count(*)::integer           as sessions,
       sum(v.active_kcal)::integer as session_kcal,
-      sum(v.duration_s)::integer  as session_seconds
+      sum(v.duration_s)::integer  as session_seconds,
+      sum(v.active_kcal) filter (where v.provider::text = 'manual')::integer as manual_kcal
     from public.activity_sessions v
     where v.user_id = p_user_id and v.log_date = c.at
   ) s on true
@@ -429,7 +432,9 @@ as $$
     count(d.weight_kg)::integer,
 
     (count(*) filter (where d.has_activity))::integer,
-    round(avg(d.active_kcal) filter (where d.has_activity), 0),
+    -- Over the days the store reported and the days with an activity typed in
+    -- by hand, which the store may never have seen. Steps stay the store's.
+    round(avg(d.active_kcal) filter (where d.has_activity or d.active_kcal > 0), 0),
     round(avg(d.steps)       filter (where d.has_activity), 0),
     (count(*) filter (where d.steps >= d.step_goal))::integer,
     (array_agg(d.step_goal order by d.at desc))[1],

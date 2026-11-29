@@ -28,6 +28,8 @@ jest.mock('@/data', () => ({
   useDayLog: () => ({ entries: [] }),
   useTargets: () => ({ data: { kcal: 2000 } }),
   useActivityDay: () => ({ data: null }),
+  burnedKcal: (day?: { activeKcal?: number | null; manualKcal?: number } | null) =>
+    (day?.activeKcal ?? 0) + (day?.manualKcal ?? 0),
   useSettings: () => ({ data: {} }),
   useRecipeQuota: () => ({ atLimit: false }),
   useScanQuota: () => ({ data: { entitled: true } }),
