@@ -148,6 +148,11 @@ select is((select token from public.group_message_push_targets(:'ana', :'named_i
   'but a mention reaches him');
 select is((select count(*)::int from public.group_message_push_targets(:'ana', :'other_id')), 0,
   'and only his own handle does');
+select public.send_group_message((select id from g), 'dinner @all?', 'b4720000-0000-4000-8000-000000000004') as all_id \gset
+update public.group_members set chat_read_at = now() - interval '1 hour'
+where group_id = (select id from g) and user_id = :'ben';
+select is((select token from public.group_message_push_targets(:'ana', :'all_id')), 'ExponentPushToken[photos-ben]',
+  '@all reaches everyone, muted or not');
 select ok(private.group_mentions('thanks @ben.photos.', 'ben.photos'), 'a mention may end a sentence');
 select ok(not private.group_mentions('@ben.photosx', 'ben.photos'), 'but not run into a longer handle');
 select ok(not private.group_mentions('mail@ben.photos', 'ben.photos'), 'nor sit inside a word');

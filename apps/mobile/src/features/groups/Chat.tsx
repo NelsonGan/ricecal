@@ -26,6 +26,7 @@ import {
   Keyboard,
   Modal,
   Platform,
+  ScrollView,
   type ScrollViewProps,
   TextInput,
   useWindowDimensions,
@@ -115,7 +116,7 @@ import {
   useToast,
 } from '@/ui'
 import { MacroChips, PillTouch, Thumbs, useVote } from './MealSheet'
-import { MENTION, mentionChoices, mentionedHandle, mentionQuery } from './mentions'
+import { MENTION, MENTION_ALL, mentionChoices, mentionedHandle, mentionQuery } from './mentions'
 import {
   EntryPicture,
   PersonAvatar,
@@ -307,11 +308,12 @@ export function ChatScreen({
   )
   const mentions = useMemo(
     () => ({
-      handles: new Set(
-        (details?.members ?? []).flatMap((member) =>
+      handles: new Set([
+        MENTION_ALL,
+        ...(details?.members ?? []).flatMap((member) =>
           member.handle ? [member.handle.toLowerCase()] : [],
         ),
-      ),
+      ]),
       mine: details?.members.find((member) => member.id === viewer)?.handle?.toLowerCase() ?? null,
     }),
     [details?.members, viewer],
@@ -1066,6 +1068,100 @@ const toCaption = (text: string) => [...text].slice(0, PHOTO_CAPTION_MAX).join('
 /** The picked photo's thumbnail above the field. */
 const THUMB = 56
 
+/** A soft shadow cast up over the thread, so the panel reads as lifted off it. */
+const PANEL_SHADOW = {
+  shadowColor: '#000',
+  shadowOpacity: 0.08,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: -4 },
+  elevation: 6,
+}
+
+/** A row of the mention list, tall enough for a face and two lines. */
+const MENTION_ROW = 60
+/** About three and a half rows show, so the half row says there is more to scroll. */
+const MENTION_PANEL_MAX = MENTION_ROW * 3.5
+
+/**
+ * The members a mention could mean, laid out as WhatsApp's: a panel the
+ * width of the screen sitting on the composer, "@all" first, then each member
+ * with their face and name over their handle, a hairline under each from the
+ * text on. It scrolls past three and a half rows, and a chevron tucks it away
+ * until the next "@".
+ */
+function MentionPanel({
+  members,
+  offerAll,
+  onPick,
+  onTuck,
+}: {
+  members: GroupPerson[]
+  offerAll: boolean
+  onPick: (handle: string) => void
+  onTuck: () => void
+}) {
+  const { t } = useTranslation('groups')
+  const rows = [
+    ...(offerAll ? [{ key: MENTION_ALL, all: true as const }] : []),
+    ...members.map((member) => ({ key: member.id, all: false as const, member })),
+  ]
+  return (
+    // Out to the screen's edges, past the footer's gutter, and up to the
+    // thread, as WhatsApp's sits flush on the composer.
+    <View
+      className="-mx-gutter -mt-md rounded-t-[22px] border-t border-line bg-surface"
+      style={[{ maxHeight: MENTION_PANEL_MAX }, PANEL_SHADOW]}
+    >
+      <ScrollView keyboardShouldPersistTaps="always" bounces={false}>
+        {rows.map((row, index) => (
+          <Tappable
+            key={row.key}
+            className="flex-row items-center gap-3 pl-gutter"
+            style={{ minHeight: MENTION_ROW }}
+            onPress={() => onPick(row.all ? MENTION_ALL : row.member.handle)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              row.all ? t('mentionAllHint') : t('mention', { name: row.member.name })
+            }
+          >
+            {row.all ? (
+              <View className="h-[40px] w-[40px] items-center justify-center rounded-full bg-surface-alt">
+                <Icon set="system" name="users-group" size={26} />
+              </View>
+            ) : (
+              <PersonAvatar person={row.member} size="sm" />
+            )}
+            <View
+              className={cn(
+                'min-w-0 flex-1 justify-center self-stretch py-2 pr-14',
+                index < rows.length - 1 && 'border-b border-line',
+              )}
+            >
+              <Text variant="label" numberOfLines={1}>
+                {row.all ? `@${MENTION_ALL}` : row.member.name}
+              </Text>
+              <Text variant="caption" numberOfLines={1}>
+                {row.all ? t('mentionAllHint') : `@${row.member.handle}`}
+              </Text>
+            </View>
+          </Tappable>
+        ))}
+      </ScrollView>
+      {/* A small round button floating on the list's corner, as WhatsApp's. */}
+      <Tappable
+        className="absolute bottom-2.5 right-3 h-[36px] w-[36px] items-center justify-center rounded-full border border-line bg-surface"
+        style={PILL_SHADOW}
+        hitSlop={6}
+        onPress={onTuck}
+        accessibilityRole="button"
+        accessibilityLabel={t('hideMentions')}
+      >
+        <Icon set="ui" name="chevron-down" size={18} />
+      </Tappable>
+    </View>
+  )
+}
+
 /**
  * A pill field that grows to a few lines, a + on its left that shares a food,
  * a photo button inside its right end, and a round send button level with its
@@ -1120,12 +1216,17 @@ const Composer = memo(function Composer({
     onSend(body)
   }
   const typing = mentionQuery(value, caret)
-  const choices = typing ? mentionChoices(members, typing.query) : []
-  const mention = (member: GroupPerson) => {
+  // Tucked away with the chevron, until the next "@" is typed.
+  const [tucked, setTucked] = useState<number | null>(null)
+  const open = typing !== null && typing.start !== tucked
+  const choices = open ? mentionChoices(members, typing.query) : []
+  // "@all" first, as WhatsApp offers it, while what is typed could still be it.
+  const offerAll = open && members.length > 0 && MENTION_ALL.startsWith(typing.query)
+  const mention = (handle: string) => {
     if (!typing) return
     const before = value.slice(0, typing.start)
     const after = value.slice(caret).replace(/^[a-z0-9_.]*/i, '')
-    const written = `@${member.handle} `
+    const written = `@${handle} `
     onChange(`${before}${written}${after.replace(/^ /, '')}`)
     const at = before.length + written.length
     setCaret(at)
@@ -1138,29 +1239,13 @@ const Composer = memo(function Composer({
       : t('send')
   return (
     <View className="gap-2">
-      {choices.length > 0 ? (
-        <View className="overflow-hidden rounded-[16px] border border-line bg-surface">
-          {choices.map((member, index) => (
-            <Tappable
-              key={member.id}
-              className={cn(
-                'min-h-[48px] flex-row items-center gap-3 px-3 py-2',
-                index > 0 && 'border-t border-line',
-              )}
-              onPress={() => mention(member)}
-              accessibilityRole="button"
-              accessibilityLabel={t('mention', { name: member.name })}
-            >
-              <PersonAvatar person={member} size="xs" />
-              <Text variant="label" numberOfLines={1} className="shrink">
-                {member.name}
-              </Text>
-              <Text variant="caption" numberOfLines={1} className="min-w-0 flex-1">
-                @{member.handle}
-              </Text>
-            </Tappable>
-          ))}
-        </View>
+      {choices.length > 0 || offerAll ? (
+        <MentionPanel
+          members={choices}
+          offerAll={offerAll}
+          onPick={mention}
+          onTuck={() => setTucked(typing?.start ?? null)}
+        />
       ) : null}
       {replying ? (
         <View className="flex-row items-center gap-2 rounded-[16px] bg-surface-alt py-2 pl-3 pr-1">
@@ -1747,7 +1832,7 @@ function MessageText({
         className={cn(
           'font-body-bold',
           mine ? 'text-on-pandan underline' : 'text-pandan-ink',
-          handle === me && !mine && 'bg-pandan-soft',
+          (handle === me || handle === MENTION_ALL) && !mine && 'bg-pandan-soft',
         )}
       >
         {children.slice(start, end)}

@@ -2671,6 +2671,8 @@ export const ms = {
     showOriginal: 'Tunjuk mesej asal',
     jumpToOriginal: 'Tunjukkan mesej yang dibalas',
     mention: 'Sebut {{name}}',
+    mentionAllHint: 'Sebut semua ahli kumpulan ini',
+    hideMentions: 'Sembunyikan cadangan',
     quoting: 'Membalas {{name}}: {{body}}',
     heart: 'Hati',
     reactWith: 'Beri reaksi {{emoji}}',

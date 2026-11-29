@@ -2636,6 +2636,8 @@ export const bn = {
     showOriginal: 'মূল বার্তা দেখান',
     jumpToOriginal: 'যে বার্তার উত্তর, সেটি দেখায়',
     mention: '{{name}}-কে উল্লেখ করুন',
+    mentionAllHint: 'এই গ্রুপের সবাইকে উল্লেখ করুন',
+    hideMentions: 'পরামর্শ লুকান',
     quoting: '{{name}}-কে উত্তর: {{body}}',
     heart: 'হার্ট',
     reactWith: '{{emoji}} দিয়ে প্রতিক্রিয়া',

@@ -2646,6 +2646,8 @@ export const ja = {
     showOriginal: '元のメッセージを表示',
     jumpToOriginal: '返信先のメッセージを表示します',
     mention: '{{name}}さんをメンション',
+    mentionAllHint: 'このグループの全員をメンション',
+    hideMentions: '候補を隠す',
     quoting: '{{name}}さんに返信：{{body}}',
     heart: 'ハート',
     reactWith: '{{emoji}}でリアクション',

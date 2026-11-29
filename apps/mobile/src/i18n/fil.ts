@@ -2677,6 +2677,8 @@ export const fil = {
     showOriginal: 'Ipakita ang orihinal',
     jumpToOriginal: 'Ipinapakita ang mensaheng sinagot',
     mention: 'Banggitin si {{name}}',
+    mentionAllHint: 'Banggitin ang lahat sa grupong ito',
+    hideMentions: 'Itago ang mga mungkahi',
     quoting: 'Sinasagot si {{name}}: {{body}}',
     heart: 'Puso',
     reactWith: 'Mag-react ng {{emoji}}',

@@ -2625,6 +2625,8 @@ export const th = {
     showOriginal: 'ดูข้อความต้นฉบับ',
     jumpToOriginal: 'แสดงข้อความที่ตอบกลับ',
     mention: 'กล่าวถึง {{name}}',
+    mentionAllHint: 'กล่าวถึงทุกคนในกลุ่มนี้',
+    hideMentions: 'ซ่อนคำแนะนำ',
     quoting: 'ตอบกลับ {{name}}: {{body}}',
     heart: 'ให้หัวใจ',
     reactWith: 'แสดงความรู้สึก {{emoji}}',

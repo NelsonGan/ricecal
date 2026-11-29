@@ -2627,6 +2627,8 @@ export const ko = {
     showOriginal: '원래 메시지 보기',
     jumpToOriginal: '답장한 메시지를 보여줘요',
     mention: '{{name}}님 언급',
+    mentionAllHint: '이 그룹의 모두 언급',
+    hideMentions: '추천 숨기기',
     quoting: '{{name}}님에게 답장: {{body}}',
     heart: '하트',
     reactWith: '{{emoji}} 반응 남기기',

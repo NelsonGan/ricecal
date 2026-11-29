@@ -2654,6 +2654,8 @@ export const ta = {
     showOriginal: 'மூலச் செய்தியைக் காட்டு',
     jumpToOriginal: 'பதிலளித்த செய்தியைக் காட்டும்',
     mention: '{{name}} ஐக் குறிப்பிடு',
+    mentionAllHint: 'இந்தக் குழுவில் அனைவரையும் குறிப்பிடு',
+    hideMentions: 'பரிந்துரைகளை மறை',
     quoting: '{{name}} க்குப் பதில்: {{body}}',
     heart: 'இதயம்',
     reactWith: '{{emoji}} மூலம் எதிர்வினை',

@@ -2651,6 +2651,8 @@ export const id = {
     showOriginal: 'Tampilkan pesan asli',
     jumpToOriginal: 'Menampilkan pesan yang dibalas',
     mention: 'Sebut {{name}}',
+    mentionAllHint: 'Sebut semua anggota grup ini',
+    hideMentions: 'Sembunyikan saran',
     quoting: 'Membalas {{name}}: {{body}}',
     heart: 'Hati',
     reactWith: 'Beri reaksi {{emoji}}',

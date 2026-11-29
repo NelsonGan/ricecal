@@ -7,8 +7,11 @@ import type { GroupPerson } from '@/data/groups'
  * (`private.group_mentions`).
  */
 
-/** How many members the mention list offers at once. */
-const MENTION_ROWS = 5
+/**
+ * "@all" mentions everyone in the group, as WhatsApp's does; Postgres pushes
+ * it to every member, the chat muted or not (`group_message_push_targets`).
+ */
+export const MENTION_ALL = 'all'
 
 /**
  * The "@" being typed just before the caret, if any: what follows it so far,
@@ -21,20 +24,18 @@ export function mentionQuery(text: string, caret: number): { query: string; star
   return { query: match[2].toLowerCase(), start: match.index + match[1].length }
 }
 
-/** The members a mention being typed could mean, by handle or by name. */
+/** The members a mention being typed could mean, by handle or by name, all of them (a group holds twenty). */
 export function mentionChoices(members: GroupPerson[], query: string): GroupPerson[] {
-  return members
-    .filter(
-      (member) =>
-        // A member with no handle cannot be written as a mention.
-        Boolean(member.handle) &&
-        (member.handle.toLowerCase().startsWith(query) ||
-          (member.name ?? '')
-            .toLowerCase()
-            .split(/\s+/)
-            .some((word) => word.startsWith(query))),
-    )
-    .slice(0, MENTION_ROWS)
+  return members.filter(
+    (member) =>
+      // A member with no handle cannot be written as a mention.
+      Boolean(member.handle) &&
+      (member.handle.toLowerCase().startsWith(query) ||
+        (member.name ?? '')
+          .toLowerCase()
+          .split(/\s+/)
+          .some((word) => word.startsWith(query))),
+  )
 }
 
 /** "@" and what could be a handle after it, not inside a word. */

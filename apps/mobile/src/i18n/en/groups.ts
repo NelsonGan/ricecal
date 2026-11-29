@@ -101,6 +101,8 @@ export const groups = {
   /** A screen reader's hint on a reply's quote, which scrolls to what it answers. */
   jumpToOriginal: 'Shows the message it answers',
   mention: 'Mention {{name}}',
+  mentionAllHint: 'Mention everyone in this group',
+  hideMentions: 'Hide suggestions',
   /** A screen reader's reading of the quote at the top of a reply. */
   quoting: 'Replying to {{name}}: {{body}}',
   /** A screen reader's name for the double tap that hearts a message. */

@@ -4368,9 +4368,15 @@ meal share a tile and swipe sideways inside it.
   to it.
   The quote's tap is a gesture-handler tap that stamps `PillTouch`, so it beats
   the bubble's double tap and does not also open a photo or a card under it.
-- **Mentions.** Typing "@" in the field lists the group's members, matched on
-  the handle or any word of the name; picking one writes "@handle", since a
-  name has spaces and need not be unique. A member's handle is drawn bold in
+- **Mentions.** Typing "@" opens a panel on the composer laid out as
+  WhatsApp's: the screen's width with rounded top corners, "@all" first, then
+  every member (a group holds twenty, so none is left off) with their face,
+  name and handle, a hairline under each from the text on. It scrolls past
+  three and a half rows, so the half row says there is more, and a round
+  chevron tucks it away until the next "@". Members are matched on the handle
+  or any word of the name; picking one writes "@handle", since a name has
+  spaces and need not be unique. "@all" mentions everyone, and reaches every
+  member as a mention does, the chat muted or not. A member's handle is drawn bold in
   the bubble, and one of the viewer on a soft pandan ground. A mention reaches a
   member who muted the chat: `group_message_push_targets` pushes to anyone with
   `notify` on or whose handle the body names (`private.group_mentions`, which

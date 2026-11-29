@@ -1,5 +1,5 @@
 import { PHOTO_CAPTION_MAX, photoCaption } from '@/data/groups'
-import { MENTION, mentionChoices, mentionedHandle, mentionQuery } from '../mentions'
+import { MENTION, MENTION_ALL, mentionChoices, mentionedHandle, mentionQuery } from '../mentions'
 
 const person = (id: string, name: string, handle: string) => ({
   id,
@@ -51,6 +51,18 @@ describe('mentionChoices', () => {
     expect(mentionChoices(members, 'ar').map((m) => m.id)).toEqual(['2'])
     expect(mentionChoices(members, 'lim').map((m) => m.id)).toEqual(['3'])
     expect(mentionChoices(members, 'tan').map((m) => m.id)).toEqual(['1'])
+  })
+
+  it('offers every member, not a first few, since a group holds twenty', () => {
+    const many = Array.from({ length: 19 }, (_, i) =>
+      person(String(i), `Member ${i}`, `member${i}`),
+    )
+    expect(mentionChoices(many, '')).toHaveLength(19)
+  })
+
+  it('reads @all as a mention of everyone', () => {
+    expect(mentionedHandle('all', new Set([MENTION_ALL]))).toBe('all')
+    expect(mentionedHandle('all.', new Set([MENTION_ALL]))).toBe('all')
   })
 
   it('offers everyone on a bare @', () => {

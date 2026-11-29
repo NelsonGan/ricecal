@@ -2625,6 +2625,8 @@ export const zhHans = {
     showOriginal: '查看原消息',
     jumpToOriginal: '显示被回复的消息',
     mention: '提及 {{name}}',
+    mentionAllHint: '提及群组里的所有人',
+    hideMentions: '隐藏建议',
     quoting: '回复 {{name}}：{{body}}',
     heart: '爱心',
     reactWith: '用 {{emoji}} 回应',

@@ -1163,7 +1163,8 @@ $$;
 -- inside a longer word or handle. A handle may hold a full stop, so one that
 -- ends a sentence ("thanks @ana.") still counts, while "@ana.lim" is not
 -- "@ana". The app writes a mention as the handle for this reason: a name has
--- spaces and need not be unique.
+-- spaces and need not be unique. "@all" mentions everyone, as WhatsApp's does;
+-- the push targets ask for it as the handle 'all'.
 create or replace function private.group_mentions(p_body text, p_handle text)
 returns boolean language sql immutable set search_path = '' as $$
   select p_handle is not null and p_body ~* (
@@ -1173,8 +1174,8 @@ revoke execute on function private.group_mentions from public, anon, authenticat
 
 -- What the groups function sends for a chat message the caller just wrote: one
 -- row per device of every other member who has the group's notifications on,
--- or whose handle the message mentions (private.group_mentions), and is not
--- blocked either way. Each message pushes once, within ten minutes
+-- or whose handle the message mentions, or everyone's with "@all"
+-- (private.group_mentions), and is not blocked either way. Each message pushes once, within ten minutes
 -- of being sent, and never once three reports have quarantined it. The body
 -- goes in the push itself, so this is where blocks are applied to it.
 --
@@ -1204,7 +1205,7 @@ begin
     -- A member who muted the chat still hears a message that mentions them,
     -- as in any messenger.
     where m.group_id = v_group and m.user_id <> p_caller
-      and (m.notify or private.group_mentions(v_body, r.handle))
+      and (m.notify or private.group_mentions(v_body, r.handle) or private.group_mentions(v_body, 'all'))
       and m.chat_read_at < v_sent_at
       and not exists (
         select 1 from public.blocked_authors x

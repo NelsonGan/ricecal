@@ -2625,6 +2625,8 @@ export const zhHant = {
     showOriginal: '查看原訊息',
     jumpToOriginal: '顯示被回覆的訊息',
     mention: '提及 {{name}}',
+    mentionAllHint: '提及群組裡的所有人',
+    hideMentions: '隱藏建議',
     quoting: '回覆 {{name}}：{{body}}',
     heart: '愛心',
     reactWith: '用 {{emoji}} 回應',

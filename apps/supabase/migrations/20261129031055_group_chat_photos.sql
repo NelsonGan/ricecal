@@ -96,7 +96,7 @@ begin
     -- A member who muted the chat still hears a message that mentions them,
     -- as in any messenger.
     where m.group_id = v_group and m.user_id <> p_caller
-      and (m.notify or private.group_mentions(v_body, r.handle))
+      and (m.notify or private.group_mentions(v_body, r.handle) or private.group_mentions(v_body, 'all'))
       and m.chat_read_at < v_sent_at
       and not exists (
         select 1 from public.blocked_authors x
@@ -395,7 +395,6 @@ ALTER TABLE public.group_messages
 
 CREATE INDEX group_messages_photo_idx ON public.group_messages (photo_path)
   WHERE photo_path IS NOT NULL;
-
 -- Restated by hand: `db diff` does not carry function grants and revokes.
 revoke execute on function public.send_group_message(uuid, text, uuid, uuid, uuid, uuid, uuid, uuid, text)
   from public, anon;

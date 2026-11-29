@@ -2630,6 +2630,8 @@ export const hi = {
     showOriginal: 'मूल संदेश दिखाएँ',
     jumpToOriginal: 'जिस संदेश का जवाब दिया गया, वह दिखाता है',
     mention: '{{name}} का ज़िक्र करें',
+    mentionAllHint: 'इस ग्रुप में सभी का ज़िक्र करें',
+    hideMentions: 'सुझाव छिपाएँ',
     quoting: '{{name}} को जवाब: {{body}}',
     heart: 'दिल',
     reactWith: '{{emoji}} से प्रतिक्रिया दें',

@@ -2649,6 +2649,8 @@ export const vi = {
     showOriginal: 'Xem tin nhắn gốc',
     jumpToOriginal: 'Hiện tin nhắn được trả lời',
     mention: 'Nhắc đến {{name}}',
+    mentionAllHint: 'Nhắc đến mọi người trong nhóm',
+    hideMentions: 'Ẩn gợi ý',
     quoting: 'Trả lời {{name}}: {{body}}',
     heart: 'Thả tim',
     reactWith: 'Bày tỏ {{emoji}}',
