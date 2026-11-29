@@ -4851,7 +4851,12 @@ as an edit of that body, registered back onto it and cut out by difference.
 
 Each resting arm is cut in two: the part a sleeve covers sits under the top
 and the hand in front of the body over it, which is how any top works with
-any pose. The eating arm is one piece raised in front of everything, so long
+any pose. Two things break that join, and both shipped once: the under half
+must leave the sleeve below its hem, never beside it (the belly arms' elbows
+stuck out past every sleeve as a flat-topped block), and the halves overlap
+by a few rows at canvas row 468, where both must carry the same skin (a row
+baked lighter there showed as a pale line across every arm). The eating arm
+is one piece raised in front of everything, so long
 hair, glasses or a tudung never hide the spoon. The body is split at the neck
 so the head can move on its own, and a tudung likewise into a hood that moves
 with the head and a drape that stays on the shoulders.
