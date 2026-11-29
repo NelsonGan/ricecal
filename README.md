@@ -4964,8 +4964,11 @@ bottom's hem and its width row by row, each top's sleeve hems, and the scraps a
 hat cuts loose from each hairstyle. `buildStack` gives a layer the part to hide
 (`LayerClip`) and `clipPath.ts` turns it into one Skia path:
 
-- hair above the hat's edge, carried out to either side at the hat's lowest
-  point there, and any piece the cut left floating (they showed as flecks);
+- hair under a hat: over the head everything above the hat's edge, where the
+  hat flattens it; beside the head only what the hat itself covers, so a
+  ponytail or pigtails stand whole beside it (cut along a line, they were
+  squared off or left a gap by the hat's curve); and any piece the cut left
+  floating, which showed as flecks;
 - a boot's shaft beside a trouser leg narrower than it: a column the bottom
   covers keeps its own hem, so a sneaker or a slipper under a hem stays whole;
 - the body beside the bottom, where the briefs showed past a sarong or jeans as
@@ -4987,7 +4990,8 @@ one itself. The holding hand's fist is only the fist: the forearm outline it
 carried cut a notch into a dumbbell or a water bottle, and now belongs to the
 wrist, behind the item. Bunny ears are only the ears and the band; the drawing
 also painted skin over the brows and side locks. The handlebar lost a second
-copy of the mouth, the stubble, beard and goatee the collar lines of the tee
+copy of the mouth, the hibiscus an outline along its top petal, the stubble,
+beard and goatee the collar lines of the tee
 they were drawn on, the flannel, overshirt, denim jacket and varsity the
 undershirt fringe under their hems, and the track shorts got back the side
 stripe that dropped out of them at the hip.

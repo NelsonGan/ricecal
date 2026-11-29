@@ -42,8 +42,10 @@ const STEP = 4
 const SLEEVES = { from: 100, to: 392, shoulder: 400 }
 /** A top's run longer than this is its body, not a sleeve. */
 const SLEEVE_MAX = 495
+/** Far above the canvas: over the head, everything above a hat's foot is hidden. */
+const FAR = 400
 /** Steps either side within which a gap in a hat's edge is closed. */
-const CLOSE = 3
+const CLOSE = 6
 /** Rows of gap a hat's outline may dip in by and still count as one piece. */
 const RUN_GAP = 12
 /** Alpha at which a pixel counts as drawn. */
@@ -188,6 +190,23 @@ for (const hat of hats) {
     if (rightOfHead(i) && right !== null) return Math.max(y, right)
     return y
   })
+  // Over the head the hat flattens the hair, so everything above its foot is
+  // hidden. Beside the head a pigtail or a ponytail stands next to the hat,
+  // which hides only what it covers: from its own top down. Cut there along a
+  // line, the hair was squared off or left a gap beside the hat's curve.
+  const l = await alphaOf(`hat-${hat}`)
+  edge.tops = edge.bottoms.map((_, i) => {
+    if (!leftOfHead(i) && !rightOfHead(i)) return -FAR
+    let top = l.h
+    for (let x = xOf(i); x < xOf(i) + STEP; x++) {
+      const lx = x - l.x
+      if (lx < 0 || lx >= l.w) continue
+      let y = 0
+      while (y < l.h && l.a[y * l.w + lx] < SOLID) y++
+      top = Math.min(top, y)
+    }
+    return l.y + top
+  })
   edges[`hat-${hat}`] = edge
 }
 const bottoms = Object.keys(LAYERS).filter((name) => name.startsWith('bottom-'))
@@ -290,9 +309,8 @@ for (const bottom of bottoms) spans[bottom] = await spanOf(bottom)
 function cutAt(hat, hair, x, y) {
   if (BUNS.has(hair)) return y < HAT_HAIR_CLIP[hat]
   const edge = edges[`hat-${hat}`]
-  // Beside the hat the edge carries on at the height of its ends.
-  const i = Math.max(0, Math.min(edge.bottoms.length - 1, Math.floor((x - edge.x) / STEP)))
-  return y < edge.bottoms[i]
+  const i = Math.floor((x - edge.x) / STEP)
+  return i >= 0 && i < edge.bottoms.length && y >= edge.tops[i] && y < edge.bottoms[i]
 }
 
 const hairs = [
@@ -399,10 +417,15 @@ export const EDGE_STEP = ${STEP}
  * A layer's lower edge on the canvas: \`bottoms[i]\` is its foot at x + i * EDGE_STEP.
  * Hats by their crown and brim; bottoms by their hem, widened to each side;
  * tops (\`sleeves-top-*\`) by their sleeve hems, 0 where there is no sleeve.
+ * A hat's \`tops[i]\` is where its hiding starts: far above the canvas over
+ * the head, the hat's own top beside it.
  */
-export const EDGES: Record<string, { x: number; bottoms: readonly number[] }> = {
+export const EDGES: Record<string, { x: number; bottoms: readonly number[]; tops?: readonly number[] }> = {
 ${Object.entries(edges)
-  .map(([name, edge]) => `  '${name}': { x: ${edge.x}, bottoms: ${json(edge.bottoms)} },`)
+  .map(
+    ([name, edge]) =>
+      `  '${name}': { x: ${edge.x}, bottoms: ${json(edge.bottoms)}${edge.tops ? `, tops: ${json(edge.tops)}` : ''} },`,
+  )
   .join('\n')}
 }
 

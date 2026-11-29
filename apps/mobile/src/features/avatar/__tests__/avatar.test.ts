@@ -411,14 +411,18 @@ describe('buildStack', () => {
     expect(hiddenRegion({ top: 140 })).toBe('M-400 -400H904V140H-400Z')
     const scraps = hiddenRegion({ top: 140, scraps: [[10, 150, 4, 2]] })
     expect(scraps.endsWith('M10 150h4v2h-4Z')).toBe(true)
-    // A hat's edge runs on out to both sides at the height of its ends.
+    // A hat hides each step from where its hiding starts down to its foot:
+    // from far above over the head, from its own top beside it.
     const edge = EDGES['hat-cap']
-    const last = edge.bottoms[edge.bottoms.length - 1]
+    const tops = edge.tops ?? []
     const d = hiddenRegion({ edge: 'hat-cap' })
-    expect(d.startsWith(`M-400 -400H904V${last}H${edge.x + edge.bottoms.length * EDGE_STEP}`)).toBe(
+    expect(d.startsWith(`M${edge.x} ${tops[0]}H${edge.x + EDGE_STEP}V${edge.bottoms[0]}`)).toBe(
       true,
     )
-    expect(d.endsWith(`V${edge.bottoms[0]}H${edge.x}H-400Z`)).toBe(true)
+    expect(tops).toContain(-400)
+    expect(tops[0]).toBeGreaterThan(-400)
+    // A bottom's hem runs on out to either side, so a boot is hidden beside it too.
+    expect(hiddenRegion({ edge: 'bottom-jeans' }).startsWith('M-400 -400H904')).toBe(true)
   })
 
   it('puts the held item in the hand that holds it', () => {
