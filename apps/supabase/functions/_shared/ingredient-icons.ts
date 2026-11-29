@@ -909,7 +909,7 @@ export function ingredientIconFor(name: unknown): IconChoice | null {
       // oil", "rice bran oil for frying", "minyak jagung". On length alone the
       // source's phrase beat "oil" and drew a corn cob or a sack of rice.
       const named = found.within !== head ? oilNamedBy(name, found.phrase) : null
-      const oil = named ?? (read.startsWith(' minyak ') ? read : null)
+      const oil = named ?? (read.startsWith(' minyak ') ? minyakNamedBy(name, read) : null)
       // Plain oil is refined too: "minyak cili" reads as "minyak", plain oil.
       const icon =
         found.icon !== null &&
@@ -957,9 +957,39 @@ function oilNamedBy(name: unknown, phrase: string): string | null {
     const last = gap[gap.length - 1]
     if (last === 'and' || last === 'or') continue
     if (gap.some((word) => NOT_A_SOURCE.has(word) || /^[0-9]/.test(word))) continue
-    return text.slice(0, oil + 1)
+    // "Dried chillies and corn oil" is corn oil: the oil's name starts after
+    // the last word that lists or adds something beside it.
+    const words = text.slice(0, oil).trim().split(' ')
+    const from = words.findLastIndex((word) => OIL_NAME_BREAK.has(word)) + 1
+    return ` ${words.slice(from).join(' ')} `
   }
   return null
+}
+
+/**
+ * Words that end the name of an oil: a list ("dan", "and") or what it is for
+ * ("untuk menumis"). Without them, "Minyak masak dan cili kering" and "Dried
+ * chillies and corn oil" read the chilli beside the oil as its flavour and drew
+ * chilli oil.
+ */
+const OIL_NAME_BREAK = new Set([
+  ...['and', 'or', 'with', 'plus', 'for'],
+  ...['dan', 'atau', 'serta', 'dengan', 'untuk', 'utk', 'secukupnya'],
+])
+
+/**
+ * The words naming a "minyak ..." line's oil: the first part of the line, up to
+ * the first word in `OIL_NAME_BREAK`. `read` is the fallback for a line whose
+ * first part is empty.
+ */
+function minyakNamedBy(name: unknown, read: string): string {
+  const part = String(name ?? '')
+    .split(/[,/&;+]/)
+    .map((piece) => normaliseName(piece))
+    .find((piece) => piece.trim().length > 0)
+  const words = (part ?? read).trim().split(' ')
+  const end = words.findIndex((word, i) => i > 0 && OIL_NAME_BREAK.has(word))
+  return ` ${(end < 0 ? words : words.slice(0, end)).join(' ')} `
 }
 
 /**
