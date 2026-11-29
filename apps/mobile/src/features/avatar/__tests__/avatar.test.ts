@@ -373,8 +373,11 @@ describe('buildStack', () => {
   })
 
   it('keeps a rumbling tummy under what the hand holds', () => {
-    const stack = names({ ...defaultOutfit('guy'), held: 'dumbbell' }, moodPose('hungry', true))
-    expect(stack.indexOf('fx-rumble')).toBeLessThan(stack.indexOf('held-dumbbell'))
+    const stack = names({ ...defaultOutfit('guy'), held: 'satay' }, moodPose('hungry', true))
+    expect(stack.indexOf('fx-rumble')).toBeLessThan(stack.indexOf('held-satay'))
+    // A dumbbell's plate sits where the marks are, so they are left out.
+    const dumbbell = names({ ...defaultOutfit('guy'), held: 'dumbbell' }, moodPose('hungry', true))
+    expect(dumbbell).not.toContain('fx-rumble')
     // Every other effect is still drawn over the figure.
     const full = names(defaultOutfit('guy'), moodPose('stuffed', false))
     expect(full.at(-1)).toBe('fx-stuffed')

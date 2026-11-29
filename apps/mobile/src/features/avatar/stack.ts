@@ -119,8 +119,10 @@ export function buildStack(outfit: Outfit, pose: Pose): StackEntry[] {
   // A rumbling tummy's marks sit beside the body, where a held dumbbell or
   // lollipop can be: drawn over everything they crossed it, so they go under
   // the hand and what it holds.
+  // A dumbbell's plate sits right where they are, so with one in hand they are left out.
   const behind = pose.effect === 'rumble'
-  push(behind ? `fx-${pose.effect}` : '', 'fx')
+  const crowded = behind && pose.armR === 'hold' && outfit.held === 'dumbbell'
+  push(behind && !crowded ? `fx-${pose.effect}` : '', 'fx')
   push(eating ? '' : `arm-R-${pose.armR}-wrist`, 'root', armClip(pose.armR))
   push(pose.armR === 'hold' && outfit.held ? `held-${outfit.held}` : '')
   push(`arm-L-${pose.armL}-over`, 'root', armClip(pose.armL))

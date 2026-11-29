@@ -51,7 +51,7 @@ const SOLID = 128
 /** How far past a trouser leg its hem still hides a shoe, in canvas units. */
 const HEM_REACH = 14
 /** How far above the hem beside it a garment's foot is, to count as beside the leg. */
-const ABOVE_HEM = 30
+const ABOVE_HEM = 60
 /** Rows between the samples of a bottom's width, joined by straight lines. */
 const SPAN_STEP = 2
 /** Alpha at which a garment's edge counts as covering what is under it. */
