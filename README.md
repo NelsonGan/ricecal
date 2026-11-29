@@ -4893,8 +4893,9 @@ as an edit of that body, registered back onto it and cut out by difference.
 `buildStack` orders them:
 
     hair behind, body, head, ears, arm under, shoes, bottom, top, tudung
-    drape, holding wrist, held item, arm over, face, face detail, hair in
-    front, glasses, headwear, the spoon and the eating arm, effects
+    drape, a rumbling tummy, holding wrist, held item, arm over, face, face
+    detail, hair in front, glasses, a detail on the upper lip, headwear, the
+    spoon and the eating arm, effects
 
 A face detail (freckles, a beard, a sticker) is its own layer on the head bone,
 over whichever expression the mood draws and under a fringe, so one drawing
@@ -4930,20 +4931,75 @@ more along the top of the thumb: the wrist goes behind the item and the fist in
 front (`arm-R-hold-wrist`), because a corn cob, an ais krim or a racquet
 reaches over the forearm, and a forearm drawn whole over it cut a straight line
 across it at the seam. A customise tile shows its slot's part of
-the figure (`CROPS` in `tiles.ts`), grown into a larger square only for a piece
-that reaches past it (`tileCrop`): a chef's toque, a lantern hanging below the
-hand. A fixed window cut those off.
+the figure (`CROPS` in `tiles.ts`), grown once per base into the square that
+holds every piece that base is offered (`tileCrop`): pigtails, a straw hat,
+bunny ears. Every tile in a slot shares that window, so the head sits
+at one size and place across the grid and only the piece changes. A fixed
+window cut tall pieces off, and a window grown for each piece on its own zoomed
+a beard or a straw hat out beside close-ups of the rest. The guy and girl
+cards draw the head at one size in a window as wide as the widest hair or extra
+(`PORTRAIT_CROP`); one the head's width cut pigtails and a flower behind the ear
+along a straight line in the middle of the card.
 The crown of the head belongs to the hair layer rather than the body, because
 a bun or a flat top reshapes it and a layer cannot erase. A hat hides the hair
-above its brim (`HAT_HAIR_CLIP`); a tudung, in any colour, hides the hair and
-the ears. An extra can sit where a hat goes, so `hidesAccessory` drops it
-rather than draw both: one on the crown or forehead (`ON_CROWN`: a headband,
-a bow, cat ears, a halo, goggles) under any hat, and one at the ear (`ON_EARS`: hoops, a flower or
-pencil behind the ear) under a tudung, where it showed as fragments at the edge
-of the hood. Choosing such an extra takes the hat off, and choosing such a hat
-takes the extra off, so neither is saved unseen. A sprout is drawn under the
-front hair with a long stem (`ROOTED`), so it rises out of a bun or a flat buzz
-alike rather than floating at one height.
+above its own lower edge, so pigtails, a ponytail or curls wider than the hat
+come out from under the brim; cut along one flat line (`HAT_HAIR_CLIP`) they
+were sliced flat where the line crossed them. Buns (`BUNS`) keep that line,
+which hides them whole: cut along the hat, their loose strands stood up beside
+it. A tudung, in any colour, hides the hair and the ears. An extra can sit
+where a hat goes, so `hidesAccessory` drops it rather than draw both: one on
+the crown or forehead (`ON_CROWN`: a headband, a bow, cat ears, a halo,
+goggles) under any hat, one at the ear (`ON_EARS`: hoops, a flower or pencil
+behind the ear) under a tudung, where it showed as fragments at the edge of the
+hood, and what a brim or cuff over the ears leaves as a fragment (`UNDER_BRIM`:
+a flower, a pencil or a headphone band under a straw hat or a terendak, a
+pencil under a bucket, frog or knit hat or a mortarboard's tassel; hoops hang
+below every brim). Choosing such an extra takes the hat off, and choosing
+such a hat takes the extra off, so neither is saved unseen.
+
+**What one layer covers of another is measured, not drawn.**
+`scripts/avatar-clips.mjs` reads the drawings and writes `clips.generated.ts`
+(formatted, so a run leaves `pnpm check` clean): each hat's lower edge, each
+bottom's hem and its width row by row, each top's sleeve hems, and the scraps a
+hat cuts loose from each hairstyle. `buildStack` gives a layer the part to hide
+(`LayerClip`) and `clipPath.ts` turns it into one Skia path:
+
+- hair under a hat: everything above the hat's edge across its width, where
+  the hat flattens it. Bunches beside the head (`BUNCHES`: pigtails, a
+  ponytail) stand whole beside the hat instead: only the crown is hidden, and
+  where it meets them the hair is cut straight up, so for each hat that side
+  is placed where the least hair stands above the hat (`HAIR_CROWNS`). Cut at
+  one fixed place, they were squared off, split down the middle or left a gap
+  by the hat's curve; let out beside the crown, other hairstyles' side tufts
+  stood above the brim like horns. A ponytail rises from behind the head
+  (`BEHIND_HAT`), so the hat is simply drawn over it and nothing is cut. Any piece the cut leaves floating is hidden
+  too; they showed as flecks;
+- a boot's shaft beside a trouser leg narrower than it: a column the bottom
+  covers keeps its own hem, so a sneaker or a slipper under a hem stays whole;
+- the body beside the bottom, where the briefs showed past a sarong or jeans as
+  a pale strip with a second outline;
+- a forearm above its sleeve's hem, so a sleeve ends at its own outlined hem
+  rather than being cut across by the hand's straight upper edge (a thumbs up
+  is raised over the chest and stays whole).
+
+Run the script again after the art export replaces a hat, a hairstyle, a top
+or a bottom. Face details on the upper lip (`ON_LIP`: a moustache, a
+handlebar, a milk moustache) go over glasses, whose big lenses reach the lip
+and cut them off at the rims, and a rumbling tummy's marks go under the hand
+and what it holds.
+
+Several drawings were mended by hand after the export, each for a fault every
+outfit showed. The ears layer draws the whole ear, its top included; it once
+stopped halfway and left the top hollow under any hairstyle that did not draw
+one itself. The holding hand's fist is only the fist: the forearm outline it
+carried cut a notch into a dumbbell or a water bottle, and now belongs to the
+wrist, behind the item. Bunny ears are only the ears and the band; the drawing
+also painted skin over the brows and side locks. The handlebar lost a second
+copy of the mouth, the hibiscus an outline along its top petal, the stubble,
+beard and goatee the collar lines of the tee
+they were drawn on, the flannel, overshirt, denim jacket, varsity and cardigan
+the undershirt fringe and specks under their hems, and the track shorts got back the side
+stripe that dropped out of them at the hip.
 
 ### How it moves
 
