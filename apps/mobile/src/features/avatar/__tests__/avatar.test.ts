@@ -192,6 +192,14 @@ describe('the customise tiles', () => {
     expect(tileCrop('headwear', 'cap')).toEqual(CROPS.headwear)
     expect(tileCrop('top', 'tee')).toEqual(CROPS.top)
   })
+
+  it('fits the extra still worn under a hat tile, the None tile included', () => {
+    const worn = { ...defaultOutfit('girl'), accessory: 'bunny-ears' as const }
+    const ears = AVATAR_LAYERS['acc-bunny-ears']
+    expect(tileCrop('headwear', null, worn).y).toBeLessThanOrEqual(ears.y)
+    // A cap hides the ears, so its tile need not make room for them.
+    expect(tileCrop('headwear', 'cap', worn)).toEqual(CROPS.headwear)
+  })
 })
 
 describe('parseOutfit', () => {
@@ -285,6 +293,7 @@ describe('buildStack', () => {
     const guy = { ...defaultOutfit('guy'), headwear: 'cap' as const }
     expect(names({ ...guy, accessory: 'cat-ears' })).not.toContain('acc-cat-ears')
     expect(names({ ...guy, accessory: 'headphones' })).toContain('acc-headphones')
+    expect(names({ ...guy, accessory: 'goggles' })).not.toContain('acc-goggles')
     expect(hidesAccessory('cap', 'hoops')).toBe(false)
     expect(hidesAccessory(null, 'cat-ears')).toBe(false)
   })
@@ -303,6 +312,14 @@ describe('buildStack', () => {
     const stack = names({ ...defaultOutfit('guy'), held: 'satay' }, moodPose('onTrack', true))
     expect(stack).toContain('held-satay')
     expect(stack).toContain('arm-R-hold-over')
+  })
+
+  it('grows a sprout out of the hair rather than over it', () => {
+    const stack = names({ ...defaultOutfit('girl'), accessory: 'sprout' })
+    expect(stack.indexOf('acc-sprout')).toBeGreaterThanOrEqual(0)
+    expect(stack.indexOf('acc-sprout')).toBeLessThan(stack.indexOf('hair-chopstick-bun-front'))
+    const glasses = names({ ...defaultOutfit('girl'), accessory: 'glasses' })
+    expect(glasses.indexOf('acc-glasses')).toBeGreaterThan(glasses.indexOf('hair-chopstick-bun-front'))
   })
 
   it('draws what the hand holds over its wrist and under its fist', () => {
@@ -354,6 +371,16 @@ describe('serialiseOutfit', () => {
     })
     // What was changed is written, unknown or not before.
     expect(serialiseOutfit({ ...read, hair: 'buzz' }, stored)).toMatchObject({ hair: 'buzz' })
+    // So is the default chosen over an unknown hairstyle.
+    expect(serialiseOutfit(read, stored, new Set(['hair']))).toMatchObject({ hair: 'bedhead' })
+  })
+
+  it('writes the hat with a chosen extra, so an unknown hat cannot hide it', () => {
+    const stored = { ...defaultOutfit('girl'), headwear: 'future-hat' }
+    const read = parseOutfit(stored, 'girl')
+    expect(
+      serialiseOutfit({ ...read, accessory: 'cat-ears' }, stored, new Set(['accessory'])),
+    ).toMatchObject({ headwear: null, accessory: 'cat-ears' })
   })
 })
 

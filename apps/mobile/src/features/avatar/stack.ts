@@ -12,6 +12,9 @@ export type StackEntry = {
   clipTop?: number
 }
 
+/** Extras drawn under the front hair, rising out of it. */
+const ROOTED: ReadonlySet<string> = new Set(['sprout'])
+
 function has(name: string): name is AvatarLayerName {
   return name in AVATAR_LAYERS
 }
@@ -79,9 +82,14 @@ export function buildStack(outfit: Outfit, pose: Pose): StackEntry[] {
   // Freckles, a beard or a sticker sit on whichever expression the mood draws,
   // under a fringe that falls over the forehead.
   push(outfit.face ? `mark-${outfit.face}` : '', 'head')
-  push(hidesHair ? '' : `hair-${outfit.hair}-front`, 'head', clip)
   const covered = hidesAccessory(hat, outfit.accessory)
-  push(outfit.accessory && !covered ? `acc-${outfit.accessory}` : '', 'head')
+  const extra = outfit.accessory && !covered ? `acc-${outfit.accessory}` : ''
+  // A sprout grows out of the hair: its stem runs down under the front hair,
+  // so it stands on a bun or a flat buzz alike instead of floating at one height.
+  const rooted = outfit.accessory !== null && ROOTED.has(outfit.accessory)
+  push(rooted ? extra : '', 'head')
+  push(hidesHair ? '' : `hair-${outfit.hair}-front`, 'head', clip)
+  push(rooted ? '' : extra, 'head')
   push(hat ? `hat-${hat}` : '', 'head')
   // The spoon and the hand raised to the mouth are in front of everything,
   // hair falling over a shoulder and glasses included.

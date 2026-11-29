@@ -26,12 +26,14 @@ import { useAvatar, useSaveAvatar } from './useAvatar'
 import {
   type AvatarBase,
   BASES,
+  defaultOutfit,
   hidesAccessory,
   itemsFor,
   OPTIONAL,
   type Outfit,
   SLOTS,
   type Slot,
+  WARDROBE,
   withBase,
   withItem,
 } from './wardrobe'
@@ -56,14 +58,17 @@ const SLOT_ICON: Record<Exclude<Slot, 'hair' | 'face'>, AvatarLayerName> = {
 const PORTRAIT: AvatarCrop = { x: 58, y: 0, w: 380, h: 400 }
 
 /**
- * The portrait grown upwards by whatever the two cards wear above the canvas
- * (bunny ears, a halo), the same for both so they stay one height. A halo
- * starts wholly above row 0, and the fixed crop left it off altogether.
+ * The portrait with room above the canvas for the tallest extra (bunny ears, a
+ * halo, which starts wholly above row 0 and was left off altogether). Fixed
+ * rather than grown with the outfit, so choosing bunny ears does not push the
+ * tiles down under the finger about to tap the next one.
  */
-function portraitCrop(outfit: Outfit): AvatarCrop {
-  const lift = Math.max(...BASES.map((base) => headroom(portraitOf(outfit, base))))
+const PORTRAIT_CROP: AvatarCrop = (() => {
+  const lift = Math.max(
+    ...WARDROBE.accessory.map((item) => headroom({ ...defaultOutfit('guy'), accessory: item })),
+  )
   return { ...PORTRAIT, y: PORTRAIT.y - lift, h: PORTRAIT.h + lift }
-}
+})()
 
 /** The outfit as it would be on the other base, bare-headed so the face shows. */
 function portraitOf(outfit: Outfit, base: AvatarBase): Outfit {
@@ -72,13 +77,11 @@ function portraitOf(outfit: Outfit, base: AvatarBase): Outfit {
 
 function BaseCard({
   outfit,
-  crop,
   label,
   selected,
   onPress,
 }: {
   outfit: Outfit
-  crop: AvatarCrop
   label: string
   selected: boolean
   onPress: () => void
@@ -102,7 +105,7 @@ function BaseCard({
           outfit={outfit}
           state={{ mood: 'onTrack' }}
           width={portrait}
-          crop={crop}
+          crop={PORTRAIT_CROP}
           animated={false}
         />
       ) : (
@@ -143,7 +146,7 @@ function SlotTab({
     >
       <View
         className={cn(
-          'h-[40px] w-[40px] items-center justify-center rounded-[12px] border-2',
+          'h-[40px] w-[40px] items-center justify-center overflow-hidden rounded-[12px] border-2',
           // A pale tile in both themes, as exercise drawings sit on: dark
           // sunglasses or a black songkok vanish on a dark one.
           'bg-exercise-tile',
@@ -216,6 +219,9 @@ export function AvatarScreen() {
   const requirePro = useRequirePro()
 
   const [draft, setDraft] = useState<Outfit | null>(null)
+  // The slots chosen here, which a save writes even when the choice reads the
+  // same as what is stored (see serialiseOutfit).
+  const [touched, setTouched] = useState<ReadonlySet<Slot>>(new Set())
   const [slot, setSlot] = useState<Slot>('hair')
   const [eating, setEating] = useState(false)
 
@@ -249,16 +255,20 @@ export function AvatarScreen() {
           ? withItem(current, 'accessory', null)
           : current
     setDraft(withItem(base, slot, item))
+    setTouched((before) => new Set(before).add(slot))
   }
 
   const onSave = () => {
     // A free account changes only its base; the wardrobe it saved under Pro
     // stays put for the day it comes back. The cache moves at once and the
     // write follows, offline included, so the screen closes straight away.
-    save(free ? withBase(saved, current.base) : current, () =>
-      toast.show({ title: t('saveFailed'), tone: 'warning' }),
+    save(
+      free ? withBase(saved, current.base) : current,
+      () => toast.show({ title: t('saveFailed'), tone: 'warning' }),
+      free ? undefined : touched,
     )
     setDraft(null)
+    setTouched(new Set())
     toast.show({ title: t('saved'), tone: 'success', icon: { set: 'ui', name: 'check' } })
     back()
   }
@@ -312,7 +322,6 @@ export function AvatarScreen() {
           <BaseCard
             key={base}
             outfit={portraitOf(current, base)}
-            crop={portraitCrop(current)}
             label={t(`base.${base}`)}
             selected={current.base === base}
             onPress={() => chooseBase(base)}
@@ -324,7 +333,12 @@ export function AvatarScreen() {
           and scroll on anything narrower or in a longer language. */}
       <ScrollView
         horizontal
+        // Sideways only: a drag that starts on the row and goes up or down
+        // scrolls the page, never the row.
         showsHorizontalScrollIndicator={false}
+        showsVerticalScrollIndicator={false}
+        alwaysBounceVertical={false}
+        directionalLockEnabled
         className="-mx-5"
         contentContainerStyle={{
           paddingHorizontal: 20,
@@ -378,7 +392,7 @@ export function AvatarScreen() {
                     outfit={withItem(tryOnBase(current, slot), slot, item)}
                     state={{ mood: 'onTrack' }}
                     width={tile - 4}
-                    crop={tileCrop(slot, item)}
+                    crop={tileCrop(slot, item, tryOnBase(current, slot))}
                     animated={false}
                   />
                   {item === null ? (

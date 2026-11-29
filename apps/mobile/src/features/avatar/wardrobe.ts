@@ -340,10 +340,14 @@ export const HIDES_HAIR: ReadonlySet<string> = new Set([
 ])
 
 /**
- * Extras worn on the crown of the head, where every hat sits: under one they
- * showed as ear tips or a bow poking out past the brim, so a hat hides them.
+ * Extras worn on the crown or the forehead, where every hat sits: under one
+ * they showed as ear tips or a bow poking out past the brim, or a goggle strap
+ * across the face of a tudung, so a hat hides them.
  */
 const ON_CROWN: ReadonlySet<string> = new Set([
+  'goggles',
+  'sleep-mask',
+  'sweatband',
   'headband',
   'hair-clips',
   'bow',
@@ -435,16 +439,28 @@ export function parseOutfit(stored: unknown, fallbackBase: AvatarBase): Outfit {
  * build does not know it, and so does a slot this build has never heard of: a
  * later version's beard or lantern reads here as nothing, and saving a new
  * base from this phone must not wipe it from the account.
+ *
+ * `touched` names the slots chosen on this phone, which are written even when
+ * the choice reads the same as the stored value (the default picked over an
+ * unknown hairstyle). A hat and an extra are written together, because one can
+ * hide the other: a kept hat this build cannot see must not hide the extra
+ * chosen under it.
  */
-export function serialiseOutfit(outfit: Outfit, stored?: unknown): Json {
+export function serialiseOutfit(
+  outfit: Outfit,
+  stored?: unknown,
+  touched: ReadonlySet<string> = new Set(),
+): Json {
   const before =
     stored && typeof stored === 'object' && !Array.isArray(stored)
       ? (stored as { [key: string]: Json | undefined })
       : {}
   const read = parseOutfit(before, outfit.base)
   const out: { [key: string]: Json | undefined } = { ...before }
+  const paired = touched.has('headwear') || touched.has('accessory')
   for (const key of Object.keys(outfit) as (keyof Outfit)[]) {
-    if (!(key in before) || outfit[key] !== read[key]) out[key] = outfit[key]
+    const chosen = touched.has(key) || (paired && (key === 'headwear' || key === 'accessory'))
+    if (chosen || !(key in before) || outfit[key] !== read[key]) out[key] = outfit[key]
   }
   return out
 }

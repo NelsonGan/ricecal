@@ -46,6 +46,6 @@ export function useSaveAvatar() {
   const { data: settings } = useSettings()
   // Not awaited: the settings cache moves at once, and offline the write waits
   // for the connection, which an awaited save would sit spinning on.
-  return (outfit: Outfit, onError: () => void) =>
-    update.mutate({ avatar: serialiseOutfit(outfit, settings?.avatar) }, { onError })
+  return (outfit: Outfit, onError: () => void, touched?: ReadonlySet<string>) =>
+    update.mutate({ avatar: serialiseOutfit(outfit, settings?.avatar, touched) }, { onError })
 }

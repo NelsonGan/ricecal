@@ -1,6 +1,6 @@
 import type { AvatarCrop } from './AvatarFigure'
 import { AVATAR_LAYERS, type AvatarLayerName } from './layers.generated'
-import type { Slot } from './wardrobe'
+import { hidesAccessory, type Outfit, type Slot } from './wardrobe'
 
 /**
  * The part of the figure each slot's tiles show, on the avatar canvas: the
@@ -36,11 +36,17 @@ function pieceLayers(slot: Slot, item: string): AvatarLayerName[] {
  * The slot's crop, grown into a larger square where a piece reaches past it:
  * a chef's toque or bunny ears above the head, a long lantern below the hand.
  * A piece that fits keeps the slot's crop, so a flower is not shown tiny.
- * Pigtails past the sides and a beard below the chin grow it too.
+ * Pigtails past the sides and a beard below the chin grow it too. A hat tile
+ * also fits the extra still worn under it (`worn`), so the None tile does not
+ * cut the tips off bunny ears.
  */
-export function tileCrop(slot: Slot, item: string | null): AvatarCrop {
+export function tileCrop(slot: Slot, item: string | null, worn?: Outfit): AvatarCrop {
   const crop = CROPS[slot]
-  const layers = item ? pieceLayers(slot, item) : []
+  const extra =
+    slot === 'headwear' && worn?.accessory && !hidesAccessory(item, worn.accessory)
+      ? pieceLayers('accessory', worn.accessory)
+      : []
+  const layers = [...(item ? pieceLayers(slot, item) : []), ...extra]
   if (layers.length === 0) return crop
   const boxes = layers.map((name) => AVATAR_LAYERS[name])
   const left = Math.min(...boxes.map((box) => box.x))

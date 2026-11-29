@@ -15,7 +15,9 @@ import { AVATAR_LAYERS, type AvatarLayerName } from './layers.generated'
 const decoded = new Map<AvatarLayerName, SkImage>()
 /** How many figures on screen are drawing each layer. */
 const inUse = new Map<AvatarLayerName, number>()
-const KEEP = 64
+// One tab of tiles (25 figures sharing a body, each in its own hairstyle) and
+// the figure above them, so going back to a tab does not decode it again.
+const KEEP = 128
 
 function trim(): void {
   for (const name of decoded.keys()) {

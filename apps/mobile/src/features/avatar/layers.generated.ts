@@ -80,10 +80,10 @@ export const AVATAR_LAYERS = {
   },
   'acc-hair-clips': {
     source: require('../../../assets/avatar/acc-hair-clips.webp'),
-    x: 93,
-    y: 45,
-    w: 308,
-    h: 122,
+    x: 342,
+    y: 105,
+    w: 59,
+    h: 61,
   },
   'acc-halo': {
     source: require('../../../assets/avatar/acc-halo.webp'),
@@ -94,10 +94,10 @@ export const AVATAR_LAYERS = {
   },
   'acc-headband': {
     source: require('../../../assets/avatar/acc-headband.webp'),
-    x: 72,
+    x: 93,
     y: 23,
-    w: 340,
-    h: 198,
+    w: 318,
+    h: 197,
   },
   'acc-headphones': {
     source: require('../../../assets/avatar/acc-headphones.webp'),
@@ -160,7 +160,7 @@ export const AVATAR_LAYERS = {
     x: 218,
     y: -18,
     w: 61,
-    h: 36,
+    h: 88,
   },
   'acc-square-glasses': {
     source: require('../../../assets/avatar/acc-square-glasses.webp'),
@@ -805,8 +805,8 @@ export const AVATAR_LAYERS = {
     source: require('../../../assets/avatar/hair-quiff-front.webp'),
     x: 67,
     y: 3,
-    w: 359,
-    h: 278,
+    w: 358,
+    h: 277,
   },
   'hair-side-braid-back': {
     source: require('../../../assets/avatar/hair-side-braid-back.webp'),
@@ -936,10 +936,10 @@ export const AVATAR_LAYERS = {
   },
   'hat-cowboy': {
     source: require('../../../assets/avatar/hat-cowboy.webp'),
-    x: 49,
-    y: -8,
-    w: 397,
-    h: 251,
+    x: 50,
+    y: -7,
+    w: 395,
+    h: 250,
   },
   'hat-fedora': {
     source: require('../../../assets/avatar/hat-fedora.webp'),
@@ -1140,10 +1140,10 @@ export const AVATAR_LAYERS = {
   },
   'held-dumbbell': {
     source: require('../../../assets/avatar/held-dumbbell.webp'),
-    x: 280,
-    y: 481,
-    w: 95,
-    h: 46,
+    x: 277,
+    y: 478,
+    w: 101,
+    h: 52,
   },
   'held-durian': {
     source: require('../../../assets/avatar/held-durian.webp'),
@@ -1590,7 +1590,7 @@ export const AVATAR_LAYERS = {
     source: require('../../../assets/avatar/top-baju-melayu.webp'),
     x: 133,
     y: 365,
-    w: 226,
+    w: 225,
     h: 205,
   },
   'top-batik': {
@@ -1666,16 +1666,16 @@ export const AVATAR_LAYERS = {
   'top-kebaya': {
     source: require('../../../assets/avatar/top-kebaya.webp'),
     x: 145,
-    y: 373,
-    w: 200,
-    h: 190,
+    y: 374,
+    w: 199,
+    h: 188,
   },
   'top-kurta': {
     source: require('../../../assets/avatar/top-kurta.webp'),
     x: 132,
     y: 368,
-    w: 227,
-    h: 200,
+    w: 226,
+    h: 199,
   },
   'top-kurung': {
     source: require('../../../assets/avatar/top-kurung.webp'),
@@ -1693,10 +1693,10 @@ export const AVATAR_LAYERS = {
   },
   'top-polo': {
     source: require('../../../assets/avatar/top-polo.webp'),
-    x: 142,
+    x: 143,
     y: 367,
-    w: 209,
-    h: 202,
+    w: 208,
+    h: 201,
   },
   'top-puff': {
     source: require('../../../assets/avatar/top-puff.webp'),
@@ -1735,10 +1735,10 @@ export const AVATAR_LAYERS = {
   },
   'top-sweater-vest': {
     source: require('../../../assets/avatar/top-sweater-vest.webp'),
-    x: 145,
-    y: 365,
-    w: 200,
-    h: 195,
+    x: 146,
+    y: 366,
+    w: 199,
+    h: 194,
   },
   'top-tee': {
     source: require('../../../assets/avatar/top-tee.webp'),
@@ -1791,5 +1791,5 @@ export const HAT_HAIR_CLIP: Record<string, number | null> = {
   newsboy: 160,
   bobble: 180,
   tengkolok: 162,
-  cowboy: 144,
+  cowboy: 136,
 }

@@ -4886,10 +4886,13 @@ The crown of the head belongs to the hair layer rather than the body, because
 a bun or a flat top reshapes it and a layer cannot erase. A hat hides the hair
 above its brim (`HAT_HAIR_CLIP`); a tudung, in any colour, hides the hair and
 the ears. An extra can sit where a hat goes, so `hidesAccessory` drops it
-rather than draw both: one on the crown (`ON_CROWN`: a headband, a bow, cat
-ears, a halo) under any hat, and one at the ear (`ON_EARS`: hoops, a flower or
+rather than draw both: one on the crown or forehead (`ON_CROWN`: a headband,
+a bow, cat ears, a halo, goggles) under any hat, and one at the ear (`ON_EARS`: hoops, a flower or
 pencil behind the ear) under a tudung, where it showed as fragments at the edge
-of the hood. Choosing such an extra takes the hat off, so the choice is seen.
+of the hood. Choosing such an extra takes the hat off, and choosing such a hat
+takes the extra off, so neither is saved unseen. A sprout is drawn under the
+front hair with a long stem (`ROOTED`), so it rises out of a bun or a flat buzz
+alike rather than floating at one height.
 
 ### How it moves
 
@@ -4953,8 +4956,11 @@ migration, and an app that meets an id it does not know draws that slot's
 default (`parseOutfit`). A save lays the outfit as it is shown over what was
 stored (`serialiseOutfit`): a slot left as it was keeps its stored value, so a
 phone on an older version that only changes the base does not wipe a piece it
-cannot draw. Versions before the face slot write every slot, so a save from one
-of those still drops the newer pieces.
+cannot draw. A slot chosen on the screen is written even when it reads the same
+(the default picked over an unknown hairstyle), and a hat and an extra are
+written together, so a kept hat this build cannot see never hides the extra
+chosen under it. Versions before the face slot write every slot, so a save from
+one of those still drops the newer pieces.
 Empty until somebody saves, and then the base follows the profile's sex. An
 account that loses Pro draws the default outfit on its base while the saved one
 waits for the subscription to come back.
