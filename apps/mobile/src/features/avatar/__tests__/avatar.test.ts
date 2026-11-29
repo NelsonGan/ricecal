@@ -319,7 +319,9 @@ describe('buildStack', () => {
     expect(stack.indexOf('acc-sprout')).toBeGreaterThanOrEqual(0)
     expect(stack.indexOf('acc-sprout')).toBeLessThan(stack.indexOf('hair-chopstick-bun-front'))
     const glasses = names({ ...defaultOutfit('girl'), accessory: 'glasses' })
-    expect(glasses.indexOf('acc-glasses')).toBeGreaterThan(glasses.indexOf('hair-chopstick-bun-front'))
+    expect(glasses.indexOf('acc-glasses')).toBeGreaterThan(
+      glasses.indexOf('hair-chopstick-bun-front'),
+    )
   })
 
   it('draws what the hand holds over its wrist and under its fist', () => {
