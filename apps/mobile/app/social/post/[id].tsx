@@ -462,6 +462,7 @@ function Post({ id }: { id: string }) {
               ) : undefined
             }
             placeholder={t('commentPlaceholder')}
+            oneLinePlaceholder
             value={body}
             onChangeText={setBody}
             multiline

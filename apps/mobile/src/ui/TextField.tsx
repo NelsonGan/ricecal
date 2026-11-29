@@ -72,6 +72,12 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'className'> & {
    * one tap rather than memorised.
    */
   systemKeyboard?: boolean
+  /**
+   * Keep the placeholder on one line, cut with an ellipsis. A multiline
+   * field's own placeholder wraps, so a composer that grows with its text
+   * opens two lines tall before anything is typed.
+   */
+  oneLinePlaceholder?: boolean
 }
 
 /**
@@ -115,6 +121,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
     systemKeyboard = false,
     secureTextEntry,
     placeholder,
+    oneLinePlaceholder = false,
     ...rest
   },
   ref,
@@ -179,9 +186,11 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
    * instead, in the app's own type. The overlay takes no touches, so the tap
    * still lands on the field.
    *
-   * Only while the value is empty, and only for a secure field.
+   * Only while the value is empty, and only for a secure field, or one that
+   * asks for `oneLinePlaceholder`.
    */
-  const ownPlaceholder = Boolean(secureTextEntry) && !value && Boolean(placeholder)
+  const ownPlaceholder =
+    (Boolean(secureTextEntry) || oneLinePlaceholder) && !value && Boolean(placeholder)
 
   return (
     <View className={cn('gap-1.5', containerClassName)}>
@@ -218,7 +227,12 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
             <Text
               pointerEvents="none"
               numberOfLines={1}
-              className="absolute font-body-bold text-[17px] text-faint"
+              importantForAccessibility="no"
+              accessibilityElementsHidden
+              className={cn(
+                'absolute inset-x-0 text-faint',
+                size === 'sm' ? 'font-body-black text-[16px]' : 'font-body-bold text-[17px]',
+              )}
             >
               {placeholder}
             </Text>
@@ -237,6 +251,9 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
               size === 'sm'
                 ? 'font-body-black text-[16px] text-ink'
                 : 'font-body-bold text-[17px] text-ink',
+              // Android pads an input's sides and iOS does not; without it the
+              // drawn placeholder and the typed text start in different places.
+              oneLinePlaceholder && 'px-0',
               inputClassName,
             )}
             placeholderTextColor={colors.faint}
@@ -245,6 +262,9 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
             cursorColor={colors.pandan}
             selectionColor={colors.pandan}
             accessibilityLabel={label}
+            // The drawn placeholder is hidden from screen readers, so the
+            // input reads it out as the native placeholder would have.
+            accessibilityHint={ownPlaceholder ? placeholder : undefined}
             {...rest}
             // Last, and the ordering is load-bearing: the pad composes the focus
             // handlers this field wants with the ones a caller passed in, and its
