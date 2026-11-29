@@ -4964,11 +4964,15 @@ bottom's hem and its width row by row, each top's sleeve hems, and the scraps a
 hat cuts loose from each hairstyle. `buildStack` gives a layer the part to hide
 (`LayerClip`) and `clipPath.ts` turns it into one Skia path:
 
-- hair under a hat: over the head everything above the hat's edge, where the
-  hat flattens it; beside the head only what the hat itself covers, so a
-  ponytail or pigtails stand whole beside it (cut along a line, they were
-  squared off or left a gap by the hat's curve); and any piece the cut left
-  floating, which showed as flecks;
+- hair under a hat: everything above the hat's edge across its width, where
+  the hat flattens it. Bunches beside the head (`BUNCHES`: pigtails, a
+  ponytail) stand whole beside the hat instead: only the crown is hidden, and
+  where it meets them the hair is cut straight up, so for each hat that side
+  is placed where the least hair stands above the hat (`HAIR_CROWNS`). Cut at
+  one fixed place, they were squared off, split down the middle or left a gap
+  by the hat's curve; let out beside the crown, other hairstyles' side tufts
+  stood above the brim like horns. Any piece the cut leaves floating is hidden
+  too; they showed as flecks;
 - a boot's shaft beside a trouser leg narrower than it: a column the bottom
   covers keeps its own hem, so a sneaker or a slipper under a hem stays whole;
 - the body beside the bottom, where the briefs showed past a sarong or jeans as

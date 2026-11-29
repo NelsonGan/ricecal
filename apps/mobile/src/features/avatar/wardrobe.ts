@@ -395,12 +395,21 @@ export function hidesAccessory(headwear: string | null, accessory: string | null
 /**
  * Hairstyles gathered into buns on top of the head, which a hat hides whole:
  * they are cut along the hat's flat hair line. Every other hairstyle is cut
- * along the hat's own lower edge, so pigtails, a ponytail or curls wider than
- * the hat come out from under it instead of being sliced flat where the line
- * crossed them; a bun cut that way left its loose strands standing up beside
- * the hat. `scripts/avatar-clips.mjs` reads this list.
+ * along the hat's own lower edge, so hair wider than the hat comes out from
+ * under it instead of being sliced flat where the line crossed it; a bun cut
+ * that way left its loose strands standing up beside the hat.
+ * `scripts/avatar-clips.mjs` reads this list.
  */
 export const BUNS: ReadonlySet<string> = new Set(['chopstick-bun', 'space-buns'])
+
+/**
+ * Hairstyles tied in bunches beside the head, which stand whole beside a hat
+ * rather than being cut where it ends. Every other hairstyle is hidden above
+ * the hat's edge across the hat's whole width: let out beside the crown, its
+ * side tufts stood above the brim like horns. `scripts/avatar-clips.mjs`
+ * reads this list.
+ */
+export const BUNCHES: ReadonlySet<string> = new Set(['pigtails', 'ponytail'])
 
 export type Outfit = {
   base: AvatarBase

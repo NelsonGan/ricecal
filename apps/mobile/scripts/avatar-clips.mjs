@@ -6,7 +6,7 @@
  *   node scripts/avatar-clips.mjs
  *
  * Run it after the avatar art export replaces a hat, a hairstyle or a bottom,
- * or after `BUNS` in `wardrobe.ts` changes. A developer tool, not a build
+ * or after `BUNS` or `BUNCHES` in `wardrobe.ts` changes. A developer tool, not a build
  * step: the output is committed. It borrows sharp from the App Studio, which
  * already depends on it, rather than adding it to the app.
  *
@@ -42,8 +42,8 @@ const STEP = 4
 const SLEEVES = { from: 100, to: 392, shoulder: 400 }
 /** A top's run longer than this is its body, not a sleeve. */
 const SLEEVE_MAX = 495
-/** Far above the canvas: over the head, everything above a hat's foot is hidden. */
-const FAR = 400
+/** How far inside the head's edge a crown's side may sit, in canvas units. */
+const CROWN_IN = 40
 /** Steps either side within which a gap in a hat's edge is closed. */
 const CLOSE = 6
 /** Rows of gap a hat's outline may dip in by and still count as one piece. */
@@ -85,6 +85,11 @@ const HAT_HAIR_CLIP = Object.fromEntries(
 const wardrobe = readFileSync(path.join(avatar, 'wardrobe.ts'), 'utf8')
 const BUNS = new Set(
   [...wardrobe.match(/BUNS[^=]*= new Set\(\[([^\]]*)\]\)/)[1].matchAll(/'([\w-]+)'/g)].map(
+    ([, id]) => id,
+  ),
+)
+const BUNCHES = new Set(
+  [...wardrobe.match(/BUNCHES[^=]*= new Set\(\[([^\]]*)\]\)/)[1].matchAll(/'([\w-]+)'/g)].map(
     ([, id]) => id,
   ),
 )
@@ -160,8 +165,8 @@ async function edgeOf(name, { firstRun, pick, reach = 0 }) {
 }
 
 const edges = {}
+const hatTops = {}
 const hats = Object.keys(HAT_HAIR_CLIP).filter((hat) => HAT_HAIR_CLIP[hat] !== null)
-const head = LAYERS.head
 for (const hat of hats) {
   // The highest foot in a step, so hair never shows above the hat's outline;
   // below it the hat covers what is hidden anyway.
@@ -173,30 +178,10 @@ for (const hat of hats) {
   edge.bottoms = edge.bottoms.map((y, i) =>
     Math.max(y, Math.min(near(i - CLOSE, i + 1), near(i, i + CLOSE + 1))),
   )
-  // Beside the head, hair is hidden down to the lowest point of that side of
-  // the hat. A hat widest at its crown, like a beanie bulging past its cuff,
-  // otherwise left a sliver of a pigtail standing beside the cuff.
+  // Each step's own top, where the hat starts, for placing the crown's sides.
   const xOf = (i) => edge.x + i * STEP
-  const leftOfHead = (i) => xOf(i) < head.x
-  const rightOfHead = (i) => xOf(i) >= head.x + head.w
-  const lowest = (side) => {
-    const feet = edge.bottoms.filter((_, i) => side(i))
-    return feet.length ? Math.max(...feet) : null
-  }
-  const left = lowest(leftOfHead)
-  const right = lowest(rightOfHead)
-  edge.bottoms = edge.bottoms.map((y, i) => {
-    if (leftOfHead(i) && left !== null) return Math.max(y, left)
-    if (rightOfHead(i) && right !== null) return Math.max(y, right)
-    return y
-  })
-  // Over the head the hat flattens the hair, so everything above its foot is
-  // hidden. Beside the head a pigtail or a ponytail stands next to the hat,
-  // which hides only what it covers: from its own top down. Cut there along a
-  // line, the hair was squared off or left a gap beside the hat's curve.
   const l = await alphaOf(`hat-${hat}`)
-  edge.tops = edge.bottoms.map((_, i) => {
-    if (!leftOfHead(i) && !rightOfHead(i)) return -FAR
+  hatTops[`hat-${hat}`] = edge.bottoms.map((_, i) => {
     let top = l.h
     for (let x = xOf(i); x < xOf(i) + STEP; x++) {
       const lx = x - l.x
@@ -310,7 +295,9 @@ function cutAt(hat, hair, x, y) {
   if (BUNS.has(hair)) return y < HAT_HAIR_CLIP[hat]
   const edge = edges[`hat-${hat}`]
   const i = Math.floor((x - edge.x) / STEP)
-  return i >= 0 && i < edge.bottoms.length && y >= edge.tops[i] && y < edge.bottoms[i]
+  if (i < 0 || i >= edge.bottoms.length) return false
+  const [from, to] = crowns[`${hat} ${hair}`]
+  return i >= from && i <= to && y < edge.bottoms[i]
 }
 
 const hairs = [
@@ -320,6 +307,59 @@ const hairs = [
       .map((name) => name.replace(/^hair-|-(front|back)$/g, '')),
   ),
 ]
+/**
+ * Where over the crown begins and ends for each hat and hairstyle, as steps of
+ * the hat's edge: between them everything above the hat's foot is hidden, and
+ * outside them the hat is drawn over what it covers. For most hairstyles that
+ * is the hat's whole width. For bunches (\`BUNCHES\`) the hair is cut straight
+ * up where the two meet, so each side is put where the least hair stands
+ * above the hat, best in a gap between the crown and a pigtail. Cut at the
+ * head's edge, it split pigtails and a ponytail down the middle.
+ */
+const crowns = {}
+const headCentre = LAYERS.head.x + LAYERS.head.w / 2
+for (const hat of hats) {
+  const edge = edges[`hat-${hat}`]
+  const n = edge.bottoms.length
+  const centre = Math.round((headCentre - edge.x) / STEP)
+  // How far in from the hat's end a side may go: as far as the head's edge and a little past it.
+  const reach = Math.round((headCentre - LAYERS.head.x + CROWN_IN) / STEP)
+  for (const hair of hairs) {
+    if (!BUNCHES.has(hair)) {
+      crowns[`${hat} ${hair}`] = [0, n - 1]
+      continue
+    }
+    const parts = []
+    for (const part of ['front', 'back']) {
+      const name = `hair-${hair}-${part}`
+      if (name in LAYERS) parts.push(await alphaOf(name))
+    }
+    const cost = edge.bottoms.map((_, i) => {
+      let above = 0
+      for (let x = edge.x + i * STEP; x < edge.x + (i + 1) * STEP; x++)
+        for (const p of parts) {
+          const lx = x - p.x
+          if (lx < 0 || lx >= p.w) continue
+          for (let y = 0; y < Math.min(p.h, hatTops[`hat-${hat}`][i] - p.y); y++)
+            if (p.a[y * p.w + lx] >= JOINED) above++
+        }
+      return above
+    })
+    // The cheapest step on each side; among equals the one furthest out.
+    const best = (from, to, step) => {
+      let pick = from
+      for (let i = from; step > 0 ? i <= to : i >= to; i += step) if (cost[i] < cost[pick]) pick = i
+      return pick
+    }
+    const leftmost = Math.max(0, centre - reach)
+    const rightmost = Math.min(n - 1, centre + reach)
+    crowns[`${hat} ${hair}`] = [
+      best(leftmost, Math.max(leftmost, centre - reach + Math.round((2 * CROWN_IN) / STEP)), 1),
+      best(rightmost, Math.min(rightmost, centre + reach - Math.round((2 * CROWN_IN) / STEP)), -1),
+    ]
+  }
+}
+
 const scraps = {}
 for (const hat of hats)
   for (const hair of hairs) {
@@ -417,15 +457,10 @@ export const EDGE_STEP = ${STEP}
  * A layer's lower edge on the canvas: \`bottoms[i]\` is its foot at x + i * EDGE_STEP.
  * Hats by their crown and brim; bottoms by their hem, widened to each side;
  * tops (\`sleeves-top-*\`) by their sleeve hems, 0 where there is no sleeve.
- * A hat's \`tops[i]\` is where its hiding starts: far above the canvas over
- * the head, the hat's own top beside it.
  */
-export const EDGES: Record<string, { x: number; bottoms: readonly number[]; tops?: readonly number[] }> = {
+export const EDGES: Record<string, { x: number; bottoms: readonly number[] }> = {
 ${Object.entries(edges)
-  .map(
-    ([name, edge]) =>
-      `  '${name}': { x: ${edge.x}, bottoms: ${json(edge.bottoms)}${edge.tops ? `, tops: ${json(edge.tops)}` : ''} },`,
-  )
+  .map(([name, edge]) => `  '${name}': { x: ${edge.x}, bottoms: ${json(edge.bottoms)} },`)
   .join('\n')}
 }
 
@@ -443,6 +478,17 @@ ${Object.entries(spans)
     ([name, span]) =>
       `  '${name}': { y: ${span.y}, left: ${json(span.left)}, right: ${json(span.right)} },`,
   )
+  .join('\n')}
+}
+
+/**
+ * Over the crown for each hat and hairstyle, keyed \`hat hair\`: the first and
+ * last step of the hat's edge where everything above its foot is hidden.
+ * Beside them the hat is drawn over what it covers and nothing is hidden.
+ */
+export const HAIR_CROWNS: Record<string, readonly [number, number]> = {
+${Object.entries(crowns)
+  .map(([key, range]) => `  '${key}': ${json(range)},`)
   .join('\n')}
 }
 

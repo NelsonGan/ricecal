@@ -17,14 +17,15 @@ export function hiddenRegion(clip: LayerClip): string {
   const right = CANVAS.width + FAR
   if (clip.top !== undefined) shapes.push(`M${left} ${-FAR}H${right}V${clip.top}H${left}Z`)
   const edge = clip.edge ? EDGES[clip.edge] : undefined
-  if (edge?.tops) {
-    // A hat: each step from where its hiding starts down to its foot. Beside
-    // the hat nothing is hidden, so hair wider than it stands beside it whole.
-    const tops = edge.tops
-    edge.bottoms.forEach((bottom, i) => {
+  if (edge && clip.crown) {
+    // A hat: over the crown everything above its foot. Beside the crown the hat
+    // is drawn over what it covers, so nothing more is hidden there and hair
+    // wider than it stands beside it whole.
+    const [from, to] = clip.crown
+    for (let i = from; i <= to; i++) {
       const x = edge.x + i * EDGE_STEP
-      if (bottom > tops[i]) shapes.push(`M${x} ${tops[i]}H${x + EDGE_STEP}V${bottom}H${x}Z`)
-    })
+      shapes.push(`M${x} ${-FAR}H${x + EDGE_STEP}V${edge.bottoms[i]}H${x}Z`)
+    }
   } else if (edge) {
     // Above the edge, stepped as it was measured, and carried on out to either
     // side at the height of its ends, so a boot is hidden beside a hem too.

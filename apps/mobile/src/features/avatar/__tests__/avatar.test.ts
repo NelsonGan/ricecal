@@ -1,5 +1,5 @@
 import { hiddenRegion } from '../clipPath'
-import { EDGE_STEP, EDGES, SPANS } from '../clips.generated'
+import { EDGE_STEP, EDGES, HAIR_CROWNS, SPANS } from '../clips.generated'
 import { AVATAR_LAYERS, HAT_HAIR_CLIP } from '../layers.generated'
 import { calorieMood, MOODS, moodPose } from '../mood'
 import { REACH } from '../rig'
@@ -327,6 +327,7 @@ describe('buildStack', () => {
         (entry) => entry.name === `hair-${hair}-front`,
       )?.clip
     expect(under('pigtails', 'cap')?.edge).toBe('hat-cap')
+    expect(under('pigtails', 'cap')?.crown).toEqual(HAIR_CROWNS['cap pigtails'])
     expect(under('chopstick-bun', 'cap')?.top).toBe(HAT_HAIR_CLIP.cap)
     expect(under('pigtails', null)).toBeUndefined()
     // A tudung hides the hair whole, so nothing of it is drawn to cut.
@@ -411,16 +412,15 @@ describe('buildStack', () => {
     expect(hiddenRegion({ top: 140 })).toBe('M-400 -400H904V140H-400Z')
     const scraps = hiddenRegion({ top: 140, scraps: [[10, 150, 4, 2]] })
     expect(scraps.endsWith('M10 150h4v2h-4Z')).toBe(true)
-    // A hat hides each step from where its hiding starts down to its foot:
-    // from far above over the head, from its own top beside it.
+    // A hat hides everything above its foot over the crown only; beside it
+    // the hat is drawn over what it covers, so pigtails stand beside it whole.
     const edge = EDGES['hat-cap']
-    const tops = edge.tops ?? []
-    const d = hiddenRegion({ edge: 'hat-cap' })
-    expect(d.startsWith(`M${edge.x} ${tops[0]}H${edge.x + EDGE_STEP}V${edge.bottoms[0]}`)).toBe(
-      true,
-    )
-    expect(tops).toContain(-400)
-    expect(tops[0]).toBeGreaterThan(-400)
+    const crown = HAIR_CROWNS['cap pigtails']
+    const d = hiddenRegion({ edge: 'hat-cap', crown })
+    const x = edge.x + crown[0] * EDGE_STEP
+    expect(d.startsWith(`M${x} -400H${x + EDGE_STEP}V${edge.bottoms[crown[0]]}`)).toBe(true)
+    expect(crown[0]).toBeGreaterThan(0)
+    expect(crown[1]).toBeLessThan(edge.bottoms.length - 1)
     // A bottom's hem runs on out to either side, so a boot is hidden beside it too.
     expect(hiddenRegion({ edge: 'bottom-jeans' }).startsWith('M-400 -400H904')).toBe(true)
   })

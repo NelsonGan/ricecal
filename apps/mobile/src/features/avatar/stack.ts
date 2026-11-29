@@ -1,4 +1,4 @@
-import { EDGES, HAIR_SCRAPS, SPANS } from './clips.generated'
+import { EDGES, HAIR_CROWNS, HAIR_SCRAPS, SPANS } from './clips.generated'
 import { AVATAR_LAYERS, type AvatarLayerName, HAT_HAIR_CLIP } from './layers.generated'
 import type { ArmPose, Pose } from './mood'
 import type { Bone } from './rig'
@@ -14,6 +14,11 @@ export type LayerClip = {
   top?: number
   /** A drawing in `EDGES` whose lower edge the layer is hidden above. */
   edge?: string
+  /**
+   * For a hat's edge, the steps over the crown, where everything above it is
+   * hidden; outside them only what the hat covers.
+   */
+  crown?: readonly [number, number]
   /** A bottom in `SPANS` the layer is hidden beside, row by row: the body's hips under it. */
   span?: string
   /** Canvas rectangles [x, y, w, h] hidden too: hair the cut left on its own. */
@@ -37,7 +42,8 @@ function hairClip(hat: string | null, hair: string): LayerClip | undefined {
   if (!hat || top === null || top === undefined) return undefined
   const scraps = HAIR_SCRAPS[`${hat} ${hair}`]
   const edge = `hat-${hat}`
-  if (!BUNS.has(hair) && edge in EDGES) return { edge, scraps }
+  if (!BUNS.has(hair) && edge in EDGES)
+    return { edge, crown: HAIR_CROWNS[`${hat} ${hair}`], scraps }
   return { top, scraps }
 }
 
