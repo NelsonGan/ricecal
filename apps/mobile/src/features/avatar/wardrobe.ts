@@ -365,18 +365,21 @@ const ON_CROWN: ReadonlySet<string> = new Set([
 const ON_EARS: ReadonlySet<string> = new Set(['flower', 'frangipani', 'jasmine', 'hoops', 'pencil'])
 
 /**
- * What a brim that comes down over the ears covers. A straw hat or a terendak
- * left a pencil, a flower or jasmine as a fragment under its edge and drew a
- * headphone band as a ring floating around the crown; a bucket hat's or a frog
- * hat's brim leaves only the tip of a pencil, while a flower still reads as
- * tucked under it.
+ * What a brim or a cuff over the ears covers. A straw hat or a terendak left a
+ * pencil, a flower or jasmine as a fragment under its edge and drew a
+ * headphone band as a ring floating around the crown; a bucket, frog or knit
+ * hat's edge or a mortarboard's tassel leaves only the tip of a pencil, while
+ * a flower still reads as tucked under it. Hoops hang below every brim.
  */
+const BEHIND_EAR = ['flower', 'frangipani', 'jasmine', 'pencil']
 const UNDER_BRIM: Readonly<Record<string, ReadonlySet<string>>> = {
-  straw: new Set([...ON_EARS, 'headphones']),
-  terendak: new Set([...ON_EARS, 'headphones']),
+  straw: new Set([...BEHIND_EAR, 'headphones']),
+  terendak: new Set([...BEHIND_EAR, 'headphones']),
   bucket: new Set(['pencil']),
   'flower-bucket': new Set(['pencil']),
   frog: new Set(['pencil']),
+  beanie: new Set(['pencil']),
+  graduation: new Set(['pencil']),
 }
 
 /** Whether this headwear hides this extra, which is then kept but not drawn. */

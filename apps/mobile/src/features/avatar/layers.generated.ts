@@ -24,10 +24,10 @@ export const AVATAR_LAYERS = {
   },
   'acc-bunny-ears': {
     source: require('../../../assets/avatar/acc-bunny-ears.webp'),
-    x: 72,
-    y: -51,
-    w: 346,
-    h: 428,
+    x: 93,
+    y: -49,
+    w: 298,
+    h: 203,
   },
   'acc-cat-ears': {
     source: require('../../../assets/avatar/acc-cat-ears.webp'),
@@ -1266,10 +1266,10 @@ export const AVATAR_LAYERS = {
   },
   'mark-beard': {
     source: require('../../../assets/avatar/mark-beard.webp'),
-    x: 93,
-    y: 248,
-    w: 302,
-    h: 203,
+    x: 99,
+    y: 254,
+    w: 286,
+    h: 122,
   },
   'mark-beauty-mark': {
     source: require('../../../assets/avatar/mark-beauty-mark.webp'),
@@ -1315,17 +1315,17 @@ export const AVATAR_LAYERS = {
   },
   'mark-goatee': {
     source: require('../../../assets/avatar/mark-goatee.webp'),
-    x: 222,
-    y: 336,
-    w: 92,
-    h: 62,
+    x: 223,
+    y: 337,
+    w: 42,
+    h: 30,
   },
   'mark-handlebar': {
     source: require('../../../assets/avatar/mark-handlebar.webp'),
     x: 191,
-    y: 277,
+    y: 278,
     w: 108,
-    h: 46,
+    h: 29,
   },
   'mark-heart-sticker': {
     source: require('../../../assets/avatar/mark-heart-sticker.webp'),
@@ -1392,10 +1392,10 @@ export const AVATAR_LAYERS = {
   },
   'mark-stubble': {
     source: require('../../../assets/avatar/mark-stubble.webp'),
-    x: 83,
-    y: 269,
-    w: 319,
-    h: 183,
+    x: 110,
+    y: 279,
+    w: 268,
+    h: 88,
   },
   'mark-sunburn': {
     source: require('../../../assets/avatar/mark-sunburn.webp'),

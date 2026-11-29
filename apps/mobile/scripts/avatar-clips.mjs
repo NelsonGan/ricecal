@@ -26,6 +26,7 @@
  *   once the part joining them to the rest is cut away, which showed as flecks
  *   floating beside the hat. They are hidden too.
  */
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -37,6 +38,14 @@ const avatar = path.join(mobile, 'src/features/avatar')
 
 /** Canvas units between samples along an edge. */
 const STEP = 4
+/** The columns of both arms and the row of the shoulder, for the sleeve hems. */
+const SLEEVES = { from: 100, to: 392, shoulder: 400 }
+/** A top's run longer than this is its body, not a sleeve. */
+const SLEEVE_MAX = 495
+/** Steps either side within which a gap in a hat's edge is closed. */
+const CLOSE = 3
+/** Rows of gap a hat's outline may dip in by and still count as one piece. */
+const RUN_GAP = 12
 /** Alpha at which a pixel counts as drawn. */
 const SOLID = 128
 /** How far past a trouser leg its hem still hides a shoe, in canvas units. */
@@ -94,8 +103,8 @@ async function alphaOf(name) {
 
 /**
  * A layer's lower edge sampled every STEP units: per column, the foot of the
- * first solid run from the top (a crown and brim, not a tassel hanging past a
- * gap) or of the lowest solid pixel. `pick` chooses within each step.
+ * hat's body from the top (a crown and brim, not a tassel hanging past a gap)
+ * or of the lowest solid pixel. `pick` chooses within each step.
  */
 async function edgeOf(name, { firstRun, pick, reach = 0 }) {
   const l = await alphaOf(name)
@@ -103,11 +112,17 @@ async function edgeOf(name, { firstRun, pick, reach = 0 }) {
   for (let x = 0; x < l.w; x++) {
     let found = null
     if (firstRun) {
+      // Down through the hat, across a small gap where its outline dips in
+      // between a crown and a cuff, to the first gap a tassel or strap hangs past.
       let y = 0
       while (y < l.h && l.a[y * l.w + x] < SOLID) y++
-      if (y < l.h) {
+      while (y < l.h) {
         while (y < l.h && l.a[y * l.w + x] >= SOLID) y++
         found = y
+        let gap = y
+        while (gap < l.h && l.a[gap * l.w + x] < SOLID) gap++
+        if (gap >= l.h || gap - y > RUN_GAP) break
+        y = gap
       }
     } else {
       for (let y = l.h - 1; y >= 0; y--)
@@ -135,13 +150,69 @@ async function edgeOf(name, { firstRun, pick, reach = 0 }) {
 
 const edges = {}
 const hats = Object.keys(HAT_HAIR_CLIP).filter((hat) => HAT_HAIR_CLIP[hat] !== null)
-// The highest foot in a step, so hair never shows above the hat's outline;
-// below it the hat covers what is hidden anyway.
-for (const hat of hats)
-  edges[`hat-${hat}`] = await edgeOf(`hat-${hat}`, { firstRun: true, pick: Math.min })
+const head = LAYERS.head
+for (const hat of hats) {
+  // The highest foot in a step, so hair never shows above the hat's outline;
+  // below it the hat covers what is hidden anyway.
+  const edge = await edgeOf(`hat-${hat}`, { firstRun: true, pick: Math.min })
+  // A step far higher than the hat on both sides of it is a gap in the
+  // outline, not the hat's shape: a beanie's left one by its cuff, which let
+  // the top of a pigtail show through. It takes the lower of the two sides.
+  const near = (from, to) => Math.max(...edge.bottoms.slice(Math.max(0, from), to))
+  edge.bottoms = edge.bottoms.map((y, i) =>
+    Math.max(y, Math.min(near(i - CLOSE, i + 1), near(i, i + CLOSE + 1))),
+  )
+  // Beside the head, hair is hidden down to the lowest point of that side of
+  // the hat. A hat widest at its crown, like a beanie bulging past its cuff,
+  // otherwise left a sliver of a pigtail standing beside the cuff.
+  const xOf = (i) => edge.x + i * STEP
+  const leftOfHead = (i) => xOf(i) < head.x
+  const rightOfHead = (i) => xOf(i) >= head.x + head.w
+  const lowest = (side) => {
+    const feet = edge.bottoms.filter((_, i) => side(i))
+    return feet.length ? Math.max(...feet) : null
+  }
+  const left = lowest(leftOfHead)
+  const right = lowest(rightOfHead)
+  edge.bottoms = edge.bottoms.map((y, i) => {
+    if (leftOfHead(i) && left !== null) return Math.max(y, left)
+    if (rightOfHead(i) && right !== null) return Math.max(y, right)
+    return y
+  })
+  edges[`hat-${hat}`] = edge
+}
 const bottoms = Object.keys(LAYERS).filter((name) => name.startsWith('bottom-'))
 for (const bottom of bottoms)
   edges[bottom] = await edgeOf(bottom, { firstRun: false, pick: Math.max, reach: HEM_REACH })
+
+// Each top's sleeve hems, for the forearms drawn over it: a hand at rest or
+// holding something is drawn over the top, and its straight upper edge cut
+// across any sleeve that hung lower than it. Per column across both arms, the
+// foot of the top's first run below the shoulder; a run that goes on past
+// SLEEVE_MAX is the body of the top, where a forearm crossing it must show.
+const tops = Object.keys(LAYERS).filter((name) => name.startsWith('top-'))
+for (const top of tops) {
+  const l = await alphaOf(top)
+  const bottoms = []
+  for (let cx = SLEEVES.from; cx < SLEEVES.to; cx += STEP) {
+    const feet = []
+    for (let x = cx; x < cx + STEP; x++) {
+      const lx = x - l.x
+      if (lx < 0 || lx >= l.w) {
+        feet.push(0)
+        continue
+      }
+      let y = Math.max(0, SLEEVES.shoulder - l.y)
+      while (y < l.h && l.a[y * l.w + lx] < SOLID) y++
+      while (y < l.h && l.a[y * l.w + lx] >= SOLID) y++
+      const foot = l.y + y
+      feet.push(y >= l.h || foot > SLEEVE_MAX ? 0 : foot)
+    }
+    // The highest foot in the step, so no sleeve is hidden under a forearm.
+    bottoms.push(Math.min(...feet))
+  }
+  edges[`sleeves-${top}`] = { x: SLEEVES.from, bottoms }
+}
 
 /** Joined pieces of a mask: \`id\` per cell (-1 where empty) and each piece's cells. */
 function label(mask, w, h) {
@@ -210,8 +281,9 @@ for (const bottom of bottoms) spans[bottom] = await spanOf(bottom)
 function cutAt(hat, hair, x, y) {
   if (BUNS.has(hair)) return y < HAT_HAIR_CLIP[hat]
   const edge = edges[`hat-${hat}`]
-  const i = Math.floor((x - edge.x) / STEP)
-  return i >= 0 && i < edge.bottoms.length && y < edge.bottoms[i]
+  // Beside the hat the edge carries on at the height of its ends.
+  const i = Math.max(0, Math.min(edge.bottoms.length - 1, Math.floor((x - edge.x) / STEP)))
+  return y < edge.bottoms[i]
 }
 
 const hairs = [
@@ -351,6 +423,15 @@ ${Object.entries(scraps)
   .join('\n')}
 }
 `,
+)
+// Formatted as the rest of the code is, so a run leaves `pnpm check` clean.
+execFileSync(
+  'pnpm',
+  ['exec', 'biome', 'format', '--write', path.join(avatar, 'clips.generated.ts')],
+  {
+    cwd: mobile,
+    stdio: 'ignore',
+  },
 )
 console.log(
   `${Object.keys(edges).length} edges, ${Object.keys(scraps).length} hat and hair pairs with scraps`,

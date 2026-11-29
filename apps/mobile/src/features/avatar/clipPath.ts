@@ -18,14 +18,17 @@ export function hiddenRegion(clip: LayerClip): string {
   if (clip.top !== undefined) shapes.push(`M${left} ${-FAR}H${right}V${clip.top}H${left}Z`)
   const edge = clip.edge ? EDGES[clip.edge] : undefined
   if (edge) {
-    // Above the edge, stepped as it was measured, from its left end to its right.
+    // Above the edge, stepped as it was measured, and carried on out to either
+    // side at the height of its ends: stopped at the hat's widest point, hair
+    // beside it stood at full height with a straight vertical edge.
     const end = edge.x + edge.bottoms.length * EDGE_STEP
-    let d = `M${edge.x} ${-FAR}H${end}`
+    const last = edge.bottoms[edge.bottoms.length - 1]
+    let d = `M${left} ${-FAR}H${right}V${last}H${end}`
     for (let i = edge.bottoms.length - 1; i >= 0; i--) {
       const x = edge.x + i * EDGE_STEP
       d += `V${edge.bottoms[i]}H${x}`
     }
-    shapes.push(`${d}Z`)
+    shapes.push(`${d}H${left}Z`)
   }
   const span = clip.span ? SPANS[clip.span] : undefined
   if (span) {

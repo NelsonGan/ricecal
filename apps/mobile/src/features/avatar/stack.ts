@@ -1,6 +1,6 @@
 import { EDGES, HAIR_SCRAPS, SPANS } from './clips.generated'
 import { AVATAR_LAYERS, type AvatarLayerName, HAT_HAIR_CLIP } from './layers.generated'
-import type { Pose } from './mood'
+import type { ArmPose, Pose } from './mood'
 import type { Bone } from './rig'
 import { BUNS, HIDES_HAIR, hidesAccessory, type Outfit } from './wardrobe'
 
@@ -92,6 +92,11 @@ export function buildStack(outfit: Outfit, pose: Pose): StackEntry[] {
   // A boot's shaft is hidden above the hem, so it never shows beside a leg narrower than it.
   const hem = `bottom-${outfit.bottom}`
   const shoesClip = hem in EDGES ? { edge: hem } : undefined
+  // A forearm drawn over the top goes under its sleeve, down to the hem. A
+  // thumbs up is raised in front of the chest and the other sleeve, so it stays whole.
+  const sleeves = `sleeves-top-${outfit.top}`
+  const armClip = (arm: ArmPose) =>
+    arm !== 'thumb' && sleeves in EDGES ? { edge: sleeves } : undefined
   // The body is hidden beside the bottom, so the briefs or a thigh never show past a slim one.
   const bodyClip = hem in SPANS ? { span: hem } : undefined
   const eating = pose.armR === 'eat'
@@ -116,10 +121,10 @@ export function buildStack(outfit: Outfit, pose: Pose): StackEntry[] {
   // the hand and what it holds.
   const behind = pose.effect === 'rumble'
   push(behind ? `fx-${pose.effect}` : '', 'fx')
-  push(eating ? '' : `arm-R-${pose.armR}-wrist`)
+  push(eating ? '' : `arm-R-${pose.armR}-wrist`, 'root', armClip(pose.armR))
   push(pose.armR === 'hold' && outfit.held ? `held-${outfit.held}` : '')
-  push(`arm-L-${pose.armL}-over`)
-  push(eating ? '' : `arm-R-${pose.armR}-over`)
+  push(`arm-L-${pose.armL}-over`, 'root', armClip(pose.armL))
+  push(eating ? '' : `arm-R-${pose.armR}-over`, 'root', armClip(pose.armR))
   push(`face-${outfit.base}-${pose.face}`, 'head')
   // Freckles, a beard or a sticker sit on whichever expression the mood draws,
   // under a fringe that falls over the forehead. What sits on the upper lip

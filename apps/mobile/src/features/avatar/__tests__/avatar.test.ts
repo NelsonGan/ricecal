@@ -201,8 +201,10 @@ describe('the customise tiles', () => {
         expect([base, slot, crop.w]).toEqual([base, slot, crop.h])
       }
     expect(tileCrop('top', defaultOutfit('guy'))).toEqual(CROPS.top)
-    expect(tileCrop('face', defaultOutfit('guy')).w).toBeGreaterThan(CROPS.face.w)
-    // A girl is offered no beard, so her face tiles stay close.
+    // Pigtails reach past the hair window, so every girl's hair tile grows with them.
+    expect(tileCrop('hair', defaultOutfit('girl')).w).toBeGreaterThan(CROPS.hair.w)
+    // Every face detail fits its window, so face tiles stay close up.
+    expect(tileCrop('face', defaultOutfit('guy'))).toEqual(CROPS.face)
     expect(tileCrop('face', defaultOutfit('girl'))).toEqual(CROPS.face)
   })
 
@@ -355,6 +357,9 @@ describe('buildStack', () => {
     // A flower still reads as tucked under a bucket hat's brim.
     expect(hidesAccessory('bucket', 'flower')).toBe(false)
     expect(hidesAccessory('fedora', 'headphones')).toBe(false)
+    expect(hidesAccessory('graduation', 'pencil')).toBe(true)
+    // Hoops hang below even a straw hat's brim.
+    expect(hidesAccessory('straw', 'hoops')).toBe(false)
   })
 
   it('hides the body beside the bottom worn over it', () => {
@@ -403,10 +408,14 @@ describe('buildStack', () => {
     expect(hiddenRegion({ top: 140 })).toBe('M-400 -400H904V140H-400Z')
     const scraps = hiddenRegion({ top: 140, scraps: [[10, 150, 4, 2]] })
     expect(scraps.endsWith('M10 150h4v2h-4Z')).toBe(true)
+    // A hat's edge runs on out to both sides at the height of its ends.
     const edge = EDGES['hat-cap']
+    const last = edge.bottoms[edge.bottoms.length - 1]
     const d = hiddenRegion({ edge: 'hat-cap' })
-    expect(d.startsWith(`M${edge.x} -400H${edge.x + edge.bottoms.length * EDGE_STEP}`)).toBe(true)
-    expect(d.endsWith(`H${edge.x}Z`)).toBe(true)
+    expect(d.startsWith(`M-400 -400H904V${last}H${edge.x + edge.bottoms.length * EDGE_STEP}`)).toBe(
+      true,
+    )
+    expect(d.endsWith(`V${edge.bottoms[0]}H${edge.x}H-400Z`)).toBe(true)
   })
 
   it('puts the held item in the hand that holds it', () => {
