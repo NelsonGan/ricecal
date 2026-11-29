@@ -1337,7 +1337,7 @@ export const AVATAR_LAYERS = {
   'mark-milk-moustache': {
     source: require('../../../assets/avatar/mark-milk-moustache.webp'),
     x: 197,
-    y: 278,
+    y: 274,
     w: 92,
     h: 30,
   },
