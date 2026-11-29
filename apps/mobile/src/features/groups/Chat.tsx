@@ -25,6 +25,7 @@ import {
   FlatList,
   Keyboard,
   Modal,
+  Text as PlainText,
   Platform,
   ScrollView,
   type ScrollViewProps,
@@ -1312,24 +1313,44 @@ const Composer = memo(function Composer({
           className="min-h-[44px] min-w-0 flex-1 flex-row items-end rounded-[22px] border border-line bg-surface pl-4 pr-1"
           style={{ marginBottom: (SEND - 44) / 2 }}
         >
-          <TextInput
-            allowFontScaling={TEXT_SCALES}
-            ref={ref}
-            value={value}
-            onChangeText={onChange}
-            selection={placed}
-            onSelectionChange={(event) => {
-              setCaret(event.nativeEvent.selection.end)
-              setPlaced(undefined)
-            }}
-            placeholder={placeholder}
-            placeholderTextColor={colors.faint}
-            multiline
-            // The server puts a camera and a space in front of a caption.
-            maxLength={photo ? PHOTO_CAPTION_MAX : 500}
-            accessibilityLabel={placeholder}
-            className="max-h-[120px] min-w-0 flex-1 py-2.5 font-body text-[16px] leading-[21px] text-ink"
-          />
+          <View className="min-w-0 flex-1">
+            {/* Drawn here rather than as the input's placeholder, which wraps
+                in a multiline field: a long group name made an empty field
+                two lines tall. One line, cut with an ellipsis. A plain Text,
+                not the app's, which opens the leading for CJK and tall
+                scripts and drops Android's font padding: either would put it
+                off the line the typed text sits on. */}
+            {value ? null : (
+              <PlainText
+                allowFontScaling={TEXT_SCALES}
+                pointerEvents="none"
+                numberOfLines={1}
+                importantForAccessibility="no"
+                accessibilityElementsHidden
+                className="absolute inset-x-0 top-2.5 font-body text-[16px] leading-[21px] text-faint"
+              >
+                {placeholder}
+              </PlainText>
+            )}
+            <TextInput
+              allowFontScaling={TEXT_SCALES}
+              ref={ref}
+              value={value}
+              onChangeText={onChange}
+              selection={placed}
+              onSelectionChange={(event) => {
+                setCaret(event.nativeEvent.selection.end)
+                setPlaced(undefined)
+              }}
+              multiline
+              // The server puts a camera and a space in front of a caption.
+              maxLength={photo ? PHOTO_CAPTION_MAX : 500}
+              accessibilityLabel={placeholder}
+              // No side padding, which Android adds and iOS does not, so
+              // the text starts where the placeholder above is drawn.
+              className="max-h-[120px] px-0 py-2.5 font-body text-[16px] leading-[21px] text-ink"
+            />
+          </View>
           {/* Inside the field's end, as messengers keep the camera: 42pt, so
               it sits in the field's height and still takes a thumb. */}
           <Tappable
