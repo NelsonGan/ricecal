@@ -1,8 +1,10 @@
+import { hiddenRegion } from '../clipPath'
+import { EDGE_STEP, EDGES, SPANS } from '../clips.generated'
 import { AVATAR_LAYERS, HAT_HAIR_CLIP } from '../layers.generated'
 import { calorieMood, MOODS, moodPose } from '../mood'
 import { REACH } from '../rig'
 import { buildStack } from '../stack'
-import { CROPS, tileCrop } from '../tiles'
+import { CROPS, PORTRAIT_CROP, tileCrop } from '../tiles'
 import { ACTIONS, DISSOLVE_MS, sample, windowOpacity } from '../timeline'
 import {
   BASES,
@@ -317,14 +319,94 @@ describe('buildStack', () => {
     expect(hidesAccessory(null, 'cat-ears')).toBe(false)
   })
 
-  it('clips the hair under a hat', () => {
+  it('cuts the hair under a hat along the hat, and a bun along its hair line', () => {
+    const under = (hair: Outfit['hair'], headwear: Outfit['headwear']) =>
+      buildStack({ ...defaultOutfit('girl'), hair, headwear }, moodPose('onTrack', false)).find(
+        (entry) => entry.name === `hair-${hair}-front`,
+      )?.clip
+    expect(under('pigtails', 'cap')?.edge).toBe('hat-cap')
+    expect(under('chopstick-bun', 'cap')?.top).toBe(HAT_HAIR_CLIP.cap)
+    expect(under('pigtails', null)).toBeUndefined()
+    // A tudung hides the hair whole, so nothing of it is drawn to cut.
+    expect(under('pigtails', 'tudung')).toBeUndefined()
+  })
+
+  it('has an edge for every hat that cuts the hair and for every bottom', () => {
+    for (const [hat, line] of Object.entries(HAT_HAIR_CLIP))
+      if (line !== null) expect([hat, `hat-${hat}` in EDGES]).toEqual([hat, true])
+    for (const bottom of WARDROBE.bottom)
+      expect([bottom, `bottom-${bottom}` in EDGES]).toEqual([bottom, true])
+  })
+
+  it('hides a boot above the hem of the bottom worn over it', () => {
     const stack = buildStack(
-      { ...defaultOutfit('guy'), headwear: 'cap' },
+      { ...defaultOutfit('guy'), bottom: 'jeans', shoes: 'rain-boots' },
       moodPose('onTrack', false),
     )
-    expect(stack.find((entry) => entry.name === 'hair-bedhead-front')?.clipTop).toBe(
-      HAT_HAIR_CLIP.cap,
+    expect(stack.find((entry) => entry.name === 'shoes-rain-boots')?.clip).toEqual({
+      edge: 'bottom-jeans',
+    })
+  })
+
+  it('hides what a brim over the ears would leave as a fragment', () => {
+    expect(hidesAccessory('straw', 'pencil')).toBe(true)
+    expect(hidesAccessory('terendak', 'headphones')).toBe(true)
+    expect(hidesAccessory('bucket', 'pencil')).toBe(true)
+    // A flower still reads as tucked under a bucket hat's brim.
+    expect(hidesAccessory('bucket', 'flower')).toBe(false)
+    expect(hidesAccessory('fedora', 'headphones')).toBe(false)
+  })
+
+  it('hides the body beside the bottom worn over it', () => {
+    const stack = buildStack(
+      { ...defaultOutfit('guy'), bottom: 'sarong' },
+      moodPose('onTrack', false),
     )
+    expect(stack.find((entry) => entry.name === 'body')?.clip).toEqual({ span: 'bottom-sarong' })
+    for (const bottom of WARDROBE.bottom)
+      expect([bottom, `bottom-${bottom}` in SPANS]).toEqual([bottom, true])
+  })
+
+  it('keeps a rumbling tummy under what the hand holds', () => {
+    const stack = names({ ...defaultOutfit('guy'), held: 'dumbbell' }, moodPose('hungry', true))
+    expect(stack.indexOf('fx-rumble')).toBeLessThan(stack.indexOf('held-dumbbell'))
+    // Every other effect is still drawn over the figure.
+    const full = names(defaultOutfit('guy'), moodPose('stuffed', false))
+    expect(full.at(-1)).toBe('fx-stuffed')
+  })
+
+  it('draws what sits on the upper lip over glasses, and the rest under them', () => {
+    const lip = names(
+      { ...defaultOutfit('guy'), face: 'handlebar', accessory: 'square-glasses' },
+      moodPose('onTrack', false),
+    )
+    expect(lip.indexOf('mark-handlebar')).toBeGreaterThan(lip.indexOf('acc-square-glasses'))
+    const cheek = names(
+      { ...defaultOutfit('guy'), face: 'freckles', accessory: 'square-glasses' },
+      moodPose('onTrack', false),
+    )
+    expect(cheek.indexOf('mark-freckles')).toBeLessThan(cheek.indexOf('acc-square-glasses'))
+  })
+
+  it('makes the guy and girl cards wide enough for the widest hair and extra', () => {
+    for (const name of Object.keys(AVATAR_LAYERS) as (keyof typeof AVATAR_LAYERS)[]) {
+      if (!name.startsWith('hair-') && !name.startsWith('acc-')) continue
+      const box = AVATAR_LAYERS[name]
+      expect([
+        name,
+        box.x >= PORTRAIT_CROP.x && box.x + box.w <= PORTRAIT_CROP.x + PORTRAIT_CROP.w,
+      ]).toEqual([name, true])
+    }
+  })
+
+  it('describes each clip as one hidden region', () => {
+    expect(hiddenRegion({ top: 140 })).toBe('M-400 -400H904V140H-400Z')
+    const scraps = hiddenRegion({ top: 140, scraps: [[10, 150, 4, 2]] })
+    expect(scraps.endsWith('M10 150h4v2h-4Z')).toBe(true)
+    const edge = EDGES['hat-cap']
+    const d = hiddenRegion({ edge: 'hat-cap' })
+    expect(d.startsWith(`M${edge.x} -400H${edge.x + edge.bottoms.length * EDGE_STEP}`)).toBe(true)
+    expect(d.endsWith(`H${edge.x}Z`)).toBe(true)
   })
 
   it('puts the held item in the hand that holds it', () => {

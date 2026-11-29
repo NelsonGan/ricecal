@@ -249,9 +249,9 @@ export const AVATAR_LAYERS = {
   'arm-R-hold-over': {
     source: require('../../../assets/avatar/arm-R-hold-over.webp'),
     x: 295,
-    y: 473,
-    w: 64,
-    h: 71,
+    y: 489,
+    w: 49,
+    h: 55,
   },
   'arm-R-hold-under': {
     source: require('../../../assets/avatar/arm-R-hold-under.webp'),
@@ -265,7 +265,7 @@ export const AVATAR_LAYERS = {
     x: 296,
     y: 465,
     w: 62,
-    h: 37,
+    h: 47,
   },
   'arm-R-pocket-over': {
     source: require('../../../assets/avatar/arm-R-pocket-over.webp'),

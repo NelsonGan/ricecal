@@ -1,11 +1,4 @@
-import {
-  Canvas,
-  Group,
-  Image,
-  rect,
-  type SkImage,
-  type Transforms3d,
-} from '@shopify/react-native-skia'
+import { Canvas, Group, Image, type SkImage, type Transforms3d } from '@shopify/react-native-skia'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { View } from 'react-native'
 import {
@@ -20,7 +13,7 @@ import {
   withTiming,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-
+import { hiddenPath } from './clipPath'
 import { preloadAvatarLayers, useAvatarImages } from './images'
 import { AVATAR_LAYERS, type AvatarLayerName } from './layers.generated'
 import { type AvatarMood, type AvatarState, MOODS, moodPose } from './mood'
@@ -378,15 +371,14 @@ function LayerImage({
       opacity={opacity}
     />
   )
-  const clipped =
-    layer.clipTop !== undefined ? (
-      // Hair under a hat: everything above the brim line is cut away.
-      <Group clip={rect(0, layer.clipTop, CANVAS.width, CANVAS.height - layer.clipTop)}>
-        {drawing}
-      </Group>
-    ) : (
-      drawing
-    )
+  const clipped = layer.clip ? (
+    // Hair under a hat or a boot under a trouser leg: the covered part is cut away.
+    <Group clip={hiddenPath(layer.clip)} invertClip>
+      {drawing}
+    </Group>
+  ) : (
+    drawing
+  )
   return bone.transform ? (
     <Group transform={bone.transform} origin={bone.origin}>
       {clipped}

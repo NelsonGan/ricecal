@@ -18,22 +18,19 @@ import {
   usePaneWidth,
   useToast,
 } from '@/ui'
-import { type AvatarCrop, AvatarFigure } from './AvatarFigure'
+import { AvatarFigure } from './AvatarFigure'
 import { AVATAR_LAYERS, type AvatarLayerName } from './layers.generated'
-import { headroom } from './stack'
-import { tileCrop } from './tiles'
+import { PORTRAIT_CROP, PORTRAIT_HEAD, tileCrop } from './tiles'
 import { useAvatar, useSaveAvatar } from './useAvatar'
 import {
   type AvatarBase,
   BASES,
-  defaultOutfit,
   hidesAccessory,
   itemsFor,
   OPTIONAL,
   type Outfit,
   SLOTS,
   type Slot,
-  WARDROBE,
   withBase,
   withItem,
 } from './wardrobe'
@@ -54,22 +51,6 @@ const SLOT_ICON: Record<Exclude<Slot, 'hair' | 'face'>, AvatarLayerName> = {
   held: 'held-teh-tarik',
 }
 
-/** Head and shoulders, for the guy and girl cards. */
-const PORTRAIT: AvatarCrop = { x: 58, y: 0, w: 380, h: 400 }
-
-/**
- * The portrait with room above the canvas for the tallest extra (bunny ears, a
- * halo, which starts wholly above row 0 and was left off altogether). Fixed
- * rather than grown with the outfit, so choosing bunny ears does not push the
- * tiles down under the finger about to tap the next one.
- */
-const PORTRAIT_CROP: AvatarCrop = (() => {
-  const lift = Math.max(
-    ...WARDROBE.accessory.map((item) => headroom({ ...defaultOutfit('guy'), accessory: item })),
-  )
-  return { ...PORTRAIT, y: PORTRAIT.y - lift, h: PORTRAIT.h + lift }
-})()
-
 /** The outfit as it would be on the other base, bare-headed so the face shows. */
 function portraitOf(outfit: Outfit, base: AvatarBase): Outfit {
   return { ...withBase(outfit, base), headwear: null, held: null }
@@ -87,7 +68,9 @@ function BaseCard({
   onPress: () => void
 }) {
   const [width, setWidth] = useState(0)
-  const portrait = Math.min(78, width * 0.5)
+  // The head is drawn at one size; the picture is wider than the head by as
+  // much as pigtails or a flower behind the ear reach past it.
+  const portrait = (Math.min(78, width * 0.5) * PORTRAIT_CROP.w) / PORTRAIT_HEAD
   return (
     <Tappable
       onPress={onPress}

@@ -364,11 +364,40 @@ const ON_CROWN: ReadonlySet<string> = new Set([
  */
 const ON_EARS: ReadonlySet<string> = new Set(['flower', 'frangipani', 'jasmine', 'hoops', 'pencil'])
 
+/**
+ * What a brim that comes down over the ears covers. A straw hat or a terendak
+ * left a pencil, a flower or jasmine as a fragment under its edge and drew a
+ * headphone band as a ring floating around the crown; a bucket hat's or a frog
+ * hat's brim leaves only the tip of a pencil, while a flower still reads as
+ * tucked under it.
+ */
+const UNDER_BRIM: Readonly<Record<string, ReadonlySet<string>>> = {
+  straw: new Set([...ON_EARS, 'headphones']),
+  terendak: new Set([...ON_EARS, 'headphones']),
+  bucket: new Set(['pencil']),
+  'flower-bucket': new Set(['pencil']),
+  frog: new Set(['pencil']),
+}
+
 /** Whether this headwear hides this extra, which is then kept but not drawn. */
 export function hidesAccessory(headwear: string | null, accessory: string | null): boolean {
   if (headwear === null || accessory === null) return false
-  return ON_CROWN.has(accessory) || (HIDES_HAIR.has(headwear) && ON_EARS.has(accessory))
+  return (
+    ON_CROWN.has(accessory) ||
+    (HIDES_HAIR.has(headwear) && ON_EARS.has(accessory)) ||
+    (UNDER_BRIM[headwear]?.has(accessory) ?? false)
+  )
 }
+
+/**
+ * Hairstyles gathered into buns on top of the head, which a hat hides whole:
+ * they are cut along the hat's flat hair line. Every other hairstyle is cut
+ * along the hat's own lower edge, so pigtails, a ponytail or curls wider than
+ * the hat come out from under it instead of being sliced flat where the line
+ * crossed them; a bun cut that way left its loose strands standing up beside
+ * the hat. `scripts/avatar-clips.mjs` reads this list.
+ */
+export const BUNS: ReadonlySet<string> = new Set(['chopstick-bun', 'space-buns'])
 
 export type Outfit = {
   base: AvatarBase

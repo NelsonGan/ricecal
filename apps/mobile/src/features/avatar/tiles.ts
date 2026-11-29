@@ -1,6 +1,17 @@
 import type { AvatarCrop } from './AvatarFigure'
 import { AVATAR_LAYERS, type AvatarLayerName } from './layers.generated'
-import { type AvatarBase, BASES, itemsFor, type Outfit, SLOTS, type Slot } from './wardrobe'
+import { PIVOT } from './rig'
+import { headroom } from './stack'
+import {
+  type AvatarBase,
+  BASES,
+  defaultOutfit,
+  itemsFor,
+  type Outfit,
+  SLOTS,
+  type Slot,
+  WARDROBE,
+} from './wardrobe'
 
 /**
  * The part of the figure each slot's tiles show, on the avatar canvas: the
@@ -95,3 +106,26 @@ export function tileCrop(slot: Slot, worn: Outfit): AvatarCrop {
   if (slot !== 'headwear' || !worn.accessory) return crop
   return grow(crop, pieceLayers('accessory', worn.accessory), false)
 }
+
+/** How many canvas units across the head the guy and girl cards draw at their set size. */
+export const PORTRAIT_HEAD = 380
+
+/**
+ * Head and shoulders for the guy and girl cards, centred on the face. It is as
+ * wide as the widest hair or extra (pigtails, a ponytail, a flower behind the
+ * ear), which a window the head's width cut off along a straight line in the
+ * middle of the card, and tall enough for the tallest extra (bunny ears, a
+ * halo). Fixed rather than grown with the outfit, so choosing bunny ears does
+ * not push the tiles down under the finger about to tap the next one.
+ */
+export const PORTRAIT_CROP: AvatarCrop = (() => {
+  const reach = (Object.keys(AVATAR_LAYERS) as AvatarLayerName[])
+    .filter((name) => name.startsWith('hair-') || name.startsWith('acc-'))
+    .map((name) => AVATAR_LAYERS[name])
+    .flatMap((box) => [PIVOT.neck.x - box.x, box.x + box.w - PIVOT.neck.x])
+  const half = Math.max(PORTRAIT_HEAD / 2, ...reach)
+  const lift = Math.max(
+    ...WARDROBE.accessory.map((item) => headroom({ ...defaultOutfit('guy'), accessory: item })),
+  )
+  return { x: PIVOT.neck.x - half, y: -lift, w: half * 2, h: 400 + lift }
+})()
