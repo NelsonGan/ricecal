@@ -5,6 +5,7 @@ import { Tappable, Text } from '@/ui'
 import { AvatarFigure } from './AvatarFigure'
 import { AVATAR_CANVAS } from './layers.generated'
 import type { AvatarState } from './mood'
+import { headroom } from './stack'
 import type { Outfit } from './wardrobe'
 
 /** Room under the figure for the one line of numbers. */
@@ -40,7 +41,8 @@ export function AvatarSummary({
 }) {
   const { t } = useTranslation('avatar')
   const figureHeight = Math.max(0, height - CAPTION_HEIGHT)
-  const width = (figureHeight * AVATAR_CANVAS.width) / AVATAR_CANVAS.height
+  // A tall hat makes the figure a little smaller rather than poke out of the card.
+  const width = (figureHeight * AVATAR_CANVAS.width) / (AVATAR_CANVAS.height + headroom(outfit))
   return (
     <Tappable
       onPress={onPress}

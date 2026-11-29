@@ -25,7 +25,13 @@ export const PIVOT = {
 
 /**
  * Room around the canvas that a moving figure may reach into: a leaning straw
- * hat, a sparkle drifting up. The figure is laid out at the canvas's size and
- * drawn into a slightly larger surface, so nothing is clipped at the box.
+ * hat, a sparkle drifting up, a chef's toque or bunny ears that rise past the
+ * top of the canvas. The figure is laid out at the canvas's size and drawn
+ * into a larger surface, so nothing is clipped at the box. 0.18 of the width is
+ * 90 canvas units: `REACH` plus about 30 that the eating hop and stretch lift
+ * the top of the head.
  */
-export const BLEED = 0.08
+export const BLEED = 0.18
+
+/** How far above the canvas a drawing may start. */
+export const REACH = 56

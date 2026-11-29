@@ -8,14 +8,16 @@ import { AVATAR_LAYERS, type AvatarLayerName } from './layers.generated'
  * Avatar drawings, decoded once and shared by every figure on screen: a board
  * of twenty avatars in the same tee holds one copy of the tee.
  *
- * Decoded, the whole wardrobe is about 20 MB, so drawings no figure is showing
+ * Decoded, the whole wardrobe is about 50 MB, so drawings no figure is showing
  * are let go once more than `KEEP` are held, oldest first. Decoding one again
  * takes a few milliseconds.
  */
 const decoded = new Map<AvatarLayerName, SkImage>()
 /** How many figures on screen are drawing each layer. */
 const inUse = new Map<AvatarLayerName, number>()
-const KEEP = 64
+// One tab of tiles (25 figures sharing a body, each in its own hairstyle) and
+// the figure above them, so going back to a tab does not decode it again.
+const KEEP = 128
 
 function trim(): void {
   for (const name of decoded.keys()) {
