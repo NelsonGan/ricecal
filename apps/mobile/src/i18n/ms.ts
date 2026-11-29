@@ -385,6 +385,8 @@ export const ms = {
       calories: 'Kalori dibakar',
       hours: 'j',
       minutes: 'min',
+      hoursLabel: 'Jam',
+      minutesLabel: 'Minit',
       estimate: 'Guna anggaran: {{kcal}} kcal',
       save: 'Tambah',
       saveEdit: 'Simpan',

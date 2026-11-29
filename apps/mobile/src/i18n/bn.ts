@@ -372,6 +372,8 @@ export const bn = {
       calories: 'পোড়ানো ক্যালোরি',
       hours: 'ঘ',
       minutes: 'মিনিট',
+      hoursLabel: 'ঘণ্টা',
+      minutesLabel: 'মিনিট',
       estimate: 'আনুমানিক মান নিন: {{kcal}} kcal',
       save: 'যোগ করুন',
       saveEdit: 'সংরক্ষণ',

@@ -374,6 +374,8 @@ export const hi = {
       calories: 'जली कैलोरी',
       hours: 'घं',
       minutes: 'मिनट',
+      hoursLabel: 'घंटे',
+      minutesLabel: 'मिनट',
       estimate: 'अनुमान इस्तेमाल करें: {{kcal}} kcal',
       save: 'जोड़ें',
       saveEdit: 'सेव करें',

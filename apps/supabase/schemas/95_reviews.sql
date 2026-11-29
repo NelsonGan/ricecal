@@ -432,7 +432,9 @@ as $$
     count(d.weight_kg)::integer,
 
     (count(*) filter (where d.has_activity))::integer,
-    round(avg(d.active_kcal) filter (where d.has_activity), 0),
+    -- Over the days the store reported and the days with an activity typed in
+    -- by hand, which the store may never have seen. Steps stay the store's.
+    round(avg(d.active_kcal) filter (where d.has_activity or d.active_kcal > 0), 0),
     round(avg(d.steps)       filter (where d.has_activity), 0),
     (count(*) filter (where d.steps >= d.step_goal))::integer,
     (array_agg(d.step_goal order by d.at desc))[1],

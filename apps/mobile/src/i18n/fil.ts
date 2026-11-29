@@ -386,6 +386,8 @@ export const fil = {
       calories: 'Nasunog na calories',
       hours: 'h',
       minutes: 'min',
+      hoursLabel: 'Oras',
+      minutesLabel: 'Minuto',
       estimate: 'Gamitin ang tantya: {{kcal}} kcal',
       save: 'Idagdag',
       saveEdit: 'I-save',

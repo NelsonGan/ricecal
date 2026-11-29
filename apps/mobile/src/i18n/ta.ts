@@ -378,6 +378,8 @@ export const ta = {
       calories: 'எரித்த கலோரிகள்',
       hours: 'ம',
       minutes: 'நிமி',
+      hoursLabel: 'மணிநேரம்',
+      minutesLabel: 'நிமிடங்கள்',
       estimate: 'மதிப்பீட்டைப் பயன்படுத்து: {{kcal}} kcal',
       save: 'சேர்',
       saveEdit: 'சேமி',

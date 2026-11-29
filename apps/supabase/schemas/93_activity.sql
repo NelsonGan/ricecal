@@ -189,7 +189,7 @@ as $$
     -- Averaged over the days the provider HAS, not over the range. A week with
     -- two days of watch data averaged over seven reads as a sedentary week,
     -- which is a claim about the user rather than about the watch.
-    round(avg(d.active_kcal) filter (where d.has_data), 0),
+    round(avg(d.active_kcal) filter (where d.has_data or d.active_kcal > 0), 0),
     sum(d.active_kcal)::integer,
     round(avg(d.resting_kcal) filter (where d.resting_kcal is not null), 0),
     round(avg(d.resting_kcal + d.active_kcal) filter (where d.resting_kcal is not null), 0),
@@ -276,7 +276,7 @@ as $$
     max(d.at),
     count(*)::integer,
     (count(*) filter (where d.has_data))::integer,
-    round(avg(d.active_kcal) filter (where d.has_data), 0),
+    round(avg(d.active_kcal) filter (where d.has_data or d.active_kcal > 0), 0),
     sum(d.active_kcal)::integer,
     round(avg(d.resting_kcal) filter (where d.resting_kcal is not null), 0),
     sum(d.resting_kcal)::integer,

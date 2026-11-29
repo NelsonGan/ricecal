@@ -375,6 +375,8 @@ export const ko = {
       calories: '소모 칼로리',
       hours: '시간',
       minutes: '분',
+      hoursLabel: '시간',
+      minutesLabel: '분',
       estimate: '추정치 사용: {{kcal}} kcal',
       save: '추가',
       saveEdit: '저장',

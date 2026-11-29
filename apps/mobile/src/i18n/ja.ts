@@ -379,6 +379,8 @@ export const ja = {
       calories: '消費カロリー',
       hours: '時間',
       minutes: '分',
+      hoursLabel: '時間',
+      minutesLabel: '分',
       estimate: '推定値を使う：{{kcal}} kcal',
       save: '追加',
       saveEdit: '保存',

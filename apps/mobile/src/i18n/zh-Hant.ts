@@ -378,6 +378,8 @@ export const zhHant = {
       calories: '消耗熱量',
       hours: '小時',
       minutes: '分鐘',
+      hoursLabel: '小時',
+      minutesLabel: '分鐘',
       estimate: '使用估算值：{{kcal}} 大卡',
       save: '新增',
       saveEdit: '儲存',

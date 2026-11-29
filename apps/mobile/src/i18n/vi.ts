@@ -378,6 +378,8 @@ export const vi = {
       calories: 'Calo đã đốt',
       hours: 'giờ',
       minutes: 'phút',
+      hoursLabel: 'Giờ',
+      minutesLabel: 'Phút',
       estimate: 'Dùng ước tính: {{kcal}} kcal',
       save: 'Thêm',
       saveEdit: 'Lưu',

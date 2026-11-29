@@ -1,7 +1,7 @@
 import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -26,7 +26,7 @@ import { useDeleteConfirm, useEnergyBody, WheelSheet } from '@/features/workouts
 import { uuid } from '@/features/workouts/model'
 import { UnitWheel } from '@/features/workouts/RestSheet'
 import { WhenSheet } from '@/features/workouts/WhenSheet'
-import { WorkoutUnavailable } from '@/features/workouts/WorkoutForm'
+import { unavailableState, WorkoutUnavailable } from '@/features/workouts/WorkoutForm'
 import { datePattern } from '@/lib/dates'
 import { useBack } from '@/lib/navigation'
 import { useOnline } from '@/lib/online'
@@ -63,18 +63,23 @@ const DEFAULT_DURATION_S = 30 * MINUTE_S
 export default function AddActivityScreen() {
   const { id, date } = useLocalSearchParams<{ id?: string; date?: string }>()
   const existing = useActivitySession(id)
+  // Held here, above the query, while a delete runs: the delete drops the
+  // query, and the form (with its closing dialog) would give way to an empty
+  // page and a refetch of what was just deleted before the page had gone.
+  const [deleting, setDeleting] = useState<ActivitySession | null>(null)
+  const session = deleting ?? existing.data
 
   if (id) {
-    if (!existing.data) {
+    if (!session) {
       return (
         <WorkoutUnavailable
-          state={existing.isPending ? 'loading' : existing.isError ? 'unreachable' : 'missing'}
+          state={unavailableState(existing)}
           fallback="/today"
           icon={{ set: 'body', name: 'stopwatch' }}
         />
       )
     }
-    return <ActivityForm key={existing.data.id} session={existing.data} />
+    return <ActivityForm key={session.id} session={session} hold={setDeleting} />
   }
   return (
     <ActivityForm date={date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : dateKey(new Date())} />
@@ -91,7 +96,16 @@ function defaultStart(date: string): number {
   return Math.min(onDay, now)
 }
 
-function ActivityForm({ session, date }: { session?: ActivitySession; date?: string }) {
+function ActivityForm({
+  session,
+  date,
+  hold,
+}: {
+  session?: ActivitySession
+  date?: string
+  /** Keeps the page's row while it is deleted; see `AddActivityScreen`. */
+  hold?: (session: ActivitySession | null) => void
+}) {
   const { t } = useTranslation(['activity', 'common'])
   const goBack = useBack('/today')
   const toast = useToast()
@@ -107,34 +121,46 @@ function ActivityForm({ session, date }: { session?: ActivitySession; date?: str
   const [durationS, setDurationS] = useState(session?.durationS ?? DEFAULT_DURATION_S)
   const [kcal, setKcal] = useState(session ? String(session.activeKcal) : '')
   const [picking, setPicking] = useState<'kind' | 'start' | 'duration' | null>(null)
+  // Minted once for the page, not per tap: a save that landed but whose reply
+  // was lost, tapped again, must land on the same row rather than add a second
+  // activity and count its calories twice.
+  const [id] = useState(() => session?.id ?? uuid())
+  // Set in the same tick as the tap, which `save.isPending` is not: two taps
+  // before the button re-renders sent two saves.
+  const sending = useRef(false)
 
   const estimate = kind ? estimateActivityKcal(kind, durationS, body) : null
   const figure = Number(kcal)
   const valid = kind !== null && kcal !== '' && figure > 0 && figure <= MAX_MANUAL_KCAL
 
-  const [deleting, setDeleting] = useState<ActivitySession | null>(null)
   const confirmDelete = useDeleteConfirm({
-    item: deleting ?? session,
+    item: session,
     title: t('activity:manual.deleteTitle'),
     description: t('activity:manual.deleteBody'),
     remove: (gone) => remove.mutateAsync(gone.id),
-    hold: setDeleting,
+    hold: (held) => hold?.(held),
     failed: t('common:offline.unreachableTitle'),
     done: goBack,
   })
 
   const submit = () => {
-    if (!valid || !kind) return
+    if (!valid || !kind || sending.current) return
     // Offline the save would pause rather than fail, and the button spin with
     // no way out; nothing here is lost by saying so and staying.
     if (!online) {
       toast.show({ title: t('common:offline.title'), tone: 'error' })
       return
     }
-    const day = dateKey(new Date(startedAt))
+    // An edit that left the start alone keeps its day: worked out again on a
+    // phone in another timezone, the same instant can fall on another date.
+    const day =
+      session && Date.parse(session.startedAt) === startedAt
+        ? session.date
+        : dateKey(new Date(startedAt))
+    sending.current = true
     save.mutate(
       {
-        id: session?.id ?? uuid(),
+        id,
         kind,
         startedAt: new Date(startedAt).toISOString(),
         durationS,
@@ -152,6 +178,9 @@ function ActivityForm({ session, date }: { session?: ActivitySession; date?: str
           goBack()
         },
         onError: () => toast.show({ title: t('activity:manual.failed'), tone: 'error' }),
+        onSettled: () => {
+          sending.current = false
+        },
       },
     )
   }
@@ -304,14 +333,14 @@ function DurationSheet({
           options={HOURS}
           value={String(h)}
           onChange={(next) => setH(Number(next))}
-          accessibilityLabel={t('manual.duration')}
+          accessibilityLabel={t('manual.hoursLabel')}
         />
         <UnitWheel
           unit={t('manual.minutes')}
           options={MINUTES}
           value={String(m)}
           onChange={(next) => setM(Number(next))}
-          accessibilityLabel={t('manual.duration')}
+          accessibilityLabel={t('manual.minutesLabel')}
         />
       </View>
     </WheelSheet>

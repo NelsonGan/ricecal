@@ -5875,7 +5875,14 @@ A row added this way opens the same page to edit or delete it.
   same figure to `active_kcal`; it is in `session_kcal` too, so the walking
   remainder in a review stays the store's. `has_activity` still means the store
   reported the day, so a typed-in run does not average a zero step count into a
-  review.
+  review; the burn is averaged over those days and every day with a typed-in
+  activity (`review_summary`, `activity_series`, `activity_summary`). A review
+  with typed-in activities and no scale or watch keeps its body step, showing the
+  burn without the steps and exercise minutes only a store measures.
+- **A save is sent once.** The id is minted once for the page, so a save whose
+  reply was lost and is tapped again lands on the same row rather than adding the
+  calories twice. An edit that leaves the start alone keeps its day, which the
+  same instant worked out in another timezone would not.
 - **One that ended within the last day is shared to the person's groups** as a
   synced workout is (`group_share_activity`), "Badminton (75 min)"; one typed in
   days later is not, for the reason a late workout is not.

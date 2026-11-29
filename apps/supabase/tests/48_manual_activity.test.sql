@@ -3,7 +3,7 @@
 -- sync of the store cannot touch it, and deleting it leaves nothing behind.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 \set user_a '41414141-4141-4141-4141-414141414141'
 \set user_b '42424242-4242-4242-4242-424242424242'
 \set act_1 'c0000000-0000-0000-0000-000000000001'
@@ -66,6 +66,9 @@ select results_eq($q$select at, active_kcal from public.day_marks('2026-11-19', 
 select results_eq($q$select active_kcal, session_kcal, has_activity from public.review_days('2026-11-20', '2026-11-21') order by at$q$,
   $q$values (825, 615, true), (330, 330, false)$q$,
   'a review counts it as moving, and the walking left over is still the store''s');
+select results_eq($q$select active_days, active_kcal_avg, steps_avg, sessions from public.review_summary('week', '2026-11-16')$q$,
+  $q$values (1, 578::numeric, 6000::numeric, 4)$q$,
+  'its review averages the burn over the day the store never saw too, and the steps over the store''s day alone');
 
 -- Another account cannot overwrite it by its id, nor see it.
 reset role;

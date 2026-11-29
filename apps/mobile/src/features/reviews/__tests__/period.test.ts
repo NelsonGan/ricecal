@@ -109,8 +109,8 @@ describe('how many steps a story has', () => {
     expect(reviewSteps(summary(), 5)).toEqual(['card', 'food', 'calories', 'body'])
   })
 
-  it('drops the body step when there is neither a weigh in nor a watch', () => {
-    expect(reviewSteps(summary({ weighIns: 0, activeDays: 0 }), 5)).toEqual([
+  it('drops the body step when there is no weigh in, no watch and nothing typed in', () => {
+    expect(reviewSteps(summary({ weighIns: 0, activeDays: 0, sessions: 0 }), 5)).toEqual([
       'card',
       'food',
       'calories',
@@ -120,6 +120,10 @@ describe('how many steps a story has', () => {
   it('keeps it for a scale alone, and for a watch alone', () => {
     expect(reviewSteps(summary({ activeDays: 0 }), 5)).toContain('body')
     expect(reviewSteps(summary({ weighIns: 0 }), 5)).toContain('body')
+  })
+
+  it('keeps it for activities typed in by hand, with no scale and no watch', () => {
+    expect(reviewSteps(summary({ weighIns: 0, activeDays: 0, sessions: 2 }), 5)).toContain('body')
   })
 
   it('drops the food step when nothing came back to list', () => {

@@ -384,6 +384,8 @@ export const id = {
       calories: 'Kalori terbakar',
       hours: 'j',
       minutes: 'mnt',
+      hoursLabel: 'Jam',
+      minutesLabel: 'Menit',
       estimate: 'Pakai perkiraan: {{kcal}} kkal',
       save: 'Tambah',
       saveEdit: 'Simpan',

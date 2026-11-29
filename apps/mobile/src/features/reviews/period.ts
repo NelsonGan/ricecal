@@ -105,8 +105,9 @@ export function reviewSteps(
   if (workouts > 0) steps.push('training')
   if (meals > 0) steps.push('food')
   steps.push('calories')
-  // Either a scale or a watch is enough for a body step; neither is not.
-  if (summary.weighIns > 0 || summary.activeDays > 0) steps.push('body')
+  // A scale, a watch or an activity typed in is enough for a body step;
+  // none of them is not.
+  if (summary.weighIns > 0 || summary.activeDays > 0 || summary.sessions > 0) steps.push('body')
   return steps
 }
 
