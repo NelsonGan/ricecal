@@ -119,9 +119,10 @@ export function WaterCard({
           tank's height is measured rather than fixed.
 
           `grow`, not `flex-1`, on the surface and the box inside it. A
-          `flex-1` box has a basis of nothing, so `minHeight` never reached the
-          row: a tall activity card left this one shorter than its tank, and the
-          card clipped the tank's bottom edge and its own slab. */}
+          `flex-1` surface starts from nothing and may shrink, so it could end
+          up shorter than the box's `minHeight`: beside a tall activity card the
+          card came out shorter than its tank and clipped the tank's bottom
+          edge and its own slab. */}
       <Card flush className={className} contentClassName="grow gap-0">
         <View
           className="grow"
