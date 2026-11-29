@@ -4845,9 +4845,9 @@ one bald, blank-faced base body, then every face, hairstyle, garment and pose
 as an edit of that body, registered back onto it and cut out by difference.
 `buildStack` orders them:
 
-    hair behind, body, head, ears, arm under, shoes, bottom, top, held item,
-    arm over, face, hair in front, glasses, headwear, the spoon and the
-    eating arm, effects
+    hair behind, body, head, ears, arm under, shoes, bottom, top, tudung
+    drape, held item, arm over, face, hair in front, glasses, headwear, the
+    spoon and the eating arm, effects
 
 Each resting arm is cut in two: the part a sleeve covers sits under the top
 and the hand in front of the body over it, which is how any top works with
@@ -4859,7 +4859,15 @@ baked lighter there showed as a pale line across every arm). The eating arm
 is one piece raised in front of everything, so long
 hair, glasses or a tudung never hide the spoon. The body is split at the neck
 so the head can move on its own, and a tudung likewise into a hood that moves
-with the head and a drape that stays on the shoulders.
+with the head and a drape that stays on the shoulders. The drape sits under
+the hands like any garment: drawn last, it hid the thumbs up and most of a
+satay or an ais krim.
+A held item (teh tarik, ice bag, satay, ais krim) is drawn whole on its own
+rather than cut out of an edit of the body, then placed behind the closed hand
+so the fist grips its handle, loop or stick. Cut out by difference, the shirt
+behind it showed through the glass, the mug lost its left side and loose
+fragments floated around the rest. Each must also fit inside the customise
+screen's Hold tile (`CROPS.held`, canvas rows 368 to 668).
 The crown of the head belongs to the hair layer rather than the body, because
 a bun or a flat top reshapes it and a layer cannot erase. A hat hides the hair
 above its brim (`HAT_HAIR_CLIP`); a tudung hides the hair and the ears.

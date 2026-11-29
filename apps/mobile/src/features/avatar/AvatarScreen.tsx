@@ -44,7 +44,7 @@ const CROPS: Record<Slot, AvatarCrop> = {
   top: { x: 108, y: 330, w: 280, h: 280 },
   bottom: { x: 108, y: 470, w: 280, h: 280 },
   shoes: { x: 138, y: 548, w: 220, h: 220 },
-  held: { x: 190, y: 372, w: 300, h: 300 },
+  held: { x: 165, y: 368, w: 300, h: 300 },
 }
 
 const COLUMNS = 4
