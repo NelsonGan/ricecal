@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import {
   type ActivitySession,
+  burnedKcal,
   dateKey,
   ENTRY_FOOD_ID,
   type Entry,
@@ -318,6 +319,15 @@ function TodayContent() {
     failed: t('common:offline.unreachableTitle'),
     done: () => toast.show({ title: t('logging:added.removedToast') }),
   })
+  // One typed in by hand has no store keeping a copy, and its calories leave
+  // the day's budget with it.
+  const askManual = useAskedDelete<ActivitySession>({
+    title: t('activity:manual.deleteTitle'),
+    description: () => t('activity:manual.deleteBody'),
+    remove: (session) => removeSession.mutateAsync(session.id),
+    failed: t('common:offline.unreachableTitle'),
+    done: () => toast.show({ title: t('logging:added.removedToast') }),
+  })
 
   /**
    * Everything under the strip waits together.
@@ -446,7 +456,7 @@ function TodayContent() {
    *
    * Zero on an account with no health connection.
    */
-  const burned = settings?.activity_extends_budget === false ? 0 : (activity?.activeKcal ?? 0)
+  const burned = settings?.activity_extends_budget === false ? 0 : burnedKcal(activity)
   const budget = (targets?.kcal ?? 0) + burned
   const left = budget - eaten.kcal
   const over = left < 0
@@ -825,7 +835,7 @@ function TodayContent() {
                   loading={loading}
                   paused={!focused}
                 />
-                <ActivityCard steps={activity?.steps} loading={loading} />
+                <ActivityCard date={selectedDate} steps={activity?.steps} loading={loading} />
               </View>
             </View>
           ) : (
@@ -850,7 +860,11 @@ function TodayContent() {
                   goalMl={waterGoal}
                   paused={!focused}
                 />
-                <ActivityCard className={columns ? 'flex-1' : undefined} steps={activity?.steps} />
+                <ActivityCard
+                  className={columns ? 'flex-1' : undefined}
+                  date={selectedDate}
+                  steps={activity?.steps}
+                />
               </View>
             </>
           )}
@@ -900,12 +914,19 @@ function TodayContent() {
                   at: session.startedAt,
                   node: <SessionItem session={session} />,
                   label: sessionLabel(session),
+                  // A typed-in one opens where it can be changed: it has
+                  // nothing a workout page could add.
                   onPress: () =>
-                    router.push({
-                      pathname: '/activity/workout/[id]',
-                      params: { id: session.id },
-                    }),
-                  onDelete: () => askSession.ask(session),
+                    session.provider === 'manual'
+                      ? router.push({ pathname: '/activity/add', params: { id: session.id } })
+                      : router.push({
+                          pathname: '/activity/workout/[id]',
+                          params: { id: session.id },
+                        }),
+                  onDelete: () =>
+                    session.provider === 'manual'
+                      ? askManual.ask(session)
+                      : askSession.ask(session),
                 })),
               ]}
               onPressEntry={(entry) =>
@@ -939,6 +960,7 @@ function TodayContent() {
 
       {askWorkout.dialog}
       {askSession.dialog}
+      {askManual.dialog}
       <ConfirmSheet
         visible={Boolean(sharedDelete)}
         onClose={() => {

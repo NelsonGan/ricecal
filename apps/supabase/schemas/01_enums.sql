@@ -95,8 +95,10 @@ create type public.icon_set as enum ('body', 'dishes', 'food', 'system', 'ui');
 -- Health — reaches us by writing into one of them rather than by being a third
 -- provider. `demo` is the seeded provider the simulator and the design gallery
 -- run on, and it is a value rather than a flag so a demo row can be found and
--- deleted by the same query that would disconnect a real one.
-create type public.health_provider as enum ('apple_health', 'health_connect', 'demo');
+-- deleted by the same query that would disconnect a real one. `manual` is an
+-- activity the person typed in themselves (`94_manual_activity.sql`): no store
+-- holds it, so no sync, reconcile or dismissal touches it.
+create type public.health_provider as enum ('apple_health', 'health_connect', 'demo', 'manual');
 
 -- Why somebody reported a community recipe.
 --

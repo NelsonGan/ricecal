@@ -372,6 +372,27 @@ export const ms = {
       apple_health: 'Apple Health',
       health_connect: 'Health Connect',
       demo: 'Data demo',
+      manual: 'Ditambah oleh anda',
+    },
+
+    manual: {
+      add: 'Tambah aktiviti',
+      edit: 'Sunting aktiviti',
+      kinds: 'Aktiviti',
+      start: 'Mula',
+      duration: 'Tempoh',
+      calories: 'Kalori dibakar',
+      hours: 'j',
+      minutes: 'min',
+      estimate: 'Guna anggaran: {{kcal}} kcal',
+      save: 'Tambah',
+      saveEdit: 'Simpan',
+      added: 'Aktiviti ditambah',
+      saved: 'Aktiviti disimpan',
+      failed: 'Tidak dapat disimpan. Cuba lagi.',
+      delete: 'Padam aktiviti',
+      deleteTitle: 'Padam aktiviti ini?',
+      deleteBody: 'Kalorinya ditolak daripada hari itu.',
     },
 
     zone: {

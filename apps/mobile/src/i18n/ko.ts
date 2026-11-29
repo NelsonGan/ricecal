@@ -362,6 +362,27 @@ export const ko = {
       apple_health: 'Apple 건강',
       health_connect: 'Health Connect',
       demo: '데모 데이터',
+      manual: '직접 추가함',
+    },
+
+    manual: {
+      add: '활동 추가',
+      edit: '활동 편집',
+      kinds: '활동',
+      start: '시작',
+      duration: '시간',
+      calories: '소모 칼로리',
+      hours: '시간',
+      minutes: '분',
+      estimate: '추정치 사용: {{kcal}} kcal',
+      save: '추가',
+      saveEdit: '저장',
+      added: '활동을 추가했어요',
+      saved: '활동을 저장했어요',
+      failed: '저장하지 못했어요. 다시 시도해 주세요.',
+      delete: '활동 삭제',
+      deleteTitle: '이 활동을 삭제할까요?',
+      deleteBody: '해당 칼로리가 그날에서 빠져요.',
     },
 
     zone: {

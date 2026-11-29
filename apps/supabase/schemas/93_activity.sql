@@ -92,7 +92,10 @@ as $$
     c.at,
     c.in_bucket,
     (a.user_id is not null),
-    coalesce(a.active_kcal, 0),
+    -- An activity typed in by hand counts as moving, the way the store's own
+    -- energy does (see `94_manual_activity.sql`). It is in `session_kcal` too,
+    -- so walking, the remainder, stays the store's.
+    coalesce(a.active_kcal, 0) + coalesce(w.manual_kcal, 0),
     a.resting_kcal,
     coalesce(a.steps, 0),
     a.distance_m,
@@ -119,7 +122,8 @@ as $$
     select
       count(*)::integer                as sessions,
       sum(s.active_kcal)::integer      as session_kcal,
-      sum(s.duration_s)::integer       as session_seconds
+      sum(s.duration_s)::integer       as session_seconds,
+      sum(s.active_kcal) filter (where s.provider::text = 'manual')::integer as manual_kcal
     from public.activity_sessions s
     where s.user_id = p_user_id and s.log_date = c.at
   ) w on true

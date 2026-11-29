@@ -365,6 +365,27 @@ export const zhHans = {
       apple_health: 'Apple 健康',
       health_connect: 'Health Connect',
       demo: '演示数据',
+      manual: '你手动添加',
+    },
+
+    manual: {
+      add: '添加活动',
+      edit: '编辑活动',
+      kinds: '活动',
+      start: '开始',
+      duration: '时长',
+      calories: '消耗热量',
+      hours: '小时',
+      minutes: '分钟',
+      estimate: '使用估算值：{{kcal}} 千卡',
+      save: '添加',
+      saveEdit: '保存',
+      added: '已添加活动',
+      saved: '已保存活动',
+      failed: '无法保存，请重试。',
+      delete: '删除活动',
+      deleteTitle: '删除这项活动？',
+      deleteBody: '它的热量会从当天扣除。',
     },
 
     zone: {

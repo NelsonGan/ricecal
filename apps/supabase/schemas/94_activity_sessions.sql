@@ -92,6 +92,11 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Typed in by hand: no store re-reads it, so there is nothing to skip, and
+  -- two activities that start together are two activities.
+  if new.provider::text = 'manual' then
+    return new;
+  end if;
   if exists (
     select 1 from public.activity_sessions a
     where a.user_id = new.user_id and a.provider = new.provider and a.external_id = new.external_id
@@ -262,6 +267,11 @@ begin
   returning * into v_row;
   if not found then
     return false;
+  end if;
+
+  -- One typed in by hand has no store to come back from.
+  if v_row.provider::text = 'manual' then
+    return true;
   end if;
 
   insert into public.activity_session_dismissals (user_id, provider, external_id, kind, started_at, source_name)

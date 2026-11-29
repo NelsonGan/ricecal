@@ -46,6 +46,7 @@ export type {
   HrZones,
   LocalDate,
   ProviderId,
+  SessionProvider,
   WorkoutReading,
 } from './types'
 export { endOf, startOf } from './window'

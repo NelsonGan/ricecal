@@ -361,6 +361,27 @@ export const hi = {
       apple_health: 'Apple Health',
       health_connect: 'Health Connect',
       demo: 'डेमो डेटा',
+      manual: 'आपने जोड़ा',
+    },
+
+    manual: {
+      add: 'गतिविधि जोड़ें',
+      edit: 'गतिविधि बदलें',
+      kinds: 'गतिविधि',
+      start: 'शुरुआत',
+      duration: 'अवधि',
+      calories: 'जली कैलोरी',
+      hours: 'घं',
+      minutes: 'मिनट',
+      estimate: 'अनुमान इस्तेमाल करें: {{kcal}} kcal',
+      save: 'जोड़ें',
+      saveEdit: 'सेव करें',
+      added: 'गतिविधि जोड़ी गई',
+      saved: 'गतिविधि सेव हुई',
+      failed: 'सेव नहीं हो सका। फिर से कोशिश करें।',
+      delete: 'गतिविधि हटाएँ',
+      deleteTitle: 'यह गतिविधि हटाएँ?',
+      deleteBody: 'इसकी कैलोरी उस दिन से हट जाएगी।',
     },
 
     zone: {

@@ -373,6 +373,27 @@ export const fil = {
       apple_health: 'Apple Health',
       health_connect: 'Health Connect',
       demo: 'Demo data',
+      manual: 'Idinagdag mo',
+    },
+
+    manual: {
+      add: 'Magdagdag ng aktibidad',
+      edit: 'I-edit ang aktibidad',
+      kinds: 'Aktibidad',
+      start: 'Simula',
+      duration: 'Tagal',
+      calories: 'Nasunog na calories',
+      hours: 'h',
+      minutes: 'min',
+      estimate: 'Gamitin ang tantya: {{kcal}} kcal',
+      save: 'Idagdag',
+      saveEdit: 'I-save',
+      added: 'Naidagdag ang aktibidad',
+      saved: 'Na-save ang aktibidad',
+      failed: 'Hindi ma-save. Subukan ulit.',
+      delete: 'Burahin ang aktibidad',
+      deleteTitle: 'Burahin ang aktibidad na ito?',
+      deleteBody: 'Aalisin ang calories nito sa araw na iyon.',
     },
 
     zone: {

@@ -14,8 +14,10 @@
 export {
   type ActivityDay,
   type ActivitySession,
+  burnedKcal,
   daysAgo,
   type HealthConnection,
+  type ManualActivityInput,
   providerFor,
   useActivityDay,
   useActivitySession,
@@ -25,6 +27,7 @@ export {
   useDisconnectHealth,
   useHealthConnection,
   usePrefetchActivityDays,
+  useSaveManualActivity,
 } from './activity'
 export { dateKey, today } from './client'
 export {

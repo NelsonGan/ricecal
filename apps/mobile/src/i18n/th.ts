@@ -364,6 +364,27 @@ export const th = {
       apple_health: 'Apple Health',
       health_connect: 'Health Connect',
       demo: 'ข้อมูลตัวอย่าง',
+      manual: 'เพิ่มโดยคุณ',
+    },
+
+    manual: {
+      add: 'เพิ่มกิจกรรม',
+      edit: 'แก้ไขกิจกรรม',
+      kinds: 'กิจกรรม',
+      start: 'เริ่ม',
+      duration: 'ระยะเวลา',
+      calories: 'แคลอรี่ที่เผาผลาญ',
+      hours: 'ชม.',
+      minutes: 'นาที',
+      estimate: 'ใช้ค่าประมาณ: {{kcal}} kcal',
+      save: 'เพิ่ม',
+      saveEdit: 'บันทึก',
+      added: 'เพิ่มกิจกรรมแล้ว',
+      saved: 'บันทึกกิจกรรมแล้ว',
+      failed: 'บันทึกไม่ได้ ลองอีกครั้ง',
+      delete: 'ลบกิจกรรม',
+      deleteTitle: 'ลบกิจกรรมนี้ไหม',
+      deleteBody: 'แคลอรี่ของกิจกรรมนี้จะถูกหักออกจากวันนั้น',
     },
 
     zone: {

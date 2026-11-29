@@ -365,6 +365,27 @@ export const ta = {
       apple_health: 'Apple Health',
       health_connect: 'Health Connect',
       demo: 'மாதிரித் தரவு',
+      manual: 'நீங்கள் சேர்த்தது',
+    },
+
+    manual: {
+      add: 'செயல்பாட்டைச் சேர்',
+      edit: 'செயல்பாட்டைத் திருத்து',
+      kinds: 'செயல்பாடு',
+      start: 'தொடக்கம்',
+      duration: 'நேரம்',
+      calories: 'எரித்த கலோரிகள்',
+      hours: 'ம',
+      minutes: 'நிமி',
+      estimate: 'மதிப்பீட்டைப் பயன்படுத்து: {{kcal}} kcal',
+      save: 'சேர்',
+      saveEdit: 'சேமி',
+      added: 'செயல்பாடு சேர்க்கப்பட்டது',
+      saved: 'செயல்பாடு சேமிக்கப்பட்டது',
+      failed: 'சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.',
+      delete: 'செயல்பாட்டை நீக்கு',
+      deleteTitle: 'இந்தச் செயல்பாட்டை நீக்கவா?',
+      deleteBody: 'அதன் கலோரிகள் அந்த நாளிலிருந்து கழிக்கப்படும்.',
     },
 
     zone: {

@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router'
+import { Redirect, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -30,6 +30,12 @@ export default function WorkoutScreen() {
     failed: t('common:offline.unreachableTitle'),
     done: goBack,
   })
+
+  // One typed in by hand is changed on its own page, which a stale link or a
+  // group board may still send here.
+  if (data?.provider === 'manual' && !deleting) {
+    return <Redirect href={{ pathname: '/activity/add', params: { id: data.id } }} />
+  }
 
   return (
     <Screen

@@ -366,6 +366,27 @@ export const ja = {
       apple_health: 'Apple ヘルスケア',
       health_connect: 'Health Connect',
       demo: 'デモデータ',
+      manual: '手動で追加',
+    },
+
+    manual: {
+      add: 'アクティビティを追加',
+      edit: 'アクティビティを編集',
+      kinds: 'アクティビティ',
+      start: '開始',
+      duration: '時間',
+      calories: '消費カロリー',
+      hours: '時間',
+      minutes: '分',
+      estimate: '推定値を使う：{{kcal}} kcal',
+      save: '追加',
+      saveEdit: '保存',
+      added: 'アクティビティを追加しました',
+      saved: 'アクティビティを保存しました',
+      failed: '保存できませんでした。もう一度お試しください。',
+      delete: 'アクティビティを削除',
+      deleteTitle: 'このアクティビティを削除しますか？',
+      deleteBody: 'そのカロリーはその日から差し引かれます。',
     },
 
     zone: {
