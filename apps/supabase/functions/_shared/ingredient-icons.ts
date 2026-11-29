@@ -960,7 +960,8 @@ function oilNamedBy(name: unknown, phrase: string): string | null {
     // "Dried chillies and corn oil" is corn oil: the oil's name starts after
     // the last word that lists or adds something beside it.
     const words = text.slice(0, oil).trim().split(' ')
-    const from = words.findLastIndex((word) => OIL_NAME_BREAK.has(word)) + 1
+    let from = words.length
+    while (from > 0 && !OIL_NAME_BREAK.has(words[from - 1])) from--
     return ` ${words.slice(from).join(' ')} `
   }
   return null
