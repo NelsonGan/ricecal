@@ -153,6 +153,11 @@ Deno.test('an oil named for its source is drawn as oil', () => {
     ['Chilli flakes and peanut oil', 'cooking-oil'],
     ['Sesame seeds and peanut oil', 'cooking-oil'],
     ['Garlic and chilli oil', 'chilli-oil'],
+    // ...but an oil infused with several things is still one oil.
+    ['Chilli and garlic oil', 'chilli-oil'],
+    ['Chilli and shallot oil', 'chilli-oil'],
+    ['Chilli and ginger infused oil', 'chilli-oil'],
+    ['Sesame and garlic oil', 'sesame-oil'],
     ['Soybean and corn oil', 'cooking-oil'],
   ]) {
     eq([name, drawn(name)], [name, icon])
