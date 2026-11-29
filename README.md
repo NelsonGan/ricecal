@@ -4863,7 +4863,11 @@ any pose. Two things break that join, and both shipped once: the under half
 must leave the sleeve below its hem, never beside it (the belly arms' elbows
 stuck out past every sleeve as a flat-topped block), and the halves overlap
 by a few rows at canvas row 468, where both must carry the same skin (a row
-baked lighter there showed as a pale line across every arm). The eating arm
+baked lighter there showed as a pale line across every arm). The thumbs up
+crosses the body, so its front half carries the forearm from the elbow
+crease down: cut at a fixed rectangle instead, a sleeve showed through the
+forearm in a straight-edged block. A sleeve ends above row 464, where the
+front halves begin; one that ran on was cut straight across by the forearm. The eating arm
 is one piece raised in front of everything, so long
 hair, glasses or a tudung never hide the spoon. The body is split at the neck
 so the head can move on its own, and a tudung likewise into a hood that moves
