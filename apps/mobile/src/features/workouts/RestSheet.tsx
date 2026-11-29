@@ -142,7 +142,7 @@ export function RestSheet({
  * timer does. A caption beside the column read as a separate label rather than
  * part of the value. Hidden from screen readers: the wheel's own label names it.
  */
-function UnitWheel({ unit, ...wheel }: WheelProps & { unit: string }) {
+export function UnitWheel({ unit, ...wheel }: WheelProps & { unit: string }) {
   return (
     <View className="flex-1">
       <Wheel {...wheel} />

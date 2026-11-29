@@ -1,7 +1,15 @@
 import { Image } from 'expo-image'
 import { ImageManipulator } from 'expo-image-manipulator'
 
-import { clearImageCache, resolveStoredImage, storedImageSource, uploadAvatar } from '@/data/photos'
+import {
+  CHAT_PHOTO_MAX_BYTES,
+  clearImageCache,
+  PhotoTooLarge,
+  resolveStoredImage,
+  storedImageSource,
+  uploadAvatar,
+  uploadChatPhoto,
+} from '@/data/photos'
 
 jest.mock('@/lib/supabase', () => ({
   supabase: { functions: { invoke: jest.fn() } },
@@ -175,6 +183,85 @@ describe('avatar uploads', () => {
     saveAsync.mockRejectedValueOnce(new Error('disk full'))
     await expect(uploadAvatar('file:///a.jpg')).rejects.toThrow('disk full')
     expect(release).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('chat photo uploads', () => {
+  const manipulate = jest.mocked(ImageManipulator.manipulate)
+  const saveAsync = jest.fn()
+  const release = jest.fn()
+  let originalFetch: typeof fetch
+  const CHAT_KEY = 'chats/user-1/1f0c9a5e-0000-4000-8000-000000000002.jpg'
+  /** Base64 that decodes to exactly `bytes` bytes. */
+  const base64Of = (bytes: number) => 'A'.repeat(Math.ceil((bytes * 4) / 3))
+
+  beforeEach(() => {
+    originalFetch = global.fetch
+    global.fetch = jest.fn().mockResolvedValue({ ok: true })
+    manipulate.mockReset()
+    manipulate.mockImplementation(
+      () => ({ renderAsync: async () => ({ saveAsync, release }), release }) as never,
+    )
+    saveAsync.mockReset()
+    supabase.functions.invoke.mockReset()
+    supabase.functions.invoke.mockResolvedValue({ data: { ok: true, key: CHAT_KEY, url: SIGNED } })
+  })
+
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  it('sends a 1600 pixel JPEG and declares its size as a chat photo', async () => {
+    saveAsync.mockResolvedValue({
+      uri: 'file:///chat.jpg',
+      width: 1600,
+      height: 1200,
+      base64: 'AQID',
+    })
+    await expect(uploadChatPhoto('file:///laksa.heic')).resolves.toBe(CHAT_KEY)
+    expect(manipulate).toHaveBeenCalledWith('file:///laksa.heic', {
+      maxWidth: 1600,
+      maxHeight: 1600,
+    })
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('photos', {
+      body: { action: 'upload', kind: 'chat', contentType: 'image/jpeg', size: 3 },
+    })
+  })
+
+  it('encodes smaller once when the first is over the ceiling', async () => {
+    saveAsync
+      .mockResolvedValueOnce({
+        uri: 'file:///big.jpg',
+        width: 1600,
+        height: 1200,
+        base64: base64Of(CHAT_PHOTO_MAX_BYTES + 10),
+      })
+      .mockResolvedValueOnce({
+        uri: 'file:///small.jpg',
+        width: 1080,
+        height: 810,
+        base64: base64Of(400_000),
+      })
+    await expect(uploadChatPhoto('file:///busy.jpg')).resolves.toBe(CHAT_KEY)
+    expect(manipulate).toHaveBeenLastCalledWith('file:///busy.jpg', {
+      maxWidth: 1080,
+      maxHeight: 1080,
+    })
+    expect(saveAsync).toHaveBeenLastCalledWith({ compress: 0.5, format: 'jpeg', base64: true })
+    const declared = supabase.functions.invoke.mock.calls[0][1].body.size
+    expect(declared).toBeLessThanOrEqual(CHAT_PHOTO_MAX_BYTES)
+  })
+
+  it('refuses without asking for a URL when nothing fits', async () => {
+    saveAsync.mockResolvedValue({
+      uri: 'file:///big.jpg',
+      width: 1080,
+      height: 810,
+      base64: base64Of(CHAT_PHOTO_MAX_BYTES + 10),
+    })
+    await expect(uploadChatPhoto('file:///noise.jpg')).rejects.toBeInstanceOf(PhotoTooLarge)
+    expect(supabase.functions.invoke).not.toHaveBeenCalled()
+    expect(global.fetch).not.toHaveBeenCalled()
   })
 })
 

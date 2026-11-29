@@ -35,6 +35,9 @@ export function BodyStep({ kind, summary, buckets, unit }: BodyStepProps) {
 
   const hasWeight = summary.weighIns > 0 && summary.weightLast !== null
   const hasSteps = summary.activeDays > 0
+  // Activities typed in by hand burn without a watch, so the burn can show
+  // where the steps and exercise minutes, which only a store measures, cannot.
+  const hasBurn = hasSteps || summary.sessions > 0
 
   const distanceKm = summary.distanceM / 1000
 
@@ -168,7 +171,7 @@ export function BodyStep({ kind, summary, buckets, unit }: BodyStepProps) {
         </ReplayMask>
       ) : null}
 
-      <Shareable title={t('reviews:body.others')} masked={hasSteps}>
+      <Shareable title={t('reviews:body.others')} masked={hasBurn}>
         {/* See `FoodStep`: a `gap-0` card owes its header the space back. */}
         <Card title={t('reviews:body.others')} contentClassName="gap-0 p-card">
           <View className="mt-4" />
@@ -177,24 +180,32 @@ export function BodyStep({ kind, summary, buckets, unit }: BodyStepProps) {
             note={t('reviews:body.waterNote', { count: summary.waterGoalDays })}
             value={t('reviews:body.waterValue', { amount: waterAmount(summary.water) })}
           />
-          {hasSteps ? (
+          {hasBurn ? (
             // Exercise minutes, sessions, active energy and distance are health
             // readings: kept out of replays. Water above stays visible.
             <ReplayMask>
-              <Divider className="my-3" />
-              <OtherRow
-                label={t('reviews:body.move')}
-                note={
-                  summary.sessions > 0
-                    ? t('reviews:body.moveNote', { count: summary.sessions })
-                    : t('reviews:body.moveNoteNone')
-                }
-                value={summary.exerciseMinutes.toLocaleString()}
-              />
+              {hasSteps ? (
+                <>
+                  <Divider className="my-3" />
+                  <OtherRow
+                    label={t('reviews:body.move')}
+                    note={
+                      summary.sessions > 0
+                        ? t('reviews:body.moveNote', { count: summary.sessions })
+                        : t('reviews:body.moveNoteNone')
+                    }
+                    value={summary.exerciseMinutes.toLocaleString()}
+                  />
+                </>
+              ) : null}
               <Divider className="my-3" />
               <OtherRow
                 label={t('reviews:body.burn')}
-                note={t('reviews:body.distanceValue', { value: distanceKm.toFixed(1) })}
+                note={
+                  hasSteps
+                    ? t('reviews:body.distanceValue', { value: distanceKm.toFixed(1) })
+                    : t('reviews:body.moveNote', { count: summary.sessions })
+                }
                 value={t('reviews:body.burnValue', {
                   value: Math.round(summary.activeKcal ?? 0).toLocaleString(),
                 })}

@@ -458,6 +458,27 @@ describe('one thread, a page at a time', () => {
     expect(ids(client)).toHaveLength(THREAD_PAGE + 10)
   })
 
+  it('says whether the page before was read, so a jump can tell a failure from the start', async () => {
+    const { client, wrapper } = setup()
+    client.setQueryData(messagesKey, { messages: run(100, THREAD_PAGE), more: true })
+    const { result } = await renderHook(() => useGroupThread('g1', true), { wrapper })
+    mockRpc.mockReturnValueOnce(response(null, { message: 'offline' }))
+    let outcome: unknown
+    await act(async () => {
+      outcome = await result.current.loadOlder()
+    })
+    expect(outcome).toBe('failed')
+    mockRpc.mockReturnValueOnce(response(run(90, 10)))
+    await act(async () => {
+      outcome = await result.current.loadOlder()
+    })
+    expect(outcome).toBe('loaded')
+    await act(async () => {
+      outcome = await result.current.loadOlder()
+    })
+    expect(outcome).toBe('none')
+  })
+
   it('reads once on coming back to a chat a meal edit marked stale while it was behind', async () => {
     const { client, wrapper } = setup()
     client.setQueryData(messagesKey, { messages: run(100, 3), more: false })
@@ -1026,7 +1047,7 @@ describe("the viewer's own like line", () => {
       }),
       { wrapper },
     )
-    let loading!: Promise<void>
+    let loading!: Promise<unknown>
     await act(async () => {
       loading = result.current.thread.loadOlder()
     })

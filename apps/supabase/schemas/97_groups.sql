@@ -614,7 +614,7 @@ begin
         select jsonb_build_object('id', r.id, 'author', private.group_person(r.author_id),
           'body', private.group_message_body(r, v_user),
           'is_food', r.post_id is not null, 'is_workout', num_nonnulls(r.workout_id, r.activity_id) > 0,
-          'is_recipe', r.recipe_id is not null)
+          'is_recipe', r.recipe_id is not null, 'is_photo', r.photo_path is not null)
         from public.group_messages r
         where r.id = m.reply_to_id and not r.quarantined
           and not private.social_pair_blocked(r.author_id)
@@ -627,6 +627,9 @@ begin
       'workout', c.workout,
       -- Not one the viewer reported (private.group_message_cards).
       'recipe', c.recipe,
+      -- An attached photo, signed through social_photo_claims for whoever may
+      -- read this message (private.group_chat_photo_claims).
+      'photo', case when m.photo_path is not null then jsonb_build_object('path', m.photo_path) end,
       -- Only asked for by an app that draws them (`p_events`), so only ever
       -- present for one. A like or a dislike names the food and whose it is,
       -- read live, with the photo or drawing the board shows for it so the
@@ -807,6 +810,40 @@ language sql stable security definer set search_path = '' as $$
       where f.user_id = k.owner and f.photo_path = k.key
     ));
 $$;
+-- A photo attached to a chat message, for whoever may read that message: a
+-- member of its group, the author always, anyone else unless either has
+-- blocked the other or they reported the message, and never once it is
+-- hidden. A deleted message takes its photo with it at once, as the sweep
+-- (the jobs Worker's chat-photos job) takes the bytes later. Nobody reviews
+-- these, so, as with a group's icon, only people who chose to be in the group
+-- with the author see them. The ETag is the one recorded once its bytes could
+-- no longer change, or null while the photos function still HEADs it.
+create or replace function private.group_chat_photo_claims(p_keys text[])
+returns table (owner_id uuid, photo_path text, photo_etag text)
+language sql stable security definer set search_path = '' as $$
+  select distinct on (m.photo_path) m.author_id, m.photo_path, m.photo_etag
+  from public.group_messages m
+  join public.group_members mm on mm.group_id = m.group_id and mm.user_id = (select auth.uid())
+  where m.photo_path = any (p_keys) and not m.quarantined
+    and (m.author_id = (select auth.uid()) or (
+      not private.social_pair_blocked(m.author_id)
+      and not exists (select 1 from public.group_message_reports r
+                      where r.message_id = m.id and r.reporter_id = (select auth.uid()))))
+  order by m.photo_path, m.photo_etag nulls last;
+$$;
+revoke execute on function private.group_chat_photo_claims from public, anon;
+grant execute on function private.group_chat_photo_claims to authenticated, service_role;
+
+-- Which of these `chats/` keys a message still names, for the sweep that
+-- deletes every other object under that prefix. Any message at all, hidden
+-- or not: a quarantined photo is evidence a report may still need.
+create or replace function public.group_chat_photos_in_use(p_keys text[])
+returns setof text language sql stable security definer set search_path = '' as $$
+  select distinct m.photo_path from public.group_messages m where m.photo_path = any (p_keys);
+$$;
+revoke execute on function public.group_chat_photos_in_use from public, anon, authenticated;
+grant execute on function public.group_chat_photos_in_use to service_role;
+
 -- The photo claims look a member's photo up by owner and key; most entries
 -- have no photo, so only those that do are indexed.
 create index if not exists food_logs_user_photo_idx on public.food_logs(user_id, photo_path)

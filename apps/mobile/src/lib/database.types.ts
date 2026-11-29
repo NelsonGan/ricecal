@@ -977,6 +977,8 @@ export type Database = {
           event: string | null
           group_id: string
           id: string
+          photo_etag: string | null
+          photo_path: string | null
           post_id: string | null
           pushed_at: string | null
           quarantined: boolean
@@ -995,6 +997,8 @@ export type Database = {
           event?: string | null
           group_id: string
           id?: string
+          photo_etag?: string | null
+          photo_path?: string | null
           post_id?: string | null
           pushed_at?: string | null
           quarantined?: boolean
@@ -1013,6 +1017,8 @@ export type Database = {
           event?: string | null
           group_id?: string
           id?: string
+          photo_etag?: string | null
+          photo_path?: string | null
           post_id?: string | null
           pushed_at?: string | null
           quarantined?: boolean
@@ -4009,6 +4015,10 @@ export type Database = {
         Args: { p_day: string; p_group_id: string }
         Returns: Json
       }
+      group_chat_photos_in_use: {
+        Args: { p_keys: string[] }
+        Returns: string[]
+      }
       group_chat_summary: { Args: { p_group_id: string }; Returns: Json }
       group_details: { Args: { p_group_id: string }; Returns: Json }
       group_entry_detail: {
@@ -4394,6 +4404,43 @@ export type Database = {
           workouts: number
         }[]
       }
+      save_manual_activity: {
+        Args: {
+          p_duration_s: number
+          p_id: string
+          p_kcal: number
+          p_kind: string
+          p_log_date: string
+          p_started_at: string
+        }
+        Returns: {
+          active_kcal: number
+          avg_hr: number | null
+          created_at: string
+          distance_m: number | null
+          duration_s: number
+          elevation_m: number | null
+          ended_at: string
+          external_id: string
+          hr_zones: Json | null
+          id: string
+          kind: string
+          kind_label: string | null
+          log_date: string
+          max_hr: number | null
+          provider: Database['public']['Enums']['health_provider']
+          source_name: string | null
+          started_at: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'activity_sessions'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       save_recipe_copy: { Args: { p_recipe_id: string }; Returns: string }
       save_shared_recipe_copy: {
         Args: { p_share_slug: string }
@@ -4462,6 +4509,7 @@ export type Database = {
           p_activity_id?: string
           p_body: string
           p_group_id: string
+          p_photo_path?: string
           p_post_id?: string
           p_recipe_id?: string
           p_reply_to?: string
@@ -5082,7 +5130,7 @@ export type Database = {
         | 'weight_distance'
       food_place: 'mamak' | 'kopitiam' | 'hawker' | 'packaged' | 'home'
       group_meal: 'breakfast' | 'lunch' | 'dinner'
-      health_provider: 'apple_health' | 'health_connect' | 'demo'
+      health_provider: 'apple_health' | 'health_connect' | 'demo' | 'manual'
       icon_set: 'body' | 'dishes' | 'food' | 'system' | 'ui'
       meal: 'breakfast' | 'lunch' | 'dinner' | 'snack'
       recipe_review: 'pending' | 'approved' | 'rejected'
@@ -5240,7 +5288,7 @@ export const Constants = {
       ],
       food_place: ['mamak', 'kopitiam', 'hawker', 'packaged', 'home'],
       group_meal: ['breakfast', 'lunch', 'dinner'],
-      health_provider: ['apple_health', 'health_connect', 'demo'],
+      health_provider: ['apple_health', 'health_connect', 'demo', 'manual'],
       icon_set: ['body', 'dishes', 'food', 'system', 'ui'],
       meal: ['breakfast', 'lunch', 'dinner', 'snack'],
       recipe_review: ['pending', 'approved', 'rejected'],

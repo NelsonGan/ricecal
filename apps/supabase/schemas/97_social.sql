@@ -577,7 +577,11 @@ begin
     union all
     -- Pictures uploaded as a group's icon, for its members only.
     select c.owner_id, c.photo_path, null::text, 'avatar'::text
-    from private.group_icon_claims(p_keys) c;
+    from private.group_icon_claims(p_keys) c
+    union all
+    -- Photos attached to group chat messages, for whoever may read the message.
+    select c.owner_id, c.photo_path, c.photo_etag, 'chat'::text
+    from private.group_chat_photo_claims(p_keys) c;
 end;
 $$;
 
@@ -590,7 +594,7 @@ $$;
 -- reviewed one, or one a photo change cleared, is left alone.
 create or replace function public.record_social_photo_etags(p_etags jsonb)
 returns integer language plpgsql security definer set search_path = '' as $$
-declare v_posts integer; v_avatars integer;
+declare v_posts integer; v_avatars integer; v_chats integer;
 begin
   if p_etags is null or jsonb_typeof(p_etags) <> 'object' then
     raise exception 'An object of photo key to ETag is required' using errcode = '22023';
@@ -622,7 +626,18 @@ begin
      and case when p.avatar_path like 'avatars/' || p.id::text || '/%' then p.avatar_path end = t.key
      and p.review_status = 'approved' and not p.quarantined;
   get diagnostics v_avatars = row_count;
-  return v_posts + v_avatars;
+  -- A chat photo is named by its message, which is written after its upload
+  -- URL was minted, so the same ten minutes hold.
+  with tags as (
+    select key, value from jsonb_each_text(p_etags)
+     where char_length(value) <= 128 and value ~ '^"[a-zA-Z0-9-]+"$'
+  )
+  update public.group_messages m set photo_etag = t.value
+    from tags t
+   where m.photo_path = t.key and m.photo_etag is null
+     and m.created_at < now() - interval '10 minutes';
+  get diagnostics v_chats = row_count;
+  return v_posts + v_avatars + v_chats;
 end;
 $$;
 revoke execute on function public.record_social_photo_etags from public, anon, authenticated;

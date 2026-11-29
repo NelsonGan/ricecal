@@ -31,6 +31,8 @@ jest.mock('@modules/ricecal-widgets', () => ({
 
 jest.mock('@/data', () => ({
   useActivityDay: () => ({ data: { activeKcal: 0 }, isPending: false, isPaused: false }),
+  burnedKcal: (day?: { activeKcal?: number | null; manualKcal?: number } | null) =>
+    (day?.activeKcal ?? 0) + (day?.manualKcal ?? 0),
   useAddQueuedWater: () => ({ mutateAsync: mockAddWater }),
   useDay: () => ({ isPending: false, isPaused: false }),
   useDayLog: () => ({ entries: [], waterMl: 250 }),

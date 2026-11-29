@@ -3,7 +3,13 @@ import { useEffect } from 'react'
 
 import { setPersonProps, track } from '@/lib/analytics'
 import type { Tables } from '@/lib/database.types'
-import { type ProviderId, parseHrZones, providerFor, sourceLabel } from '@/lib/health'
+import {
+  type ProviderId,
+  parseHrZones,
+  providerFor,
+  type SessionProvider,
+  sourceLabel,
+} from '@/lib/health'
 import { supabase } from '@/lib/supabase'
 import {
   dateKey,
@@ -26,7 +32,8 @@ import { useUserId } from './session'
 
 export type ActivityDay = {
   date: string
-  provider: ProviderId
+  /** `manual` for a day the store never reported that has an activity typed in. */
+  provider: SessionProvider
   /**
    * Energy spent moving. The figure that extends the budget.
    *
@@ -36,8 +43,15 @@ export type ActivityDay = {
    * draws a dash for it.
    */
   activeKcal: number | null
+  /**
+   * What the activities typed in by hand that day say they burned. Added to
+   * `activeKcal` for the budget (`burnedKcal`); kept apart so the store's own
+   * figure still reads as the store's. Missing on a day cached before it existed.
+   */
+  manualKcal?: number
   restingKcal: number | null
-  steps: number
+  /** Null on a day only an activity typed in by hand put here. */
+  steps: number | null
   distanceM: number | null
   exerciseMinutes: number | null
   standHours: number | null
@@ -50,7 +64,8 @@ export type ActivityDay = {
 
 export type ActivitySession = {
   id: string
-  provider: ProviderId
+  /** `manual` for one typed in by hand: see `useSaveManualActivity`. */
+  provider: SessionProvider
   /** The store's own id: a HealthKit uuid, which `workouts.health_workout_id` also holds. */
   externalId: string
   date: string
@@ -75,6 +90,55 @@ export type HealthConnection = {
   deviceName: string | null
   backfilledFrom: string | null
   lastSyncedAt: string | null
+}
+
+/**
+ * What the day's movement adds to its budget: the store's active energy and
+ * every activity typed in by hand. Zero for a day with neither.
+ */
+export const burnedKcal = (day: ActivityDay | null | undefined): number =>
+  (day?.activeKcal ?? 0) + (day?.manualKcal ?? 0)
+
+/**
+ * The store's day with what was typed in by hand beside it, or null when there
+ * is neither. A day with only a typed-in activity has no store figures at all:
+ * its steps are not zero, they were never measured.
+ */
+function withManual(date: string, row: ActivityDay | null, manualKcal: number): ActivityDay | null {
+  if (row) return { ...row, manualKcal }
+  if (manualKcal <= 0) return null
+  return {
+    date,
+    provider: 'manual',
+    activeKcal: null,
+    manualKcal,
+    restingKcal: null,
+    steps: null,
+    distanceM: null,
+    exerciseMinutes: null,
+    standHours: null,
+    flights: null,
+    moveGoalKcal: null,
+    exerciseGoalMin: null,
+    standGoalHr: null,
+    syncedAt: '',
+  }
+}
+
+/** What each day's activities typed in by hand add up to. */
+async function manualKcalByDay(userId: string, from: string, to: string) {
+  const rows = unwrap(
+    await supabase
+      .from('activity_sessions')
+      .select('log_date, active_kcal')
+      .eq('user_id', userId)
+      .eq('provider', 'manual')
+      .gte('log_date', from)
+      .lte('log_date', to),
+  )
+  const sums = new Map<string, number>()
+  for (const row of rows) sums.set(row.log_date, (sums.get(row.log_date) ?? 0) + row.active_kcal)
+  return sums
 }
 
 function toDay(row: Tables<'activity_days'>): ActivityDay {
@@ -107,7 +171,7 @@ function toDay(row: Tables<'activity_days'>): ActivityDay {
  * the package either way, and the rolling window only ever rewrites a week of
  * them.
  */
-const writer = (provider: ProviderId, name: string | null): string | null =>
+const writer = (provider: SessionProvider, name: string | null): string | null =>
   provider === 'health_connect' ? sourceLabel(name) : name
 
 export function toSession(row: Tables<'activity_sessions'>): ActivitySession {
@@ -133,7 +197,8 @@ export function toSession(row: Tables<'activity_sessions'>): ActivitySession {
 
 export function toConnection(row: Tables<'health_connections'>): HealthConnection {
   return {
-    provider: row.provider,
+    // No connection is ever `manual`: that provider is only a session's.
+    provider: row.provider as ProviderId,
     connected: row.connected,
     permissions: row.permissions,
     deviceName: writer(row.provider, row.device_name),
@@ -156,15 +221,17 @@ export function useActivityDay(date: string) {
   return useQuery({
     queryKey: keys.activityDay(userId, date),
     queryFn: async (): Promise<ActivityDay | null> => {
-      const row = unwrapMaybe(
-        await supabase
+      const [result, manual] = await Promise.all([
+        supabase
           .from('activity_days')
           .select('*')
           .eq('user_id', userId)
           .eq('log_date', date)
           .maybeSingle(),
-      )
-      return row ? toDay(row) : null
+        manualKcalByDay(userId, date, date),
+      ])
+      const row = unwrapMaybe(result)
+      return withManual(date, row ? toDay(row) : null, manual.get(date) ?? 0)
     },
   })
 }
@@ -194,20 +261,26 @@ export function usePrefetchActivityDays(from: string, to: string) {
 
     let cancelled = false
     ;(async () => {
-      const rows = new Map(
-        unwrap(
-          await supabase
-            .from('activity_days')
-            .select('*')
-            .eq('user_id', userId)
-            .gte('log_date', from)
-            .lte('log_date', to),
-        ).map((row) => [row.log_date, toDay(row)]),
-      )
+      const [result, manual] = await Promise.all([
+        supabase
+          .from('activity_days')
+          .select('*')
+          .eq('user_id', userId)
+          .gte('log_date', from)
+          .lte('log_date', to),
+        manualKcalByDay(userId, from, to),
+      ])
+      const rows = new Map(unwrap(result).map((row) => [row.log_date, toDay(row)]))
       if (cancelled) return
       seedMissing(
         queryClient,
-        dates.map((date) => [keys.activityDay(userId, date), rows.get(date) ?? null] as const),
+        dates.map(
+          (date) =>
+            [
+              keys.activityDay(userId, date),
+              withManual(date, rows.get(date) ?? null, manual.get(date) ?? 0),
+            ] as const,
+        ),
       )
       // Silent, like the meals it runs beside: a warm-up that fails costs
       // nothing, because the day the user picks fetches itself.
@@ -287,9 +360,64 @@ export function useDeleteActivitySession() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: keys.activitySessionsAll(userId) })
+      // One typed in by hand was part of its day's budget.
+      queryClient.invalidateQueries({ queryKey: keys.activityDays(userId) })
+      queryClient.invalidateQueries({ queryKey: keys.dayMarksAll(userId) })
       invalidateGroupBoards(queryClient, userId)
       // A review counts the period's sessions. Stale, not refetched: none is
       // usually on screen.
+      queryClient.invalidateQueries({ queryKey: keys.reviewsAll(userId), refetchType: 'none' })
+    },
+  })
+}
+
+export type ManualActivityInput = {
+  /** Minted on the phone, so a retried save lands on the same row. */
+  id: string
+  kind: string
+  /** ISO instant. */
+  startedAt: string
+  durationS: number
+  kcal: number
+  /** The local day it started. */
+  date: string
+  /** The day it was on before an edit moved it, whose budget it leaves. */
+  previousDate?: string
+}
+
+/**
+ * Add or edit an activity typed in by hand, after the fact, with the calories
+ * the person says it burned. It is a workout row under the provider `manual`,
+ * so it lists and opens like a synced one, and its calories extend the day's
+ * budget as the store's active energy does. See `94_manual_activity.sql`.
+ */
+export function useSaveManualActivity() {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: ManualActivityInput): Promise<ActivitySession> => {
+      const { data, error } = await supabase.rpc('save_manual_activity', {
+        p_id: input.id,
+        p_kind: input.kind,
+        p_started_at: input.startedAt,
+        p_duration_s: input.durationS,
+        p_kcal: input.kcal,
+        p_log_date: input.date,
+      })
+      if (error) throw error
+      return toSession(data)
+    },
+    onSuccess: (session) => {
+      queryClient.setQueryData(keys.activitySession(session.id), session)
+    },
+    onSettled: (_session, _error, input) => {
+      for (const date of new Set([input.date, input.previousDate ?? input.date])) {
+        queryClient.invalidateQueries({ queryKey: keys.activityDay(userId, date) })
+      }
+      queryClient.invalidateQueries({ queryKey: keys.activitySessionsAll(userId) })
+      queryClient.invalidateQueries({ queryKey: keys.dayMarksAll(userId) })
+      invalidateGroupBoards(queryClient, userId)
       queryClient.invalidateQueries({ queryKey: keys.reviewsAll(userId), refetchType: 'none' })
     },
   })

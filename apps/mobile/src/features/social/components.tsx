@@ -244,9 +244,12 @@ export function SocialPhoto({
   label,
   onShown,
   onFailed,
+  fit = 'cover',
 }: {
   path?: string | null
   privateUri?: string
+  /** `contain` shows the whole picture, as a full-screen view does. */
+  fit?: 'cover' | 'contain'
   /** Near the viewport, so worth authorizing. A drawn picture stays drawn either way. */
   visible?: boolean
   avatar?: boolean
@@ -311,7 +314,7 @@ export function SocialPhoto({
       cachePolicy="memory-disk"
       recyclingKey={path ?? undefined}
       // Early resizing fits inside the box, leaving too few pixels for a crop.
-      contentFit="cover"
+      contentFit={fit}
       transition={0}
       style={style}
       accessibilityLabel={label}

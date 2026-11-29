@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { type TextInputInstance, View } from 'react-native'
 
 import {
+  burnedKcal,
   type LogSnapshot,
   packetFoodId,
   snapshotFromEntry,
@@ -244,7 +245,7 @@ function LogSheet() {
    * `activeKcal` rather than the total burn, and skipped when the user has turned
    * the extension off, for the reasons written beside the ring.
    */
-  const burned = settings?.activity_extends_budget === false ? 0 : (activity?.activeKcal ?? 0)
+  const burned = settings?.activity_extends_budget === false ? 0 : burnedKcal(activity)
   const left = (targets?.kcal ?? 0) + burned - sumMacros(day.entries).kcal
 
   // `replace`, for the same reason `openFood` below does it: this route is a

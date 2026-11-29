@@ -4337,6 +4337,53 @@ meal share a tile and swipe sideways inside it.
   `event` rather than `message`, which a released app does not listen for.
   A `disliked` line also needs `p_dislikes`: an app from before dislike lines
   draws every event that is not a join as a like.
+- **Photos in the chat.** The photo button inside the field's end picks one
+  from the library; it waits above the field as a thumbnail with an ×, and
+  whatever is typed becomes its caption. The app uploads it to the sender's own
+  `chats/` folder (the top-level *Photos* section has the 1 MB ceiling and how
+  it is enforced) and `send_group_message` takes the key as `p_photo_path`, a trailing
+  defaulted argument, so the older calls still resolve and a text message never
+  sends it at all. The stored body is "📷", or "📷 " and the caption, which is
+  what a push, the chat bar, a reply's quote and an app from before photos read;
+  `photoCaption` takes the camera off again under the picture. A photo shares
+  nothing else (`group_messages_photo_alone`). It is drawn inside the bubble at
+  most 260 points wide in a 4:3 crop, and a tap opens it whole, on black, with
+  its caption; its heart is in the long-press bar, as a card's is. Nobody
+  reviews these, so, as with a group's uploaded icon, they are signed only for
+  the group's members (`private.group_chat_photo_claims`, through
+  `social_photo_claims` as kind `chat`), never once the message is hidden,
+  reported by the viewer or its author blocked either way. A failed send is
+  retried under its request id without uploading again, unless the upload is
+  20 hours old: the sweep deletes a photo no message names at a day, so a
+  later retry uploads afresh. A photo still over the line after both encodes
+  is taken out of the thread with a toast rather than left failed, since every
+  retry would fail the same way.
+- **A reply's quote takes you to what it answers.** A tap on the quote scrolls
+  the thread to the message and lights its row in pandan for a moment, as
+  WhatsApp does, reading older pages first (up to twenty) when it is further
+  back than the thread has loaded. A message that is gone says so in a toast;
+  a page that fails to load stops the walk with its own toast, rather than
+  being counted as a page that did not hold it. A screen reader reaches the
+  jump as the bubble's "Show original" action, since the bubble is one element
+  to it.
+  The quote's tap is a gesture-handler tap that stamps `PillTouch`, so it beats
+  the bubble's double tap and does not also open a photo or a card under it.
+- **Mentions.** Typing "@" opens a panel on the composer laid out as
+  WhatsApp's: the screen's width with rounded top corners, "@all" first, then
+  every member (a group holds twenty, so none is left off) with their face,
+  name and handle, a hairline under each from the text on. It scrolls past
+  three and a half rows, so the half row says there is more, and a round
+  chevron tucks it away until the next "@". Members are matched on the handle
+  or any word of the name; picking one writes "@handle", since a name has
+  spaces and need not be unique. "@all" mentions everyone, and reaches every
+  member as a mention does, the chat muted or not. A member's handle is drawn bold in
+  the bubble, and one of the viewer on a soft pandan ground. A mention reaches a
+  member who muted the chat: `group_message_push_targets` pushes to anyone with
+  `notify` on or whose handle the body names (`private.group_mentions`, which
+  does not match inside a word or a longer handle, and lets a full stop end the
+  sentence; the app's `mentionedHandle` reads it the same way, preferring a
+  handle that itself ends in one). Nothing about a mention is
+  stored, so an "@handle" typed in an older app counts too.
 - **Release 1.0 still reads every message.** `body` stays required and a food
   message's body is its name and calories ("Nasi lemak (640 kcal)"), which is
   also what its push says, so an app that knows nothing of food cards draws a
@@ -5852,6 +5899,63 @@ It leaves health connections and day totals alone. The variants cover missing
 distance, missing heart readings, summaries without zones, zones without
 summaries, zero values, indoor cycling and an unknown sport with a long label.
 
+### Adding an activity by hand
+
+The budget hears movement from the health store, which leaves out everyone the
+store never saw: an Android phone whose tracker writes no active energy, an
+iPhone without Health connected, the badminton game played with the phone in the
+bag. So the Activity card on Today has a **+**, beside its heading as the water
+card's is, and it opens `app/activity/add.tsx` for the day Today is showing. The
+person picks the sport, the start, the length, and types the calories it burned.
+A row added this way opens the same page to edit or delete it.
+
+- **It is a row of `activity_sessions` under the provider `manual`**, not a table
+  of its own, so Today's day list, the group boards and chat cards and the
+  reviews' session counts show it as they show a recorded workout, with its burn
+  in hibiscus. `save_manual_activity` writes it (an id minted on the phone, so a
+  retried save lands on the same row; refusals are class 22). Every sync write,
+  reconcile and dismissal is scoped to the store's own provider, so no sync can
+  touch it, and the dismissal trigger and `delete_activity_session` let it
+  through: two activities that start together are two activities, and a deleted
+  one leaves nothing behind. `ProviderId` in the app excludes `manual`, since no
+  connection or provider object is ever one.
+- **Its calories extend the budget as the store's active energy does**: added to
+  it, not written into `activity_days`, which every sync rewrites from the store.
+  `useActivityDay` reads the day's manual total beside the store's row
+  (`manualKcal`), returning a day for a date the store never reported whose steps
+  are null rather than zero, and `burnedKcal` is the one sum Today's ring, the log
+  screen and the widget use. On the server `day_marks` and `review_days` add the
+  same figure to `active_kcal`; it is in `session_kcal` too, so the walking
+  remainder in a review stays the store's. `has_activity` still means the store
+  reported the day, so a typed-in run does not average a zero step count into a
+  review; the burn is averaged over those days and every day with a typed-in
+  activity (`review_summary`, `activity_series`, `activity_summary`). A review
+  with typed-in activities and no scale or watch keeps its body step, showing the
+  burn without the steps and exercise minutes only a store measures.
+- **A save is sent once.** The id is minted once for the page, so a save whose
+  reply was lost and is tapped again lands on the same row rather than adding the
+  calories twice. An edit that leaves the start alone keeps its day, which the
+  same instant worked out in another timezone would not.
+- **One that ended within the last day is shared to the person's groups** as a
+  synced workout is (`group_share_activity`), "Badminton (75 min)"; one typed in
+  days later is not, for the reason a late workout is not.
+- **Nothing guards against typing in an hour the watch also recorded.** That is
+  the person's word against the watch, and the page says nothing about it because
+  nearly everyone who uses it has no watch.
+- **The calories are the person's.** Beside the field is an estimate to tap,
+  priced as a logged workout is (`estimateActivityKcal` in
+  `features/activity/manual.ts`): one general-effort MET per sport from the 2024
+  Adult Compendium, times body weight and time, less the person's resting energy.
+  It shows only with a body weight to price it from, and is a starting point, not
+  a measurement: the page asks nothing about pace. The field holds 1 to 5,000.
+- **After the fact only**: the start picker stops at now, and the server refuses
+  a start in the future. The sport is one row like the start and the length,
+  and opens a sheet listing all nineteen with their drawings
+  (`ActivityKindSheet`). A grid of tiles took half the page and read as a puzzle.
+- Old binaries list a manual row among the day's workouts but leave its calories
+  out of their ring, which reads `activity_days` directly. Their week strip and
+  reviews, which ask the server, include it.
+
 ### Syncing
 
 `src/data/health-sync.ts`. A **week-deep backfill** on connect, then the last
@@ -6376,10 +6480,12 @@ after saving its own copy. The watch's samples reach the phone's Health by
 Apple's own sync, separate from the trace, and most arrive during the session;
 any that lag are picked up by the next foreground pass.
 
-**Nothing in the budget reads that column.** The budget hears movement only
-from the health store (see "Activity and health"), so a workout reaches the day
-by being saved to Apple Health, where its energy is a sample over the workout's
-own window, and coming back through the sync like any other active energy. A
+**Nothing in the budget reads that column.** The budget hears movement from the
+health store (see "Activity and health") and from activities typed in by hand
+(see "Adding an activity by hand"), never from a logged workout, so a workout
+reaches the day by being saved to Apple Health, where its energy is a sample
+over the workout's own window, and coming back through the sync like any other
+active energy. A
 watch that recorded the same minutes wins over it in Health's own
 deduplication, which prefers the watch to any app. That is the point: two
 estimates of one hour must not both reach the budget.
@@ -7330,8 +7436,8 @@ measures scrolling on the simulator, not production latency. A first visit to
 an unseen photo still needs authorization and a download.
 
 Deleting an account is the one operation that goes at the folder rather than at
-a key: `deleteUserObjects` lists `meals/<id>/` and `avatars/<id>/` and empties
-both. See [Deleting an account](#deleting-an-account) for why it lists rather
+a key: `deleteUserObjects` lists `meals/<id>/`, `avatars/<id>/` and `chats/<id>/`
+and empties all three. See [Deleting an account](#deleting-an-account) for why it lists rather
 than reading the rows, and why it runs before anything is deleted in Postgres.
 
 Two things the Supabase buckets used to enforce for free are worth knowing about.
@@ -7340,6 +7446,31 @@ different content type fails R2's own signature check. The size limit does not: 
 presigned PUT has no length condition, so the ceiling is checked against what the
 client declares when it asks for the URL. That stops the oversized photo that
 skipped the resize, and would not stop a client that lied.
+
+**A chat photo is held to its ceiling for real**, because it is the one upload
+anyone can make as often as they can send a message. The ceilings live in
+`functions/_shared/upload-limits.ts`, apart from the signer, so the jobs Worker
+can import them: 1 MB for a chat photo, against 10 MB for a meal and 5 MB for
+an avatar. The app sends a 1600-pixel JPEG at 0.7, a few hundred kilobytes,
+and encodes again at 1080 pixels and 0.5 in the rare case that is still over;
+past that it says the photo is too large and asks for no URL
+(`uploadChatPhoto`). Three things stand behind the declared size:
+
+- The signer reads the object's size back with the same HEAD that fetches its
+  ETag, and never signs a chat photo over the line; it deletes it instead.
+  Once the upload URL has lapsed the ETag is recorded on the message
+  (`record_social_photo_etags`), so later signatures skip the HEAD, and the
+  If-Match binds every read to the bytes that passed.
+- The jobs Worker's `chat-photos` job lists `chats/` every hour and deletes any
+  object over the line, whatever names it, and any object a day old that no
+  message names (`group_chat_photos_in_use`, asked 200 keys at a time so a
+  PostgREST row cap cannot cut the answer short, and anything but a list of
+  keys fails the run rather than deleting): a send that never landed, a
+  deleted message, a deleted group. No row owns a chat photo, so this is the
+  only thing that deletes one's bytes; a deleted message stops being signed at
+  once and its bytes go within the day.
+- `chat` accepts `image/jpeg` only, and `group_messages_photo_key` takes only a
+  key in the author's own `chats/` folder.
 
 ---
 
@@ -8131,6 +8262,7 @@ src/
     photo-warnings.ts the push a few days before it
     activity-hours.ts the hourly health-data sweep
     group-updates.ts  the food and workout update pushes, every minute
+    chat-photos.ts    deletes chat photos over the size limit or that no message names, hourly
 scripts/
   check-crons.mjs the registry and wrangler.jsonc must agree
 ```
@@ -11293,7 +11425,7 @@ other way into that stack and wrong for this one. The layout exempts
 `new-password` by name.
 
 **Deleting an account sweeps the objects BEFORE it deletes the row.** The keys
-are derived from the user id (`meals/<id>/`, `avatars/<id>/`), so the id is the
+are derived from the user id (`meals/<id>/`, `avatars/<id>/`, `chats/<id>/`), so the id is the
 only thing that knows where the photographs are. Delete the account first and a
 sweep that fails leaves every one of them in the bucket with nothing left in the
 system that could ever name them. The other order is safe in both directions: a
@@ -11428,7 +11560,9 @@ diary into a scoreboard people play by eating less.
 
 **Only active energy reaches the budget.** The goal is already Mifflin-St Jeor
 with an activity multiplier, so adding the store's resting figure would credit a
-user about 1,500 kcal for being alive twice.
+user about 1,500 kcal for being alive twice. An activity typed in by hand is
+active energy too, and is added beside the store's (`burnedKcal`); see "Adding an
+activity by hand".
 
 **Null is not zero in `activity_days`.** Health Connect has no stand hours at
 all, and a store reports only what its writers wrote; a confident zero there is a

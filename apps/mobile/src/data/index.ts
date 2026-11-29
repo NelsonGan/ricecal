@@ -14,8 +14,10 @@
 export {
   type ActivityDay,
   type ActivitySession,
+  burnedKcal,
   daysAgo,
   type HealthConnection,
+  type ManualActivityInput,
   providerFor,
   useActivityDay,
   useActivitySession,
@@ -25,6 +27,7 @@ export {
   useDisconnectHealth,
   useHealthConnection,
   usePrefetchActivityDays,
+  useSaveManualActivity,
 } from './activity'
 export { dateKey, today } from './client'
 export {
@@ -76,10 +79,13 @@ export {
 } from './pending-snaps'
 export { type PhotoRemoval, usePhotoRemovals } from './photoRemovals'
 export {
+  CHAT_PHOTO_MAX_BYTES,
+  PhotoTooLarge,
   removeMealPhoto,
   type StoredImageSource,
   storedImageSource,
   uploadAvatar,
+  uploadChatPhoto,
   uploadMealPhoto,
   useAvatarUrl,
   useMealPhotoUrl,

@@ -8,6 +8,7 @@ import {
 import { useEffect, useMemo, useRef } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 import {
+  burnedKcal,
   useActivityDay,
   useAddQueuedWater,
   useDay,
@@ -101,8 +102,7 @@ function SignedInWidgetSync() {
    * rather than the whole burn, because the goal already contains basal
    * metabolism.
    */
-  const burned =
-    settings.data?.activity_extends_budget === false ? 0 : (activity.data?.activeKcal ?? 0)
+  const burned = settings.data?.activity_extends_budget === false ? 0 : burnedKcal(activity.data)
 
   /**
    * Whether there is an answer worth publishing yet. A pending query has no data,

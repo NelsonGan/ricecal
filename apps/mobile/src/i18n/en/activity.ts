@@ -156,6 +156,37 @@ export const activity = {
     apple_health: 'Apple Health',
     health_connect: 'Health Connect',
     demo: 'Demo data',
+    manual: 'Added by you',
+  },
+
+  /**
+   * Adding an activity after the fact, with the calories the person says it
+   * burned (`app/activity/add.tsx`). For whoever the store never saw: no watch,
+   * Health not connected, the phone left in the bag. The calories extend the
+   * budget like the store's own.
+   */
+  manual: {
+    add: 'Add activity',
+    edit: 'Edit activity',
+    kinds: 'Activity',
+    choose: 'Choose an activity',
+    start: 'Start',
+    duration: 'Duration',
+    calories: 'Calories burned',
+    hours: 'h',
+    minutes: 'min',
+    /** What a screen reader calls each duration wheel; the unit drawn in it is hidden. */
+    hoursLabel: 'Hours',
+    minutesLabel: 'Minutes',
+    estimate: 'Use estimate: {{kcal}} kcal',
+    save: 'Add',
+    saveEdit: 'Save',
+    added: 'Activity added',
+    saved: 'Activity saved',
+    failed: 'Could not save. Try again.',
+    delete: 'Delete activity',
+    deleteTitle: 'Delete this activity?',
+    deleteBody: 'Its calories come off the day.',
   },
 
   /** Heart-rate bands. Four, not the conventional five — see `hrZones.ts`. */

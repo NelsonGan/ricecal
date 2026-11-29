@@ -116,10 +116,16 @@ export function WaterCard({
           silhouettes coincide, so what the user sees is one object filling up.
           Today pairs this with the activity card in the column beside the
           ring, and the two together stand as tall as the ring card, so the
-          tank's height is measured rather than fixed. */}
-      <Card flush className={className} contentClassName="flex-1 gap-0">
+          tank's height is measured rather than fixed.
+
+          `grow`, not `flex-1`, on the surface and the box inside it. A
+          `flex-1` surface starts from nothing and may shrink, so it could end
+          up shorter than the box's `minHeight`: beside a tall activity card the
+          card came out shorter than its tank and clipped the tank's bottom
+          edge and its own slab. */}
+      <Card flush className={className} contentClassName="grow gap-0">
         <View
-          className="flex-1"
+          className="grow"
           style={{ minHeight: minCard }}
           onLayout={(event) => {
             const next = Math.round(event.nativeEvent.layout.height)

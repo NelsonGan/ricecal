@@ -3,12 +3,16 @@ import { isToday } from 'date-fns/isToday'
 import { isYesterday } from 'date-fns/isYesterday'
 import { parseISO } from 'date-fns/parseISO'
 import * as Haptics from 'expo-haptics'
+import { Image } from 'expo-image'
+import * as ImagePicker from 'expo-image-picker'
 import { useFocusEffect, useIsFocused, useNavigation, useRouter } from 'expo-router'
 import {
+  createContext,
   Fragment,
   memo,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -21,7 +25,9 @@ import {
   FlatList,
   Keyboard,
   Modal,
+  Text as PlainText,
   Platform,
+  ScrollView,
   type ScrollViewProps,
   TextInput,
   useWindowDimensions,
@@ -43,10 +49,19 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { type Recipe, storedImageSource, useMealPhotoUrl, useRecipes, useUserId } from '@/data'
+import {
+  PhotoTooLarge,
+  type Recipe,
+  storedImageSource,
+  uploadChatPhoto,
+  useMealPhotoUrl,
+  useRecipes,
+  useUserId,
+} from '@/data'
 import {
   type ChatEvent,
   type ChatFood,
+  type ChatPhoto,
   type ChatQuote,
   type ChatRecipe,
   type ChatWorkout,
@@ -55,6 +70,8 @@ import {
   MESSAGE_REACTIONS,
   type MessageReaction,
   ownMessage,
+  PHOTO_CAPTION_MAX,
+  photoCaption,
   type RecentFoodPost,
   useGroupAction,
   useGroupChatLive,
@@ -73,7 +90,7 @@ import { count, distance, duration } from '@/features/activity/format'
 import { showsDistance, workoutIcon, workoutKindKey } from '@/features/activity/workoutKind'
 import { useCopyRecipe } from '@/features/recipes'
 import { MealPhoto, type Outgoing, useOutbox } from '@/features/shared'
-import { QueryNotice } from '@/features/social/components'
+import { QueryNotice, SocialPhoto } from '@/features/social/components'
 import { track } from '@/lib/analytics'
 import { datePattern } from '@/lib/dates'
 import { showTabUnder, useBack } from '@/lib/navigation'
@@ -97,8 +114,10 @@ import {
   Tappable,
   TEXT_SCALES,
   Text,
+  useToast,
 } from '@/ui'
 import { MacroChips, PillTouch, Thumbs, useVote } from './MealSheet'
+import { MENTION, MENTION_ALL, mentionChoices, mentionedHandle, mentionQuery } from './mentions'
 import {
   EntryPicture,
   PersonAvatar,
@@ -129,14 +148,49 @@ type SendMeta = {
   food?: ChatFood
   workout?: ChatWorkout
   recipe?: ChatRecipe
+  /** A picked photo, by its local file until it is uploaded. */
+  photo?: ChatPhoto
 }
+
+/**
+ * The key each outgoing photo was uploaded under, and when, by request id, so
+ * a send retried after its upload landed does not upload the photo a second
+ * time. Memory only, as the outbox is.
+ */
+const uploadedPhotos = new Map<string, { path: string; at: number }>()
+
+/**
+ * How long an uploaded key is worth reusing. The jobs Worker deletes a chat
+ * photo no message names once it is a day old (`ORPHAN_AFTER_MS` in
+ * `workers/jobs/src/jobs/chat-photos.ts`), so a retry later than this uploads
+ * again rather than naming bytes that may be gone.
+ */
+const REUSE_UPLOAD_MS = 20 * 60 * 60 * 1000
+
+/**
+ * What a message says when quoted: a photo's camera and caption, as the
+ * server stores it, even for a photo the server has not answered for yet.
+ */
+const quotedBody = (message: GroupMessage): string =>
+  message.photo ? ['📷', photoCaption(message.body)].filter(Boolean).join(' ') : message.body
 
 /** The quote a reply draws of the message it answers. */
 const quoteOf = (message: GroupMessage): ChatQuote => ({
   id: message.id,
   author: message.author,
-  body: message.body,
+  body: quotedBody(message),
   is_food: Boolean(message.food),
+  is_photo: Boolean(message.photo),
+})
+
+/**
+ * The handles of the group's members, for drawing "@handle" as a mention, and
+ * the viewer's own, drawn stronger. Read from the group's details, so a
+ * handle of someone who left is drawn as plain text.
+ */
+const Mentions = createContext<{ handles: ReadonlySet<string>; mine: string | null }>({
+  handles: new Set(),
+  mine: null,
 })
 
 /** One of the viewer's posts as the card it becomes once sent. */
@@ -203,6 +257,7 @@ export function ChatScreen({
   const { thread, loadOlder, loadingOlder } = useGroupThread(groupId, live, focused)
   const messages = thread.data?.messages
   const task = useGroupTask()
+  const toast = useToast()
   // The emoji bar a long press opens over the thread, and the sheet its ⋯ opens.
   const [picked, setPicked] = useState<Picked | null>(null)
   const [menu, setMenu] = useState<GroupMessage | null>(null)
@@ -244,6 +299,26 @@ export function ChatScreen({
   // nudges), and the foods and workouts members share. Unknown until the
   // details load, and the bell waits for them rather than guess.
   const details = useGroupDetails(groupId).data
+  // Everyone the viewer may mention: the group's members but themselves.
+  // Only those with a handle: someone who never set one up for the feed has
+  // none, and cannot be written as a mention.
+  const members = useMemo(
+    () =>
+      (details?.members ?? []).filter((member) => member.id !== viewer && Boolean(member.handle)),
+    [details?.members, viewer],
+  )
+  const mentions = useMemo(
+    () => ({
+      handles: new Set([
+        MENTION_ALL,
+        ...(details?.members ?? []).flatMap((member) =>
+          member.handle ? [member.handle.toLowerCase()] : [],
+        ),
+      ]),
+      mine: details?.members.find((member) => member.id === viewer)?.handle?.toLowerCase() ?? null,
+    }),
+    [details?.members, viewer],
+  )
   const notify = details?.notify
   const notifyUpdates = details?.notify_updates ?? notify
   const [muting, setMuting] = useState(false)
@@ -325,6 +400,26 @@ export function ChatScreen({
   const outbox = useOutbox<SendMeta>(
     `group:${groupId}`,
     async (item) => {
+      // A photo goes up first, under the sender's own folder, and the message
+      // names the key it was given.
+      const photo = item.meta?.photo
+      const uploaded = uploadedPhotos.get(item.requestId)
+      let photoPath =
+        uploaded && Date.now() - uploaded.at < REUSE_UPLOAD_MS ? uploaded.path : undefined
+      if (photo && !photoPath && photo.local_uri) {
+        try {
+          photoPath = await uploadChatPhoto(photo.local_uri)
+        } catch (error) {
+          if (error instanceof PhotoTooLarge) {
+            toast.show({ title: t('photoTooLarge'), tone: 'error' })
+            // Every retry would encode the same picture and fail the same
+            // way, so the message is taken away rather than left failed.
+            throw Object.assign(error, { discard: true })
+          }
+          throw error
+        }
+        uploadedPhotos.set(item.requestId, { path: photoPath, at: Date.now() })
+      }
       const id = await action.mutateAsync({
         action: 'message',
         groupId,
@@ -334,27 +429,53 @@ export function ChatScreen({
         postId: item.meta?.food?.post_id,
         workout: item.meta?.workout,
         recipeId: item.meta?.recipe?.id,
+        photoPath,
         sent: {
           reply_to: item.meta?.replyTo ?? null,
           food: item.meta?.food ?? null,
           workout: item.meta?.workout ?? null,
           recipe: item.meta?.recipe ?? null,
+          photo: photo && photoPath ? { path: photoPath, local_uri: photo.local_uri } : null,
         },
       })
+      uploadedPhotos.delete(item.requestId)
       track('Group Message Sent', {})
       return typeof id === 'string' ? id : null
     },
     serverIds,
   )
   const { send, retry } = outbox
+  // A photo picked from the library, waiting above the field for its caption.
+  const [attached, setAttached] = useState<string | null>(null)
   const sendText = useCallback(
     (body: string) => {
-      send(body, replying ? { replyTo: quoteOf(replying) } : undefined)
+      const meta: SendMeta = {
+        ...(replying ? { replyTo: quoteOf(replying) } : {}),
+        ...(attached ? { photo: { path: '', local_uri: attached } } : {}),
+      }
+      send(body, Object.keys(meta).length > 0 ? meta : undefined)
       setAnswering(null)
+      setAttached(null)
       toNewest()
     },
-    [send, replying, toNewest],
+    [send, replying, attached, toNewest],
   )
+  const pickPhoto = useCallback(async () => {
+    let result: ImagePicker.ImagePickerResult
+    try {
+      result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 })
+    } catch {
+      // Most often a HEIC still in iCloud that iOS will not hand over.
+      toast.show({ title: t('photoUnavailable'), tone: 'error' })
+      return
+    }
+    const uri = result.canceled ? undefined : result.assets[0]?.uri
+    if (uri) {
+      setAttached(uri)
+      field.current?.focus()
+    }
+  }, [toast, t])
+  const clearPhoto = useCallback(() => setAttached(null), [])
   // The server writes a shared thing's body (its name and its calories or
   // minutes), which is what a push and an older app read. A reply being
   // written is answered by what is shared, rather than left to quote whatever
@@ -404,6 +525,7 @@ export function ChatScreen({
           food: item.meta?.food ?? null,
           workout: item.meta?.workout ?? null,
           recipe: item.meta?.recipe ?? null,
+          photo: item.meta?.photo ?? null,
         }),
         outgoing: item,
       })),
@@ -424,6 +546,61 @@ export function ChatScreen({
     })
     return items
   }, [outbox.pending, messages, viewer, more])
+  // A tap on a reply's quote scrolls to the message it answers and lights it
+  // up for a moment, reading older pages first when it is further back than
+  // the thread has loaded, as WhatsApp does.
+  const [flash, setFlash] = useState<{ id: string; at: number } | null>(null)
+  const [seeking, setSeeking] = useState<{ id: string; pages: number } | null>(null)
+  const jumpTo = useCallback((id: string) => setSeeking({ id, pages: 0 }), [])
+  useEffect(() => {
+    if (!seeking) return
+    const index = rows.findIndex((row) => row.id === seeking.id)
+    if (index >= 0) {
+      setSeeking(null)
+      list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true })
+      setFlash({ id: seeking.id, at: Date.now() })
+      return
+    }
+    // Twenty pages is a thousand messages back; past that, or once there is
+    // nothing older, the message is gone (deleted, hidden or reported).
+    if (!more || seeking.pages >= 20) {
+      setSeeking(null)
+      toast.show({ title: t('replyGone') })
+      return
+    }
+    if (loadingOlder) return
+    void loadOlder().then((outcome) => {
+      // A page that did not load says nothing about whether the message is
+      // there, so it is not counted towards giving up: the walk stops instead.
+      if (outcome === 'failed') {
+        setSeeking(null)
+        toast.show({ title: t('olderFailed'), tone: 'error' })
+        return
+      }
+      if (outcome !== 'loaded') return
+      setSeeking((current) =>
+        current?.id === seeking.id ? { id: current.id, pages: current.pages + 1 } : current,
+      )
+    })
+  }, [seeking, rows, more, loadingOlder, loadOlder, toast, t])
+  // A row not yet measured cannot be scrolled to by index: go near it by the
+  // average height, then again once it is drawn.
+  const onScrollToIndexFailed = useCallback(
+    (info: { index: number; averageItemLength: number }) => {
+      list.current?.scrollToOffset({
+        offset: info.averageItemLength * info.index,
+        animated: false,
+      })
+      setTimeout(
+        () => list.current?.scrollToIndex({ index: info.index, viewPosition: 0.5, animated: true }),
+        80,
+      )
+    },
+    [],
+  )
+  // The photo opened full screen, with who sent it.
+  const [viewing, setViewing] = useState<GroupMessage | null>(null)
+
   const renderItem = useCallback(
     ({ item, index }: { item: ChatItem; index: number }) =>
       'day' in item ? (
@@ -448,10 +625,13 @@ export function ChatScreen({
           onHeart={heart}
           onVote={vote}
           onReactors={setReactorsOf}
+          onJump={jumpTo}
+          onViewPhoto={setViewing}
+          flashAt={flash?.id === item.id ? flash.at : undefined}
           groupId={groupId}
         />
       ),
-    [rows, retry, startReply, heart, vote, groupId],
+    [rows, retry, startReply, heart, vote, groupId, jumpTo, flash],
   )
   // The thread rises with the composer as a scroll offset rather than a smaller
   // frame. The shell's padding relaid the screen out every frame, and the
@@ -469,184 +649,196 @@ export function ChatScreen({
     [bottomInset, onInset],
   )
   return (
-    <Screen
-      scroll={false}
-      keyboardAvoid="footer"
-      flush
-      headerGap={false}
-      headerTopGap={false}
-      header={
-        <AppBar
-          className="pt-0"
-          onBack={back}
-          backLabel={t('common:action.back')}
-          action={
-            notify === undefined || notifyUpdates === undefined ? undefined : (
-              <IconButton
-                size="sm"
-                variant="ghost"
-                accessibilityLabel={t('notifications')}
-                onPress={() => setMuting(true)}
-              >
-                <Icon set="system" name={notify || notifyUpdates ? 'bell' : 'bell-off'} size={22} />
-              </IconButton>
-            )
-          }
-          titleContent={
-            <View className="items-center">
-              <Text variant="label" numberOfLines={1}>
-                {name || t('chat')}
-              </Text>
-              {online !== null ? (
-                <View className="flex-row items-center gap-1.5">
-                  {online > 0 ? (
-                    <Animated.View
-                      accessible={false}
-                      style={{
-                        width: 7,
-                        height: 7,
-                        borderRadius: 4,
-                        backgroundColor: colors.pandan,
-                        animationName: reduceMotion ? 'none' : ONLINE_PULSE,
-                        animationDuration: '900ms',
-                        animationDirection: 'alternate',
-                        animationIterationCount: 'infinite',
-                        animationTimingFunction: cubicBezier(0.77, 0, 0.175, 1),
-                        animationPlayState: active ? 'running' : 'paused',
-                      }}
-                    />
-                  ) : null}
-                  <Text variant="micro" accessibilityLiveRegion="polite">
-                    {t('online', { count: online })}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          }
-        />
-      }
-      footer={
-        <Composer
-          ref={field}
-          groupName={name}
-          onSend={sendText}
-          onAttach={openPicker}
-          replying={replying}
-          onCancelReply={cancelReply}
-        />
-      }
-    >
-      {thread.isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <Spinner />
-        </View>
-      ) : !messages && (thread.isError || thread.fetchStatus === 'paused') ? (
-        <View className="flex-1 justify-center px-gutter">
-          <QueryNotice
-            error={thread.isError}
-            paused={thread.fetchStatus === 'paused'}
-            retry={() => thread.refetch()}
-          />
-        </View>
-      ) : (
-        <FlatList
-          ref={list}
-          className="flex-1"
-          inverted
-          renderScrollComponent={renderScrollComponent}
-          data={rows}
-          keyExtractor={(item) => item.id}
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-          keyboardShouldPersistTaps="handled"
-          contentContainerClassName="px-gutter py-3"
-          // Inverted, so the end is the top of the thread: scrolling up reads
-          // the page before, with a spinner while it comes.
-          onEndReached={more ? loadOlder : undefined}
-          onEndReachedThreshold={0.5}
-          ListFooterComponent={
-            loadingOlder ? (
-              <View className="items-center py-3">
-                <Spinner />
+    <Mentions.Provider value={mentions}>
+      <Screen
+        scroll={false}
+        keyboardAvoid="footer"
+        flush
+        headerGap={false}
+        headerTopGap={false}
+        header={
+          <AppBar
+            className="pt-0"
+            onBack={back}
+            backLabel={t('common:action.back')}
+            action={
+              notify === undefined || notifyUpdates === undefined ? undefined : (
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  accessibilityLabel={t('notifications')}
+                  onPress={() => setMuting(true)}
+                >
+                  <Icon
+                    set="system"
+                    name={notify || notifyUpdates ? 'bell' : 'bell-off'}
+                    size={22}
+                  />
+                </IconButton>
+              )
+            }
+            titleContent={
+              <View className="items-center">
+                <Text variant="label" numberOfLines={1}>
+                  {name || t('chat')}
+                </Text>
+                {online !== null ? (
+                  <View className="flex-row items-center gap-1.5">
+                    {online > 0 ? (
+                      <Animated.View
+                        accessible={false}
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: 4,
+                          backgroundColor: colors.pandan,
+                          animationName: reduceMotion ? 'none' : ONLINE_PULSE,
+                          animationDuration: '900ms',
+                          animationDirection: 'alternate',
+                          animationIterationCount: 'infinite',
+                          animationTimingFunction: cubicBezier(0.77, 0, 0.175, 1),
+                          animationPlayState: active ? 'running' : 'paused',
+                        }}
+                      />
+                    ) : null}
+                    <Text variant="micro" accessibilityLiveRegion="polite">
+                      {t('online', { count: online })}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-            ) : undefined
-          }
-          ListEmptyComponent={
-            // The list flips this itself, on both platforms.
-            <View className="items-center py-xl">
-              <Text variant="meta">{t('chatEmpty')}</Text>
-            </View>
-          }
-          renderItem={renderItem}
+            }
+          />
+        }
+        footer={
+          <Composer
+            ref={field}
+            groupName={name}
+            onSend={sendText}
+            onAttach={openPicker}
+            replying={replying}
+            onCancelReply={cancelReply}
+            photo={attached}
+            onPickPhoto={pickPhoto}
+            onClearPhoto={clearPhoto}
+            members={members}
+          />
+        }
+      >
+        {thread.isLoading ? (
+          <View className="flex-1 items-center justify-center">
+            <Spinner />
+          </View>
+        ) : !messages && (thread.isError || thread.fetchStatus === 'paused') ? (
+          <View className="flex-1 justify-center px-gutter">
+            <QueryNotice
+              error={thread.isError}
+              paused={thread.fetchStatus === 'paused'}
+              retry={() => thread.refetch()}
+            />
+          </View>
+        ) : (
+          <FlatList
+            ref={list}
+            className="flex-1"
+            inverted
+            onScrollToIndexFailed={onScrollToIndexFailed}
+            renderScrollComponent={renderScrollComponent}
+            data={rows}
+            keyExtractor={(item) => item.id}
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardShouldPersistTaps="handled"
+            contentContainerClassName="px-gutter py-3"
+            // Inverted, so the end is the top of the thread: scrolling up reads
+            // the page before, with a spinner while it comes.
+            onEndReached={more ? loadOlder : undefined}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={
+              loadingOlder ? (
+                <View className="items-center py-3">
+                  <Spinner />
+                </View>
+              ) : undefined
+            }
+            ListEmptyComponent={
+              // The list flips this itself, on both platforms.
+              <View className="items-center py-xl">
+                <Text variant="meta">{t('chatEmpty')}</Text>
+              </View>
+            }
+            renderItem={renderItem}
+          />
+        )}
+        <ReactionBar
+          picked={picked}
+          onClose={closePicker}
+          onReact={(message, emoji) => {
+            react(message, message.my_reaction === emoji ? null : emoji)
+            setPicked(null)
+          }}
+          onMore={(message) => {
+            setPicked(null)
+            // Android has no onDismiss, and no trouble with one modal after another.
+            if (Platform.OS === 'ios') menuNext.current = message
+            else setMenu(message)
+          }}
+          onClosed={() => {
+            if (menuNext.current) setMenu(menuNext.current)
+            menuNext.current = null
+          }}
         />
-      )}
-      <ReactionBar
-        picked={picked}
-        onClose={closePicker}
-        onReact={(message, emoji) => {
-          react(message, message.my_reaction === emoji ? null : emoji)
-          setPicked(null)
-        }}
-        onMore={(message) => {
-          setPicked(null)
-          // Android has no onDismiss, and no trouble with one modal after another.
-          if (Platform.OS === 'ios') menuNext.current = message
-          else setMenu(message)
-        }}
-        onClosed={() => {
-          if (menuNext.current) setMenu(menuNext.current)
-          menuNext.current = null
-        }}
-      />
-      <MessageMenu
-        message={menu}
-        onClose={() => setMenu(null)}
-        onReply={() => {
-          if (menu) startReply(menu)
-          setMenu(null)
-        }}
-        onDelete={() => {
-          if (menu) task.press({ action: 'deleteMessage', groupId, messageId: menu.id })
-          setMenu(null)
-        }}
-        onReport={(reason) => {
-          if (menu) task.press({ action: 'reportMessage', groupId, messageId: menu.id, reason })
-          setMenu(null)
-        }}
-        onBlock={() => {
-          if (menu) block.mutate(menu.author.id)
-          setMenu(null)
-        }}
-      />
-      <ReactorsSheet
-        groupId={groupId}
-        message={messages?.find((message) => message.id === reactorsOf) ?? null}
-        onClose={() => setReactorsOf(null)}
-        onRemove={(message) => {
-          react(message, null)
-          // Theirs was the only one left: nothing to list.
-          if ((message.reactions ?? []).reduce((sum, r) => sum + r.count, 0) <= 1) {
-            setReactorsOf(null)
-          }
-        }}
-      />
-      <NotifySheet
-        visible={muting}
-        notify={notify ?? true}
-        notifyUpdates={notifyUpdates ?? true}
-        onClose={() => setMuting(false)}
-        onChange={(next) => {
-          task.press({ action: 'preferences', groupId, ...next })
-          setMuting(false)
-        }}
-      />
-      <SharePicker
-        visible={picking}
-        onClose={() => setPicking(false)}
-        onPickFood={sendFood}
-        onPickWorkout={sendWorkout}
-        onPickRecipe={sendRecipe}
-      />
-    </Screen>
+        <MessageMenu
+          message={menu}
+          onClose={() => setMenu(null)}
+          onReply={() => {
+            if (menu) startReply(menu)
+            setMenu(null)
+          }}
+          onDelete={() => {
+            if (menu) task.press({ action: 'deleteMessage', groupId, messageId: menu.id })
+            setMenu(null)
+          }}
+          onReport={(reason) => {
+            if (menu) task.press({ action: 'reportMessage', groupId, messageId: menu.id, reason })
+            setMenu(null)
+          }}
+          onBlock={() => {
+            if (menu) block.mutate(menu.author.id)
+            setMenu(null)
+          }}
+        />
+        <ReactorsSheet
+          groupId={groupId}
+          message={messages?.find((message) => message.id === reactorsOf) ?? null}
+          onClose={() => setReactorsOf(null)}
+          onRemove={(message) => {
+            react(message, null)
+            // Theirs was the only one left: nothing to list.
+            if ((message.reactions ?? []).reduce((sum, r) => sum + r.count, 0) <= 1) {
+              setReactorsOf(null)
+            }
+          }}
+        />
+        <NotifySheet
+          visible={muting}
+          notify={notify ?? true}
+          notifyUpdates={notifyUpdates ?? true}
+          onClose={() => setMuting(false)}
+          onChange={(next) => {
+            task.press({ action: 'preferences', groupId, ...next })
+            setMuting(false)
+          }}
+        />
+        <PhotoViewer message={viewing} onClose={() => setViewing(null)} />
+        <SharePicker
+          visible={picking}
+          onClose={() => setPicking(false)}
+          onPickFood={sendFood}
+          onPickWorkout={sendWorkout}
+          onPickRecipe={sendRecipe}
+        />
+      </Screen>
+    </Mentions.Provider>
   )
 }
 
@@ -868,10 +1060,116 @@ function EventFood({
 const SEND = 48
 
 /**
+ * A draft cut to a caption's length by code points, as Postgres counts them,
+ * so an emoji at the cut is kept or dropped whole: half of one is not valid
+ * text and would fail the send on every retry.
+ */
+const toCaption = (text: string) => [...text].slice(0, PHOTO_CAPTION_MAX).join('')
+
+/** The picked photo's thumbnail above the field. */
+const THUMB = 56
+
+/** A soft shadow cast up over the thread, so the panel reads as lifted off it. */
+const PANEL_SHADOW = {
+  shadowColor: '#000',
+  shadowOpacity: 0.08,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: -4 },
+  elevation: 6,
+}
+
+/** A row of the mention list, tall enough for a face and two lines. */
+const MENTION_ROW = 60
+/** About three and a half rows show, so the half row says there is more to scroll. */
+const MENTION_PANEL_MAX = MENTION_ROW * 3.5
+
+/**
+ * The members a mention could mean, laid out as WhatsApp's: a panel the
+ * width of the screen sitting on the composer, "@all" first, then each member
+ * with their face and name over their handle, a hairline under each from the
+ * text on. It scrolls past three and a half rows, and a chevron tucks it away
+ * until the next "@".
+ */
+function MentionPanel({
+  members,
+  offerAll,
+  onPick,
+  onTuck,
+}: {
+  members: GroupPerson[]
+  offerAll: boolean
+  onPick: (handle: string) => void
+  onTuck: () => void
+}) {
+  const { t } = useTranslation('groups')
+  const rows = [
+    ...(offerAll ? [{ key: MENTION_ALL, all: true as const }] : []),
+    ...members.map((member) => ({ key: member.id, all: false as const, member })),
+  ]
+  return (
+    // Out to the screen's edges, past the footer's gutter, and up to the
+    // thread, as WhatsApp's sits flush on the composer.
+    <View
+      className="-mx-gutter -mt-md rounded-t-[22px] border-t border-line bg-surface"
+      style={[{ maxHeight: MENTION_PANEL_MAX }, PANEL_SHADOW]}
+    >
+      <ScrollView keyboardShouldPersistTaps="always" bounces={false}>
+        {rows.map((row, index) => (
+          <Tappable
+            key={row.key}
+            className="flex-row items-center gap-3 pl-gutter"
+            style={{ minHeight: MENTION_ROW }}
+            onPress={() => onPick(row.all ? MENTION_ALL : row.member.handle)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              row.all ? t('mentionAllHint') : t('mention', { name: row.member.name })
+            }
+          >
+            {row.all ? (
+              <View className="h-[40px] w-[40px] items-center justify-center rounded-full bg-surface-alt">
+                <Icon set="system" name="users-group" size={26} />
+              </View>
+            ) : (
+              <PersonAvatar person={row.member} size="sm" />
+            )}
+            <View
+              className={cn(
+                'min-w-0 flex-1 justify-center self-stretch py-2 pr-14',
+                index < rows.length - 1 && 'border-b border-line',
+              )}
+            >
+              <Text variant="label" numberOfLines={1}>
+                {row.all ? `@${MENTION_ALL}` : row.member.name}
+              </Text>
+              <Text variant="caption" numberOfLines={1}>
+                {row.all ? t('mentionAllHint') : `@${row.member.handle}`}
+              </Text>
+            </View>
+          </Tappable>
+        ))}
+      </ScrollView>
+      {/* A small round button floating on the list's corner, as WhatsApp's. */}
+      <Tappable
+        className="absolute bottom-2.5 right-3 h-[36px] w-[36px] items-center justify-center rounded-full border border-line bg-surface"
+        style={PILL_SHADOW}
+        hitSlop={6}
+        onPress={onTuck}
+        accessibilityRole="button"
+        accessibilityLabel={t('hideMentions')}
+      >
+        <Icon set="ui" name="chevron-down" size={18} />
+      </Tappable>
+    </View>
+  )
+}
+
+/**
  * A pill field that grows to a few lines, a + on its left that shares a food,
- * and a round send button level with its last line. It holds its own draft,
- * so typing redraws the field and not the thread above it. A reply being
- * written shows what it answers above the field.
+ * a photo button inside its right end, and a round send button level with its
+ * last line. It holds its own draft, so typing redraws the field and not the
+ * thread above it. A reply being written shows what it answers above the
+ * field; a picked photo waits there too, and the text becomes its caption.
+ * Typing "@" lists the group's members, and picking one writes their handle.
  */
 const Composer = memo(function Composer({
   ref,
@@ -880,6 +1178,10 @@ const Composer = memo(function Composer({
   onAttach,
   replying,
   onCancelReply,
+  photo,
+  onPickPhoto,
+  onClearPhoto,
+  members,
 }: {
   ref: React.Ref<React.ComponentRef<typeof TextInput>>
   groupName: string
@@ -887,20 +1189,65 @@ const Composer = memo(function Composer({
   onAttach: () => void
   replying: GroupMessage | null
   onCancelReply: () => void
+  /** A picked photo's local file, sent with whatever is typed as its caption. */
+  photo: string | null
+  onPickPhoto: () => void
+  onClearPhoto: () => void
+  /** Who can be mentioned: the group's members, less the viewer. */
+  members: GroupPerson[]
 }) {
   const { t } = useTranslation('groups')
   const colors = useThemeColors()
   const [value, onChange] = useState('')
-  const ready = value.trim().length > 0
+  const [caret, setCaret] = useState(0)
+  // Where to put the caret after a mention is written, held for the one
+  // render that moves it; otherwise iOS sends it to the end of the text.
+  const [placed, setPlaced] = useState<{ start: number; end: number } | undefined>()
+  // A draft longer than a caption may be, written before a photo was picked:
+  // `maxLength` does not cut what is already there, and the server would
+  // refuse it on every retry.
+  useEffect(() => {
+    if (photo && [...value].length > PHOTO_CAPTION_MAX) onChange(toCaption(value))
+  }, [photo, value])
+  const ready = value.trim().length > 0 || Boolean(photo)
   const send = () => {
-    const body = value.trim()
-    if (!body) return
+    const body = (photo ? toCaption(value) : value).trim()
+    if (!body && !photo) return
     onChange('')
     onSend(body)
   }
-  const placeholder = groupName ? t('message', { name: groupName }) : t('send')
+  const typing = mentionQuery(value, caret)
+  // Tucked away with the chevron, until the next "@" is typed.
+  const [tucked, setTucked] = useState<number | null>(null)
+  const open = typing !== null && typing.start !== tucked
+  const choices = open ? mentionChoices(members, typing.query) : []
+  // "@all" first, as WhatsApp offers it, while what is typed could still be it.
+  const offerAll = open && members.length > 0 && MENTION_ALL.startsWith(typing.query)
+  const mention = (handle: string) => {
+    if (!typing) return
+    const before = value.slice(0, typing.start)
+    const after = value.slice(caret).replace(/^[a-z0-9_.]*/i, '')
+    const written = `@${handle} `
+    onChange(`${before}${written}${after.replace(/^ /, '')}`)
+    const at = before.length + written.length
+    setCaret(at)
+    setPlaced({ start: at, end: at })
+  }
+  const placeholder = photo
+    ? t('addCaption')
+    : groupName
+      ? t('message', { name: groupName })
+      : t('send')
   return (
     <View className="gap-2">
+      {choices.length > 0 || offerAll ? (
+        <MentionPanel
+          members={choices}
+          offerAll={offerAll}
+          onPick={mention}
+          onTuck={() => setTucked(typing?.start ?? null)}
+        />
+      ) : null}
       {replying ? (
         <View className="flex-row items-center gap-2 rounded-[16px] bg-surface-alt py-2 pl-3 pr-1">
           <View className="w-[3px] self-stretch rounded-full bg-pandan" />
@@ -911,7 +1258,7 @@ const Composer = memo(function Composer({
                 : t('replyingTo', { name: replying.author.name })}
             </Text>
             <Text variant="caption" numberOfLines={1}>
-              {replying.body}
+              {quotedBody(replying)}
             </Text>
           </View>
           <IconButton
@@ -923,6 +1270,29 @@ const Composer = memo(function Composer({
           >
             <Icon set="ui" name="close" size={16} tintColor={colors.muted} />
           </IconButton>
+        </View>
+      ) : null}
+      {photo ? (
+        <View className="flex-row items-center gap-3 pl-1 pt-1">
+          <View style={{ width: THUMB, height: THUMB }}>
+            <Image
+              source={{ uri: photo }}
+              contentFit="cover"
+              style={{ width: THUMB, height: THUMB, borderRadius: 14 }}
+              accessibilityLabel={t('photo')}
+            />
+            <Tappable
+              className="absolute items-center justify-center rounded-full border-2 border-canvas bg-ink"
+              style={{ top: -6, right: -6, width: 24, height: 24 }}
+              hitSlop={10}
+              onPress={onClearPhoto}
+              accessibilityRole="button"
+              accessibilityLabel={t('removePhoto')}
+            >
+              <Icon set="ui" name="close" size={12} tintColor={colors.canvas} />
+            </Tappable>
+          </View>
+          <Text variant="caption">{t('photo')}</Text>
         </View>
       ) : null}
       <View className="flex-row items-end gap-2">
@@ -940,21 +1310,58 @@ const Composer = memo(function Composer({
           <Icon set="ui" name="plus" size={20} tintColor={colors.muted} />
         </Tappable>
         <View
-          className="min-h-[44px] min-w-0 flex-1 justify-center rounded-[22px] border border-line bg-surface px-4"
+          className="min-h-[44px] min-w-0 flex-1 flex-row items-end rounded-[22px] border border-line bg-surface pl-4 pr-1"
           style={{ marginBottom: (SEND - 44) / 2 }}
         >
-          <TextInput
-            allowFontScaling={TEXT_SCALES}
-            ref={ref}
-            value={value}
-            onChangeText={onChange}
-            placeholder={placeholder}
-            placeholderTextColor={colors.faint}
-            multiline
-            maxLength={500}
-            accessibilityLabel={placeholder}
-            className="max-h-[120px] py-2.5 font-body text-[16px] leading-[21px] text-ink"
-          />
+          <View className="min-w-0 flex-1">
+            {/* Drawn here rather than as the input's placeholder, which wraps
+                in a multiline field: a long group name made an empty field
+                two lines tall. One line, cut with an ellipsis. A plain Text,
+                not the app's, which opens the leading for CJK and tall
+                scripts and drops Android's font padding: either would put it
+                off the line the typed text sits on. */}
+            {value ? null : (
+              <PlainText
+                allowFontScaling={TEXT_SCALES}
+                pointerEvents="none"
+                numberOfLines={1}
+                importantForAccessibility="no"
+                accessibilityElementsHidden
+                className="absolute inset-x-0 top-2.5 font-body text-[16px] leading-[21px] text-faint"
+              >
+                {placeholder}
+              </PlainText>
+            )}
+            <TextInput
+              allowFontScaling={TEXT_SCALES}
+              ref={ref}
+              value={value}
+              onChangeText={onChange}
+              selection={placed}
+              onSelectionChange={(event) => {
+                setCaret(event.nativeEvent.selection.end)
+                setPlaced(undefined)
+              }}
+              multiline
+              // The server puts a camera and a space in front of a caption.
+              maxLength={photo ? PHOTO_CAPTION_MAX : 500}
+              accessibilityLabel={placeholder}
+              // No side padding, which Android adds and iOS does not, so
+              // the text starts where the placeholder above is drawn.
+              className="max-h-[120px] px-0 py-2.5 font-body text-[16px] leading-[21px] text-ink"
+            />
+          </View>
+          {/* Inside the field's end, as messengers keep the camera: 42pt, so
+              it sits in the field's height and still takes a thumb. */}
+          <Tappable
+            className="h-[42px] w-[40px] items-center justify-center"
+            hitSlop={{ top: 2, bottom: 2, left: 2, right: 4 }}
+            onPress={onPickPhoto}
+            accessibilityRole="button"
+            accessibilityLabel={t('attachPhoto')}
+          >
+            <Icon set="system" name="photo" size={24} />
+          </Tappable>
         </View>
         {/* Bigger than the field is tall and with slop all round, since a
             44pt circle at the screen's corner was easy to miss. */}
@@ -1033,12 +1440,21 @@ const MessageRow = memo(function MessageRow({
   onHeart,
   onVote,
   onReactors,
+  onJump,
+  onViewPhoto,
+  flashAt,
   groupId,
 }: {
   message: ChatRow
   groupId: string
   /** A tap on the reactions under the bubble: who reacted, with what. */
   onReactors: (messageId: string) => void
+  /** A tap on the quote of a reply: the message it answers, in the thread. */
+  onJump: (messageId: string) => void
+  /** A tap on an attached photo: the photo, full screen. */
+  onViewPhoto: (message: GroupMessage) => void
+  /** When this row was last jumped to, which lights it up for a moment. */
+  flashAt?: number
   first: boolean
   last: boolean
   onPick: (picked: Picked) => void
@@ -1061,7 +1477,36 @@ const MessageRow = memo(function MessageRow({
   const state = outgoing?.state
   const reactions = message.reactions ?? []
   const gap = first ? 'mt-3' : 'mt-1'
-  const content = <MessageContent message={message} last={last} faded={state} />
+  // A row still on its way, or failed, answers a tap with a retry, not a jump.
+  const content = (
+    <MessageContent
+      message={message}
+      last={last}
+      faded={state}
+      onJump={outgoing ? undefined : onJump}
+    />
+  )
+  // Jumped to from a reply's quote: the row's background glows and fades, as
+  // messengers mark the message a quote points at.
+  const reduceMotion = useReducedMotion()
+  const glow = useSharedValue(0)
+  useEffect(() => {
+    if (!flashAt) return
+    glow.value = withSequence(
+      withTiming(1, { duration: reduceMotion ? 0 : 180 }),
+      withTiming(1, { duration: 700 }),
+      withTiming(0, { duration: reduceMotion ? 0 : 600 }),
+    )
+  }, [flashAt, glow, reduceMotion])
+  const glowing = useAnimatedStyle(() => ({ opacity: glow.value }))
+  const highlight = (
+    <Animated.View
+      pointerEvents="none"
+      className="absolute -bottom-1 -top-1 rounded-[12px] bg-pandan-soft"
+      style={[{ left: -GUTTER / 2, right: -GUTTER / 2 }, glowing]}
+    />
+  )
+  const photo = message.photo
   // The whole row slides, face and name with the bubble, as WhatsApp's does,
   // and the reply arrow comes in on its left. Moving only the bubble slid it
   // over the face, with the arrow drawn on top of both. Your own bubbles sit
@@ -1112,26 +1557,33 @@ const MessageRow = memo(function MessageRow({
       onReply={onReply}
       onHeart={onHeart}
       onOpen={
-        shared
-          ? () => openWorkout(shared, message.author.id)
-          : food?.entry_id
-            ? () => openFood({ ...food, entry_id: food.entry_id as string }, message.author.id)
-            : recipe
-              ? // Your own by its id; anyone else's by its link, which is what
-                // lets a member read a food that is not public.
-                () =>
-                  router.push({
-                    pathname: '/recipe/[id]',
-                    params: { id: message.mine ? recipe.id : recipe.share_slug },
-                  })
-              : undefined
+        photo
+          ? () => onViewPhoto(message)
+          : shared
+            ? () => openWorkout(shared, message.author.id)
+            : food?.entry_id
+              ? () => openFood({ ...food, entry_id: food.entry_id as string }, message.author.id)
+              : recipe
+                ? // Your own by its id; anyone else's by its link, which is what
+                  // lets a member read a food that is not public.
+                  () =>
+                    router.push({
+                      pathname: '/recipe/[id]',
+                      params: { id: message.mine ? recipe.id : recipe.share_slug },
+                    })
+                : undefined
       }
       onVote={
         food?.entry_id && !message.mine
           ? (value) => onVote(food.entry_id as string, food.mine ?? 0, value)
           : undefined
       }
-      label={[message.mine ? t('you') : message.author.name, message.body, time].join(', ')}
+      label={[
+        message.mine ? t('you') : message.author.name,
+        photo ? [t('photo'), photoCaption(message.body)].filter(Boolean).join(', ') : message.body,
+        time,
+      ].join(', ')}
+      onJump={message.reply_to ? () => onJump(message.reply_to?.id as string) : undefined}
     >
       {content}
     </MessageGestures>
@@ -1139,7 +1591,7 @@ const MessageRow = memo(function MessageRow({
     <Tappable
       onPress={() => onRetry(outgoing.requestId)}
       accessibilityRole="button"
-      accessibilityLabel={message.body}
+      accessibilityLabel={quotedBody(message)}
       accessibilityHint={t('common:delivery.failed')}
     >
       {content}
@@ -1169,6 +1621,7 @@ const MessageRow = memo(function MessageRow({
   if (message.mine) {
     return (
       <Animated.View className={cn('items-end', gap)} style={sliding}>
+        {highlight}
         <View ref={rowBox} collapsable={false} className="items-end">
           <View ref={bubbleBox} collapsable={false} className="max-w-[78%]">
             <ReplyArrow shift={shift} side="right" />
@@ -1203,6 +1656,7 @@ const MessageRow = memo(function MessageRow({
   // The face and the name open the author's feed.
   return (
     <Animated.View className={gap} style={sliding}>
+      {highlight}
       <View ref={rowBox} collapsable={false}>
         {first ? (
           <Tappable
@@ -1305,16 +1759,19 @@ function MessageContent({
   message,
   last,
   faded,
+  onJump,
 }: {
   message: GroupMessage
   last: boolean
   faded?: 'sending' | 'failed'
+  /** Missing on the copy drawn over the dimmed thread, which takes no taps. */
+  onJump?: (messageId: string) => void
 }) {
   const fade = faded === 'sending' ? 'opacity-70' : faded === 'failed' ? 'opacity-50' : undefined
   if (message.workout) {
     return (
       <View className={cn('gap-1', fade)}>
-        {message.reply_to ? <Quote quote={message.reply_to} mine={false} /> : null}
+        {message.reply_to ? <Quote quote={message.reply_to} mine={false} onJump={onJump} /> : null}
         <WorkoutCard workout={message.workout} />
       </View>
     )
@@ -1322,7 +1779,7 @@ function MessageContent({
   if (message.recipe) {
     return (
       <View className={cn('gap-1', fade)}>
-        {message.reply_to ? <Quote quote={message.reply_to} mine={false} /> : null}
+        {message.reply_to ? <Quote quote={message.reply_to} mine={false} onJump={onJump} /> : null}
         <RecipeCard recipe={message.recipe} mine={message.mine} />
       </View>
     )
@@ -1332,62 +1789,280 @@ function MessageContent({
     // in the plain colours whoever sent it.
     return (
       <View className={cn('gap-1', fade)}>
-        {message.reply_to ? <Quote quote={message.reply_to} mine={false} /> : null}
+        {message.reply_to ? <Quote quote={message.reply_to} mine={false} onJump={onJump} /> : null}
         <FoodCard food={message.food} ownerId={message.author.id} mine={message.mine} />
       </View>
     )
   }
-  const quote = message.reply_to ? <Quote quote={message.reply_to} mine={message.mine} /> : null
+  const quote = message.reply_to ? (
+    <Quote quote={message.reply_to} mine={message.mine} onJump={onJump} />
+  ) : null
+  const bubble = cn(
+    message.mine ? 'bg-pandan' : 'bg-surface',
+    last && (message.mine ? 'rounded-br-[6px]' : 'rounded-bl-[6px]'),
+    fade,
+  )
+  if (message.photo) {
+    const caption = photoCaption(message.body)
+    return (
+      <View className={cn('rounded-[18px] p-1', bubble)}>
+        {quote ? <View className="px-1.5 pt-0.5">{quote}</View> : null}
+        <ChatPicture photo={message.photo} mine={message.mine} name={message.author.name} />
+        {caption ? (
+          <MessageText mine={message.mine} className="px-2.5 pb-1 pt-1.5">
+            {caption}
+          </MessageText>
+        ) : null}
+      </View>
+    )
+  }
   return (
-    <View
-      className={cn(
-        'rounded-[18px] px-3.5 py-2',
-        message.mine ? 'bg-pandan' : 'bg-surface',
-        last && (message.mine ? 'rounded-br-[6px]' : 'rounded-bl-[6px]'),
-        fade,
-      )}
-    >
+    <View className={cn('rounded-[18px] px-3.5 py-2', bubble)}>
       {quote}
-      <Text
-        variant="body"
-        className={cn('text-[16px] leading-[22px]', message.mine ? 'text-on-pandan' : 'text-ink')}
-      >
-        {message.body}
-      </Text>
+      <MessageText mine={message.mine}>{message.body}</MessageText>
     </View>
   )
 }
 
-/** The message a reply answers, quoted at the top of its bubble with a bar down its side. */
-function Quote({ quote, mine }: { quote: ChatQuote; mine: boolean }) {
+/**
+ * A message's words, with every "@handle" of a member drawn as a mention, and
+ * one of the viewer bolder still, as messengers draw a mention of you.
+ */
+function MessageText({
+  mine,
+  className,
+  children,
+}: {
+  mine: boolean
+  className?: string
+  children: string
+}) {
+  const { handles, mine: me } = useContext(Mentions)
+  const parts: ReactNode[] = []
+  let at = 0
+  for (const match of children.matchAll(MENTION)) {
+    const handle = mentionedHandle(match[2], handles)
+    if (!handle) continue
+    const start = (match.index ?? 0) + match[1].length
+    if (start > at) parts.push(children.slice(at, start))
+    // Only the handle is drawn bold, not a full stop that ends the sentence.
+    const end = start + 1 + handle.length
+    parts.push(
+      <Text
+        key={start}
+        className={cn(
+          'font-body-bold',
+          mine ? 'text-on-pandan underline' : 'text-pandan-ink',
+          (handle === me || handle === MENTION_ALL) && !mine && 'bg-pandan-soft',
+        )}
+      >
+        {children.slice(start, end)}
+      </Text>,
+    )
+    at = end
+  }
+  if (at < children.length) parts.push(children.slice(at))
+  return (
+    <Text
+      variant="body"
+      className={cn('text-[16px] leading-[22px]', mine ? 'text-on-pandan' : 'text-ink', className)}
+    >
+      {parts}
+    </Text>
+  )
+}
+
+/** How wide a photo is drawn in its bubble, and its shape: the mockup's landscape crop. */
+const PHOTO_MAX_W = 260
+const PHOTO_ASPECT = 3 / 4
+
+/**
+ * A photo in a bubble: the picked file while it is on its way, the sender's
+ * own copy for the sender, and a social signature for everyone else, which is
+ * refused once the message is hidden, deleted or its author blocked.
+ */
+function ChatPicture({ photo, mine, name }: { photo: ChatPhoto; mine: boolean; name: string }) {
   const { t } = useTranslation('groups')
+  const { width } = useWindowDimensions()
+  const w = Math.min(PHOTO_MAX_W, Math.round(width * 0.64))
+  // Your own just-sent message has no name on it until the thread rereads.
+  const label = t('photoFrom', { name: mine ? t('you') : name })
   return (
     <View
-      className={cn(
-        'mb-1.5 mt-0.5 flex-row gap-2 overflow-hidden rounded-[10px] py-1.5 pl-2 pr-2.5',
-        mine ? 'bg-black/10' : 'bg-surface-alt',
-      )}
-      accessible
-      accessibilityLabel={t('quoting', { name: quote.author.name, body: quote.body })}
+      className="items-center justify-center overflow-hidden rounded-[14px] bg-surface-alt"
+      style={{ width: w, height: Math.round(w * PHOTO_ASPECT) }}
     >
-      <View className={cn('w-[3px] rounded-full', mine ? 'bg-on-pandan' : 'bg-pandan')} />
-      <View className="min-w-0 shrink">
-        <Text
-          variant="micro"
-          numberOfLines={1}
-          className={mine ? 'text-on-pandan' : 'text-pandan-ink'}
-        >
-          {quote.author.name}
-        </Text>
-        <Text
-          variant="caption"
-          numberOfLines={2}
-          className={mine ? 'text-on-pandan opacity-80' : undefined}
-        >
-          {quote.body}
-        </Text>
+      <View className="absolute">
+        <Icon set="system" name="photo" size={36} />
       </View>
+      {photo.local_uri ? (
+        <Image
+          source={{ uri: photo.local_uri }}
+          contentFit="cover"
+          style={{ width: '100%', height: '100%' }}
+          accessibilityLabel={label}
+        />
+      ) : mine ? (
+        <OwnChatPhoto path={photo.path} label={label} />
+      ) : (
+        <SocialPhoto path={photo.path} label={label} />
+      )}
     </View>
+  )
+}
+
+function OwnChatPhoto({
+  path,
+  label,
+  fit = 'cover',
+}: {
+  path: string
+  label: string
+  fit?: 'cover' | 'contain'
+}) {
+  const photo = useMealPhotoUrl(path)
+  const source = storedImageSource(path, photo.data)
+  if (!source) return null
+  return (
+    <Image
+      source={source}
+      contentFit={fit}
+      cachePolicy="memory-disk"
+      transition={0}
+      style={{ width: '100%', height: '100%' }}
+      accessibilityLabel={label}
+    />
+  )
+}
+
+/**
+ * A chat photo full screen on black, the whole picture rather than the
+ * bubble's crop. A tap anywhere, or the close button, puts it away.
+ */
+function PhotoViewer({ message, onClose }: { message: GroupMessage | null; onClose: () => void }) {
+  const { t } = useTranslation(['groups', 'common'])
+  const insets = useSafeAreaInsets()
+  const photo = message?.photo
+  const label = message
+    ? t('photoFrom', { name: message.mine ? t('you') : message.author.name })
+    : ''
+  const caption = message ? photoCaption(message.body) : ''
+  return (
+    <Modal
+      visible={Boolean(photo)}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <Tappable
+        className="flex-1 bg-black"
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('common:action.close')}
+      >
+        {photo ? (
+          photo.local_uri ? (
+            <Image
+              source={{ uri: photo.local_uri }}
+              contentFit="contain"
+              style={{ flex: 1 }}
+              accessibilityLabel={label}
+            />
+          ) : message?.mine ? (
+            <OwnChatPhoto path={photo.path} label={label} fit="contain" />
+          ) : (
+            <SocialPhoto path={photo.path} label={label} fit="contain" />
+          )
+        ) : null}
+        {caption ? (
+          <View
+            className="absolute left-0 right-0 bg-black/60 px-gutter py-3"
+            style={{ bottom: 0, paddingBottom: insets.bottom + 12 }}
+          >
+            <Text variant="body" className="text-[16px] leading-[22px] text-white">
+              {caption}
+            </Text>
+          </View>
+        ) : null}
+        <View className="absolute" style={{ top: insets.top + 8, right: 12 }}>
+          <IconButton
+            size="sm"
+            variant="ghost"
+            onPress={onClose}
+            accessibilityLabel={t('common:action.close')}
+          >
+            <Icon set="ui" name="close" size={22} tintColor="#FFFFFF" />
+          </IconButton>
+        </View>
+      </Tappable>
+    </Modal>
+  )
+}
+
+/**
+ * The message a reply answers, quoted at the top of its bubble with a bar down
+ * its side. A tap scrolls the thread to it. A gesture-handler tap rather than
+ * a Pressable, so it takes the touch from the bubble's own double tap, and it
+ * stamps `PillTouch` so a photo bubble's single tap does not open the photo
+ * as well.
+ */
+function Quote({
+  quote,
+  mine,
+  onJump,
+}: {
+  quote: ChatQuote
+  mine: boolean
+  onJump?: (messageId: string) => void
+}) {
+  const { t } = useTranslation('groups')
+  const pillTouch = useContext(PillTouch)
+  const tap = Gesture.Tap()
+    .enabled(Boolean(onJump))
+    .runOnJS(true)
+    .onBegin(() => {
+      if (pillTouch) pillTouch.current = Date.now()
+    })
+    .onFinalize((_event, success) => {
+      if (pillTouch && !success) pillTouch.current = 0
+    })
+    .onEnd((_event, success) => {
+      if (success) onJump?.(quote.id)
+    })
+  return (
+    <GestureDetector gesture={tap}>
+      <View
+        className={cn(
+          'mb-1.5 mt-0.5 flex-row gap-2 overflow-hidden rounded-[10px] py-1.5 pl-2 pr-2.5',
+          mine ? 'bg-black/10' : 'bg-surface-alt',
+        )}
+        accessible
+        accessibilityRole="button"
+        accessibilityHint={t('jumpToOriginal')}
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={() => onJump?.(quote.id)}
+        accessibilityLabel={t('quoting', { name: quote.author.name, body: quote.body })}
+      >
+        <View className={cn('w-[3px] rounded-full', mine ? 'bg-on-pandan' : 'bg-pandan')} />
+        <View className="min-w-0 shrink">
+          <Text
+            variant="micro"
+            numberOfLines={1}
+            className={mine ? 'text-on-pandan' : 'text-pandan-ink'}
+          >
+            {quote.author.name}
+          </Text>
+          <Text
+            variant="caption"
+            numberOfLines={2}
+            className={mine ? 'text-on-pandan opacity-80' : undefined}
+          >
+            {quote.body}
+          </Text>
+        </View>
+      </View>
+    </GestureDetector>
   )
 }
 
@@ -1731,6 +2406,7 @@ function MessageGestures({
   onHeart,
   onOpen,
   onVote,
+  onJump,
   children,
 }: {
   message: GroupMessage
@@ -1744,6 +2420,11 @@ function MessageGestures({
   onOpen?: () => void
   /** A friend's food card's like and dislike, as screen-reader actions. */
   onVote?: (value: -1 | 1) => void
+  /**
+   * A reply's jump to what it answers, as a screen-reader action: the bubble
+   * is one element to a screen reader, so the quote's own tap is out of reach.
+   */
+  onJump?: () => void
   children: ReactNode
 }) {
   const { t } = useTranslation('groups')
@@ -1847,6 +2528,7 @@ function MessageGestures({
                 { name: 'dislike', label: t('dislike') },
               ]
             : []),
+          ...(onJump ? [{ name: 'jump', label: t('showOriginal') }] : []),
         ]}
         onAccessibilityAction={(event) => {
           const name = event.nativeEvent.actionName
@@ -1855,6 +2537,7 @@ function MessageGestures({
           else if (name === 'heart') onHeart(message)
           else if (name === 'like') onVote?.(1)
           else if (name === 'dislike') onVote?.(-1)
+          else if (name === 'jump') onJump?.()
           else onMenu()
         }}
       >

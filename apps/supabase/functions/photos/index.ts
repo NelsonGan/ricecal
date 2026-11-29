@@ -14,7 +14,7 @@ import {
   ALLOWED_TYPES,
   type AssetKind,
   deleteObject,
-  headObjectEtag,
+  headObject,
   MAX_UPLOAD_BYTES,
   newKey,
   READ_TTL_SECONDS,
@@ -55,7 +55,7 @@ function afterResponse(work: Promise<unknown>) {
 }
 
 function isKind(value: unknown): value is AssetKind {
-  return value === 'meal' || value === 'avatar'
+  return value === 'meal' || value === 'avatar' || value === 'chat'
 }
 
 Deno.serve(async (req: Request) => {
@@ -131,11 +131,27 @@ Deno.serve(async (req: Request) => {
           const urls: Record<string, string> = {}
           const headers: Record<string, { 'If-Match': string }> = {}
           const learned: Record<string, string> = {}
+          const oversized: string[] = []
           await Promise.all(
             claim.keys.map(async (key) => {
               let etag = claim.etags[key]
               if (!etag) {
-                etag = await headObjectEtag(key)
+                const head = await headObject(key)
+                // A chat photo's upload only declared its size, so this is
+                // where the ceiling holds: one found larger is never signed,
+                // and goes. A recorded ETag was only ever recorded from here,
+                // after the same check, for bytes that can no longer change.
+                const kind = claim.kinds[key]
+                if (head && kind === 'chat') {
+                  // No length to check: not signed, and not deleted either,
+                  // since the jobs Worker reads the size from R2's listing.
+                  if (head.size === null) return
+                  if (head.size > MAX_UPLOAD_BYTES.chat) {
+                    oversized.push(key)
+                    return
+                  }
+                }
+                etag = head?.etag ?? null
                 if (etag) learned[key] = etag
               }
               if (!etag) return
@@ -143,6 +159,14 @@ Deno.serve(async (req: Request) => {
               headers[key] = { 'If-Match': etag }
             }),
           )
+          if (oversized.length > 0) {
+            console.warn('[photos] deleting chat photos over the size limit', oversized)
+            afterResponse(
+              Promise.all(oversized.map((key) => deleteObject(key))).catch((error) =>
+                console.warn('[photos] could not delete oversized chat photos', error),
+              ),
+            )
+          }
           // Remembered once the bytes can no longer change, so the next
           // signature skips the HEAD. The database decides when that is, and
           // for a post under ten minutes old records nothing, so it runs after
