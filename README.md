@@ -9697,7 +9697,7 @@ and an RSC file in the Worker version's Static Assets, under
   `fetch(new URL(..., import.meta.url)).then((res) => res.arrayBuffer())`, a
   shape vinext recognises and inlines into the bundle at build time, because a
   Worker has no filesystem to read `public/` from.
-- **`/r/{slug}`, `/download` and `/xhs` render per request** and are never stored.
+- **`/r/{slug}` and `/download` render per request** and are never stored.
   `/r/{slug}` 404s unless the slug is 32 hex characters.
 - **What each response tells caches.** Prerendered pages send
   `s-maxage=31536000, stale-while-revalidate`, which only shared caches read
@@ -9860,7 +9860,6 @@ login`) or `CLOUDFLARE_API_TOKEN`.
 | `/food/{slug}` | one dish, its calories and macros — 52,000 of them |
 | `/r/{slug}` | opens one private food share in the app, without exposing its contents on the web |
 | `/download` | redirects to the App Store or Play, by user agent |
-| `/xhs` | the same, for XiaoHongShu posts: an App Store custom product page and Play UTM link |
 | `/privacy` | Privacy Policy |
 | `/terms` | Terms of Use |
 | `/data-deletion` | account and data deletion, the route Google Play asks for |
@@ -10135,31 +10134,8 @@ decides.
   the redirect, the badge, `operatingSystem` and the JSON-LD on together, so
   launching or pulling a store is a one-line change.
 
-### `/xhs`, the address a XiaoHongShu post carries
-
-XiaoHongShu is where most new users hear about RiceCal (about half answer it
-in onboarding), and a post cannot hold a store link, so they searched the
-store by name and arrived uncounted. `/xhs` is short enough to type, and it
-picks a store the way `/download` does but lands on links that say where the
-reader came from:
-
-- **iPhone:** the App Store custom product page "XHS Malaysia, food first"
-  (`ppid`), with campaign tokens `pt=128646860&ct=xhs`. App Store Connect
-  counts it under Acquisition > Campaigns, and shows a campaign only once it
-  has five first-time downloads, so there is one token for the channel rather
-  than one per post. Until the custom page is approved, the `ppid` falls back
-  to the default page and the campaign still counts.
-- **Android:** Google Play with `listing=xhs` and a UTM referrer
-  (`utm_source=xiaohongshu`, `utm_campaign=xhs`), which Play Console reports by
-  source and campaign. `listing=xhs` selects a custom store listing of that
-  name, made in Play Console (there is no API for one); without it Play shows
-  the default listing.
-
-It sends no analytics event, for the same reason as `/download`, and
-`robots.txt` disallows it beside `/download`.
-
-`/download` and `/xhs` are the site's route handlers, and neither is in the
-sitemap: they are redirectors, not pages.
+`/download` is the site's one route handler, and it is not in the sitemap: it
+is a redirector, not a page.
 
 ### Analytics
 
