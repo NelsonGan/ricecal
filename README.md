@@ -4930,9 +4930,12 @@ more along the top of the thumb: the wrist goes behind the item and the fist in
 front (`arm-R-hold-wrist`), because a corn cob, an ais krim or a racquet
 reaches over the forearm, and a forearm drawn whole over it cut a straight line
 across it at the seam. A customise tile shows its slot's part of
-the figure (`CROPS` in `tiles.ts`), grown into a larger square only for a piece
-that reaches past it (`tileCrop`): a chef's toque, a lantern hanging below the
-hand. A fixed window cut those off.
+the figure (`CROPS` in `tiles.ts`), grown once per base into the square that
+holds every piece that base is offered (`tileCrop`): pigtails, a straw hat,
+bunny ears, a beard. Every tile in a slot shares that window, so the head sits
+at one size and place across the grid and only the piece changes. A fixed
+window cut tall pieces off, and a window grown for each piece on its own zoomed
+a beard or a straw hat out beside close-ups of the rest.
 The crown of the head belongs to the hair layer rather than the body, because
 a bun or a flat top reshapes it and a layer cannot erase. A hat hides the hair
 above its brim (`HAT_HAIR_CLIP`); a tudung, in any colour, hides the hair and

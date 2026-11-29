@@ -155,50 +155,69 @@ describe('the customise tiles', () => {
   const PREFIX = { face: 'mark', headwear: 'hat', accessory: 'acc', held: 'held' } as const
 
   it('shows every face detail, hat, extra and held piece whole, in a square', () => {
-    for (const slot of ['face', 'headwear', 'accessory', 'held'] as const) {
-      for (const item of WARDROBE[slot]) {
-        const crop = tileCrop(slot, item)
-        const name = `${PREFIX[slot]}-${item}`
-        const layer = AVATAR_LAYERS[name as keyof typeof AVATAR_LAYERS]
+    for (const base of BASES)
+      for (const slot of ['face', 'headwear', 'accessory', 'held'] as const) {
+        const crop = tileCrop(slot, defaultOutfit(base))
         expect(crop.w).toBe(crop.h)
-        expect([
-          name,
-          layer.x >= crop.x &&
-            layer.y >= crop.y &&
-            layer.x + layer.w <= crop.x + crop.w &&
-            layer.y + layer.h <= crop.y + crop.h,
-        ]).toEqual([name, true])
+        for (const item of itemsFor(base, slot)) {
+          const name = `${PREFIX[slot]}-${item}`
+          const layer = AVATAR_LAYERS[name as keyof typeof AVATAR_LAYERS]
+          expect([
+            base,
+            name,
+            layer.x >= crop.x &&
+              layer.y >= crop.y &&
+              layer.x + layer.w <= crop.x + crop.w &&
+              layer.y + layer.h <= crop.y + crop.h,
+          ]).toEqual([base, name, true])
+        }
       }
-    }
   })
 
   it('shows each hairstyle’s sides and crown, letting long hair run off the bottom', () => {
-    for (const item of WARDROBE.hair) {
-      const crop = tileCrop('hair', item)
-      for (const part of ['front', 'back']) {
-        const layer = AVATAR_LAYERS[`hair-${item}-${part}` as keyof typeof AVATAR_LAYERS]
-        if (!layer) continue
-        expect([item, layer.x >= crop.x && layer.x + layer.w <= crop.x + crop.w]).toEqual([
-          item,
-          true,
-        ])
-        expect([item, layer.y >= crop.y]).toEqual([item, true])
-      }
+    for (const base of BASES) {
+      const crop = tileCrop('hair', defaultOutfit(base))
+      for (const item of itemsFor(base, 'hair'))
+        for (const part of ['front', 'back']) {
+          const layer = AVATAR_LAYERS[`hair-${item}-${part}` as keyof typeof AVATAR_LAYERS]
+          if (!layer) continue
+          expect([item, layer.x >= crop.x && layer.x + layer.w <= crop.x + crop.w]).toEqual([
+            item,
+            true,
+          ])
+          expect([item, layer.y >= crop.y]).toEqual([item, true])
+        }
     }
   })
 
-  it('keeps the slot’s own crop for a piece that fits it', () => {
-    expect(tileCrop('accessory', 'flower')).toEqual(CROPS.accessory)
-    expect(tileCrop('headwear', 'cap')).toEqual(CROPS.headwear)
-    expect(tileCrop('top', 'tee')).toEqual(CROPS.top)
+  it('frames every tile of a slot alike, whatever is chosen in it', () => {
+    // The crop takes no piece, so a beard tile is not zoomed out beside a
+    // moustache: only what the base can wear sizes it.
+    for (const base of BASES)
+      for (const slot of SLOTS) {
+        const crop = tileCrop(slot, defaultOutfit(base))
+        expect([base, slot, crop.w]).toEqual([base, slot, crop.h])
+      }
+    expect(tileCrop('top', defaultOutfit('guy'))).toEqual(CROPS.top)
+    expect(tileCrop('face', defaultOutfit('guy')).w).toBeGreaterThan(CROPS.face.w)
+    // A girl is offered no beard, so her face tiles stay close.
+    expect(tileCrop('face', defaultOutfit('girl'))).toEqual(CROPS.face)
+  })
+
+  it('centres the head slots on the face', () => {
+    for (const base of BASES)
+      for (const slot of ['hair', 'face', 'headwear', 'accessory'] as const) {
+        const crop = tileCrop(slot, defaultOutfit(base))
+        expect([base, slot, Math.abs(crop.x + crop.w / 2 - 248) <= 8]).toEqual([base, slot, true])
+      }
   })
 
   it('fits the extra still worn under a hat tile, the None tile included', () => {
     const worn = { ...defaultOutfit('girl'), accessory: 'bunny-ears' as const }
     const ears = AVATAR_LAYERS['acc-bunny-ears']
-    expect(tileCrop('headwear', null, worn).y).toBeLessThanOrEqual(ears.y)
-    // A cap hides the ears, so its tile need not make room for them.
-    expect(tileCrop('headwear', 'cap', worn)).toEqual(CROPS.headwear)
+    const crop = tileCrop('headwear', worn)
+    expect(crop.y).toBeLessThanOrEqual(ears.y)
+    expect(crop.x + crop.w).toBeGreaterThanOrEqual(ears.x + ears.w)
   })
 })
 

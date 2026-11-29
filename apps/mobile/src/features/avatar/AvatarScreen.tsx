@@ -168,7 +168,7 @@ function SlotTab({
             }}
             state={{ mood: 'onTrack' }}
             width={32}
-            crop={tileCrop(slot, slot === 'face' ? (outfit.face ?? 'freckles') : outfit.hair)}
+            crop={tileCrop(slot, outfit)}
             animated={false}
           />
         ) : (
@@ -392,7 +392,7 @@ export function AvatarScreen() {
                     outfit={withItem(tryOnBase(current, slot), slot, item)}
                     state={{ mood: 'onTrack' }}
                     width={tile - 4}
-                    crop={tileCrop(slot, item, tryOnBase(current, slot))}
+                    crop={tileCrop(slot, tryOnBase(current, slot))}
                     animated={false}
                   />
                   {item === null ? (
