@@ -21,7 +21,7 @@ Deno.test('social reads require a currently visible image, including for self', 
         kind: 'meal',
       },
     ]),
-    { keys: [COMMUNITY], etags: { [COMMUNITY]: '"abc123"' } },
+    { keys: [COMMUNITY], etags: { [COMMUNITY]: '"abc123"' }, kinds: { [COMMUNITY]: 'meal' } },
   )
 })
 
@@ -40,7 +40,7 @@ Deno.test('social image grants cannot borrow a foreign key, private avatar, or w
     await claimSocialKeys([COMMUNITY], async () => [
       { owner_id: COOK, photo_path: COMMUNITY, photo_etag: null, kind: 'meal' },
     ]),
-    { keys: [COMMUNITY], etags: { [COMMUNITY]: null } },
+    { keys: [COMMUNITY], etags: { [COMMUNITY]: null }, kinds: { [COMMUNITY]: 'meal' } },
   )
   const avatar = `avatars/${COOK}/avatar.jpg`
   assertEquals(
@@ -52,8 +52,29 @@ Deno.test('social image grants cannot borrow a foreign key, private avatar, or w
         kind: 'avatar',
       },
     ]),
-    { keys: [avatar], etags: { [avatar]: '"123"' } },
+    { keys: [avatar], etags: { [avatar]: '"123"' }, kinds: { [avatar]: 'avatar' } },
   )
+})
+
+Deno.test("a chat photo is signed only as its author's, under the chats prefix", async () => {
+  const chat = `chats/${COOK}/photo.jpg`
+  assertEquals(
+    await claimSocialKeys([chat], async () => [
+      { owner_id: COOK, photo_path: chat, photo_etag: null, kind: 'chat' },
+    ]),
+    { keys: [chat], etags: { [chat]: null }, kinds: { [chat]: 'chat' } },
+  )
+  // A diary photo handed back as a chat photo, or a chat key as a meal, is refused.
+  for (const row of [
+    { owner_id: COOK, photo_path: COMMUNITY, photo_etag: null, kind: 'chat' as const },
+    { owner_id: COOK, photo_path: chat, photo_etag: null, kind: 'meal' as const },
+    { owner_id: READER, photo_path: chat, photo_etag: null, kind: 'chat' as const },
+  ]) {
+    assertEquals(await claimSocialKeys([row.photo_path], async () => [row]), {
+      error: 'not a visible social photo',
+      status: 403,
+    })
+  }
 })
 
 Deno.test('a revoked social image is left out without refusing its neighbours', async () => {
@@ -66,7 +87,7 @@ Deno.test('a revoked social image is left out without refusing its neighbours', 
         kind: 'meal',
       },
     ]),
-    { keys: [COMMUNITY], etags: { [COMMUNITY]: '"abc"' } },
+    { keys: [COMMUNITY], etags: { [COMMUNITY]: '"abc"' }, kinds: { [COMMUNITY]: 'meal' } },
   )
   assertEquals(await claimSocialKeys([OWN, COMMUNITY], async () => []), {
     error: 'not a visible social photo',

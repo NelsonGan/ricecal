@@ -171,7 +171,27 @@ create table public.group_messages (
   -- from before it would draw as a like).
   event       text check (event in ('joined', 'liked', 'disliked')),
   entry_id    uuid references public.food_logs(id) on delete cascade,
+  -- A photo the author attached, a key in their own `chats/` folder of R2
+  -- (`functions/_shared/r2.ts`). The body is "📷", or "📷 " and the caption,
+  -- which is what a push and an app from before photos read. No row owns the
+  -- object: the jobs Worker's chat-photos sweep deletes any object under
+  -- `chats/` that no message names, and any that is over the size limit.
+  photo_path  text,
+  -- The object's ETag, recorded once its upload URL has lapsed and the bytes
+  -- can no longer change (record_social_photo_etags), so a signature skips
+  -- the HEAD it otherwise costs.
+  photo_etag  text,
   unique (author_id, request_id),
+  -- Only ever the author's own, and only ever a key the photos function
+  -- minted, which is how a message is kept from naming someone else's diary.
+  constraint group_messages_photo_key check (
+    photo_path is null
+    or photo_path ~ ('^chats/' || author_id::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$')
+  ),
+  -- A photo is a message of its own: it shares nothing else and is never an event.
+  constraint group_messages_photo_alone check (
+    photo_path is null or (event is null and num_nonnulls(post_id, workout_id, activity_id, recipe_id) = 0)
+  ),
   -- A message shares one thing at most.
   constraint group_messages_one_share check (num_nonnulls(post_id, workout_id, activity_id, recipe_id) <= 1),
   -- An event shares nothing and answers nothing; only a like or a dislike
@@ -190,6 +210,8 @@ create index group_messages_workout_idx on public.group_messages(workout_id) whe
 create index group_messages_activity_idx on public.group_messages(activity_id) where activity_id is not null;
 create index group_messages_recipe_idx on public.group_messages(recipe_id) where recipe_id is not null;
 create index group_messages_entry_idx on public.group_messages(entry_id) where entry_id is not null;
+-- Photo claims and the sweep look a photo up by its key.
+create index group_messages_photo_idx on public.group_messages(photo_path) where photo_path is not null;
 
 -- One reaction per person per message, as Instagram's are: a second one
 -- replaces the first. Only these, so the bar of choices and what is stored
@@ -891,9 +913,15 @@ $$;
 -- calories or minutes: that is what a push says and what an app from before
 -- cards draws. All of these come after the first three, with defaults, so the
 -- three-argument call of release 1.0 still lands.
+--
+-- A photo (`p_photo_path`, a key the photos function minted in the sender's
+-- own `chats/` folder) takes the body as its caption, and the stored body is
+-- "📷" or "📷 " and the caption, so a push, the chat bar and an app from before
+-- photos still say there was one.
 create or replace function public.send_group_message(p_group_id uuid, p_body text, p_request_id uuid,
   p_reply_to uuid default null, p_post_id uuid default null,
-  p_workout_id uuid default null, p_activity_id uuid default null, p_recipe_id uuid default null)
+  p_workout_id uuid default null, p_activity_id uuid default null, p_recipe_id uuid default null,
+  p_photo_path text default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_user uuid := private.group_require_member(p_group_id); v_id uuid; v_body text := btrim(coalesce(p_body, ''));
 begin
@@ -902,10 +930,16 @@ begin
   end if;
   select m.id into v_id from public.group_messages m where m.author_id = v_user and m.request_id = p_request_id;
   if v_id is not null then return v_id; end if;
-  if num_nonnulls(p_post_id, p_workout_id, p_activity_id, p_recipe_id) > 1 then
+  if num_nonnulls(p_post_id, p_workout_id, p_activity_id, p_recipe_id, p_photo_path) > 1 then
     raise exception 'Share one thing at a time' using errcode = '22023';
   end if;
-  if p_post_id is not null then
+  if p_photo_path is not null then
+    -- The table's own check says the same; this one says it with a hint.
+    if p_photo_path !~ ('^chats/' || v_user::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$') then
+      raise exception 'Photo unavailable' using errcode = '42501', hint = 'photo_gone';
+    end if;
+    v_body := case when v_body = '' then '📷' else '📷 ' || v_body end;
+  elsif p_post_id is not null then
     if not exists (select 1 from public.social_posts p where p.id = p_post_id and p.author_id = v_user
                      and p.kind = 'food' and p.review_status = 'approved' and not p.quarantined) then
       raise exception 'Food unavailable' using errcode = '42501', hint = 'food_gone';
@@ -944,8 +978,9 @@ begin
     raise exception 'Try again later' using errcode = 'P0001', hint = 'rate_limited';
   end if;
   insert into public.group_messages(group_id, author_id, body, request_id, reply_to_id, post_id, workout_id,
-    activity_id, recipe_id)
-  values (p_group_id, v_user, v_body, p_request_id, p_reply_to, p_post_id, p_workout_id, p_activity_id, p_recipe_id)
+    activity_id, recipe_id, photo_path)
+  values (p_group_id, v_user, v_body, p_request_id, p_reply_to, p_post_id, p_workout_id, p_activity_id, p_recipe_id,
+    p_photo_path)
   returning id into v_id;
   update public.group_members m set chat_read_at = now()
   where m.group_id = p_group_id and m.user_id = v_user;
@@ -1124,9 +1159,22 @@ begin
 end;
 $$;
 
+-- Whether a message names this handle as a mention: "@" and the handle, not
+-- inside a longer word or handle. A handle may hold a full stop, so one that
+-- ends a sentence ("thanks @ana.") still counts, while "@ana.lim" is not
+-- "@ana". The app writes a mention as the handle for this reason: a name has
+-- spaces and need not be unique.
+create or replace function private.group_mentions(p_body text, p_handle text)
+returns boolean language sql immutable set search_path = '' as $$
+  select p_handle is not null and p_body ~* (
+    '(^|[^a-z0-9_.@])@' || replace(p_handle, '.', '\.') || '($|[^a-z0-9_.]|\.($|[^a-z0-9_]))');
+$$;
+revoke execute on function private.group_mentions from public, anon, authenticated;
+
 -- What the groups function sends for a chat message the caller just wrote: one
--- row per device of every other member who has the group's notifications on
--- and is not blocked either way. Each message pushes once, within ten minutes
+-- row per device of every other member who has the group's notifications on,
+-- or whose handle the message mentions (private.group_mentions), and is not
+-- blocked either way. Each message pushes once, within ten minutes
 -- of being sent, and never once three reports have quarantined it. The body
 -- goes in the push itself, so this is where blocks are applied to it.
 --
@@ -1151,8 +1199,12 @@ begin
     join public.push_tokens t on t.user_id = m.user_id
     join public.groups g on g.id = m.group_id
     join public.profiles a on a.id = p_caller
+    join public.profiles r on r.id = m.user_id
     left join public.user_settings s on s.user_id = m.user_id
-    where m.group_id = v_group and m.user_id <> p_caller and m.notify
+    -- A member who muted the chat still hears a message that mentions them,
+    -- as in any messenger.
+    where m.group_id = v_group and m.user_id <> p_caller
+      and (m.notify or private.group_mentions(v_body, r.handle))
       and m.chat_read_at < v_sent_at
       and not exists (
         select 1 from public.blocked_authors x

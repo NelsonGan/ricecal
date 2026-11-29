@@ -248,7 +248,36 @@ export type ChatQuote = {
   author: GroupPerson
   body: string
   is_food: boolean
+  /** Missing from a server older than chat photos. */
+  is_photo?: boolean
 }
+
+/** A photo attached to a chat message, signed like any social photo. */
+export type ChatPhoto = {
+  path: string
+  /** The picked file, drawn while the message is on its way. Never from the server. */
+  local_uri?: string
+}
+
+/** The body the server stores for a photo is "📷", or "📷 " and the caption. */
+const PHOTO_MARK = '📷'
+
+/**
+ * What a photo message says under its picture: the body without the camera
+ * the server put in front of it for a push and an older app.
+ */
+export function photoCaption(body: string): string {
+  if (!body.startsWith(PHOTO_MARK)) return body
+  return body.slice(PHOTO_MARK.length).trimStart()
+}
+
+/**
+ * The longest caption a photo takes: the 500 characters a message holds, less
+ * the camera and the space the server puts in front of it.
+ */
+// Counted in code points, as Postgres' char_length counts them: the camera is
+// one there and two UTF-16 units here.
+export const PHOTO_CAPTION_MAX = 500 - [...PHOTO_MARK].length - 1
 
 export type GroupMessage = {
   id: string
@@ -267,6 +296,8 @@ export type GroupMessage = {
   workout?: ChatWorkout | null
   /** Null when the food was deleted; the body still says what it was. */
   recipe?: ChatRecipe | null
+  /** An attached photo; the body is then "📷" and any caption (`photoCaption`). */
+  photo?: ChatPhoto | null
   /** Set on a join or a like line, which takes no reply, reaction or menu. */
   event?: ChatEvent | null
   reactions?: { emoji: string; count: number }[]
@@ -702,7 +733,7 @@ export function ownMessage(
   id: string,
   body: string,
   createdAt: string,
-  extra?: Pick<GroupMessage, 'reply_to' | 'food' | 'workout' | 'recipe'>,
+  extra?: Pick<GroupMessage, 'reply_to' | 'food' | 'workout' | 'recipe' | 'photo'>,
 ): GroupMessage {
   return {
     id,
@@ -714,6 +745,7 @@ export function ownMessage(
     food: extra?.food ?? null,
     workout: extra?.workout ?? null,
     recipe: extra?.recipe ?? null,
+    photo: extra?.photo ?? null,
     reactions: [],
     my_reaction: null,
   }
@@ -1417,8 +1449,10 @@ type GroupAction =
       workout?: Pick<ChatWorkout, 'source' | 'id'>
       /** One of the viewer's own foods (recipes) to share. */
       recipeId?: string
+      /** A photo already uploaded to the viewer's `chats/` folder; the body is its caption. */
+      photoPath?: string
       /** The quote and the card as drawn while sending, kept on the row until a refetch. */
-      sent?: Pick<GroupMessage, 'reply_to' | 'food' | 'workout' | 'recipe'>
+      sent?: Pick<GroupMessage, 'reply_to' | 'food' | 'workout' | 'recipe' | 'photo'>
     }
   | {
       action: 'reactMessage'
@@ -1523,6 +1557,9 @@ async function perform(input: GroupAction): Promise<unknown> {
         p_workout_id: unset(input.workout?.source === 'workout' ? input.workout.id : null),
         p_activity_id: unset(input.workout?.source === 'activity' ? input.workout.id : null),
         p_recipe_id: unset(input.recipeId),
+        // Only sent with a photo, so a text message still reaches a server
+        // from before photos, whose function has no such argument.
+        ...(input.photoPath ? { p_photo_path: input.photoPath } : {}),
       })
       notify('message', id)
       return id

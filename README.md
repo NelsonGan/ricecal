@@ -4337,6 +4337,37 @@ meal share a tile and swipe sideways inside it.
   `event` rather than `message`, which a released app does not listen for.
   A `disliked` line also needs `p_dislikes`: an app from before dislike lines
   draws every event that is not a join as a like.
+- **Photos in the chat.** The photo button inside the field's end picks one
+  from the library; it waits above the field as a thumbnail with an ×, and
+  whatever is typed becomes its caption. The app uploads it to the sender's own
+  `chats/` folder (the top-level *Photos* section has the 1 MB ceiling and how
+  it is enforced) and `send_group_message` takes the key as `p_photo_path`, a trailing
+  defaulted argument, so the older calls still resolve and a text message never
+  sends it at all. The stored body is "📷", or "📷 " and the caption, which is
+  what a push, the chat bar, a reply's quote and an app from before photos read;
+  `photoCaption` takes the camera off again under the picture. A photo shares
+  nothing else (`group_messages_photo_alone`). It is drawn inside the bubble at
+  most 260 points wide in a 4:3 crop, and a tap opens it whole, on black, with
+  its caption; its heart is in the long-press bar, as a card's is. Nobody
+  reviews these, so, as with a group's uploaded icon, they are signed only for
+  the group's members (`private.group_chat_photo_claims`, through
+  `social_photo_claims` as kind `chat`), never once the message is hidden,
+  reported by the viewer or its author blocked either way. Each upload is
+  retried under its request id without uploading twice.
+- **A reply's quote takes you to what it answers.** A tap on the quote scrolls
+  the thread to the message and lights its row in pandan for a moment, as
+  WhatsApp does, reading older pages first (up to twenty) when it is further
+  back than the thread has loaded. A message that is gone says so in a toast.
+  The quote's tap is a gesture-handler tap that stamps `PillTouch`, so it beats
+  the bubble's double tap and does not also open a photo or a card under it.
+- **Mentions.** Typing "@" in the field lists the group's members, matched on
+  the handle or any word of the name; picking one writes "@handle", since a
+  name has spaces and need not be unique. A member's handle is drawn bold in
+  the bubble, and one of the viewer on a soft pandan ground. A mention reaches a
+  member who muted the chat: `group_message_push_targets` pushes to anyone with
+  `notify` on or whose handle the body names (`private.group_mentions`, which
+  does not match inside a word or a longer handle). Nothing about a mention is
+  stored, so an "@handle" typed in an older app counts too.
 - **Release 1.0 still reads every message.** `body` stays required and a food
   message's body is its name and calories ("Nasi lemak (640 kcal)"), which is
   also what its push says, so an app that knows nothing of food cards draws a
@@ -7277,8 +7308,8 @@ measures scrolling on the simulator, not production latency. A first visit to
 an unseen photo still needs authorization and a download.
 
 Deleting an account is the one operation that goes at the folder rather than at
-a key: `deleteUserObjects` lists `meals/<id>/` and `avatars/<id>/` and empties
-both. See [Deleting an account](#deleting-an-account) for why it lists rather
+a key: `deleteUserObjects` lists `meals/<id>/`, `avatars/<id>/` and `chats/<id>/`
+and empties all three. See [Deleting an account](#deleting-an-account) for why it lists rather
 than reading the rows, and why it runs before anything is deleted in Postgres.
 
 Two things the Supabase buckets used to enforce for free are worth knowing about.
@@ -7287,6 +7318,29 @@ different content type fails R2's own signature check. The size limit does not: 
 presigned PUT has no length condition, so the ceiling is checked against what the
 client declares when it asks for the URL. That stops the oversized photo that
 skipped the resize, and would not stop a client that lied.
+
+**A chat photo is held to its ceiling for real**, because it is the one upload
+anyone can make as often as they can send a message. The ceilings live in
+`functions/_shared/upload-limits.ts`, apart from the signer, so the jobs Worker
+can import them: 1 MB for a chat photo, against 10 MB for a meal and 5 MB for
+an avatar. The app sends a 1600-pixel JPEG at 0.7, a few hundred kilobytes,
+and encodes again at 1080 pixels and 0.5 in the rare case that is still over;
+past that it says the photo is too large and asks for no URL
+(`uploadChatPhoto`). Three things stand behind the declared size:
+
+- The signer reads the object's size back with the same HEAD that fetches its
+  ETag, and never signs a chat photo over the line; it deletes it instead.
+  Once the upload URL has lapsed the ETag is recorded on the message
+  (`record_social_photo_etags`), so later signatures skip the HEAD, and the
+  If-Match binds every read to the bytes that passed.
+- The jobs Worker's `chat-photos` job lists `chats/` every hour and deletes any
+  object over the line, whatever names it, and any object a day old that no
+  message names (`group_chat_photos_in_use`): a send that never landed, a
+  deleted message, a deleted group. No row owns a chat photo, so this is the
+  only thing that deletes one's bytes; a deleted message stops being signed at
+  once and its bytes go within the day.
+- `chat` accepts `image/jpeg` only, and `group_messages_photo_key` takes only a
+  key in the author's own `chats/` folder.
 
 ---
 
@@ -8078,6 +8132,7 @@ src/
     photo-warnings.ts the push a few days before it
     activity-hours.ts the hourly health-data sweep
     group-updates.ts  the food and workout update pushes, every minute
+    chat-photos.ts    deletes chat photos over the size limit or that no message names, hourly
 scripts/
   check-crons.mjs the registry and wrangler.jsonc must agree
 ```
@@ -11240,7 +11295,7 @@ other way into that stack and wrong for this one. The layout exempts
 `new-password` by name.
 
 **Deleting an account sweeps the objects BEFORE it deletes the row.** The keys
-are derived from the user id (`meals/<id>/`, `avatars/<id>/`), so the id is the
+are derived from the user id (`meals/<id>/`, `avatars/<id>/`, `chats/<id>/`), so the id is the
 only thing that knows where the photographs are. Delete the account first and a
 sweep that fails leaves every one of them in the bucket with nothing left in the
 system that could ever name them. The other order is safe in both directions: a
