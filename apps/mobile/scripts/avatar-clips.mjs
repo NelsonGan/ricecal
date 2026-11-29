@@ -115,7 +115,7 @@ async function alphaOf(name) {
  * hat's body from the top (a crown and brim, not a tassel hanging past a gap)
  * or of the lowest solid pixel. `pick` chooses within each step.
  */
-async function edgeOf(name, { firstRun, pick, reach = 0 }) {
+async function edgeOf(name, { firstRun, pick, reach = 0, hemOnly = false }) {
   const l = await alphaOf(name)
   const foot = []
   for (let x = 0; x < l.w; x++) {
@@ -151,6 +151,7 @@ async function edgeOf(name, { firstRun, pick, reach = 0 }) {
     const near = foot.slice(Math.max(0, x - reach), x + reach + 1).filter((y) => y !== null)
     if (near.length === 0) return null
     const hem = Math.max(...near)
+    if (hemOnly) return hem
     if (own !== null && hem - own <= ABOVE_HEM) return own
     return Math.min(...near.filter((y) => hem - y <= ABOVE_HEM))
   })
@@ -195,8 +196,18 @@ for (const hat of hats) {
   edges[`hat-${hat}`] = edge
 }
 const bottoms = Object.keys(LAYERS).filter((name) => name.startsWith('bottom-'))
-for (const bottom of bottoms)
+for (const bottom of bottoms) {
   edges[bottom] = await edgeOf(bottom, { firstRun: false, pick: Math.min, reach: HEM_REACH })
+  // For a boot whose shaft rises past the hem: hidden above the hem itself
+  // across the leg's width. A leg that tapers to its cuff left the shaft
+  // showing beside the cuff, under the wider part of the leg above it.
+  edges[`${bottom}-boot`] = await edgeOf(bottom, {
+    firstRun: false,
+    pick: Math.max,
+    reach: HEM_REACH,
+    hemOnly: true,
+  })
+}
 
 // Each top's sleeve hems, for the forearms drawn over it: a hand at rest or
 // holding something is drawn over the top, and its straight upper edge cut

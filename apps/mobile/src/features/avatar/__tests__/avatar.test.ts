@@ -348,7 +348,15 @@ describe('buildStack', () => {
       { ...defaultOutfit('guy'), bottom: 'jeans', shoes: 'rain-boots' },
       moodPose('onTrack', false),
     )
+    // A tall boot is hidden above the hem across the leg; other shoes keep the hem's curve.
     expect(stack.find((entry) => entry.name === 'shoes-rain-boots')?.clip).toEqual({
+      edge: 'bottom-jeans-boot',
+    })
+    const sneakers = buildStack(
+      { ...defaultOutfit('guy'), bottom: 'jeans', shoes: 'sneakers' },
+      moodPose('onTrack', false),
+    )
+    expect(sneakers.find((entry) => entry.name === 'shoes-sneakers')?.clip).toEqual({
       edge: 'bottom-jeans',
     })
   })

@@ -4975,7 +4975,9 @@ hat cuts loose from each hairstyle. `buildStack` gives a layer the part to hide
   (`BEHIND_HAT`), so the hat is simply drawn over it and nothing is cut. Any piece the cut leaves floating is hidden
   too; they showed as flecks;
 - a boot's shaft beside a trouser leg narrower than it: a column the bottom
-  covers keeps its own hem, so a sneaker or a slipper under a hem stays whole;
+  covers keeps its own hem, so a sneaker or a slipper under a hem stays whole,
+  while a tall boot (`TALL_BOOTS`) is hidden above the hem across the leg's
+  width, since a leg tapering to its cuff left the shaft showing beside it;
 - the body beside the bottom, where the briefs showed past a sarong or jeans as
   a pale strip with a second outline;
 - a forearm above its sleeve's hem, so a sleeve ends at its own outlined hem
