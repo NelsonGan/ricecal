@@ -4352,12 +4352,20 @@ meal share a tile and swipe sideways inside it.
   reviews these, so, as with a group's uploaded icon, they are signed only for
   the group's members (`private.group_chat_photo_claims`, through
   `social_photo_claims` as kind `chat`), never once the message is hidden,
-  reported by the viewer or its author blocked either way. Each upload is
-  retried under its request id without uploading twice.
+  reported by the viewer or its author blocked either way. A failed send is
+  retried under its request id without uploading again, unless the upload is
+  20 hours old: the sweep deletes a photo no message names at a day, so a
+  later retry uploads afresh. A photo still over the line after both encodes
+  is taken out of the thread with a toast rather than left failed, since every
+  retry would fail the same way.
 - **A reply's quote takes you to what it answers.** A tap on the quote scrolls
   the thread to the message and lights its row in pandan for a moment, as
   WhatsApp does, reading older pages first (up to twenty) when it is further
-  back than the thread has loaded. A message that is gone says so in a toast.
+  back than the thread has loaded. A message that is gone says so in a toast;
+  a page that fails to load stops the walk with its own toast, rather than
+  being counted as a page that did not hold it. A screen reader reaches the
+  jump as the bubble's "Show original" action, since the bubble is one element
+  to it.
   The quote's tap is a gesture-handler tap that stamps `PillTouch`, so it beats
   the bubble's double tap and does not also open a photo or a card under it.
 - **Mentions.** Typing "@" in the field lists the group's members, matched on
@@ -4366,7 +4374,9 @@ meal share a tile and swipe sideways inside it.
   the bubble, and one of the viewer on a soft pandan ground. A mention reaches a
   member who muted the chat: `group_message_push_targets` pushes to anyone with
   `notify` on or whose handle the body names (`private.group_mentions`, which
-  does not match inside a word or a longer handle). Nothing about a mention is
+  does not match inside a word or a longer handle, and lets a full stop end the
+  sentence; the app's `mentionedHandle` reads it the same way, preferring a
+  handle that itself ends in one). Nothing about a mention is
   stored, so an "@handle" typed in an older app counts too.
 - **Release 1.0 still reads every message.** `body` stays required and a food
   message's body is its name and calories ("Nasi lemak (640 kcal)"), which is
@@ -7335,7 +7345,9 @@ past that it says the photo is too large and asks for no URL
   If-Match binds every read to the bytes that passed.
 - The jobs Worker's `chat-photos` job lists `chats/` every hour and deletes any
   object over the line, whatever names it, and any object a day old that no
-  message names (`group_chat_photos_in_use`): a send that never landed, a
+  message names (`group_chat_photos_in_use`, asked 200 keys at a time so a
+  PostgREST row cap cannot cut the answer short, and anything but a list of
+  keys fails the run rather than deleting): a send that never landed, a
   deleted message, a deleted group. No row owns a chat photo, so this is the
   only thing that deletes one's bytes; a deleted message stops being signed at
   once and its bytes go within the day.

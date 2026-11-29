@@ -2621,6 +2621,8 @@ export const zhHant = {
     photoTooLarge: '相片太大，無法傳送',
     photoUnavailable: '無法開啟這張相片',
     replyGone: '那則訊息已不在了',
+    olderFailed: '無法載入較早的訊息',
+    showOriginal: '查看原訊息',
     jumpToOriginal: '顯示被回覆的訊息',
     mention: '提及 {{name}}',
     quoting: '回覆 {{name}}：{{body}}',

@@ -27,6 +27,35 @@ export const ORPHAN_AFTER_MS = 24 * 60 * 60 * 1000
 const PAGE = 1000
 
 /**
+ * How many keys one in-use lookup sends. Well under PostgREST's row cap (a
+ * dashboard setting on the hosted project, 1,000 locally), since an answer
+ * cut short by it would read as photos nobody uses, and they would be deleted.
+ */
+const LOOKUP = 200
+
+/**
+ * Which of these keys a message names. Anything that is not a list of strings
+ * fails the run instead: a malformed answer would read as nothing in use and
+ * delete every photo on the page.
+ */
+async function namedKeys(
+  rpc: Parameters<Job['run']>[0]['rpc'],
+  keys: string[],
+): Promise<Set<string>> {
+  const named = new Set<string>()
+  for (let index = 0; index < keys.length; index += LOOKUP) {
+    const answer = await rpc<unknown>('group_chat_photos_in_use', {
+      p_keys: keys.slice(index, index + LOOKUP),
+    })
+    if (!Array.isArray(answer) || !answer.every((key) => typeof key === 'string')) {
+      throw new Error('group_chat_photos_in_use did not answer with a list of keys')
+    }
+    for (const key of answer) named.add(key)
+  }
+  return named
+}
+
+/**
  * Pages one run will walk before stopping. Half a million photos is far past
  * what the chats hold, and the next hour starts again from the top, so a cap
  * reached is logged rather than silent.
@@ -55,13 +84,10 @@ export const chatPhotos: Job = {
       const old = page.objects.filter(
         (object) => object.size <= MAX_UPLOAD_BYTES.chat && object.uploaded.getTime() < cutoff,
       )
-      const inUse = old.length
-        ? new Set(
-            await rpc<string[]>('group_chat_photos_in_use', {
-              p_keys: old.map((object) => object.key),
-            }),
-          )
-        : new Set<string>()
+      const inUse = await namedKeys(
+        rpc,
+        old.map((object) => object.key),
+      )
       const unnamed = old.filter((object) => !inUse.has(object.key))
 
       const doomed = [...tooLarge, ...unnamed].map((object) => object.key)

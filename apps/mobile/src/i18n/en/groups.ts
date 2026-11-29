@@ -96,6 +96,8 @@ export const groups = {
   photoTooLarge: 'That photo is too large to send',
   photoUnavailable: 'Could not open that photo',
   replyGone: 'That message is no longer here',
+  olderFailed: 'Could not load older messages',
+  showOriginal: 'Show original',
   /** A screen reader's hint on a reply's quote, which scrolls to what it answers. */
   jumpToOriginal: 'Shows the message it answers',
   mention: 'Mention {{name}}',

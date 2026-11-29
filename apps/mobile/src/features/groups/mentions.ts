@@ -37,5 +37,18 @@ export function mentionChoices(members: GroupPerson[], query: string): GroupPers
     .slice(0, MENTION_ROWS)
 }
 
-/** A handle as a mention may write it: what `group_mentions` matches in Postgres. */
-export const MENTION = /(^|[^a-z0-9_.@])@([a-z0-9_.]*[a-z0-9_])/gi
+/** "@" and what could be a handle after it, not inside a word. */
+export const MENTION = /(^|[^a-z0-9_.@])@([a-z0-9_.]+)/gi
+
+/**
+ * The member a run of handle characters names, as `group_mentions` reads it:
+ * the whole run when a member holds it (a handle may end in a full stop),
+ * otherwise the run less the full stops that end a sentence. Null when it
+ * names nobody in the group.
+ */
+export function mentionedHandle(run: string, handles: ReadonlySet<string>): string | null {
+  const whole = run.toLowerCase()
+  if (handles.has(whole)) return whole
+  const trimmed = whole.replace(/\.+$/, '')
+  return trimmed !== whole && handles.has(trimmed) ? trimmed : null
+}

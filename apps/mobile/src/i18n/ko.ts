@@ -2623,6 +2623,8 @@ export const ko = {
     photoTooLarge: '사진이 너무 커서 보낼 수 없어요',
     photoUnavailable: '이 사진을 열 수 없어요',
     replyGone: '그 메시지는 더 이상 없어요',
+    olderFailed: '이전 메시지를 불러올 수 없어요',
+    showOriginal: '원래 메시지 보기',
     jumpToOriginal: '답장한 메시지를 보여줘요',
     mention: '{{name}}님 언급',
     quoting: '{{name}}님에게 답장: {{body}}',

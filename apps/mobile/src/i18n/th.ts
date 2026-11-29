@@ -2621,6 +2621,8 @@ export const th = {
     photoTooLarge: 'รูปภาพใหญ่เกินกว่าจะส่งได้',
     photoUnavailable: 'เปิดรูปภาพนี้ไม่ได้',
     replyGone: 'ข้อความนั้นไม่อยู่แล้ว',
+    olderFailed: 'โหลดข้อความก่อนหน้าไม่ได้',
+    showOriginal: 'ดูข้อความต้นฉบับ',
     jumpToOriginal: 'แสดงข้อความที่ตอบกลับ',
     mention: 'กล่าวถึง {{name}}',
     quoting: 'ตอบกลับ {{name}}: {{body}}',

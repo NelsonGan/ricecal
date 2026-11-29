@@ -2667,6 +2667,8 @@ export const ms = {
     photoTooLarge: 'Foto itu terlalu besar untuk dihantar',
     photoUnavailable: 'Tidak dapat membuka foto itu',
     replyGone: 'Mesej itu sudah tiada',
+    olderFailed: 'Tidak dapat memuatkan mesej lama',
+    showOriginal: 'Tunjuk mesej asal',
     jumpToOriginal: 'Tunjukkan mesej yang dibalas',
     mention: 'Sebut {{name}}',
     quoting: 'Membalas {{name}}: {{body}}',

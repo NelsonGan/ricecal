@@ -2673,6 +2673,8 @@ export const fil = {
     photoTooLarge: 'Masyadong malaki ang larawan para ipadala',
     photoUnavailable: 'Hindi mabuksan ang larawang iyon',
     replyGone: 'Wala na ang mensaheng iyon',
+    olderFailed: 'Hindi ma-load ang mas lumang mensahe',
+    showOriginal: 'Ipakita ang orihinal',
     jumpToOriginal: 'Ipinapakita ang mensaheng sinagot',
     mention: 'Banggitin si {{name}}',
     quoting: 'Sinasagot si {{name}}: {{body}}',

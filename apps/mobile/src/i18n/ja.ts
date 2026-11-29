@@ -2642,6 +2642,8 @@ export const ja = {
     photoTooLarge: '写真が大きすぎて送れません',
     photoUnavailable: 'この写真を開けません',
     replyGone: 'そのメッセージはもうありません',
+    olderFailed: '以前のメッセージを読み込めません',
+    showOriginal: '元のメッセージを表示',
     jumpToOriginal: '返信先のメッセージを表示します',
     mention: '{{name}}さんをメンション',
     quoting: '{{name}}さんに返信：{{body}}',

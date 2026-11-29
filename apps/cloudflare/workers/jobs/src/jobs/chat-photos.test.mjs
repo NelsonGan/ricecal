@@ -91,3 +91,38 @@ test('exactly the ceiling is allowed', async () => {
   })
   assert.deepEqual(env.deleted, [])
 })
+
+test('asks about keys in small batches, so a row cap cannot cut the answer short', async () => {
+  const objects = Array.from({ length: 450 }, (_, i) => ({
+    key: `chats/a/${i}.jpg`,
+    size: 1000,
+    uploaded: OLD,
+  }))
+  const env = bucket([objects])
+  const sizes = []
+  await chatPhotos.run({
+    env,
+    rpc: async (_name, args) => {
+      sizes.push(args.p_keys.length)
+      return args.p_keys
+    },
+    log: () => undefined,
+    scheduledAt: NOW,
+  })
+  assert.deepEqual(sizes, [200, 200, 50])
+  assert.deepEqual(env.deleted, [])
+})
+
+test('a malformed answer fails the run and deletes nothing', async () => {
+  const env = bucket([[{ key: 'chats/a/sent.jpg', size: 1000, uploaded: OLD }]])
+  await assert.rejects(
+    chatPhotos.run({
+      env,
+      rpc: async () => [{ group_chat_photos_in_use: 'chats/a/sent.jpg' }],
+      log: () => undefined,
+      scheduledAt: NOW,
+    }),
+    /list of keys/,
+  )
+  assert.deepEqual(env.deleted, [])
+})

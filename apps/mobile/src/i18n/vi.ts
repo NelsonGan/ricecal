@@ -2645,6 +2645,8 @@ export const vi = {
     photoTooLarge: 'Ảnh quá lớn để gửi',
     photoUnavailable: 'Không mở được ảnh này',
     replyGone: 'Tin nhắn đó không còn nữa',
+    olderFailed: 'Không tải được tin nhắn cũ hơn',
+    showOriginal: 'Xem tin nhắn gốc',
     jumpToOriginal: 'Hiện tin nhắn được trả lời',
     mention: 'Nhắc đến {{name}}',
     quoting: 'Trả lời {{name}}: {{body}}',

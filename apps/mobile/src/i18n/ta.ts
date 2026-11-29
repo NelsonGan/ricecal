@@ -2650,6 +2650,8 @@ export const ta = {
     photoTooLarge: 'இந்தப் படம் அனுப்ப மிகப் பெரியது',
     photoUnavailable: 'இந்தப் படத்தைத் திறக்க முடியவில்லை',
     replyGone: 'அந்தச் செய்தி இப்போது இல்லை',
+    olderFailed: 'பழைய செய்திகளை ஏற்ற முடியவில்லை',
+    showOriginal: 'மூலச் செய்தியைக் காட்டு',
     jumpToOriginal: 'பதிலளித்த செய்தியைக் காட்டும்',
     mention: '{{name}} ஐக் குறிப்பிடு',
     quoting: '{{name}} க்குப் பதில்: {{body}}',

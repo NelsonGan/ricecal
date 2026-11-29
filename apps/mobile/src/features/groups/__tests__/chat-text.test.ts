@@ -1,5 +1,5 @@
 import { PHOTO_CAPTION_MAX, photoCaption } from '@/data/groups'
-import { mentionChoices, mentionQuery } from '../mentions'
+import { MENTION, mentionChoices, mentionedHandle, mentionQuery } from '../mentions'
 
 const person = (id: string, name: string, handle: string) => ({
   id,
@@ -66,5 +66,28 @@ describe('mentionChoices', () => {
       avatar_path: null,
     } as unknown as (typeof members)[0]
     expect(mentionChoices([...members, nameless], '').map((m) => m.id)).toEqual(['1', '2', '3'])
+  })
+})
+
+describe('mentionedHandle', () => {
+  const handles = new Set(['ana', 'mei.', 'ana.lim'])
+
+  it('reads a handle that ends a sentence without its full stop', () => {
+    expect(mentionedHandle('ana.', handles)).toBe('ana')
+    expect(mentionedHandle('ANA', handles)).toBe('ana')
+  })
+
+  it('keeps a full stop that is part of a handle', () => {
+    expect(mentionedHandle('mei.', handles)).toBe('mei.')
+  })
+
+  it('does not shorten a longer handle into a member', () => {
+    expect(mentionedHandle('ana.lim', handles)).toBe('ana.lim')
+    expect(mentionedHandle('ana.limx', handles)).toBeNull()
+  })
+
+  it('finds mentions only at a word start', () => {
+    const runs = [...'hi @ana. mail@ana @mei. '.matchAll(MENTION)].map((m) => m[2])
+    expect(runs).toEqual(['ana.', 'mei.'])
   })
 })

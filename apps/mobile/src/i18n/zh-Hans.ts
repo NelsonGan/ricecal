@@ -2621,6 +2621,8 @@ export const zhHans = {
     photoTooLarge: '照片太大，无法发送',
     photoUnavailable: '无法打开这张照片',
     replyGone: '那条消息已不在了',
+    olderFailed: '无法加载更早的消息',
+    showOriginal: '查看原消息',
     jumpToOriginal: '显示被回复的消息',
     mention: '提及 {{name}}',
     quoting: '回复 {{name}}：{{body}}',

@@ -638,10 +638,16 @@ export function useGroupThread(groupId: string, live: boolean, shown = true) {
   }, [shown, client, userId, groupId, refetch])
   const [loadingOlder, setLoadingOlder] = useState(false)
   const loading = useRef(false)
-  const loadOlder = useCallback(async () => {
+  /**
+   * Reads the page before the oldest message held. Says what happened, so a
+   * caller walking back through the thread (a jump to a reply's original) can
+   * tell a page read from one that failed or was already being read.
+   */
+  const loadOlder = useCallback(async (): Promise<'loaded' | 'busy' | 'failed' | 'none'> => {
     const held = client.getQueryData<GroupThread>(messagesKey(userId, groupId))
     const oldest = held?.messages[0]
-    if (!held?.more || !oldest || loading.current) return
+    if (!held?.more || !oldest) return 'none'
+    if (loading.current) return 'busy'
     loading.current = true
     setLoadingOlder(true)
     try {
@@ -665,8 +671,10 @@ export function useGroupThread(groupId: string, live: boolean, shown = true) {
             )
           : current,
       )
+      return 'loaded'
     } catch {
       // Scrolling to the top again asks again.
+      return 'failed'
     } finally {
       loading.current = false
       setLoadingOlder(false)

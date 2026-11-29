@@ -115,7 +115,7 @@ import {
   useToast,
 } from '@/ui'
 import { MacroChips, PillTouch, Thumbs, useVote } from './MealSheet'
-import { MENTION, mentionChoices, mentionQuery } from './mentions'
+import { MENTION, mentionChoices, mentionedHandle, mentionQuery } from './mentions'
 import {
   EntryPicture,
   PersonAvatar,
@@ -151,11 +151,19 @@ type SendMeta = {
 }
 
 /**
- * The key each outgoing photo was uploaded under, by request id, so a send
- * retried after its upload landed does not upload the photo a second time.
- * Memory only, as the outbox is.
+ * The key each outgoing photo was uploaded under, and when, by request id, so
+ * a send retried after its upload landed does not upload the photo a second
+ * time. Memory only, as the outbox is.
  */
-const uploadedPhotos = new Map<string, string>()
+const uploadedPhotos = new Map<string, { path: string; at: number }>()
+
+/**
+ * How long an uploaded key is worth reusing. The jobs Worker deletes a chat
+ * photo no message names once it is a day old (`ORPHAN_AFTER_MS` in
+ * `workers/jobs/src/jobs/chat-photos.ts`), so a retry later than this uploads
+ * again rather than naming bytes that may be gone.
+ */
+const REUSE_UPLOAD_MS = 20 * 60 * 60 * 1000
 
 /**
  * What a message says when quoted: a photo's camera and caption, as the
@@ -392,19 +400,22 @@ export function ChatScreen({
       // A photo goes up first, under the sender's own folder, and the message
       // names the key it was given.
       const photo = item.meta?.photo
-      let photoPath = photo
-        ? uploadedPhotos.get(item.requestId) || photo.path || undefined
-        : undefined
+      const uploaded = uploadedPhotos.get(item.requestId)
+      let photoPath =
+        uploaded && Date.now() - uploaded.at < REUSE_UPLOAD_MS ? uploaded.path : undefined
       if (photo && !photoPath && photo.local_uri) {
         try {
           photoPath = await uploadChatPhoto(photo.local_uri)
         } catch (error) {
           if (error instanceof PhotoTooLarge) {
             toast.show({ title: t('photoTooLarge'), tone: 'error' })
+            // Every retry would encode the same picture and fail the same
+            // way, so the message is taken away rather than left failed.
+            throw Object.assign(error, { discard: true })
           }
           throw error
         }
-        uploadedPhotos.set(item.requestId, photoPath)
+        uploadedPhotos.set(item.requestId, { path: photoPath, at: Date.now() })
       }
       const id = await action.mutateAsync({
         action: 'message',
@@ -555,11 +566,19 @@ export function ChatScreen({
       return
     }
     if (loadingOlder) return
-    void loadOlder().then(() =>
+    void loadOlder().then((outcome) => {
+      // A page that did not load says nothing about whether the message is
+      // there, so it is not counted towards giving up: the walk stops instead.
+      if (outcome === 'failed') {
+        setSeeking(null)
+        toast.show({ title: t('olderFailed'), tone: 'error' })
+        return
+      }
+      if (outcome !== 'loaded') return
       setSeeking((current) =>
         current?.id === seeking.id ? { id: current.id, pages: current.pages + 1 } : current,
-      ),
-    )
+      )
+    })
   }, [seeking, rows, more, loadingOlder, loadOlder, toast, t])
   // A row not yet measured cannot be scrolled to by index: go near it by the
   // average height, then again once it is drawn.
@@ -1037,6 +1056,13 @@ function EventFood({
 /** The send button's size, larger than the field's height so a thumb finds it. */
 const SEND = 48
 
+/**
+ * A draft cut to a caption's length by code points, as Postgres counts them,
+ * so an emoji at the cut is kept or dropped whole: half of one is not valid
+ * text and would fail the send on every retry.
+ */
+const toCaption = (text: string) => [...text].slice(0, PHOTO_CAPTION_MAX).join('')
+
 /** The picked photo's thumbnail above the field. */
 const THUMB = 56
 
@@ -1084,11 +1110,11 @@ const Composer = memo(function Composer({
   // `maxLength` does not cut what is already there, and the server would
   // refuse it on every retry.
   useEffect(() => {
-    if (photo && value.length > PHOTO_CAPTION_MAX) onChange(value.slice(0, PHOTO_CAPTION_MAX))
+    if (photo && [...value].length > PHOTO_CAPTION_MAX) onChange(toCaption(value))
   }, [photo, value])
   const ready = value.trim().length > 0 || Boolean(photo)
   const send = () => {
-    const body = (photo ? value.slice(0, PHOTO_CAPTION_MAX) : value).trim()
+    const body = (photo ? toCaption(value) : value).trim()
     if (!body && !photo) return
     onChange('')
     onSend(body)
@@ -1345,7 +1371,15 @@ const MessageRow = memo(function MessageRow({
   const state = outgoing?.state
   const reactions = message.reactions ?? []
   const gap = first ? 'mt-3' : 'mt-1'
-  const content = <MessageContent message={message} last={last} faded={state} onJump={onJump} />
+  // A row still on its way, or failed, answers a tap with a retry, not a jump.
+  const content = (
+    <MessageContent
+      message={message}
+      last={last}
+      faded={state}
+      onJump={outgoing ? undefined : onJump}
+    />
+  )
   // Jumped to from a reply's quote: the row's background glows and fades, as
   // messengers mark the message a quote points at.
   const reduceMotion = useReducedMotion()
@@ -1443,6 +1477,7 @@ const MessageRow = memo(function MessageRow({
         photo ? [t('photo'), photoCaption(message.body)].filter(Boolean).join(', ') : message.body,
         time,
       ].join(', ')}
+      onJump={message.reply_to ? () => onJump(message.reply_to?.id as string) : undefined}
     >
       {content}
     </MessageGestures>
@@ -1700,11 +1735,12 @@ function MessageText({
   const parts: ReactNode[] = []
   let at = 0
   for (const match of children.matchAll(MENTION)) {
-    const handle = match[2].toLowerCase()
-    if (!handles.has(handle)) continue
+    const handle = mentionedHandle(match[2], handles)
+    if (!handle) continue
     const start = (match.index ?? 0) + match[1].length
     if (start > at) parts.push(children.slice(at, start))
-    const end = start + 1 + match[2].length
+    // Only the handle is drawn bold, not a full stop that ends the sentence.
+    const end = start + 1 + handle.length
     parts.push(
       <Text
         key={start}
@@ -1743,7 +1779,8 @@ function ChatPicture({ photo, mine, name }: { photo: ChatPhoto; mine: boolean; n
   const { t } = useTranslation('groups')
   const { width } = useWindowDimensions()
   const w = Math.min(PHOTO_MAX_W, Math.round(width * 0.64))
-  const label = t('photoFrom', { name })
+  // Your own just-sent message has no name on it until the thread rereads.
+  const label = t('photoFrom', { name: mine ? t('you') : name })
   return (
     <View
       className="items-center justify-center overflow-hidden rounded-[14px] bg-surface-alt"
@@ -1800,7 +1837,9 @@ function PhotoViewer({ message, onClose }: { message: GroupMessage | null; onClo
   const { t } = useTranslation(['groups', 'common'])
   const insets = useSafeAreaInsets()
   const photo = message?.photo
-  const label = message ? t('photoFrom', { name: message.author.name }) : ''
+  const label = message
+    ? t('photoFrom', { name: message.mine ? t('you') : message.author.name })
+    : ''
   const caption = message ? photoCaption(message.body) : ''
   return (
     <Modal
@@ -2261,6 +2300,7 @@ function MessageGestures({
   onHeart,
   onOpen,
   onVote,
+  onJump,
   children,
 }: {
   message: GroupMessage
@@ -2274,6 +2314,11 @@ function MessageGestures({
   onOpen?: () => void
   /** A friend's food card's like and dislike, as screen-reader actions. */
   onVote?: (value: -1 | 1) => void
+  /**
+   * A reply's jump to what it answers, as a screen-reader action: the bubble
+   * is one element to a screen reader, so the quote's own tap is out of reach.
+   */
+  onJump?: () => void
   children: ReactNode
 }) {
   const { t } = useTranslation('groups')
@@ -2377,6 +2422,7 @@ function MessageGestures({
                 { name: 'dislike', label: t('dislike') },
               ]
             : []),
+          ...(onJump ? [{ name: 'jump', label: t('showOriginal') }] : []),
         ]}
         onAccessibilityAction={(event) => {
           const name = event.nativeEvent.actionName
@@ -2385,6 +2431,7 @@ function MessageGestures({
           else if (name === 'heart') onHeart(message)
           else if (name === 'like') onVote?.(1)
           else if (name === 'dislike') onVote?.(-1)
+          else if (name === 'jump') onJump?.()
           else onMenu()
         }}
       >

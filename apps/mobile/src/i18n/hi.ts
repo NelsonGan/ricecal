@@ -2626,6 +2626,8 @@ export const hi = {
     photoTooLarge: 'यह फ़ोटो भेजने के लिए बहुत बड़ी है',
     photoUnavailable: 'यह फ़ोटो नहीं खुल सकी',
     replyGone: 'वह संदेश अब नहीं है',
+    olderFailed: 'पुराने संदेश लोड नहीं हो सके',
+    showOriginal: 'मूल संदेश दिखाएँ',
     jumpToOriginal: 'जिस संदेश का जवाब दिया गया, वह दिखाता है',
     mention: '{{name}} का ज़िक्र करें',
     quoting: '{{name}} को जवाब: {{body}}',

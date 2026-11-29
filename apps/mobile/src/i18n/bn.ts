@@ -2632,6 +2632,8 @@ export const bn = {
     photoTooLarge: 'ছবিটি পাঠানোর জন্য খুব বড়',
     photoUnavailable: 'ছবিটি খোলা গেল না',
     replyGone: 'সেই বার্তাটি আর নেই',
+    olderFailed: 'পুরোনো বার্তা লোড করা গেল না',
+    showOriginal: 'মূল বার্তা দেখান',
     jumpToOriginal: 'যে বার্তার উত্তর, সেটি দেখায়',
     mention: '{{name}}-কে উল্লেখ করুন',
     quoting: '{{name}}-কে উত্তর: {{body}}',

@@ -2647,6 +2647,8 @@ export const id = {
     photoTooLarge: 'Foto terlalu besar untuk dikirim',
     photoUnavailable: 'Tidak dapat membuka foto itu',
     replyGone: 'Pesan itu sudah tidak ada',
+    olderFailed: 'Tidak dapat memuat pesan lama',
+    showOriginal: 'Tampilkan pesan asli',
     jumpToOriginal: 'Menampilkan pesan yang dibalas',
     mention: 'Sebut {{name}}',
     quoting: 'Membalas {{name}}: {{body}}',
