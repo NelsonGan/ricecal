@@ -87,6 +87,22 @@ export const groups = {
   replyingTo: 'Replying to {{name}}',
   replyingToSelf: 'Replying to yourself',
   cancelReply: 'Cancel reply',
+  attachPhoto: 'Add a photo',
+  removePhoto: 'Remove photo',
+  photo: 'Photo',
+  addCaption: 'Add a caption',
+  /** A screen reader's name for a photo in the chat. */
+  photoFrom: 'Photo from {{name}}',
+  photoTooLarge: 'That photo is too large to send',
+  photoUnavailable: 'Could not open that photo',
+  replyGone: 'That message is no longer here',
+  olderFailed: 'Could not load older messages',
+  showOriginal: 'Show original',
+  /** A screen reader's hint on a reply's quote, which scrolls to what it answers. */
+  jumpToOriginal: 'Shows the message it answers',
+  mention: 'Mention {{name}}',
+  mentionAllHint: 'Mention everyone in this group',
+  hideMentions: 'Hide suggestions',
   /** A screen reader's reading of the quote at the top of a reply. */
   quoting: 'Replying to {{name}}: {{body}}',
   /** A screen reader's name for the double tap that hearts a message. */

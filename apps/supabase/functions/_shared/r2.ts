@@ -14,16 +14,20 @@
 // function secrets. The client is handed a signed URL that expires, never a key.
 
 import { AwsClient } from 'aws4fetch'
+import { type AssetKind, MAX_UPLOAD_BYTES } from './upload-limits.ts'
 
-/** The two kinds of image the app stores, and the prefix each lives under. */
-export type AssetKind = 'meal' | 'avatar'
+export { type AssetKind, MAX_UPLOAD_BYTES }
 
+/** The prefix each kind of image lives under. */
 const PREFIX: Record<AssetKind, string> = {
   meal: 'meals',
   avatar: 'avatars',
+  chat: 'chats',
 }
 
-/**
+const KINDS = Object.keys(PREFIX) as AssetKind[]
+
+/*
  * What the old buckets enforced, now enforced at signing time, and the two halves
  * are enforced with different strength.
  *
@@ -31,14 +35,13 @@ const PREFIX: Record<AssetKind, string> = {
  * one fails R2's own check. An upload 403-ing with a URL that looks fine is
  * usually a header that does not match exactly.
  *
- * `file_size_limit` cannot be: a presigned PUT has no length condition, so the
- * size below is checked against what the client declares. It stops the honest
- * oversized upload, which is the one that happens, and not a client that lied.
+ * `file_size_limit` cannot be: a presigned PUT has no length condition, so
+ * `MAX_UPLOAD_BYTES` (upload-limits.ts) is checked against what the client
+ * declares. It stops the honest oversized upload, which is the one that happens,
+ * and not a client that lied. A chat photo goes further, because its size is
+ * read back from R2 before it is ever signed for a reader (`headObject`), and
+ * the jobs Worker deletes one over the line.
  */
-export const MAX_UPLOAD_BYTES: Record<AssetKind, number> = {
-  meal: 10 * 1024 * 1024,
-  avatar: 5 * 1024 * 1024,
-}
 
 /**
  * HEIC survives on the meal path because it is what an iPhone camera produces.
@@ -49,6 +52,8 @@ export const MAX_UPLOAD_BYTES: Record<AssetKind, number> = {
 export const ALLOWED_TYPES: Record<AssetKind, readonly string[]> = {
   meal: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
   avatar: ['image/jpeg', 'image/png', 'image/webp'],
+  // The app always re-encodes, and `group_messages_photo_key` wants `.jpg`.
+  chat: ['image/jpeg'],
 }
 
 /** How long a signed read lasts. Long enough to scroll a week of diary. */
@@ -145,7 +150,7 @@ const SAFE_KEY = /^[A-Za-z0-9/_.-]+$/
  */
 export function ownsKey(key: string, userId: string, kind?: AssetKind): boolean {
   if (!SAFE_KEY.test(key) || key.includes('..')) return false
-  const kinds: AssetKind[] = kind ? [kind] : ['meal', 'avatar']
+  const kinds: AssetKind[] = kind ? [kind] : KINDS
   return kinds.some((k) => key.startsWith(`${PREFIX[k]}/${userId}/`))
 }
 
@@ -198,13 +203,25 @@ export async function signGet(
   return signed.url
 }
 
-/** Pin an immediately published photo to the bytes present when it is signed. */
-export async function headObjectEtag(key: string): Promise<string | null> {
+/**
+ * The object's ETag and size, or null when it is not there. The ETag pins an
+ * immediately published photo to the bytes present when it is signed; the
+ * size is how a chat photo is held to its ceiling after an upload that only
+ * declared one.
+ */
+export async function headObject(
+  key: string,
+): Promise<{ etag: string; size: number | null } | null> {
   const { client, base } = mustR2()
   const response = await client.fetch(`${base}/${key}`, { method: 'HEAD' })
   if (!response.ok) return null
   const etag = response.headers.get('ETag')
-  return etag && /^"[a-zA-Z0-9-]+"$/.test(etag) ? etag : null
+  if (!etag || !/^"[a-zA-Z0-9-]+"$/.test(etag)) return null
+  // Null when there is no length to read: not an answer to hold a ceiling
+  // against in either direction (see the photos function).
+  const length = response.headers.get('Content-Length')
+  const size = length === null ? Number.NaN : Number(length)
+  return { etag, size: Number.isFinite(size) ? size : null }
 }
 
 /**
@@ -324,8 +341,9 @@ export async function listKeys(prefix: string): Promise<string[]> {
 /**
  * Every object this user has, gone. Returns how many were deleted.
  *
- * By prefix rather than from the database. `food_logs.photo_path` and
- * `profiles.avatar_path` name most of them, but a key is minted before the row
+ * By prefix rather than from the database, every prefix in `PREFIX`, chat
+ * photos included. `food_logs.photo_path` and `profiles.avatar_path` name most
+ * of them, but a key is minted before the row
  * that will hold it exists, so an upload whose insert failed is an object no row
  * has ever named. Listing the folder is the only way to find those.
  *

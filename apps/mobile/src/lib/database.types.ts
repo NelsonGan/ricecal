@@ -977,6 +977,8 @@ export type Database = {
           event: string | null
           group_id: string
           id: string
+          photo_etag: string | null
+          photo_path: string | null
           post_id: string | null
           pushed_at: string | null
           quarantined: boolean
@@ -995,6 +997,8 @@ export type Database = {
           event?: string | null
           group_id: string
           id?: string
+          photo_etag?: string | null
+          photo_path?: string | null
           post_id?: string | null
           pushed_at?: string | null
           quarantined?: boolean
@@ -1013,6 +1017,8 @@ export type Database = {
           event?: string | null
           group_id?: string
           id?: string
+          photo_etag?: string | null
+          photo_path?: string | null
           post_id?: string | null
           pushed_at?: string | null
           quarantined?: boolean
@@ -4009,6 +4015,10 @@ export type Database = {
         Args: { p_day: string; p_group_id: string }
         Returns: Json
       }
+      group_chat_photos_in_use: {
+        Args: { p_keys: string[] }
+        Returns: string[]
+      }
       group_chat_summary: { Args: { p_group_id: string }; Returns: Json }
       group_details: { Args: { p_group_id: string }; Returns: Json }
       group_entry_detail: {
@@ -4462,6 +4472,7 @@ export type Database = {
           p_activity_id?: string
           p_body: string
           p_group_id: string
+          p_photo_path?: string
           p_post_id?: string
           p_recipe_id?: string
           p_reply_to?: string

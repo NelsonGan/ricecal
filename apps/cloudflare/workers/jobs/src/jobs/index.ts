@@ -7,8 +7,9 @@
  */
 import type { Job } from '../job.ts'
 import { activityHours } from './activity-hours.ts'
+import { chatPhotos } from './chat-photos.ts'
 import { groupUpdates } from './group-updates.ts'
 import { photoWarnings } from './photo-warnings.ts'
 import { retention } from './retention.ts'
 
-export const JOBS: Job[] = [retention, activityHours, photoWarnings, groupUpdates]
+export const JOBS: Job[] = [retention, activityHours, photoWarnings, groupUpdates, chatPhotos]

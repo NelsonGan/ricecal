@@ -77,8 +77,14 @@ export function useOutbox<M = unknown>(
       try {
         const id = (await latest.current(item)) ?? undefined
         patch(scope, item.requestId, { id })
-      } catch {
-        patch(scope, item.requestId, { state: 'failed' })
+      } catch (error) {
+        // A send that can never succeed (a photo too large to fit) is taken
+        // away rather than left failed: retrying it would only fail again.
+        if ((error as { discard?: unknown } | null)?.discard === true) {
+          update(scope, (current) => current.filter((other) => other.requestId !== item.requestId))
+        } else {
+          patch(scope, item.requestId, { state: 'failed' })
+        }
       } finally {
         inFlight.delete(item.requestId)
       }

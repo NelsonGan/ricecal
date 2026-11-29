@@ -22,7 +22,7 @@ import { keys } from './keys'
 /**
  * Which prefix an image lives under, and which rules apply to it.
  */
-type AssetKind = 'meal' | 'avatar'
+type AssetKind = 'meal' | 'avatar' | 'chat'
 
 /**
  * Mirrors `READ_TTL_SECONDS` in `functions/_shared/r2.ts`. Only used to decide
@@ -93,6 +93,11 @@ const PHOTO_MAX_EDGE = 1024
  */
 const AVATAR_MAX_EDGE = 256
 /**
+ * A photo sent into a group chat is looked at full screen on a phone and by
+ * nothing else, so it is sized for that and no further.
+ */
+const CHAT_MAX_EDGE = 1600
+/**
  * JPEG quality for the re-encode. File size only, since tokens are resolution.
  */
 const PHOTO_COMPRESS = 0.7
@@ -100,6 +105,29 @@ const PHOTO_COMPRESS = 0.7
 const MAX_EDGE: Record<AssetKind, number> = {
   meal: PHOTO_MAX_EDGE,
   avatar: AVATAR_MAX_EDGE,
+  chat: CHAT_MAX_EDGE,
+}
+
+/**
+ * Mirrors `MAX_UPLOAD_BYTES.chat` in `functions/_shared/upload-limits.ts`. A
+ * chat photo over it is refused when it asks for a URL, never signed for a
+ * reader and deleted by the jobs Worker, so the app makes sure it is under
+ * before it asks.
+ */
+export const CHAT_PHOTO_MAX_BYTES = 1024 * 1024
+
+/**
+ * A second, smaller encode for the rare chat photo still over the ceiling at
+ * the first: a busy, noisy scene at 1600 pixels can run past a megabyte.
+ */
+const CHAT_RETRY = { maxEdge: 1080, compress: 0.5 }
+
+/** A photo that is still too large after every encode the app tries. */
+export class PhotoTooLarge extends Error {
+  constructor() {
+    super('that image is too large')
+    this.name = 'PhotoTooLarge'
+  }
 }
 
 type PhotosResponse = {
@@ -240,27 +268,11 @@ export function resolveStoredImage(key: string, shareSlug?: string): Promise<str
  * enforces that it sits inside the caller's own folder.
  */
 async function uploadImage(kind: AssetKind, localUri: string): Promise<string> {
-  const maxEdge = MAX_EDGE[kind]
-  const context = ImageManipulator.manipulate(localUri, { maxWidth: maxEdge, maxHeight: maxEdge })
-  let image: ImageResult
-  try {
-    const rendered = await context.renderAsync()
-    try {
-      image = await rendered.saveAsync({
-        compress: PHOTO_COMPRESS,
-        format: SaveFormat.JPEG,
-        base64: true,
-      })
-    } finally {
-      rendered.release()
-    }
-  } finally {
-    // Native bitmaps, freed now rather than whenever the JS object is collected.
-    context.release()
+  let { image, bytes } = await encode(localUri, MAX_EDGE[kind], PHOTO_COMPRESS)
+  if (kind === 'chat' && bytes.length > CHAT_PHOTO_MAX_BYTES) {
+    ;({ image, bytes } = await encode(localUri, CHAT_RETRY.maxEdge, CHAT_RETRY.compress))
+    if (bytes.length > CHAT_PHOTO_MAX_BYTES) throw new PhotoTooLarge()
   }
-
-  if (!image.base64) throw new Error('Could not read the photo')
-  const bytes = decodeBase64(image.base64)
 
   const { key, url } = await onceMoreIfLost(
     () => photos({ action: 'upload', kind, contentType: 'image/jpeg', size: bytes.length }),
@@ -306,6 +318,30 @@ async function uploadImage(kind: AssetKind, localUri: string): Promise<string> {
   }
 
   return key
+}
+
+/** Downsizes and re-encodes as JPEG, with the bytes to PUT. */
+async function encode(
+  localUri: string,
+  maxEdge: number,
+  compress: number,
+): Promise<{ image: ImageResult; bytes: Uint8Array }> {
+  const context = ImageManipulator.manipulate(localUri, { maxWidth: maxEdge, maxHeight: maxEdge })
+  let image: ImageResult
+  try {
+    const rendered = await context.renderAsync()
+    try {
+      image = await rendered.saveAsync({ compress, format: SaveFormat.JPEG, base64: true })
+    } finally {
+      rendered.release()
+    }
+  } finally {
+    // Native bitmaps, freed now rather than whenever the JS object is collected.
+    context.release()
+  }
+
+  if (!image.base64) throw new Error('Could not read the photo')
+  return { image, bytes: decodeBase64(image.base64) }
 }
 
 /**
@@ -368,6 +404,14 @@ export function uploadMealPhoto(localUri: string): Promise<string> {
  */
 export function uploadAvatar(localUri: string): Promise<string> {
   return uploadImage('avatar', localUri)
+}
+
+/**
+ * Uploads a photo to send into a group chat, for `group_messages.photo_path`.
+ * Throws `PhotoTooLarge` when no encode fits under `CHAT_PHOTO_MAX_BYTES`.
+ */
+export function uploadChatPhoto(localUri: string): Promise<string> {
+  return uploadImage('chat', localUri)
 }
 
 /**

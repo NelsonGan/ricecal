@@ -100,6 +100,9 @@ Deno.test('a key belongs to its own folder and to no other', () => {
   assertEquals(ownsKey(`meals/${USER}x/a.jpg`, USER), false)
   assertEquals(ownsKey(`meals/${USER}/../${OTHER}/a.jpg`, USER), false)
   assertEquals(ownsKey(`meals/${USER}/a.jpg?x=1`, USER), false)
+  assertEquals(ownsKey(`chats/${USER}/a.jpg`, USER), true)
+  assertEquals(ownsKey(`chats/${USER}/a.jpg`, USER, 'meal'), false)
+  assertEquals(ownsKey(`chats/${OTHER}/a.jpg`, USER), false)
 })
 
 Deno.test('social read signatures bind the reviewed ETag while diary signatures stay compatible', async () => {
@@ -128,14 +131,16 @@ Deno.test('listing follows the continuation token to the last page', async () =>
   assertEquals(listed, keys)
 })
 
-Deno.test('the sweep clears both prefixes and nobody else', async () => {
+Deno.test('the sweep clears every prefix and nobody else', async () => {
   const mine = [`meals/${USER}/one.jpg`, `meals/${USER}/two.jpg`]
   const avatar = [`avatars/${USER}/me.jpg`]
+  const chat = [`chats/${USER}/sent.jpg`]
 
   const { count, fake } = await withS3(
     {
       [`meals/${USER}/`]: mine,
       [`avatars/${USER}/`]: avatar,
+      [`chats/${USER}/`]: chat,
       // Present in the fixture and not under either prefix, so a sweep that
       // listed the bucket instead of the folder would take it.
       [`meals/${OTHER}/`]: [`meals/${OTHER}/theirs.jpg`],
@@ -143,9 +148,9 @@ Deno.test('the sweep clears both prefixes and nobody else', async () => {
     async (fake) => ({ count: await deleteUserObjects(USER), fake }),
   )
 
-  assertEquals(count, 3)
-  assertEquals(fake.deleted.sort(), [...mine, ...avatar].sort())
-  assertEquals(fake.listed.sort(), [`avatars/${USER}/`, `meals/${USER}/`])
+  assertEquals(count, 4)
+  assertEquals(fake.deleted.sort(), [...mine, ...avatar, ...chat].sort())
+  assertEquals(fake.listed.sort(), [`avatars/${USER}/`, `chats/${USER}/`, `meals/${USER}/`])
 })
 
 Deno.test('a user with nothing stored is a sweep that deletes nothing', async () => {

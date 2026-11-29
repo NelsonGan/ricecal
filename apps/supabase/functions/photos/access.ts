@@ -1,4 +1,4 @@
-import { ownsKey } from '../_shared/r2.ts'
+import { type AssetKind, ownsKey } from '../_shared/r2.ts'
 
 /**
  * How many keys one read may sign.
@@ -22,11 +22,11 @@ export type VisibleSocialPhoto = {
   owner_id: string
   photo_path: string | null
   photo_etag: string | null
-  kind: 'meal' | 'avatar'
+  kind: AssetKind
 }
 
 export type SocialKeyClaim =
-  | { keys: string[]; etags: Record<string, string | null> }
+  | { keys: string[]; etags: Record<string, string | null>; kinds: Record<string, AssetKind> }
   | { error: string; status: number }
 
 /**
@@ -44,6 +44,7 @@ export async function claimSocialKeys(
   if ('error' in claim) return claim
   const rows = await visiblePhotos(claim.keys)
   const etags: Record<string, string | null> = {}
+  const kinds: Record<string, AssetKind> = {}
   for (const row of rows) {
     if (
       row.photo_path &&
@@ -51,11 +52,16 @@ export async function claimSocialKeys(
       ownsKey(row.photo_path, row.owner_id, row.kind)
     ) {
       etags[row.photo_path] = row.photo_etag
+      kinds[row.photo_path] = row.kind
     }
   }
   const keys = [...new Set(claim.keys)].filter((key) => Object.hasOwn(etags, key))
   if (keys.length === 0) return { error: 'not a visible social photo', status: 403 }
-  return { keys, etags: Object.fromEntries(keys.map((key) => [key, etags[key]])) }
+  return {
+    keys,
+    etags: Object.fromEntries(keys.map((key) => [key, etags[key]])),
+    kinds: Object.fromEntries(keys.map((key) => [key, kinds[key]])),
+  }
 }
 
 export function isRecipeShareSlug(value: unknown): value is string {

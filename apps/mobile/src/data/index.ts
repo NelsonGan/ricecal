@@ -76,10 +76,13 @@ export {
 } from './pending-snaps'
 export { type PhotoRemoval, usePhotoRemovals } from './photoRemovals'
 export {
+  CHAT_PHOTO_MAX_BYTES,
+  PhotoTooLarge,
   removeMealPhoto,
   type StoredImageSource,
   storedImageSource,
   uploadAvatar,
+  uploadChatPhoto,
   uploadMealPhoto,
   useAvatarUrl,
   useMealPhotoUrl,

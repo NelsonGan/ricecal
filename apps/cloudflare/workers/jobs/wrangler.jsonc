@@ -30,9 +30,9 @@
   // a job to every half hour would quietly cut its ceiling by thirty times.
   //
   // `* * * * *` is `group-updates`, which does one query and a few posts and
-  // is well inside 30 seconds.
+  // is well inside 30 seconds. `47 * * * *` is `chat-photos`.
   "triggers": {
-    "crons": ["17 * * * *", "37 * * * *", "7 3 * * *", "* * * * *"]
+    "crons": ["17 * * * *", "37 * * * *", "7 3 * * *", "* * * * *", "47 * * * *"]
   },
 
   // NO HOSTNAME, AND THAT IS THE ENTIRE POINT OF THIS WORKER EXISTING.
