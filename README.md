@@ -4971,7 +4971,8 @@ hat cuts loose from each hairstyle. `buildStack` gives a layer the part to hide
   is placed where the least hair stands above the hat (`HAIR_CROWNS`). Cut at
   one fixed place, they were squared off, split down the middle or left a gap
   by the hat's curve; let out beside the crown, other hairstyles' side tufts
-  stood above the brim like horns. Any piece the cut leaves floating is hidden
+  stood above the brim like horns. A ponytail rises from behind the head
+  (`BEHIND_HAT`), so the hat is simply drawn over it and nothing is cut. Any piece the cut leaves floating is hidden
   too; they showed as flecks;
 - a boot's shaft beside a trouser leg narrower than it: a column the bottom
   covers keeps its own hem, so a sneaker or a slipper under a hem stays whole;

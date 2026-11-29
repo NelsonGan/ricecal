@@ -330,6 +330,8 @@ describe('buildStack', () => {
     expect(under('pigtails', 'cap')?.crown).toEqual(HAIR_CROWNS['cap pigtails'])
     expect(under('chopstick-bun', 'cap')?.top).toBe(HAT_HAIR_CLIP.cap)
     expect(under('pigtails', null)).toBeUndefined()
+    // A ponytail rises from behind the head, and the hat is drawn over it.
+    expect(under('ponytail', 'cap')).toBeUndefined()
     // A tudung hides the hair whole, so nothing of it is drawn to cut.
     expect(under('pigtails', 'tudung')).toBeUndefined()
   })

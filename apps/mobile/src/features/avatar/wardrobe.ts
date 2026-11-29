@@ -411,6 +411,13 @@ export const BUNS: ReadonlySet<string> = new Set(['chopstick-bun', 'space-buns']
  */
 export const BUNCHES: ReadonlySet<string> = new Set(['pigtails', 'ponytail'])
 
+/**
+ * Bunches that rise from behind the head, over which a hat is simply drawn:
+ * nothing of them is hidden. Cut where the crown ends, a ponytail was chopped
+ * straight down its root; drawn whole, it rises from behind the hat.
+ */
+export const BEHIND_HAT: ReadonlySet<string> = new Set(['ponytail'])
+
 export type Outfit = {
   base: AvatarBase
   hair: ItemId<'hair'>

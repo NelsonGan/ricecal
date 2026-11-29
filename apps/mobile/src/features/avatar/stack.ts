@@ -2,7 +2,7 @@ import { EDGES, HAIR_CROWNS, HAIR_SCRAPS, SPANS } from './clips.generated'
 import { AVATAR_LAYERS, type AvatarLayerName, HAT_HAIR_CLIP } from './layers.generated'
 import type { ArmPose, Pose } from './mood'
 import type { Bone } from './rig'
-import { BUNS, HIDES_HAIR, hidesAccessory, type Outfit } from './wardrobe'
+import { BEHIND_HAT, BUNS, HIDES_HAIR, hidesAccessory, type Outfit } from './wardrobe'
 
 /**
  * The part of a layer another one covers, which is hidden rather than drawn
@@ -34,12 +34,13 @@ export type StackEntry = {
 }
 
 /**
- * How a hat cuts a hairstyle: above the hat's own lower edge, or for buns
- * above its flat hair line, less any scraps the cut leaves floating.
+ * How a hat cuts a hairstyle: above the hat's own lower edge over the crown,
+ * or for buns above its flat hair line, less any scraps the cut leaves
+ * floating. A ponytail rising from behind the head is not cut at all.
  */
 function hairClip(hat: string | null, hair: string): LayerClip | undefined {
   const top = hat ? HAT_HAIR_CLIP[hat] : null
-  if (!hat || top === null || top === undefined) return undefined
+  if (!hat || top === null || top === undefined || BEHIND_HAT.has(hair)) return undefined
   const scraps = HAIR_SCRAPS[`${hat} ${hair}`]
   const edge = `hat-${hat}`
   if (!BUNS.has(hair) && edge in EDGES)
