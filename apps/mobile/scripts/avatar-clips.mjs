@@ -397,7 +397,8 @@ export const EDGE_STEP = ${STEP}
 
 /**
  * A layer's lower edge on the canvas: \`bottoms[i]\` is its foot at x + i * EDGE_STEP.
- * Hats by their crown and brim; bottoms by their hem, widened to each side.
+ * Hats by their crown and brim; bottoms by their hem, widened to each side;
+ * tops (\`sleeves-top-*\`) by their sleeve hems, 0 where there is no sleeve.
  */
 export const EDGES: Record<string, { x: number; bottoms: readonly number[] }> = {
 ${Object.entries(edges)

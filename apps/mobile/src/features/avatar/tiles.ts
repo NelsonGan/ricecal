@@ -95,10 +95,9 @@ const SLOT_CROPS = Object.fromEntries(
 /**
  * The one window every tile of a slot shows: the slot's crop, grown into a
  * larger square that holds the widest and tallest pieces the base is offered
- * (pigtails, a straw hat, bunny ears, a beard). Every tile in the grid shares
- * it, so the head sits at the same size and place in each and only the piece
- * changes; a crop fitted to each piece zoomed the beard out beside a close-up
- * moustache. A hat tile also fits the extra still worn under it, so the None
+ * (pigtails, a straw hat, bunny ears). Every tile in the grid shares it, so the
+ * head sits at the same size and place in each and only the piece changes; a
+ * crop fitted to each piece zoomed a beard out beside a close-up moustache. A hat tile also fits the extra still worn under it, so the None
  * tile does not cut the tips off bunny ears.
  */
 export function tileCrop(slot: Slot, worn: Outfit): AvatarCrop {
