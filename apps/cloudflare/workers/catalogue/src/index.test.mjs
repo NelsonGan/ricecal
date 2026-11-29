@@ -47,7 +47,9 @@ test('/product stores a barcode sent as a number whose leading zeros were droppe
   assert.deepEqual(await res.json(), { ok: true, stored: true, source: 'open_food_facts' })
   // The same key `/barcode?code=01234565` looks up.
   assert.equal(env.DB.bound[1][0], 1234565)
+  // The provenance row, and the key its "not already a product" guard checks.
   assert.equal(env.DB.bound[0][0], 1234565)
+  assert.equal(env.DB.bound[0][2], 1234565)
 })
 
 test('/product still stores a full-length numeric barcode, and a string one', async () => {
@@ -56,6 +58,7 @@ test('/product still stores a full-length numeric barcode, and a string one', as
     const res = await postProduct(env, { ...panel, barcode })
     assert.equal(res.status, 200, String(barcode))
     assert.equal(env.DB.bound[1][0], 9556001234567)
+    assert.deepEqual([env.DB.bound[0][0], env.DB.bound[0][2]], [9556001234567, 9556001234567])
   }
 })
 
