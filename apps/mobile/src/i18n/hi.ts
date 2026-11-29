@@ -368,6 +368,7 @@ export const hi = {
       add: 'गतिविधि जोड़ें',
       edit: 'गतिविधि बदलें',
       kinds: 'गतिविधि',
+      choose: 'गतिविधि चुनें',
       start: 'शुरुआत',
       duration: 'अवधि',
       calories: 'जली कैलोरी',

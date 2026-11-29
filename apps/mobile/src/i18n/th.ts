@@ -371,6 +371,7 @@ export const th = {
       add: 'เพิ่มกิจกรรม',
       edit: 'แก้ไขกิจกรรม',
       kinds: 'กิจกรรม',
+      choose: 'เลือกกิจกรรม',
       start: 'เริ่ม',
       duration: 'ระยะเวลา',
       calories: 'แคลอรี่ที่เผาผลาญ',

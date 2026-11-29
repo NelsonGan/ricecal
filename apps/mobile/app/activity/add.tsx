@@ -1,7 +1,7 @@
 import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { useLocalSearchParams } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -12,8 +12,9 @@ import {
   useDeleteActivitySession,
   useSaveManualActivity,
 } from '@/data'
+import { ActivityKindSheet } from '@/features/activity/ActivityKindSheet'
 import { duration } from '@/features/activity/format'
-import { estimateActivityKcal, MANUAL_KINDS, MAX_MANUAL_KCAL } from '@/features/activity/manual'
+import { estimateActivityKcal, MAX_MANUAL_KCAL } from '@/features/activity/manual'
 import {
   asWorkoutKind,
   type WorkoutKind,
@@ -33,11 +34,9 @@ import {
   AppBar,
   Button,
   Card,
-  cn,
   Icon,
   ListRow,
   Screen,
-  Squish,
   Tappable,
   Text,
   TextField,
@@ -107,8 +106,7 @@ function ActivityForm({ session, date }: { session?: ActivitySession; date?: str
   )
   const [durationS, setDurationS] = useState(session?.durationS ?? DEFAULT_DURATION_S)
   const [kcal, setKcal] = useState(session ? String(session.activeKcal) : '')
-  const [picking, setPicking] = useState<'start' | 'duration' | null>(null)
-  const [choosing, setChoosing] = useState(false)
+  const [picking, setPicking] = useState<'kind' | 'start' | 'duration' | null>(null)
 
   const estimate = kind ? estimateActivityKcal(kind, durationS, body) : null
   const figure = Number(kcal)
@@ -176,29 +174,17 @@ function ActivityForm({ session, date }: { session?: ActivitySession; date?: str
         </Button>
       }
     >
-      {/* The grid is the first question and the tallest thing here, so once
-          it is answered it folds to the one tile chosen, and the time and the
-          calories, which are what the page is for, come up under the thumb. */}
-      {kind === null || choosing ? (
-        <Card title={t('activity:manual.kinds')}>
-          <KindGrid
-            value={kind}
-            onChange={(next) => {
-              setKind(next)
-              setChoosing(false)
-            }}
-          />
-        </Card>
-      ) : (
-        <Card title={t('activity:manual.kinds')} contentClassName="gap-0">
-          <ListRow
-            title={t(workoutKindKey(kind))}
-            leading={<Icon {...workoutIcon(kind)} size={36} />}
-            onPress={() => setChoosing(true)}
-            divider={false}
-          />
-        </Card>
-      )}
+      {/* One row, like the start and the length under it; the list of every
+          kind opens over the page. Nothing is picked for a new one, so the
+          row asks. */}
+      <Card title={t('activity:manual.kinds')} contentClassName="gap-0">
+        <ListRow
+          title={kind ? t(workoutKindKey(kind)) : t('activity:manual.choose')}
+          leading={kind ? <Icon {...workoutIcon(kind)} size={36} /> : undefined}
+          onPress={() => setPicking('kind')}
+          divider={false}
+        />
+      </Card>
 
       <Card contentClassName="gap-0">
         <ListRow
@@ -250,6 +236,12 @@ function ActivityForm({ session, date }: { session?: ActivitySession; date?: str
         ) : null}
       </Card>
 
+      <ActivityKindSheet
+        visible={picking === 'kind'}
+        value={kind}
+        onClose={() => setPicking(null)}
+        onPick={setKind}
+      />
       <WhenSheet
         visible={picking === 'start'}
         title={t('activity:manual.start')}
@@ -267,74 +259,6 @@ function ActivityForm({ session, date }: { session?: ActivitySession; date?: str
     </Screen>
   )
 }
-
-/**
- * Every kind, as the drawing it has on Today's row, four to a line. Tapped
- * rather than scrolled: a row that scrolled sideways hid most of them, and the
- * one somebody wanted was always off the edge.
- */
-function KindGrid({
-  value,
-  onChange,
-}: {
-  value: WorkoutKind | null
-  onChange: (kind: WorkoutKind) => void
-}) {
-  const { t } = useTranslation(['activity'])
-  const rows = useMemo(() => {
-    const out: WorkoutKind[][] = []
-    for (let i = 0; i < MANUAL_KINDS.length; i += 4) out.push(MANUAL_KINDS.slice(i, i + 4))
-    return out
-  }, [])
-
-  return (
-    <View className="gap-2" accessibilityRole="radiogroup">
-      {rows.map((row) => (
-        <View key={row.join()} className="flex-row gap-2">
-          {row.map((kind) => {
-            const selected = kind === value
-            const label = t(workoutKindKey(kind))
-            return (
-              <Squish
-                key={kind}
-                depth={selected ? 4 : 3}
-                radius={16}
-                containerClassName="flex-1"
-                slabClassName={selected ? 'bg-pandan-soft-line' : 'bg-line'}
-                className={cn(
-                  'items-center gap-1 border-[3px] px-1 py-2.5',
-                  selected ? 'border-pandan bg-pandan-soft' : 'border-line bg-canvas',
-                )}
-                onPress={() => onChange(kind)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={label}
-              >
-                <Icon {...workoutIcon(kind)} size={32} />
-                <Text
-                  variant="meta"
-                  className={cn('text-ink', selected && 'text-pandan-ink')}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.75}
-                >
-                  {label}
-                </Text>
-              </Squish>
-            )
-          })}
-          {/* Spacers, so a short last line keeps the tiles the width of the rest. */}
-          {SPACERS.slice(row.length).map((slot) => (
-            <View key={slot} className="flex-1" />
-          ))}
-        </View>
-      ))}
-    </View>
-  )
-}
-
-/** One name per column of the grid, keying the spacers a short last line needs. */
-const SPACERS = ['a', 'b', 'c', 'd']
 
 const HOURS: WheelOption[] = Array.from({ length: 13 }, (_, h) => ({
   value: String(h),

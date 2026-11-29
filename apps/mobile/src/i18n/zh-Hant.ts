@@ -372,6 +372,7 @@ export const zhHant = {
       add: '新增活動',
       edit: '編輯活動',
       kinds: '活動',
+      choose: '選擇活動',
       start: '開始',
       duration: '時長',
       calories: '消耗熱量',

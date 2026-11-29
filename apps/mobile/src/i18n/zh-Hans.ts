@@ -372,6 +372,7 @@ export const zhHans = {
       add: '添加活动',
       edit: '编辑活动',
       kinds: '活动',
+      choose: '选择活动',
       start: '开始',
       duration: '时长',
       calories: '消耗热量',

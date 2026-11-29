@@ -372,6 +372,7 @@ export const vi = {
       add: 'Thêm hoạt động',
       edit: 'Sửa hoạt động',
       kinds: 'Hoạt động',
+      choose: 'Chọn hoạt động',
       start: 'Bắt đầu',
       duration: 'Thời lượng',
       calories: 'Calo đã đốt',

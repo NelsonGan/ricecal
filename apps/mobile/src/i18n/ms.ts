@@ -379,6 +379,7 @@ export const ms = {
       add: 'Tambah aktiviti',
       edit: 'Sunting aktiviti',
       kinds: 'Aktiviti',
+      choose: 'Pilih aktiviti',
       start: 'Mula',
       duration: 'Tempoh',
       calories: 'Kalori dibakar',

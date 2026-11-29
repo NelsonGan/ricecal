@@ -169,6 +169,7 @@ export const activity = {
     add: 'Add activity',
     edit: 'Edit activity',
     kinds: 'Activity',
+    choose: 'Choose an activity',
     start: 'Start',
     duration: 'Duration',
     calories: 'Calories burned',

@@ -5889,9 +5889,9 @@ A row added this way opens the same page to edit or delete it.
   It shows only with a body weight to price it from, and is a starting point, not
   a measurement: the page asks nothing about pace. The field holds 1 to 5,000.
 - **After the fact only**: the start picker stops at now, and the server refuses
-  a start in the future. The sport grid is the tallest thing on the page, so once
-  a sport is picked it folds to one row and the time and calories come up under
-  the thumb.
+  a start in the future. The sport is one row like the start and the length,
+  and opens a sheet listing all nineteen with their drawings
+  (`ActivityKindSheet`). A grid of tiles took half the page and read as a puzzle.
 - Old binaries list a manual row among the day's workouts but leave its calories
   out of their ring, which reads `activity_days` directly. Their week strip and
   reviews, which ask the server, include it.

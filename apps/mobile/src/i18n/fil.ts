@@ -380,6 +380,7 @@ export const fil = {
       add: 'Magdagdag ng aktibidad',
       edit: 'I-edit ang aktibidad',
       kinds: 'Aktibidad',
+      choose: 'Pumili ng aktibidad',
       start: 'Simula',
       duration: 'Tagal',
       calories: 'Nasunog na calories',

@@ -373,6 +373,7 @@ export const ja = {
       add: 'アクティビティを追加',
       edit: 'アクティビティを編集',
       kinds: 'アクティビティ',
+      choose: 'アクティビティを選ぶ',
       start: '開始',
       duration: '時間',
       calories: '消費カロリー',

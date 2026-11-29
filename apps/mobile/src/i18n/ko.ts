@@ -369,6 +369,7 @@ export const ko = {
       add: '활동 추가',
       edit: '활동 편집',
       kinds: '활동',
+      choose: '활동 선택',
       start: '시작',
       duration: '시간',
       calories: '소모 칼로리',

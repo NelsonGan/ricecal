@@ -378,6 +378,7 @@ export const id = {
       add: 'Tambah aktivitas',
       edit: 'Edit aktivitas',
       kinds: 'Aktivitas',
+      choose: 'Pilih aktivitas',
       start: 'Mulai',
       duration: 'Durasi',
       calories: 'Kalori terbakar',
