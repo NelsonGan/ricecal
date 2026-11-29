@@ -8,7 +8,7 @@ import { AVATAR_LAYERS, type AvatarLayerName } from './layers.generated'
  * Avatar drawings, decoded once and shared by every figure on screen: a board
  * of twenty avatars in the same tee holds one copy of the tee.
  *
- * Decoded, the whole wardrobe is about 20 MB, so drawings no figure is showing
+ * Decoded, the whole wardrobe is about 50 MB, so drawings no figure is showing
  * are let go once more than `KEEP` are held, oldest first. Decoding one again
  * takes a few milliseconds.
  */

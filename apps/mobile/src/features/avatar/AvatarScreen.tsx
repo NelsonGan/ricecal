@@ -20,10 +20,13 @@ import {
 } from '@/ui'
 import { type AvatarCrop, AvatarFigure } from './AvatarFigure'
 import { AVATAR_LAYERS, type AvatarLayerName } from './layers.generated'
+import { headroom } from './stack'
+import { tileCrop } from './tiles'
 import { useAvatar, useSaveAvatar } from './useAvatar'
 import {
   type AvatarBase,
   BASES,
+  hidesAccessory,
   itemsFor,
   OPTIONAL,
   type Outfit,
@@ -33,26 +36,14 @@ import {
   withItem,
 } from './wardrobe'
 
-/**
- * The part of the figure each slot's tiles show, on the avatar canvas: the
- * head for hair, the feet for shoes. Square, because the tiles are.
- */
-const CROPS: Record<Slot, AvatarCrop> = {
-  hair: { x: 58, y: 0, w: 380, h: 380 },
-  headwear: { x: 58, y: 0, w: 380, h: 380 },
-  accessory: { x: 96, y: 70, w: 380, h: 380 },
-  top: { x: 108, y: 330, w: 280, h: 280 },
-  bottom: { x: 108, y: 470, w: 280, h: 280 },
-  shoes: { x: 138, y: 548, w: 220, h: 220 },
-  held: { x: 165, y: 368, w: 300, h: 300 },
-}
-
 const COLUMNS = 4
 const GAP = 8
 
-/** Each slot's tab drawing: one of the wardrobe's own pieces. */
-const SLOT_ICON: Record<Slot, AvatarLayerName> = {
-  hair: 'hair-bob-front',
+/**
+ * Each slot's tab drawing: one of the wardrobe's own pieces. Hair and face are
+ * drawn on the figure's own head instead.
+ */
+const SLOT_ICON: Record<Exclude<Slot, 'hair' | 'face'>, AvatarLayerName> = {
   top: 'top-tee',
   bottom: 'bottom-shorts',
   shoes: 'shoes-sneakers',
@@ -64,6 +55,16 @@ const SLOT_ICON: Record<Slot, AvatarLayerName> = {
 /** Head and shoulders, for the guy and girl cards. */
 const PORTRAIT: AvatarCrop = { x: 58, y: 0, w: 380, h: 400 }
 
+/**
+ * The portrait grown upwards by whatever the two cards wear above the canvas
+ * (bunny ears, a halo), the same for both so they stay one height. A halo
+ * starts wholly above row 0, and the fixed crop left it off altogether.
+ */
+function portraitCrop(outfit: Outfit): AvatarCrop {
+  const lift = Math.max(...BASES.map((base) => headroom(portraitOf(outfit, base))))
+  return { ...PORTRAIT, y: PORTRAIT.y - lift, h: PORTRAIT.h + lift }
+}
+
 /** The outfit as it would be on the other base, bare-headed so the face shows. */
 function portraitOf(outfit: Outfit, base: AvatarBase): Outfit {
   return { ...withBase(outfit, base), headwear: null, held: null }
@@ -71,11 +72,13 @@ function portraitOf(outfit: Outfit, base: AvatarBase): Outfit {
 
 function BaseCard({
   outfit,
+  crop,
   label,
   selected,
   onPress,
 }: {
   outfit: Outfit
+  crop: AvatarCrop
   label: string
   selected: boolean
   onPress: () => void
@@ -99,7 +102,7 @@ function BaseCard({
           outfit={outfit}
           state={{ mood: 'onTrack' }}
           width={portrait}
-          crop={PORTRAIT}
+          crop={crop}
           animated={false}
         />
       ) : (
@@ -130,7 +133,6 @@ function SlotTab({
   selected: boolean
   onPress: () => void
 }) {
-  const layer = AVATAR_LAYERS[SLOT_ICON[slot]]
   return (
     <Tappable
       onPress={onPress}
@@ -141,25 +143,37 @@ function SlotTab({
     >
       <View
         className={cn(
-          'h-[46px] w-[46px] items-center justify-center rounded-[14px] border-2',
+          'h-[40px] w-[40px] items-center justify-center rounded-[12px] border-2',
           // A pale tile in both themes, as exercise drawings sit on: dark
           // sunglasses or a black songkok vanish on a dark one.
           'bg-exercise-tile',
           selected ? 'border-pandan' : 'border-line',
         )}
       >
-        {slot === 'hair' ? (
-          // A hairstyle on its own is a wig with a hole for the face; on a head
-          // it reads as hair.
+        {slot === 'hair' || slot === 'face' ? (
+          // A hairstyle on its own is a wig with a hole for the face, and
+          // freckles on their own are a few dots; on a head they read as what
+          // they are.
           <AvatarFigure
-            outfit={{ ...outfit, headwear: null }}
+            outfit={{
+              ...outfit,
+              headwear: null,
+              accessory: null,
+              // Freckles until one is chosen, so the tab reads as the face's
+              // details rather than as a second hair tab.
+              face: slot === 'face' ? (outfit.face ?? 'freckles') : outfit.face,
+            }}
             state={{ mood: 'onTrack' }}
-            width={36}
-            crop={CROPS.hair}
+            width={32}
+            crop={tileCrop(slot, slot === 'face' ? (outfit.face ?? 'freckles') : outfit.hair)}
             animated={false}
           />
         ) : (
-          <Image source={layer.source} style={{ width: 32, height: 32 }} contentFit="contain" />
+          <Image
+            source={AVATAR_LAYERS[SLOT_ICON[slot]].source}
+            style={{ width: 28, height: 28 }}
+            contentFit="contain"
+          />
         )}
       </View>
       <Text variant="micro" className={selected ? 'text-pandan-ink' : 'text-muted'}>
@@ -167,6 +181,13 @@ function SlotTab({
       </Text>
     </Tappable>
   )
+}
+
+/** The outfit a slot's tiles are tried on: without what would hide the piece. */
+function tryOnBase(outfit: Outfit, slot: Slot): Outfit {
+  if (slot === 'accessory') return { ...outfit, headwear: null }
+  if (slot === 'hair' || slot === 'face') return { ...outfit, headwear: null, accessory: null }
+  return outfit
 }
 
 function same(a: Outfit, b: Outfit): boolean {
@@ -219,7 +240,15 @@ export function AvatarScreen() {
 
   const choose = (item: string | null) => {
     if (!editable() || !requirePro('avatar')) return
-    setDraft(withItem(current, slot, item))
+    // An extra the hat would hide comes with the hat off, and a hat comes with
+    // the extra it would hide taken off, so neither is saved unseen.
+    const base =
+      slot === 'accessory' && hidesAccessory(current.headwear, item)
+        ? withItem(current, 'headwear', null)
+        : slot === 'headwear' && hidesAccessory(item, current.accessory)
+          ? withItem(current, 'accessory', null)
+          : current
+    setDraft(withItem(base, slot, item))
   }
 
   const onSave = () => {
@@ -259,7 +288,7 @@ export function AvatarScreen() {
         accessibilityRole="button"
         accessibilityLabel={t('title')}
         accessibilityHint={t('biteHint')}
-        className="items-center overflow-hidden rounded-[28px] bg-pandan-soft pt-4"
+        className="items-center overflow-hidden rounded-[28px] bg-pandan-soft pt-8"
       >
         <View
           className="absolute rounded-full bg-pandan-soft-line"
@@ -283,6 +312,7 @@ export function AvatarScreen() {
           <BaseCard
             key={base}
             outfit={portraitOf(current, base)}
+            crop={portraitCrop(current)}
             label={t(`base.${base}`)}
             selected={current.base === base}
             onPress={() => chooseBase(base)}
@@ -290,15 +320,15 @@ export function AvatarScreen() {
         ))}
       </View>
 
-      {/* The slots, each drawn as the thing it holds. Seven fit across a phone,
-          and scroll on anything narrower. */}
+      {/* The slots, each drawn as the thing it holds. Eight fit across a phone,
+          and scroll on anything narrower or in a longer language. */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         className="-mx-5"
         contentContainerStyle={{
           paddingHorizontal: 20,
-          gap: 6,
+          gap: 4,
           flexGrow: 1,
           justifyContent: 'space-between',
         }}
@@ -343,17 +373,12 @@ export function AvatarScreen() {
                 >
                   <AvatarFigure
                     // A hat hides most of a hairstyle and a flower behind the ear, so those
-                    // are tried on bare-headed.
-                    outfit={withItem(
-                      slot === 'hair' || slot === 'accessory'
-                        ? withItem(current, 'headwear', null)
-                        : current,
-                      slot,
-                      item,
-                    )}
+                    // are tried on bare-headed; hair and face details also without an
+                    // extra, since headphones cover the crown and glasses a freckle.
+                    outfit={withItem(tryOnBase(current, slot), slot, item)}
                     state={{ mood: 'onTrack' }}
                     width={tile - 4}
-                    crop={CROPS[slot]}
+                    crop={tileCrop(slot, item)}
                     animated={false}
                   />
                   {item === null ? (

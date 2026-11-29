@@ -1,12 +1,15 @@
 import { AVATAR_LAYERS, HAT_HAIR_CLIP } from '../layers.generated'
 import { calorieMood, MOODS, moodPose } from '../mood'
+import { REACH } from '../rig'
 import { buildStack } from '../stack'
+import { CROPS, tileCrop } from '../tiles'
 import { ACTIONS, DISSOLVE_MS, sample, windowOpacity } from '../timeline'
 import {
   BASES,
   defaultOutfit,
   freeOutfit,
   HIDES_HAIR,
+  hidesAccessory,
   itemsFor,
   type Outfit,
   parseOutfit,
@@ -27,7 +30,9 @@ function layersOfItem(slot: string, item: string): string[] {
         ? [`hat-${item}`]
         : slot === 'accessory'
           ? [`acc-${item}`]
-          : [`${slot}-${item}`]
+          : slot === 'face'
+            ? [`mark-${item}`]
+            : [`${slot}-${item}`]
   return names.filter(has)
 }
 
@@ -121,10 +126,71 @@ describe('the drawings', () => {
     expect(['held-spoon-empty', has('held-spoon-empty')]).toEqual(['held-spoon-empty', true])
   })
 
+  it('keeps every drawing inside the room the figure is drawn into', () => {
+    for (const [name, layer] of Object.entries(AVATAR_LAYERS)) {
+      expect([name, layer.y >= -REACH]).toEqual([name, true])
+      expect([name, layer.x >= 0 && layer.x + layer.w <= 504]).toEqual([name, true])
+      expect([name, layer.y + layer.h <= 768]).toEqual([name, true])
+    }
+  })
+
   it('knows how far down each hat covers the hair', () => {
     for (const hat of WARDROBE.headwear) {
       expect(HAT_HAIR_CLIP[hat] === null).toBe(HIDES_HAIR.has(hat))
     }
+  })
+})
+
+describe('the wardrobe', () => {
+  it('offers at most 25 pieces in a slot', () => {
+    for (const slot of SLOTS) expect([slot, WARDROBE[slot].length <= 25]).toEqual([slot, true])
+  })
+
+  it('names every piece once', () => {
+    for (const slot of SLOTS) expect(new Set(WARDROBE[slot]).size).toBe(WARDROBE[slot].length)
+  })
+})
+
+describe('the customise tiles', () => {
+  const PREFIX = { face: 'mark', headwear: 'hat', accessory: 'acc', held: 'held' } as const
+
+  it('shows every face detail, hat, extra and held piece whole, in a square', () => {
+    for (const slot of ['face', 'headwear', 'accessory', 'held'] as const) {
+      for (const item of WARDROBE[slot]) {
+        const crop = tileCrop(slot, item)
+        const name = `${PREFIX[slot]}-${item}`
+        const layer = AVATAR_LAYERS[name as keyof typeof AVATAR_LAYERS]
+        expect(crop.w).toBe(crop.h)
+        expect([
+          name,
+          layer.x >= crop.x &&
+            layer.y >= crop.y &&
+            layer.x + layer.w <= crop.x + crop.w &&
+            layer.y + layer.h <= crop.y + crop.h,
+        ]).toEqual([name, true])
+      }
+    }
+  })
+
+  it('shows each hairstyle’s sides and crown, letting long hair run off the bottom', () => {
+    for (const item of WARDROBE.hair) {
+      const crop = tileCrop('hair', item)
+      for (const part of ['front', 'back']) {
+        const layer = AVATAR_LAYERS[`hair-${item}-${part}` as keyof typeof AVATAR_LAYERS]
+        if (!layer) continue
+        expect([item, layer.x >= crop.x && layer.x + layer.w <= crop.x + crop.w]).toEqual([
+          item,
+          true,
+        ])
+        expect([item, layer.y >= crop.y]).toEqual([item, true])
+      }
+    }
+  })
+
+  it('keeps the slot’s own crop for a piece that fits it', () => {
+    expect(tileCrop('accessory', 'flower')).toEqual(CROPS.accessory)
+    expect(tileCrop('headwear', 'cap')).toEqual(CROPS.headwear)
+    expect(tileCrop('top', 'tee')).toEqual(CROPS.top)
   })
 })
 
@@ -137,6 +203,14 @@ describe('parseOutfit', () => {
   it('reads a saved outfit', () => {
     const saved = { ...defaultOutfit('guy'), top: 'batik', headwear: 'songkok' }
     expect(parseOutfit(saved, 'girl')).toEqual(saved)
+  })
+
+  it('reads a face detail, and none when it is unknown or not the base’s', () => {
+    expect(parseOutfit({ base: 'guy', face: 'freckles' }, 'guy').face).toBe('freckles')
+    expect(parseOutfit({ base: 'guy', face: 'tattoo' }, 'guy').face).toBeNull()
+    expect(parseOutfit({ base: 'girl', face: 'beard' }, 'girl').face).toBeNull()
+    // An outfit saved before the face slot existed has no face key at all.
+    expect(parseOutfit({ base: 'girl', hair: 'bob' }, 'guy').face).toBeNull()
   })
 
   it('falls back per slot on an id this build does not know', () => {
@@ -178,6 +252,43 @@ describe('buildStack', () => {
     expect(stack).toContain('hat-tudung')
   })
 
+  it('draws a face detail on every expression, under a fringe', () => {
+    const outfit = { ...defaultOutfit('girl'), hair: 'hime' as const, face: 'freckles' as const }
+    for (const mood of MOODS) {
+      const stack = names(outfit, moodPose(mood, false))
+      const face = stack.findIndex((name) => name.startsWith('face-girl-'))
+      expect(stack.indexOf('mark-freckles')).toBeGreaterThan(face)
+      expect(stack.indexOf('mark-freckles')).toBeLessThan(stack.indexOf('hair-hime-front'))
+    }
+    const bite = ACTIONS.eating('onTrack', false).segments[0]?.pose ?? moodPose('onTrack', false)
+    const eating = buildStack(outfit, bite)
+    expect(eating.find((entry) => entry.name === 'mark-freckles')?.bone).toBe('head')
+  })
+
+  it('hides the hair under every colour of tudung', () => {
+    for (const tudung of ['tudung', 'tudung-navy', 'tudung-sage', 'tudung-cream'] as const) {
+      const stack = names({ ...defaultOutfit('girl'), headwear: tudung })
+      expect(stack.some((name) => name.startsWith('hair-'))).toBe(false)
+      expect(stack).toContain(`hat-${tudung}-drape`)
+    }
+  })
+
+  it('leaves out an earring or a flower under a tudung, and keeps glasses', () => {
+    const girl = { ...defaultOutfit('girl'), headwear: 'tudung-sage' as const }
+    expect(names({ ...girl, accessory: 'hoops' })).not.toContain('acc-hoops')
+    expect(names({ ...girl, accessory: 'flower' })).not.toContain('acc-flower')
+    expect(names({ ...girl, accessory: 'glasses' })).toContain('acc-glasses')
+    expect(names({ ...defaultOutfit('girl'), accessory: 'hoops' })).toContain('acc-hoops')
+  })
+
+  it('leaves out cat ears under any hat, and keeps earrings under a cap', () => {
+    const guy = { ...defaultOutfit('guy'), headwear: 'cap' as const }
+    expect(names({ ...guy, accessory: 'cat-ears' })).not.toContain('acc-cat-ears')
+    expect(names({ ...guy, accessory: 'headphones' })).toContain('acc-headphones')
+    expect(hidesAccessory('cap', 'hoops')).toBe(false)
+    expect(hidesAccessory(null, 'cat-ears')).toBe(false)
+  })
+
   it('clips the hair under a hat', () => {
     const stack = buildStack(
       { ...defaultOutfit('guy'), headwear: 'cap' },
@@ -192,6 +303,13 @@ describe('buildStack', () => {
     const stack = names({ ...defaultOutfit('guy'), held: 'satay' }, moodPose('onTrack', true))
     expect(stack).toContain('held-satay')
     expect(stack).toContain('arm-R-hold-over')
+  })
+
+  it('draws what the hand holds over its wrist and under its fist', () => {
+    const stack = names({ ...defaultOutfit('guy'), held: 'corn' }, moodPose('onTrack', true))
+    expect(stack.indexOf('arm-R-hold-wrist')).toBeGreaterThanOrEqual(0)
+    expect(stack.indexOf('arm-R-hold-wrist')).toBeLessThan(stack.indexOf('held-corn'))
+    expect(stack.indexOf('held-corn')).toBeLessThan(stack.indexOf('arm-R-hold-over'))
   })
 
   it('keeps the hands and what they hold in front of a tudung’s drape', () => {
@@ -224,6 +342,18 @@ describe('serialiseOutfit', () => {
   it('stores every slot, and reads back to the same outfit', () => {
     const outfit = { ...defaultOutfit('girl'), headwear: 'tudung' as const }
     expect(parseOutfit(serialiseOutfit(outfit), 'guy')).toEqual(outfit)
+  })
+
+  it('keeps what a later version stored that this one cannot read', () => {
+    const stored = { ...defaultOutfit('guy'), hair: 'mohawk', face: 'scar', cape: 'red' }
+    const read = parseOutfit(stored, 'guy')
+    expect(read.hair).toBe('bedhead')
+    expect(serialiseOutfit({ ...read, top: 'hoodie' }, stored)).toEqual({
+      ...stored,
+      top: 'hoodie',
+    })
+    // What was changed is written, unknown or not before.
+    expect(serialiseOutfit({ ...read, hair: 'buzz' }, stored)).toMatchObject({ hair: 'buzz' })
   })
 })
 
@@ -272,6 +402,13 @@ describe('the shipped drawings', () => {
 })
 
 describe('each base’s wardrobe', () => {
+  it('keeps a beard off the girl and a tudung off the guy', () => {
+    expect(itemsFor('girl', 'face')).not.toContain('beard')
+    expect(itemsFor('guy', 'face')).toContain('beard')
+    expect(itemsFor('guy', 'headwear')).not.toContain('tudung-navy')
+    expect(itemsFor('girl', 'headwear')).toContain('tudung-navy')
+  })
+
   it('keeps the guy out of skirts and the girl out of kain pelikat', () => {
     expect(itemsFor('guy', 'bottom')).not.toContain('skirt')
     expect(itemsFor('guy', 'bottom')).not.toContain('kain-batik')

@@ -4837,8 +4837,8 @@ went up.
 
 ### How the layers fit
 
-The figure is not one picture. `assets/avatar/` holds 93 transparent WebP
-layers (about 850 KB, quality 80, drawn at the size they are shown) on one
+The figure is not one picture. `assets/avatar/` holds about 250 transparent
+WebP layers (about 2.6 MB, quality 80, drawn at the size they are shown) on one
 shared canvas, 504 by 768, and `layers.generated.ts` places each trimmed image
 on it. They were drawn with the image-generation skill on the Codex backend:
 one bald, blank-faced base body, then every face, hairstyle, garment and pose
@@ -4846,8 +4846,16 @@ as an edit of that body, registered back onto it and cut out by difference.
 `buildStack` orders them:
 
     hair behind, body, head, ears, arm under, shoes, bottom, top, tudung
-    drape, held item, arm over, face, hair in front, glasses, headwear, the
-    spoon and the eating arm, effects
+    drape, holding wrist, held item, arm over, face, face detail, hair in
+    front, glasses, headwear, the spoon and the eating arm, effects
+
+A face detail (freckles, a beard, a sticker) is its own layer on the head bone,
+over whichever expression the mood draws and under a fringe, so one drawing
+works on all eight faces. It never touches the eyes or the mouth, which change
+with the mood. A tall hat or bunny ears may start above the canvas (a negative
+`y`), up to `REACH` (56 canvas units): the figure is drawn with room for that
+plus the eating hop, and on Today a figure in one is drawn a little smaller
+(`headroom`) so the piece stays inside the card.
 
 Each resting arm is cut in two: the part a sleeve covers sits under the top
 and the hand in front of the body over it, which is how any top works with
@@ -4862,22 +4870,33 @@ so the head can move on its own, and a tudung likewise into a hood that moves
 with the head and a drape that stays on the shoulders. The drape sits under
 the hands like any garment: drawn last, it hid the thumbs up and most of a
 satay or an ais krim.
-A held item (teh tarik, ice bag, satay, ais krim) is drawn whole on its own
+A held item (teh tarik, satay, bubble tea and the rest) is drawn whole on its own
 rather than cut out of an edit of the body, then placed behind the closed hand
 so the fist grips its handle, loop or stick. Cut out by difference, the shirt
 behind it showed through the glass, the mug lost its left side and loose
-fragments floated around the rest. Each must also fit inside the customise
-screen's Hold tile (`CROPS.held`, canvas rows 368 to 668).
+fragments floated around the rest. The holding hand's over half is cut once
+more along the top of the thumb: the wrist goes behind the item and the fist in
+front (`arm-R-hold-wrist`), because a corn cob, an ais krim or a racquet
+reaches over the forearm, and a forearm drawn whole over it cut a straight line
+across it at the seam. A customise tile shows its slot's part of
+the figure (`CROPS` in `tiles.ts`), grown into a larger square only for a piece
+that reaches past it (`tileCrop`): a chef's toque, a lantern hanging below the
+hand. A fixed window cut those off.
 The crown of the head belongs to the hair layer rather than the body, because
 a bun or a flat top reshapes it and a layer cannot erase. A hat hides the hair
-above its brim (`HAT_HAIR_CLIP`); a tudung hides the hair and the ears.
+above its brim (`HAT_HAIR_CLIP`); a tudung, in any colour, hides the hair and
+the ears. An extra can sit where a hat goes, so `hidesAccessory` drops it
+rather than draw both: one on the crown (`ON_CROWN`: a headband, a bow, cat
+ears, a halo) under any hat, and one at the ear (`ON_EARS`: hoops, a flower or
+pencil behind the ear) under a tudung, where it showed as fragments at the edge
+of the hood. Choosing such an extra takes the hat off, so the choice is seen.
 
 ### How it moves
 
 `AvatarFigure` draws the layers into one Skia canvas. Drawings are decoded into
 a shared cache (`images.ts`), so a screen of many avatars in the same tee holds
 one copy of the tee, and a figure never shows half-loaded. Decoded, the whole
-wardrobe is about 20 MB, so the cache lets go of drawings no figure is showing
+wardrobe is about 50 MB, so the cache lets go of drawings no figure is showing
 once it holds 64, oldest first. The canvas is drawn a little larger than the
 figure's box (`BLEED`), so a leaning hat or a drifting sparkle is never cut
 off.
@@ -4906,12 +4925,16 @@ step.
 
 ### The wardrobe, and who gets it
 
-Seven slots (hair, top, bottom, shoes, headwear, accessory, held), with
-Malaysian pieces among them: a batik shirt, kain pelikat, kain batik, selipar,
-a songkok, a tudung, teh tarik, satay and ais krim potong. The girl's chopstick
-bun is one of her hairstyles. Every piece fits both bodies, but each base has
-its own wardrobe (`itemsFor`): its own hairstyles, no skirt, kain batik, puff
-blouse, tudung or flower on the guy, no kain pelikat or songkok on the girl.
+Eight slots (hair, face, top, bottom, shoes, headwear, accessory, held), each
+at most 25 pieces, with Malaysian ones among them: batik, baju Melayu, baju
+kurung and kebaya tops, kain pelikat, samping, veshti and kain batik, selipar
+and terompah, a songkok, kopiah, tengkolok, terendak and four tudung colours,
+and teh tarik, satay, karipap, ketupat, nasi lemak bungkus and ais krim potong
+to hold. Face is the details over the face, not the face itself: freckles, a
+beard, a plaster, face paint. The girl's chopstick bun is one of her
+hairstyles. Every piece fits both bodies, but each base has its own wardrobe
+(`itemsFor`): its own hairstyles, no skirt, blouse, tudung, earrings or beard
+on the guy, no kain pelikat, samping, songkok or baju Melayu on the girl.
 Switching base keeps what the new base also wears and swaps the rest for its
 defaults, and a stored piece the base does not wear reads as the default.
 Everyone picks guy or girl;
@@ -4927,14 +4950,34 @@ The outfit is `user_settings.avatar`, a jsonb object of item ids, so it follows
 the account to every phone. It is an object rather than a column per slot
 because the wardrobe will grow: a new item or slot is a new value, never a
 migration, and an app that meets an id it does not know draws that slot's
-default (`parseOutfit`). A save writes the outfit as it is shown, every slot.
+default (`parseOutfit`). A save lays the outfit as it is shown over what was
+stored (`serialiseOutfit`): a slot left as it was keeps its stored value, so a
+phone on an older version that only changes the base does not wipe a piece it
+cannot draw. Versions before the face slot write every slot, so a save from one
+of those still drops the newer pieces.
 Empty until somebody saves, and then the base follows the profile's sex. An
 account that loses Pro draws the default outfit on its base while the saved one
 waits for the subscription to come back.
 
 The art pipeline itself is not in the repo, only its output: regenerating a
 piece means drawing it against the same base, cutting it out, and exporting
-the set again with the same canvas.
+the set again with the same canvas. Adding a piece exports only that piece and merges it
+into `layers.generated.ts`; the shipped layers are the source of truth, since
+several were mended by hand after the first export. What the second round of
+pieces taught the cut-out:
+
+- A garment, brim or lens the colour of what it covers drops out of a
+  difference cut: white trousers over the white underwear, a tan brim over the
+  forehead, a cream trouser leg over skin. Close the piece with its own new
+  outline and fill inside it from the edit.
+- A hat is drawn on the head moved 128 pixels down, so a tall one has room
+  above it and is not cropped at the top of the picture.
+- A hairstyle cut inside the face keeps only what is not the base's own eyes
+  and brows, then unmixes the locks' soft edges from the skin; a wide keep-out
+  zone left a fringe chewed beside the eye.
+- Antigravity cannot edit the body in place (it redraws the whole figure) and
+  copies any picture it is given as a reference, so a held item drawn there is
+  briefed with no reference image and cut off a white background.
 
 ## Meal locations
 

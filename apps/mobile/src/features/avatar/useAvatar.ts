@@ -43,8 +43,9 @@ export function useAvatar() {
 /** Saves the outfit to the account, so every phone signed in draws the same one. */
 export function useSaveAvatar() {
   const update = useUpdateSettings()
+  const { data: settings } = useSettings()
   // Not awaited: the settings cache moves at once, and offline the write waits
   // for the connection, which an awaited save would sit spinning on.
   return (outfit: Outfit, onError: () => void) =>
-    update.mutate({ avatar: serialiseOutfit(outfit) }, { onError })
+    update.mutate({ avatar: serialiseOutfit(outfit, settings?.avatar) }, { onError })
 }
