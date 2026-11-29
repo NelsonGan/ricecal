@@ -139,6 +139,29 @@ Deno.test('an oil named for its source is drawn as oil', () => {
   ]) {
     eq([name, drawn(name)], [name, icon])
   }
+  // A chilli or sesame listed beside the oil does not flavour it: the oil is
+  // named by the words that run up to "oil", or on from "minyak", unbroken by
+  // "and", "dan" or a comma.
+  for (const [name, icon] of [
+    ['Minyak masak dan cili kering', 'cooking-oil'],
+    ['Minyak masak, cili kering', 'cooking-oil'],
+    ['Minyak dan cili kering', 'cooking-oil'],
+    ['Minyak untuk menumis cili', 'cooking-oil'],
+    ['Minyak bijan dan cili', 'sesame-oil'],
+    ['Minyak cili dan bawang putih', 'chilli-oil'],
+    ['Dried chillies and corn oil', 'cooking-oil'],
+    ['Chilli flakes and peanut oil', 'cooking-oil'],
+    ['Sesame seeds and peanut oil', 'cooking-oil'],
+    ['Garlic and chilli oil', 'chilli-oil'],
+    // ...but an oil infused with several things is still one oil.
+    ['Chilli and garlic oil', 'chilli-oil'],
+    ['Chilli and shallot oil', 'chilli-oil'],
+    ['Chilli and ginger infused oil', 'chilli-oil'],
+    ['Sesame and garlic oil', 'sesame-oil'],
+    ['Soybean and corn oil', 'cooking-oil'],
+  ]) {
+    eq([name, drawn(name)], [name, icon])
+  }
   // What sits in the oil is still that thing, whatever the oil is called.
   eq(drawn('Tuna in oil'), 'tuna-can')
   eq(drawn('Sardines in soybean oil'), 'sardines')

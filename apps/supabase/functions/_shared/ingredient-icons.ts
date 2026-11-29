@@ -909,7 +909,7 @@ export function ingredientIconFor(name: unknown): IconChoice | null {
       // oil", "rice bran oil for frying", "minyak jagung". On length alone the
       // source's phrase beat "oil" and drew a corn cob or a sack of rice.
       const named = found.within !== head ? oilNamedBy(name, found.phrase) : null
-      const oil = named ?? (read.startsWith(' minyak ') ? read : null)
+      const oil = named ?? (read.startsWith(' minyak ') ? minyakNamedBy(name) : null)
       // Plain oil is refined too: "minyak cili" reads as "minyak", plain oil.
       const icon =
         found.icon !== null &&
@@ -938,7 +938,8 @@ const NOT_A_SOURCE = new Set([
 /**
  * The words naming the oil, when `phrase` names the oil after it on the line:
  * "corn oil", "rice bran oil", "garlic infused oil", "soybean or corn oil".
- * Null otherwise. At most two words may come between, none of them one that
+ * Null otherwise. The name starts after the last list word before "oil" (see
+ * `OIL_NAME_BREAK`), so "soybean or corn oil" is named " corn ". At most two words may come between, none of them one that
  * cooks, measures or lists beside ("brushed with oil", "a little oil", "butter
  * or oil"), and the oil must sit in the same part of the line, since
  * normalising drops the "," of "Butter, oil". Any "oil" later on the line used
@@ -957,9 +958,55 @@ function oilNamedBy(name: unknown, phrase: string): string | null {
     const last = gap[gap.length - 1]
     if (last === 'and' || last === 'or') continue
     if (gap.some((word) => NOT_A_SOURCE.has(word) || /^[0-9]/.test(word))) continue
-    return text.slice(0, oil + 1)
+    // "Dried chillies and corn oil" is corn oil: the oil's name starts after
+    // the last word that lists something beside it. Not when all that follows
+    // is what the oil is infused with: "Chilli and garlic oil" is one oil.
+    const words = text.slice(0, oil).trim().split(' ')
+    let from = words.length
+    while (from > 0) {
+      if (OIL_NAME_BREAK.has(words[from - 1]) && !words.slice(from).every((w) => INFUSED.has(w))) {
+        break
+      }
+      from--
+    }
+    return ` ${words.slice(from).join(' ')} `
   }
   return null
+}
+
+/**
+ * Words that end the name of an oil: a list ("dan", "and") or what it is for
+ * ("untuk menumis"). Without them, "Minyak masak dan cili kering" and "Dried
+ * chillies and corn oil" read the chilli beside the oil as its flavour and drew
+ * chilli oil.
+ */
+const OIL_NAME_BREAK = new Set([
+  ...['and', 'or', 'with', 'plus', 'for'],
+  ...['dan', 'atau', 'serta', 'dengan', 'untuk', 'utk', 'secukupnya'],
+])
+
+/**
+ * Aromatics an oil is infused with rather than pressed from. A list of only
+ * these still names the oil: "chilli and garlic oil", "chilli and ginger
+ * infused oil".
+ */
+const INFUSED = new Set([
+  ...['garlic', 'shallot', 'shallots', 'ginger', 'onion', 'onions', 'scallion', 'scallions'],
+  ...['spring', 'lemongrass', 'herb', 'herbs', 'infused', 'flavoured', 'flavored'],
+])
+
+/**
+ * The words naming a "minyak ..." line's oil: the first non-empty part of the
+ * line, up to the first word in `OIL_NAME_BREAK`.
+ */
+function minyakNamedBy(name: unknown): string {
+  const part = String(name ?? '')
+    .split(/[,/&;+]/)
+    .map((piece) => normaliseName(piece))
+    .find((piece) => piece.trim().length > 0)
+  const words = (part ?? normaliseName(name)).trim().split(' ')
+  const end = words.findIndex((word, i) => i > 0 && OIL_NAME_BREAK.has(word))
+  return ` ${(end < 0 ? words : words.slice(0, end)).join(' ')} `
 }
 
 /**
