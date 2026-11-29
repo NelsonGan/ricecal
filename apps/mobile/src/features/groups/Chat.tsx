@@ -25,6 +25,7 @@ import {
   FlatList,
   Keyboard,
   Modal,
+  Text as PlainText,
   Platform,
   ScrollView,
   type ScrollViewProps,
@@ -1315,9 +1316,13 @@ const Composer = memo(function Composer({
           <View className="min-w-0 flex-1">
             {/* Drawn here rather than as the input's placeholder, which wraps
                 in a multiline field: a long group name made an empty field
-                two lines tall. One line, cut with an ellipsis. */}
+                two lines tall. One line, cut with an ellipsis. A plain Text,
+                not the app's, which opens the leading for CJK and tall
+                scripts and drops Android's font padding: either would put it
+                off the line the typed text sits on. */}
             {value ? null : (
-              <Text
+              <PlainText
+                allowFontScaling={TEXT_SCALES}
                 pointerEvents="none"
                 numberOfLines={1}
                 importantForAccessibility="no"
@@ -1325,7 +1330,7 @@ const Composer = memo(function Composer({
                 className="absolute inset-x-0 top-2.5 font-body text-[16px] leading-[21px] text-faint"
               >
                 {placeholder}
-              </Text>
+              </PlainText>
             )}
             <TextInput
               allowFontScaling={TEXT_SCALES}

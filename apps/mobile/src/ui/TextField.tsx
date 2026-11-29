@@ -76,6 +76,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'className'> & {
    * Keep the placeholder on one line, cut with an ellipsis. A multiline
    * field's own placeholder wraps, so a composer that grows with its text
    * opens two lines tall before anything is typed.
+   *
+   * Needs a controlled `value`: the placeholder is drawn while it is empty.
    */
   oneLinePlaceholder?: boolean
 }
@@ -253,7 +255,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
                 : 'font-body-bold text-[17px] text-ink',
               // Android pads an input's sides and iOS does not; without it the
               // drawn placeholder and the typed text start in different places.
-              oneLinePlaceholder && 'px-0',
+              (secureTextEntry || oneLinePlaceholder) && 'px-0',
               inputClassName,
             )}
             placeholderTextColor={colors.faint}
