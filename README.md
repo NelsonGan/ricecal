@@ -4997,8 +4997,8 @@ wrist, behind the item. Bunny ears are only the ears and the band; the drawing
 also painted skin over the brows and side locks. The handlebar lost a second
 copy of the mouth, the hibiscus an outline along its top petal, the stubble,
 beard and goatee the collar lines of the tee
-they were drawn on, the flannel, overshirt, denim jacket and varsity the
-undershirt fringe under their hems, and the track shorts got back the side
+they were drawn on, the flannel, overshirt, denim jacket, varsity and cardigan
+the undershirt fringe and specks under their hems, and the track shorts got back the side
 stripe that dropped out of them at the hip.
 
 ### How it moves
