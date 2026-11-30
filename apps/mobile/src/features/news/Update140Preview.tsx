@@ -2,7 +2,6 @@ import { Image } from 'expo-image'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { duration } from '@/features/activity/format'
 import { workoutIcon, workoutKindKey } from '@/features/activity/workoutKind'
 import { AvatarSummary, useAvatar } from '@/features/avatar'
 import { ONBOARDING_ART } from '@/features/onboarding/art'
@@ -136,7 +135,9 @@ export function PastActivityPreview() {
             {t('common:date.yesterday')}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            {duration(90 * 60)}
+            {/* The add page's duration wheels' own units, so the length reads in
+                the reader's language rather than as "1h 30m". */}
+            {`1 ${t('activity:manual.hours')} 30 ${t('activity:manual.minutes')}`}
           </Text>
         </View>
         <View className="flex-row items-center justify-center gap-1.5 rounded-[14px] bg-hibiscus-soft py-2">
