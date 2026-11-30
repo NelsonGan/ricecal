@@ -145,15 +145,41 @@ export function partUnit(part: Part, units: Units | undefined): MeasureUnit | nu
 }
 
 /**
+ * A serving label that names a helping rather than a thing: the catalogue's
+ * "1 serving" default, a portion, a bowl. A prawn's own row says "1 prawn".
+ */
+const HELPING = /\b(servings?|portions?|helpings?|bowls?|plates?)\b/i
+
+/**
+ * Whether a part nobody has picked a unit for opens in pieces: one of it
+ * weighs no more than `PIECE_MAX_GRAMS`, and it is a thing, not a helping. A
+ * helping of 20 g of sambal is a spoonful, where one more would double it, so
+ * a "1 serving" label only counts when the scan itself counted two or more:
+ * four prawns the model priced as four "servings" are still four prawns.
+ */
+function opensCounted(part: Part): boolean {
+  const per = perUnitGrams(part)
+  if (per === null || per > PIECE_MAX_GRAMS) return false
+  const label = part.servingLabel.trim()
+  return (label !== '' && !HELPING.test(label)) || roundedCount(part.quantity) >= 2
+}
+
+/**
  * What the ingredients page shows a part in and steps it by: pieces where the
- * person picked them, or where nobody picked and one piece weighs no more than
- * `PIECE_MAX_GRAMS`; otherwise the measure `partUnit` chooses.
+ * person picked them or where nobody picked and the part `opensCounted`;
+ * otherwise the measure `partUnit` chooses. A pick the part can no longer be
+ * read in (ounces after the account went metric) counts as no pick.
+ *
+ * Read from the part as fetched, not as staged mid-edit: a staged part's grams
+ * are rounded to the gram, which moves one piece's weight across the 50 g line
+ * and flipped an egg to grams between two taps.
  */
 export function partFace(part: Part, units: Units | undefined): PartUnit | null {
   if (countable(part)) {
     if (part.displayUnit === 'piece') return 'piece'
-    const per = perUnitGrams(part)
-    if (part.displayUnit === null && per !== null && per <= PIECE_MAX_GRAMS) return 'piece'
+    const picked =
+      part.displayUnit !== null && candidateUnits(part, units).includes(part.displayUnit)
+    if (!picked && opensCounted(part)) return 'piece'
   }
   return partUnit(part, units)
 }
@@ -185,10 +211,9 @@ export const shownIn = (part: Part, unit: PartUnit) =>
  * screen previews the row the server will store.
  */
 export function quantityIn(part: Part, unit: PartUnit, amount: number): number | null {
-  if (unit === 'piece') {
-    const clamped = Math.min(PART_MAX, Math.max(PART_STEP, amount))
-    return Math.round(clamped * 10_000) / 10_000
-  }
+  // On the quarter the field and the line above show it at, so a typed 1.1
+  // is not priced as 1.1 while it reads as 1.
+  if (unit === 'piece') return Math.min(PART_MAX, Math.max(PART_STEP, roundedCount(amount)))
   const per = perUnitIn(part, unit)
   if (per === null || !(per > 0)) return null
   return quantityForGrams(amount * MEASURES[unit].size, per)

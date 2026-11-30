@@ -145,6 +145,23 @@ it('opens a small counted part in pieces and anything else in its measure', () =
   expect(partFace(part({ displayUnit: 'piece' }), 'metric')).toBe('tbsp')
 })
 
+it('opens a small helping in grams unless the scan counted several', () => {
+  // 20 g of sambal as "1 serving" is a spoonful: one more would double it.
+  const sambal = part({ servingLabel: '1 serving', quantity: 1, grams: 20 })
+  expect(partFace(sambal, 'metric')).toBe('g')
+  // Four prawns the model priced as four "servings" are still four prawns.
+  const guessed = part({ servingLabel: '1 serving', quantity: 4, grams: 60 })
+  expect(partFace(guessed, 'metric')).toBe('piece')
+  // Still offered either way.
+  expect(partUnits(sambal, 'metric')).toContain('piece')
+})
+
+it('treats a pick the part can no longer be read in as no pick', () => {
+  // Ounces picked under imperial, then the account went metric.
+  expect(partFace({ ...prawns, displayUnit: 'oz' }, 'metric')).toBe('piece')
+  expect(partFace({ ...prawns, displayUnit: 'oz' }, 'imperial')).toBe('oz')
+})
+
 it('offers pieces beside the weights only where the part can be counted', () => {
   expect(partUnits(prawns, 'metric')).toEqual(['g', 'piece'])
   expect(partUnits(rice, 'imperial')).toEqual(['oz', 'g', 'piece'])
@@ -166,9 +183,11 @@ it('steps pieces by whole ones from the count on screen', () => {
   const five = { ...prawns, quantity: 5, grams: 75 }
   expect(stepIn(five, 'piece', 1)).toBe(6)
   expect(stepIn(five, 'piece', -1)).toBe(4)
-  // Typed as a count, written as one.
+  // Typed as a count, written on the quarter it is shown at.
   expect(quantityIn(prawns, 'piece', 7)).toBe(7)
-  expect(quantityIn(prawns, 'piece', 40)).toBe(10)
+  expect(quantityIn(prawns, 'piece', 1.1)).toBe(1)
+  expect(quantityIn(prawns, 'piece', 12)).toBe(12)
+  expect(quantityIn(prawns, 'piece', 40)).toBe(20)
 })
 
 it('moves pieces in quarters below one and stops at the floor and ceiling', () => {
@@ -177,7 +196,8 @@ it('moves pieces in quarters below one and stops at the floor and ceiling', () =
   expect(stepIn(one, 'piece', 1)).toBe(2)
   expect(stepIn({ ...one, quantity: 0.5, grams: 15 }, 'piece', 1)).toBe(0.75)
   expect(stepIn({ ...one, quantity: 0.25, grams: 7.5 }, 'piece', -1)).toBeNull()
-  expect(stepIn({ ...one, quantity: 10, grams: 300 }, 'piece', 1)).toBeNull()
+  expect(stepIn({ ...one, quantity: 10, grams: 300 }, 'piece', 1)).toBe(11)
+  expect(stepIn({ ...one, quantity: 20, grams: 600 }, 'piece', 1)).toBeNull()
 })
 
 it('keeps grams on ten-gram steps whatever the piece weighs', () => {

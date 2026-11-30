@@ -2743,18 +2743,30 @@ a 15 g prawn), offered in the same "Measure in" list wherever the part was
 weighed and its serving is a thing rather than a measure ("1 prawn (15 g)",
 "1 serving", not "100 g" or "1 tbsp", whose count is just the measure again).
 Stored as `display_unit = 'piece'`; a build that predates it reads an unknown
-unit as no pick and shows grams. In pieces the field is the count, plus and
-minus move it to the next whole one from the count on screen (4¾ up to 5, down
-to 4, quarters below one), and the weight sits muted beside the pill. Grams
-step by ten whatever the part is, so each unit's buttons do what its name says.
+unit as no pick and shows grams. In pieces the field is the count (a typed
+count lands on the quarter it is shown at), plus and minus move it to the next
+whole one from the count on screen (4¾ up to 5, down to 4, quarters below one),
+and the weight sits in a quiet tag on the calories' right edge. Grams step by
+ten whatever the part is, so each unit's buttons do what its name says. A part
+goes up to 20 of its serving, the bound `set_ingredient_quantity` enforces; it
+was 10, which a plate of prawns counted in pieces passes.
 
-**A small counted part opens in pieces.** With nothing picked, a part whose
-piece weighs `PIECE_MAX_GRAMS` (50 g) or less opens counted rather than weighed
-(`partFace`). Ten grams of a 15 g prawn is two thirds of one, so a row of prawns
-stepped in grams read 4, 5¼, 4¾, 5¼ under taps meant to add a prawn. A heavier
-part is a helping, where one more would double it, and opens in grams. The
-read-only ingredient cards keep printing the weight (`partUnit`) beside the
-count either way: "5 × Prawn 75 g".
+**A small counted part opens in pieces** (`partFace`). With nothing picked, a
+part whose piece weighs `PIECE_MAX_GRAMS` (50 g) or less opens counted when its
+label names a thing, or when it is a "1 serving" helping the scan counted two or
+more of (the model prices four prawns as four servings). Ten grams of a 15 g
+prawn is two thirds of one, so a row of prawns stepped in grams read 4, 5¼, 4¾,
+5¼ under taps meant to add a prawn. One 20 g serving of sambal is a spoonful,
+where one more would double it, so it opens in grams, as does anything heavier.
+
+- The choice is made on the part as fetched, never as staged: staging rounds a
+  part's grams to the gram, which moved an egg's piece weight across 50 g and
+  flipped the row to grams between two taps.
+- The first edit of a part nobody picked a unit for writes the unit it was
+  edited in. The default reads the count, so without that a "1 serving" prawn
+  stepped down to one would open in grams next time.
+- The read-only ingredient cards keep printing the weight (`partUnit`) beside
+  the count either way: "5 × Prawn 75 g".
 
 **A part's macros are behind a "Macros" switch, off by default**, at the top
 right of the dish's INGREDIENTS card and of the ingredients page. It is one
