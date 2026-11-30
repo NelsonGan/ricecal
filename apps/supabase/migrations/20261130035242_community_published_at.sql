@@ -1,7 +1,7 @@
 -- The community tab newest first (README: "The Recipes tab").
 --
--- `recipes` gains `published_at`, stamped by `recipes_stamp_published` each
--- time a recipe goes public, and the app sorts the community shelf on it.
+-- `recipes` gains `published_at`, stamped by `recipes_stamp_published` the
+-- first time a recipe goes public, and the app sorts the community shelf on it.
 -- Recipes already public take their `created_at`. The column is nullable and
 -- in neither client grant, so a build already in a store neither writes nor
 -- needs it, and keeps sorting by `saved_count` as it did.
@@ -26,7 +26,7 @@ CREATE FUNCTION public.recipes_stamp_published()
   SET search_path TO ''
   AS $function$
 begin
-  if new.is_public and (tg_op = 'INSERT' or not old.is_public) then
+  if new.is_public and new.published_at is null then
     new.published_at := now();
   end if;
   return new;
@@ -36,7 +36,7 @@ $function$;
 ALTER TABLE public.recipes
   ADD COLUMN published_at timestamp with time zone;
 
-CREATE INDEX recipes_community_idx ON public.recipes (published_at DESC, created_at DESC)
+CREATE INDEX recipes_community_idx ON public.recipes (published_at DESC NULLS LAST, created_at DESC)
   WHERE is_public AND review_status = 'approved'::public.recipe_review;
 
 CREATE TRIGGER recipes_stamp_published
@@ -168,9 +168,12 @@ CREATE OR REPLACE FUNCTION public.get_shared_recipe (
 $function$;
 
 -- Every recipe already public gets the only date there is for it. The stamp
--- trigger fires on `is_public` alone, so this does not re-stamp them; it does
--- move their `updated_at`, which nothing orders by.
+-- trigger fires on `is_public` alone, so it leaves this alone. `updated_at`'s
+-- trigger is paused around it, or every public recipe would read as edited
+-- today; the whole migration is one transaction, so nothing writes in between.
+ALTER TABLE public.recipes DISABLE TRIGGER recipes_set_updated_at;
 UPDATE public.recipes SET published_at = created_at WHERE is_public AND published_at IS NULL;
+ALTER TABLE public.recipes ENABLE TRIGGER recipes_set_updated_at;
 
 -- Grants the diff does not carry. Supabase's default privileges give every new
 -- function to anon and authenticated, so it is narrowed to what the schema

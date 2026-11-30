@@ -58,19 +58,22 @@ export function useRecipes(shelf: RecipeShelf, query = '') {
         // PostgREST pushes into the index, and this is the list that grows.
         request = request.eq('owner_id', userId).order('created_at', { ascending: false })
       } else {
-        // The community shelf leans on the read policy rather than restating
-        // it: `is_public and review_status = 'approved'` is already the only
-        // way somebody else's food is visible at all, so the filter here is
-        // just "not mine, and it has an author".
+        // The read policy is what keeps everything else off this shelf:
+        // `is_public and review_status = 'approved'` is the only way somebody
+        // else's food is visible at all. The two filters restate it anyway,
+        // because the planner cannot see through the policy's three-way `or`
+        // to the partial index built for this query (`recipes_community_idx`).
         //
         // Newest published first, so the shelf shows what people shared this
         // week. It was most saved first, which froze the same few recipes at
-        // the top. Every listed row has a `published_at`: the database stamps
-        // it whenever a recipe goes public.
+        // the top. The database stamps `published_at` the first time a recipe
+        // goes public; an unstamped row goes last rather than first.
         request = request
           .not('owner_id', 'is', null)
           .neq('owner_id', userId)
-          .order('published_at', { ascending: false })
+          .eq('is_public', true)
+          .eq('review_status', 'approved')
+          .order('published_at', { ascending: false, nullsFirst: false })
           .order('created_at', { ascending: false })
       }
 

@@ -106,11 +106,12 @@ create table public.recipes (
   -- and because three reports still park a recipe at `pending`, off the shelf.
   is_public     boolean not null default false,
   review_status public.recipe_review not null default 'pending',
-  -- When it last went public, which is what the community tab sorts on, newest
-  -- first. Not `created_at`: publishing is a separate step from writing, so a
-  -- recipe shared a month after it was written is new to the community today.
-  -- Stamped by `recipes_stamp_published` on every move to public, and left in
-  -- place when it is taken back. Absent from both client grants.
+  -- When it first went public, which is what the community tab sorts on,
+  -- newest first. Not `created_at`: publishing is a separate step from writing,
+  -- so a recipe shared a month after it was written is new to the community
+  -- today. Stamped once by `recipes_stamp_published` and never moved: a stamp
+  -- renewed on every republish would let a cook unpublish and republish each
+  -- morning to stay at the top. Absent from both client grants.
   published_at  timestamptz,
   -- Why the old reviewer turned it down. Nothing writes it any more; kept for
   -- the released apps that read it.
@@ -148,10 +149,12 @@ create index recipes_owner_idx on public.recipes (owner_id, created_at desc);
 
 -- The community tab's whole query: public, approved, newest published first.
 -- Partial, because approved public rows are a small fraction of the table.
+-- `nulls last` because the query asks for it. The app filters on the same two
+-- columns as the predicate (RLS alone does not let the planner prove it).
 -- Released apps still order this shelf by `saved_count`; the shelf is a few
 -- dozen rows, so sorting those without an index costs nothing.
 create index recipes_community_idx
-  on public.recipes (published_at desc, created_at desc)
+  on public.recipes (published_at desc nulls last, created_at desc)
   where is_public and review_status = 'approved';
 
 -- The RiceCal kitchen's list.
@@ -422,18 +425,19 @@ create trigger recipes_set_updated_at
   before update on public.recipes
   for each row execute function public.set_updated_at();
 
--- When a recipe went public, for the community tab's order. A trigger rather
--- than a line in each function that publishes, because three paths do
+-- When a recipe first went public, for the community tab's order. A trigger
+-- rather than a line in each function that publishes, because three paths do
 -- (`set_recipe_public`, the video import's community card, and an insert by the
 -- server), and a fourth that forgot the stamp would file a new recipe at the
--- bottom of the shelf.
+-- bottom of the shelf. Only an unstamped row is stamped, so a republish keeps
+-- the first date (see `published_at`).
 create or replace function public.recipes_stamp_published()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.is_public and (tg_op = 'INSERT' or not old.is_public) then
+  if new.is_public and new.published_at is null then
     new.published_at := now();
   end if;
   return new;

@@ -113,7 +113,8 @@ select is(
 reset role;
 
 -- Backdated, because `now()` is one value for the whole transaction: without
--- this a re-stamp and the original stamp would be the same timestamp.
+-- this a re-stamp and the original stamp would be the same timestamp, and the
+-- republish below could not show that it keeps the first date.
 update public.recipes set published_at = now() - interval '30 days' where id = :'recipe_id';
 
 select set_config('request.jwt.claims',
@@ -137,8 +138,8 @@ select is(
 select public.set_recipe_public(:'recipe_id'::uuid, true);
 select is(
   (select published_at from public.recipes where id = :'recipe_id'),
-  now(),
-  'and publishing it again puts it back at the top'
+  now() - interval '30 days',
+  'and publishing it again does not move it back to the top'
 );
 reset role;
 
