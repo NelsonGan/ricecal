@@ -5111,10 +5111,13 @@ from this phone (`useAvatar`), so a save shows at once; anyone else's from
 and the chat (above, *Your avatar in the chat*) both read
 `private.avatar_shown`, the outfit as anybody else sees it. It
 answers null for anybody who never saved an outfit (the app would otherwise
-draw a base guessed from the profile's sex, which is not theirs to publish),
-and only to the people who may see the profile and whom `social_is_pro`
-answers for (the owner, or a public profile in the feed), plus a private
-profile's followers, since a friend's page is where it belongs. A Pro piece
+draw a base guessed from the profile's sex, which is not theirs to publish).
+So the wardrobe's Save is on for somebody who never saved, even with nothing
+changed: keeping the guessed figure is a choice, and the only way to make it
+theirs to show. It answers only to the people who may see the profile and
+whom `social_is_pro` answers for (the owner, or a public profile in the
+feed), plus a private profile's followers, since a friend's page is where
+it belongs. A Pro piece
 on a private profile's figure tells those followers that its owner pays,
 which `social_is_pro` keeps from them; that was accepted, since they are
 people the owner let in and a group's members already see the gold ring,
