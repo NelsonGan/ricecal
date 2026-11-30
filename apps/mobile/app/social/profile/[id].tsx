@@ -35,8 +35,11 @@ import {
   useWindowLayout,
 } from '@/ui'
 
-/** The avatar's stage at the top of a profile: about a third of a phone's screen. */
-const STAGE_HEIGHT = 260
+/**
+ * How tall the avatar stands beside the name: a little taller than the photo,
+ * name and handle beside it, so the header grows by a few rows at most.
+ */
+const FIGURE_HEIGHT = 150
 
 export default function ProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -83,17 +86,6 @@ function Profile({ id }: { id: string }) {
       {/* The band runs the width of the grid under it; what is in it keeps to
           a phone's, so an iPad's button is not a metre long. */}
       <View className="w-full max-w-[600px] gap-4 self-center">
-        {figure ? (
-          <AvatarStage
-            outfit={figure}
-            height={STAGE_HEIGHT}
-            animated={focused}
-            accessibilityLabel={t('avatarOf', { name })}
-            accessibilityHint={mine ? t('avatar:openHint') : undefined}
-            onPress={mine ? () => router.push('/avatar') : undefined}
-            className="mt-2"
-          />
-        ) : null}
         <View className="flex-row items-center gap-4">
           <ProRing pro={person?.is_pro ?? (mine && entitled)} size="lg">
             <SocialPhoto
@@ -121,6 +113,19 @@ function Profile({ id }: { id: string }) {
               ) : null}
             </View>
           </View>
+          {/* Standing at the end of the row, on its own floor's shadow rather
+              than in a box: part of the person, not a banner over them. */}
+          {figure ? (
+            <AvatarStage
+              outfit={figure}
+              height={FIGURE_HEIGHT}
+              backdrop={false}
+              animated={focused}
+              accessibilityLabel={t('avatarOf', { name })}
+              accessibilityHint={mine ? t('avatar:openHint') : undefined}
+              onPress={mine ? () => router.push('/avatar') : undefined}
+            />
+          ) : null}
         </View>
 
         {bio ? <Text>{bio}</Text> : null}

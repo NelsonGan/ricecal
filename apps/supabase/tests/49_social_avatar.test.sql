@@ -82,5 +82,55 @@ select throws_ok(format($$select public.social_avatar(%L)$$, :'pro'), '42501', n
   'a signed-out caller cannot ask');
 reset role;
 
+-- -- IN A GROUP'S CHAT ---------------------------------------------------------
+
+update public.profiles set review_status = 'approved' where id = :'free';
+delete from public.blocked_authors where user_id = :'pro' and author_id = :'viewer';
+select set_config('request.jwt.claims', json_build_object('sub', :'free', 'role', 'authenticated')::text, true);
+set local role authenticated;
+create temp table ag as select public.create_group('Avatar fixture', 'rice-bowl', false) as id;
+reset role;
+grant select on ag to authenticated;
+insert into public.group_members(group_id, user_id) values ((select id from ag), :'pro'), ((select id from ag), :'unsaved');
+
+select set_config('request.jwt.claims', json_build_object('sub', :'free', 'role', 'authenticated')::text, true);
+set local role authenticated;
+select lives_ok(format('select public.send_group_message(%L, %L, %L, p_avatar => true)', (select id from ag),
+  'ignored', 'c4900000-0000-4000-8000-000000000001'), 'a member sends their avatar');
+select throws_ok(format('select public.send_group_message(%L, %L, %L, p_avatar => true, p_photo_path => %L)',
+  (select id from ag), '', 'c4900000-0000-4000-8000-000000000002',
+  'chats/' || :'free' || '/c4900000-0000-4000-8000-000000000009.jpg'),
+  '22023', 'Share one thing at a time', 'not with a photo');
+reset role;
+
+select is((select body from public.group_messages where request_id = 'c4900000-0000-4000-8000-000000000001'),
+  '👋', 'its body is a wave, for a push and an older app');
+select is((select avatar ->> 'shoes' from public.group_messages where request_id = 'c4900000-0000-4000-8000-000000000001'),
+  'green', 'it keeps a free account''s first-row pieces');
+select ok(not ((select avatar from public.group_messages where request_id = 'c4900000-0000-4000-8000-000000000001') ? 'top'),
+  'and is sent without its Pro pieces, whatever the app asked for');
+
+select set_config('request.jwt.claims', json_build_object('sub', :'pro', 'role', 'authenticated')::text, true);
+set local role authenticated;
+select is((select m -> 'avatar' ->> 'base' from jsonb_array_elements(public.group_messages((select id from ag))) m
+  where m ->> 'body' = '👋'), 'girl', 'the other members read it in the thread');
+select lives_ok(format('select public.send_group_message(%L, %L, %L, p_avatar => true)', (select id from ag),
+  '', 'c4900000-0000-4000-8000-000000000003'), 'a Pro member sends theirs');
+reset role;
+select is((select avatar ->> 'top' from public.group_messages where request_id = 'c4900000-0000-4000-8000-000000000003'),
+  'kebaya', 'whole');
+
+select set_config('request.jwt.claims', json_build_object('sub', :'unsaved', 'role', 'authenticated')::text, true);
+set local role authenticated;
+select throws_ok(format('select public.send_group_message(%L, %L, %L, p_avatar => true)', (select id from ag),
+  '', 'c4900000-0000-4000-8000-000000000004'), '42501', 'Avatar unavailable',
+  'nobody sends an avatar they never saved');
+reset role;
+
+-- Changing clothes later does not rewrite what was sent.
+update public.user_settings set avatar = jsonb_build_object('base', 'guy') where user_id = :'pro';
+select is((select avatar ->> 'base' from public.group_messages where request_id = 'c4900000-0000-4000-8000-000000000003'),
+  'girl', 'a message keeps the outfit it was sent in');
+
 select * from finish();
 rollback;

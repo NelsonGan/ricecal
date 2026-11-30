@@ -33,7 +33,7 @@ grant select on g to authenticated;
 
 select ok(not has_function_privilege('authenticated', 'public.group_chat_photos_in_use(text[])', 'EXECUTE'),
   'only the sweep may ask which chat photos are in use');
-select ok(not has_function_privilege('anon', 'public.send_group_message(uuid, text, uuid, uuid, uuid, uuid, uuid, uuid, text)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.send_group_message(uuid, text, uuid, uuid, uuid, uuid, uuid, uuid, text, boolean)', 'EXECUTE'),
   'a signed-out caller cannot send');
 select ok(not has_function_privilege('anon', 'private.group_chat_photo_claims(text[])', 'EXECUTE'),
   'nor read the claims');

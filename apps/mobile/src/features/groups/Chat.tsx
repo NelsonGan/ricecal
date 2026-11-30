@@ -88,7 +88,7 @@ import { useBlockAuthor } from '@/data/moderation'
 import { REPORT_REASONS, type ReportReason } from '@/data/types'
 import { count, distance, duration } from '@/features/activity/format'
 import { showsDistance, workoutIcon, workoutKindKey } from '@/features/activity/workoutKind'
-import { AvatarStage, renderAvatarPicture, useAvatar } from '@/features/avatar'
+import { AvatarStage, type Outfit, parseOutfit, useAvatar } from '@/features/avatar'
 import { useCopyRecipe } from '@/features/recipes'
 import { MealPhoto, type Outgoing, useOutbox } from '@/features/shared'
 import { QueryNotice, SocialPhoto } from '@/features/social/components'
@@ -151,6 +151,8 @@ type SendMeta = {
   recipe?: ChatRecipe
   /** A picked photo, by its local file until it is uploaded. */
   photo?: ChatPhoto
+  /** The viewer's avatar, as drawn while it is on its way: the outfit others are shown. */
+  avatar?: Outfit
 }
 
 /**
@@ -182,6 +184,7 @@ const quoteOf = (message: GroupMessage): ChatQuote => ({
   body: quotedBody(message),
   is_food: Boolean(message.food),
   is_photo: Boolean(message.photo),
+  is_avatar: Boolean(message.avatar),
 })
 
 /**
@@ -431,12 +434,14 @@ export function ChatScreen({
         workout: item.meta?.workout,
         recipeId: item.meta?.recipe?.id,
         photoPath,
+        avatar: Boolean(item.meta?.avatar),
         sent: {
           reply_to: item.meta?.replyTo ?? null,
           food: item.meta?.food ?? null,
           workout: item.meta?.workout ?? null,
           recipe: item.meta?.recipe ?? null,
           photo: photo && photoPath ? { path: photoPath, local_uri: photo.local_uri } : null,
+          avatar: item.meta?.avatar ?? null,
         },
       })
       uploadedPhotos.delete(item.requestId)
@@ -493,13 +498,17 @@ export function ChatScreen({
   const sendFood = useCallback((post: RecentFoodPost) => share({ food: foodOf(post) }), [share])
   const sendWorkout = useCallback((workout: ChatWorkout) => share({ workout }), [share])
   const sendRecipe = useCallback((recipe: Recipe) => share({ recipe: recipeOf(recipe) }), [share])
-  // The avatar goes as an ordinary photo: every app that can draw a chat
-  // photo, an older one included, shows it, and nothing new is stored.
+  const router = useRouter()
+  const dressAvatar = useCallback(() => {
+    setPicking(false)
+    router.push('/avatar')
+  }, [router])
+  // The server reads the outfit itself; this one is only drawn meanwhile.
   const sendAvatar = useCallback(
-    (uri: string) => {
+    (outfit: Outfit) => {
       setPicking(false)
-      send('', {
-        photo: { path: '', local_uri: uri },
+      send('👋', {
+        avatar: outfit,
         ...(replying ? { replyTo: quoteOf(replying) } : {}),
       })
       setAnswering(null)
@@ -541,6 +550,7 @@ export function ChatScreen({
           workout: item.meta?.workout ?? null,
           recipe: item.meta?.recipe ?? null,
           photo: item.meta?.photo ?? null,
+          avatar: item.meta?.avatar ?? null,
         }),
         outgoing: item,
       })),
@@ -852,6 +862,7 @@ export function ChatScreen({
           onPickWorkout={sendWorkout}
           onPickRecipe={sendRecipe}
           onPickAvatar={sendAvatar}
+          onDressAvatar={dressAvatar}
         />
       </Screen>
     </Mentions.Provider>
@@ -1493,6 +1504,14 @@ const MessageRow = memo(function MessageRow({
   const state = outgoing?.state
   const reactions = message.reactions ?? []
   const gap = first ? 'mt-3' : 'mt-1'
+  // A sent avatar takes a spoonful of rice when tapped, with a tap of the
+  // phone, as the avatar on Today does when a meal lands.
+  const [eating, setEating] = useState(false)
+  const eat = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+    setEating(true)
+  }, [])
+  const ate = useCallback(() => setEating(false), [])
   // A row still on its way, or failed, answers a tap with a retry, not a jump.
   const content = (
     <MessageContent
@@ -1500,6 +1519,8 @@ const MessageRow = memo(function MessageRow({
       last={last}
       faded={state}
       onJump={outgoing ? undefined : onJump}
+      eating={eating}
+      onEaten={ate}
     />
   )
   // Jumped to from a reply's quote: the row's background glows and fades, as
@@ -1573,21 +1594,23 @@ const MessageRow = memo(function MessageRow({
       onReply={onReply}
       onHeart={onHeart}
       onOpen={
-        photo
-          ? () => onViewPhoto(message)
-          : shared
-            ? () => openWorkout(shared, message.author.id)
-            : food?.entry_id
-              ? () => openFood({ ...food, entry_id: food.entry_id as string }, message.author.id)
-              : recipe
-                ? // Your own by its id; anyone else's by its link, which is what
-                  // lets a member read a food that is not public.
-                  () =>
-                    router.push({
-                      pathname: '/recipe/[id]',
-                      params: { id: message.mine ? recipe.id : recipe.share_slug },
-                    })
-                : undefined
+        message.avatar
+          ? eat
+          : photo
+            ? () => onViewPhoto(message)
+            : shared
+              ? () => openWorkout(shared, message.author.id)
+              : food?.entry_id
+                ? () => openFood({ ...food, entry_id: food.entry_id as string }, message.author.id)
+                : recipe
+                  ? // Your own by its id; anyone else's by its link, which is what
+                    // lets a member read a food that is not public.
+                    () =>
+                      router.push({
+                        pathname: '/recipe/[id]',
+                        params: { id: message.mine ? recipe.id : recipe.share_slug },
+                      })
+                  : undefined
       }
       onVote={
         food?.entry_id && !message.mine
@@ -1596,7 +1619,11 @@ const MessageRow = memo(function MessageRow({
       }
       label={[
         message.mine ? t('you') : message.author.name,
-        photo ? [t('photo'), photoCaption(message.body)].filter(Boolean).join(', ') : message.body,
+        message.avatar
+          ? t('tabAvatar')
+          : photo
+            ? [t('photo'), photoCaption(message.body)].filter(Boolean).join(', ')
+            : message.body,
         time,
       ].join(', ')}
       onJump={message.reply_to ? () => onJump(message.reply_to?.id as string) : undefined}
@@ -1776,14 +1803,35 @@ function MessageContent({
   last,
   faded,
   onJump,
+  eating = false,
+  onEaten,
 }: {
   message: GroupMessage
   last: boolean
   faded?: 'sending' | 'failed'
   /** Missing on the copy drawn over the dimmed thread, which takes no taps. */
   onJump?: (messageId: string) => void
+  /** A sent avatar plays a bite while this is on. */
+  eating?: boolean
+  onEaten?: () => void
 }) {
   const fade = faded === 'sending' ? 'opacity-70' : faded === 'failed' ? 'opacity-50' : undefined
+  if (message.avatar) {
+    // No bubble and no backdrop: the figure stands in the thread on its own
+    // floor's shadow, as a sticker does.
+    return (
+      <View className={cn('gap-1', message.mine ? 'items-end' : 'items-start', fade)}>
+        {message.reply_to ? <Quote quote={message.reply_to} mine={false} onJump={onJump} /> : null}
+        <ChatAvatar
+          outfit={message.avatar}
+          name={message.author.name}
+          seed={message.id}
+          eating={eating}
+          onEaten={onEaten}
+        />
+      </View>
+    )
+  }
   if (message.workout) {
     return (
       <View className={cn('gap-1', fade)}>
@@ -1887,6 +1935,48 @@ function MessageText({
     </Text>
   )
 }
+
+/** How tall a sent avatar stands in the thread. */
+const CHAT_AVATAR_HEIGHT = 168
+
+/**
+ * A sent avatar, drawn live from the outfit the message carries rather than
+ * as a picture, so it breathes and can eat. Its idle loop starts at a point
+ * of its own, so a run of them does not breathe in step.
+ */
+function ChatAvatar({
+  outfit,
+  name,
+  seed,
+  eating,
+  onEaten,
+}: {
+  outfit: unknown
+  name: string
+  seed: string
+  eating: boolean
+  onEaten?: () => void
+}) {
+  const { t } = useTranslation('social')
+  const parsed = useMemo(() => parseOutfit(outfit, 'guy'), [outfit])
+  const phase = useMemo(
+    () => (Number.parseInt(seed.replace(/[^0-9a-f]/gi, '').slice(-4), 16) || 0) / 0x10000,
+    [seed],
+  )
+  return (
+    <AvatarStage
+      outfit={parsed}
+      height={CHAT_AVATAR_HEIGHT}
+      mood={AVATAR_SHARE_MOOD}
+      backdrop={false}
+      eating={eating}
+      onEaten={onEaten ?? noop}
+      phase={phase}
+      accessibilityLabel={t('avatarOf', { name })}
+    />
+  )
+}
+const noop = () => {}
 
 /** How wide a photo is drawn in its bubble, and its shape: the mockup's landscape crop. */
 const PHOTO_MAX_W = 260
@@ -2996,14 +3086,17 @@ function SharePicker({
   onPickWorkout,
   onPickRecipe,
   onPickAvatar,
+  onDressAvatar,
 }: {
   visible: boolean
   onClose: () => void
   onPickFood: (post: RecentFoodPost) => void
   onPickWorkout: (workout: ChatWorkout) => void
   onPickRecipe: (recipe: Recipe) => void
-  /** The avatar drawn into a picture, by its local file. */
-  onPickAvatar: (uri: string) => void
+  /** The viewer's avatar, in the outfit other people are shown. */
+  onPickAvatar: (outfit: Outfit) => void
+  /** Off to the wardrobe, for somebody who never dressed their avatar. */
+  onDressAvatar: () => void
 }) {
   const { t } = useTranslation(['groups', 'common'])
   const [kind, setKind] = useState<ShareKind>('food')
@@ -3042,7 +3135,7 @@ function SharePicker({
           ) : kind === 'recipes' ? (
             <RecipeChoices visible={visible} onPick={onPickRecipe} />
           ) : (
-            <AvatarChoice visible={visible} onPick={onPickAvatar} />
+            <AvatarChoice visible={visible} onPick={onPickAvatar} onDress={onDressAvatar} />
           )}
         </View>
       </View>
@@ -3255,28 +3348,24 @@ function RecipeChoices({
 const AVATAR_SHARE_MOOD = 'close'
 
 /**
- * The viewer's avatar as it will arrive, and one button to send it. It goes
- * as a picture of the figure resting in a wink and a thumbs up, in the outfit
- * other people are shown it (Pro pieces only on a definite yes from the
- * subscription, as on their profile page).
+ * The viewer's avatar as it will arrive, and one button to send it, in a wink
+ * and a thumbs up and in the outfit other people are shown (Pro pieces only
+ * on a definite yes from the subscription, as on their profile page). The
+ * server reads the outfit itself, so this is only what is drawn meanwhile.
+ * Somebody who never dressed one is sent to do that first: the server has
+ * nothing of theirs to send.
  */
-function AvatarChoice({ visible, onPick }: { visible: boolean; onPick: (uri: string) => void }) {
+function AvatarChoice({
+  visible,
+  onPick,
+  onDress,
+}: {
+  visible: boolean
+  onPick: (outfit: Outfit) => void
+  onDress: () => void
+}) {
   const { t } = useTranslation('groups')
-  const toast = useToast()
-  const { sharedOutfit: outfit, sharedPending, loading } = useAvatar()
-  const [drawing, setDrawing] = useState(false)
-  const send = async () => {
-    setDrawing(true)
-    try {
-      const uri = await renderAvatarPicture(outfit, AVATAR_SHARE_MOOD)
-      if (uri) onPick(uri)
-      else toast.show({ title: t('avatarFailed'), tone: 'error' })
-    } catch {
-      toast.show({ title: t('avatarFailed'), tone: 'error' })
-    } finally {
-      setDrawing(false)
-    }
-  }
+  const { sharedOutfit: outfit, sharedPending, loading, chosen } = useAvatar()
   if (loading || sharedPending) return <ChoicesSkeleton />
   return (
     <View className="gap-md">
@@ -3288,11 +3377,17 @@ function AvatarChoice({ visible, onPick }: { visible: boolean; onPick: (uri: str
         accessibilityLabel={t('avatarHint')}
       />
       <Text variant="meta" className="text-center">
-        {t('avatarHint')}
+        {chosen ? t('avatarHint') : t('avatarUnsaved')}
       </Text>
-      <Button fullWidth loading={drawing} disabled={drawing} onPress={send}>
-        {t('sendAvatar')}
-      </Button>
+      {chosen ? (
+        <Button fullWidth onPress={() => onPick(outfit)}>
+          {t('sendAvatar')}
+        </Button>
+      ) : (
+        <Button fullWidth variant="secondary" onPress={onDress}>
+          {t('dressAvatar')}
+        </Button>
+      )}
     </View>
   )
 }

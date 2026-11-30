@@ -57,22 +57,6 @@ function load(name: AvatarLayerName): Promise<SkImage | null> {
   return promise
 }
 
-/**
- * The decoded drawings for `names`, once every one has decoded or failed: for
- * a still picture drawn off screen, which cannot wait a render for a late one.
- */
-export async function loadAvatarLayers(
-  names: readonly AvatarLayerName[],
-): Promise<ReadonlyMap<AvatarLayerName, SkImage>> {
-  const loaded = await Promise.all(names.map(load))
-  return new Map(
-    names.flatMap((name, index) => {
-      const image = loaded[index]
-      return image ? [[name, image] as const] : []
-    }),
-  )
-}
-
 /** Start decoding drawings that are about to be needed, such as the next pose. */
 export function preloadAvatarLayers(names: Iterable<AvatarLayerName>): void {
   for (const name of names) void load(name)

@@ -4363,17 +4363,19 @@ meal share a tile and swipe sideways inside it.
   Deleting the recipe deletes the message. Its body is "Name (520 kcal)" for a
   push and an older app.
 - **Your avatar in the chat.** A fourth tile, Avatar, shows the viewer's own
-  figure in a wink and a thumbs up over one Send button. It goes as an
-  ordinary chat photo: `renderAvatarPicture` (`features/avatar/picture.tsx`)
-  draws the resting pose off screen with Skia, from the same layers and clips
-  as the moving figure, onto a pale pandan floor at 1200 by 900, the 4:3 a
-  bubble crops every photo to, so the whole figure shows in the thread. It is
-  then uploaded and sent like a picked photo, so every app that draws a chat
-  photo, an older one included, shows it, and nothing new is stored. The
-  outfit is the one other people are shown (`sharedOutfit`): Pro pieces go
-  only on a definite yes from the subscription, so a lapsed account cannot send
-  them while the answer is loading or offline; a doctored app could send any picture, as it could
-  through the photo button, so there is nothing more to enforce.
+  figure in a wink and a thumbs up over one Send button, or, for somebody who
+  never saved an outfit, a button to the wardrobe. It is sent as an outfit,
+  not a picture: `send_group_message(p_avatar => true)` reads the author's
+  saved outfit itself, as other people are shown it (`private.avatar_shown`,
+  so a free account's Pro pieces never reach the group, whatever the app
+  asked for), and keeps it on `group_messages.avatar`, so changing clothes
+  later does not rewrite what was sent. It refuses an author who never saved
+  one (hint `avatar_unsaved`). The thread draws it live with no bubble and no
+  backdrop, standing on its floor's shadow; a tap gives a light haptic and a
+  spoonful of rice, the bite Today plays when a meal lands. The body is "👋",
+  which is what a push, the chat bar, a reply's quote and an app from before
+  avatars read. While it is on its way the row draws `sharedOutfit`, which
+  keeps Pro pieces only on a definite yes from the subscription, the same rule.
 - **Joins, likes and dislikes as quiet lines.** A member joining writes a
   `joined` row (not the one who made the group), and a like or a dislike of a
   fellow member's food a `liked` or `disliked` row in each group the two share
@@ -5093,10 +5095,13 @@ step.
 
 ### Who sees it
 
-A social profile draws its owner's avatar at the top of the page, resting in
-the default mood: nothing about anybody's day leaves with it. Your own comes
+A social profile draws its owner's whole avatar standing at the end of the
+row with their photo and name, on its floor's shadow rather than in a box,
+resting in the default mood: nothing about anybody's day leaves with it. Your own comes
 from this phone (`useAvatar`), so a save shows at once; anyone else's from
 `public.social_avatar(p_user_id)`, since `user_settings` is owner-only. It
+and the chat (above, *Your avatar in the chat*) both read
+`private.avatar_shown`, the outfit as anybody else sees it. It
 answers null for anybody who never saved an outfit (the app would otherwise
 draw a base guessed from the profile's sex, which is not theirs to publish),
 and only to the people who may see the profile and whom `social_is_pro`
