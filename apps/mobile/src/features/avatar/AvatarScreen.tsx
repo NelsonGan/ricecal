@@ -1,8 +1,9 @@
 import { Image } from 'expo-image'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
 
+import { useSettings } from '@/data'
 import { useRequirePro } from '@/features/paywall'
 import { useBack } from '@/lib/navigation'
 import {
@@ -203,6 +204,13 @@ export function AvatarScreen() {
   const { saved, outfit: shown, free, chosen, loading, unreachable } = useAvatar()
   const save = useSaveAvatar()
   const requirePro = useRequirePro()
+  // Read again on opening: a cached row from before another phone saved an
+  // outfit says there is none, and keeping the guessed figure would then
+  // write it over the real one.
+  const { refetch, isFetchedAfterMount } = useSettings()
+  useEffect(() => {
+    void refetch()
+  }, [refetch])
 
   const [draft, setDraft] = useState<Outfit | null>(null)
   // The slots chosen here, which a save writes even when the choice reads the
@@ -219,8 +227,8 @@ export function AvatarScreen() {
   const dirty = !same(current, baseline)
   // Never saved, the figure is a guess from the profile and is neither on the
   // profile page nor sendable to a group, so keeping it as it is has to be
-  // something Save can do.
-  const savable = dirty || !chosen
+  // something Save can do, once the server has said nothing is saved.
+  const savable = dirty || (!chosen && isFetchedAfterMount)
 
   // Nothing is editable until the saved outfit has loaded: an edit of the
   // placeholder would be saved over the real one.
