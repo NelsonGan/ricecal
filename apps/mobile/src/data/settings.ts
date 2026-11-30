@@ -26,11 +26,19 @@ export function useSettings() {
   })
 }
 
+/**
+ * Names every settings save, so a screen can wait for one still on its way:
+ * the chat's Avatar tab holds Send until a new outfit has reached the server,
+ * which reads it from there.
+ */
+export const UPDATE_SETTINGS_KEY = ['settings', 'update'] as const
+
 export function useUpdateSettings() {
   const userId = useUserId()
   const queryClient = useQueryClient()
 
   return useMutation({
+    mutationKey: UPDATE_SETTINGS_KEY,
     mutationFn: async (patch: TablesUpdate<'user_settings'>) =>
       unwrapOne(
         await supabase

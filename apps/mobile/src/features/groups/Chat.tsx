@@ -1,3 +1,4 @@
+import { useIsMutating } from '@tanstack/react-query'
 import { format } from 'date-fns/format'
 import { isToday } from 'date-fns/isToday'
 import { isYesterday } from 'date-fns/isYesterday'
@@ -53,6 +54,7 @@ import {
   PhotoTooLarge,
   type Recipe,
   storedImageSource,
+  UPDATE_SETTINGS_KEY,
   uploadChatPhoto,
   useMealPhotoUrl,
   useRecipes,
@@ -1958,6 +1960,9 @@ function ChatAvatar({
   onEaten?: () => void
 }) {
   const { t } = useTranslation('social')
+  // Still while the thread is behind another screen (the wardrobe, a
+  // profile), so a run of avatars does not redraw every frame unseen.
+  const focused = useIsFocused()
   const parsed = useMemo(() => parseOutfit(outfit, 'guy'), [outfit])
   const phase = useMemo(
     () => (Number.parseInt(seed.replace(/[^0-9a-f]/gi, '').slice(-4), 16) || 0) / 0x10000,
@@ -1972,6 +1977,7 @@ function ChatAvatar({
       eating={eating}
       onEaten={onEaten ?? noop}
       phase={phase}
+      animated={focused}
       accessibilityLabel={t('avatarOf', { name })}
     />
   )
@@ -3366,6 +3372,9 @@ function AvatarChoice({
 }) {
   const { t } = useTranslation('groups')
   const { sharedOutfit: outfit, sharedPending, loading, chosen } = useAvatar()
+  // The server reads the outfit from the account, so a save still on its way
+  // (just dressed, or saved offline) would send the old one, or none at all.
+  const saving = useIsMutating({ mutationKey: UPDATE_SETTINGS_KEY }) > 0
   if (loading || sharedPending) return <ChoicesSkeleton />
   return (
     <View className="gap-md">
@@ -3380,7 +3389,7 @@ function AvatarChoice({
         {chosen ? t('avatarHint') : t('avatarUnsaved')}
       </Text>
       {chosen ? (
-        <Button fullWidth onPress={() => onPick(outfit)}>
+        <Button fullWidth loading={saving} onPress={() => onPick(outfit)}>
           {t('sendAvatar')}
         </Button>
       ) : (

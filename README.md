@@ -5106,7 +5106,11 @@ answers null for anybody who never saved an outfit (the app would otherwise
 draw a base guessed from the profile's sex, which is not theirs to publish),
 and only to the people who may see the profile and whom `social_is_pro`
 answers for (the owner, or a public profile in the feed), plus a private
-profile's followers, since a friend's page is where it belongs.
+profile's followers, since a friend's page is where it belongs. A Pro piece
+on a private profile's figure tells those followers that its owner pays,
+which `social_is_pro` keeps from them; that was accepted, since they are
+people the owner let in and a group's members already see the gold ring,
+rather than show friends an outfit that is not the real one.
 
 **What other people see is enforced in Postgres.** The wardrobe gate is the
 client's for the owner's own figure, like the trend ranges, but a free

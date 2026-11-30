@@ -72,6 +72,11 @@ grant execute on function private.avatar_shown to service_role;
 -- profile in the feed), plus the people a private profile has let follow it,
 -- since a friend's page is where it belongs. Never the day's mood: the page
 -- draws it resting, so nothing about anybody's diary leaves with it.
+--
+-- A Pro piece on the figure shows that its owner pays, which `social_is_pro`
+-- keeps from a private profile's followers. That is accepted: they are people
+-- the owner let in, a group's members already see the gold ring, and the
+-- alternative was showing friends an outfit that is not the real one.
 create or replace function public.social_avatar(p_user_id uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select private.avatar_shown(p.id)
