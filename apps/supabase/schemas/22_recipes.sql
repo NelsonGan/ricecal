@@ -106,6 +106,12 @@ create table public.recipes (
   -- and because three reports still park a recipe at `pending`, off the shelf.
   is_public     boolean not null default false,
   review_status public.recipe_review not null default 'pending',
+  -- When it last went public, which is what the community tab sorts on, newest
+  -- first. Not `created_at`: publishing is a separate step from writing, so a
+  -- recipe shared a month after it was written is new to the community today.
+  -- Stamped by `recipes_stamp_published` on every move to public, and left in
+  -- place when it is taken back. Absent from both client grants.
+  published_at  timestamptz,
   -- Why the old reviewer turned it down. Nothing writes it any more; kept for
   -- the released apps that read it.
   review_note   text check (char_length(review_note) <= 500),
@@ -140,10 +146,12 @@ create table public.recipes (
 
 create index recipes_owner_idx on public.recipes (owner_id, created_at desc);
 
--- The community tab's whole query: public, approved, most saved first. Partial,
--- because approved public rows are a small fraction of the table.
+-- The community tab's whole query: public, approved, newest published first.
+-- Partial, because approved public rows are a small fraction of the table.
+-- Released apps still order this shelf by `saved_count`; the shelf is a few
+-- dozen rows, so sorting those without an index costs nothing.
 create index recipes_community_idx
-  on public.recipes (saved_count desc, created_at desc)
+  on public.recipes (published_at desc, created_at desc)
   where is_public and review_status = 'approved';
 
 -- The RiceCal kitchen's list.
@@ -159,13 +167,14 @@ create index recipes_source_idx
 --
 -- One row per person per recipe, and the primary key is what makes that true. A
 -- bare `saved_count` counted a person who saved the same rendang three times as
--- three people, and since the community shelf is ordered by that column, the way
--- to the top of it was to save your own favourite repeatedly.
+-- three people, and while the community shelf was ordered by that column (it is
+-- newest first now; released apps still sort by it), the way to the top of it
+-- was to save your own favourite repeatedly.
 --
 -- The row outlives the copy it was made from: deleting your copy does not take
 -- the save back, because "how many people have saved this" is a question about
 -- people. Deriving it from `count(distinct owner_id)` gets that wrong and puts a
--- subquery under the one shelf query that has an index built for it.
+-- subquery under every community card.
 --
 -- No client grants at all, not merely no policy. `save_recipe_copy` is the only
 -- writer; a client that could insert here could vote for its own recipe.
@@ -412,6 +421,30 @@ create trigger recipes_enforce_free_limit
 create trigger recipes_set_updated_at
   before update on public.recipes
   for each row execute function public.set_updated_at();
+
+-- When a recipe went public, for the community tab's order. A trigger rather
+-- than a line in each function that publishes, because three paths do
+-- (`set_recipe_public`, the video import's community card, and an insert by the
+-- server), and a fourth that forgot the stamp would file a new recipe at the
+-- bottom of the shelf.
+create or replace function public.recipes_stamp_published()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.is_public and (tg_op = 'INSERT' or not old.is_public) then
+    new.published_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.recipes_stamp_published from public, anon, authenticated;
+
+create trigger recipes_stamp_published
+  before insert or update of is_public on public.recipes
+  for each row execute function public.recipes_stamp_published();
 
 -- A translation is of the text it was made from. When the owner rewrites the
 -- name or the method, that half of every translation is dropped, so the reader

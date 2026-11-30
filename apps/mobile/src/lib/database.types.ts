@@ -1950,6 +1950,7 @@ export type Database = {
           owner_id: string | null
           photo_path: string | null
           prep_minutes: number | null
+          published_at: string | null
           review_note: string | null
           review_status: Database['public']['Enums']['recipe_review']
           saved_count: number
@@ -1977,6 +1978,7 @@ export type Database = {
           owner_id?: string | null
           photo_path?: string | null
           prep_minutes?: number | null
+          published_at?: string | null
           review_note?: string | null
           review_status?: Database['public']['Enums']['recipe_review']
           saved_count?: number
@@ -2004,6 +2006,7 @@ export type Database = {
           owner_id?: string | null
           photo_path?: string | null
           prep_minutes?: number | null
+          published_at?: string | null
           review_note?: string | null
           review_status?: Database['public']['Enums']['recipe_review']
           saved_count?: number
@@ -3137,6 +3140,7 @@ export type Database = {
           owner_id: string | null
           photo_path: string | null
           prep_minutes: number | null
+          published_at: string | null
           review_note: string | null
           review_status: Database['public']['Enums']['recipe_review'] | null
           saved_count: number | null
@@ -3936,6 +3940,7 @@ export type Database = {
           owner_id: string | null
           photo_path: string | null
           prep_minutes: number | null
+          published_at: string | null
           review_note: string | null
           review_status: Database['public']['Enums']['recipe_review'] | null
           saved_count: number | null

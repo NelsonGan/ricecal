@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(25);
 
 \set cook   'c0c0c0c0-0000-4000-8000-000000000001'
 \set reader 'c0c0c0c0-0000-4000-8000-000000000002'
@@ -90,7 +90,56 @@ select throws_ok(
 -- Starred again, so the reader's checks below prove it is hidden. Then
 -- published, which lists it at once, so the reader can see the recipe.
 update public.recipe_private set is_favourite = true where recipe_id = :'recipe_id';
+
+select is(
+  (select published_at from public.recipe_details where id = :'recipe_id'),
+  null,
+  'a recipe that was never public has no publish date'
+);
+
+select throws_ok(
+  format($$update public.recipes set published_at = now() + interval '1 year' where id = %L$$, :'recipe_id'),
+  '42501', null,
+  'and its cook cannot write one to float it to the top of the community'
+);
+
 select public.set_recipe_public(:'recipe_id'::uuid, true);
+
+select is(
+  (select published_at from public.recipe_details where id = :'recipe_id'),
+  now(),
+  'publishing stamps when it went public, which the community tab sorts on'
+);
+reset role;
+
+-- Backdated, because `now()` is one value for the whole transaction: without
+-- this a re-stamp and the original stamp would be the same timestamp.
+update public.recipes set published_at = now() - interval '30 days' where id = :'recipe_id';
+
+select set_config('request.jwt.claims',
+  json_build_object('sub', :'cook', 'role', 'authenticated')::text, true);
+set local role authenticated;
+
+update public.recipes set tags = tags where id = :'recipe_id';
+select is(
+  (select published_at from public.recipes where id = :'recipe_id'),
+  now() - interval '30 days',
+  'an edit to a published recipe keeps its place on the shelf'
+);
+
+select public.set_recipe_public(:'recipe_id'::uuid, false);
+select is(
+  (select published_at from public.recipes where id = :'recipe_id'),
+  now() - interval '30 days',
+  'taking it back leaves the date alone'
+);
+
+select public.set_recipe_public(:'recipe_id'::uuid, true);
+select is(
+  (select published_at from public.recipes where id = :'recipe_id'),
+  now(),
+  'and publishing it again puts it back at the top'
+);
 reset role;
 
 

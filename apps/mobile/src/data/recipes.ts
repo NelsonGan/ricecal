@@ -62,10 +62,15 @@ export function useRecipes(shelf: RecipeShelf, query = '') {
         // it: `is_public and review_status = 'approved'` is already the only
         // way somebody else's food is visible at all, so the filter here is
         // just "not mine, and it has an author".
+        //
+        // Newest published first, so the shelf shows what people shared this
+        // week. It was most saved first, which froze the same few recipes at
+        // the top. Every listed row has a `published_at`: the database stamps
+        // it whenever a recipe goes public.
         request = request
           .not('owner_id', 'is', null)
           .neq('owner_id', userId)
-          .order('saved_count', { ascending: false })
+          .order('published_at', { ascending: false })
           .order('created_at', { ascending: false })
       }
 

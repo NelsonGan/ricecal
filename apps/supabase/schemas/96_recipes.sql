@@ -109,7 +109,9 @@ select
   r.import_author,
   r.import_url,
   -- An imported recipe in other languages. See `recipes.translations`.
-  r.translations
+  r.translations,
+  -- When it last went public, which the community tab sorts on.
+  r.published_at
   -- `food_id` and `default_serving_id` were here, so a screen could log a pot
   -- through the catalogue without a second round trip for two ids it used once.
   -- There is no mirror to name and no portion row to point at: a pot is logged
@@ -186,7 +188,8 @@ as $$
     d.import_platform,
     d.import_author,
     d.import_url,
-    d.translations
+    d.translations,
+    d.published_at
   from public.recipe_details d
   where (select auth.uid()) is not null
     and d.share_slug = p_share_slug
