@@ -201,6 +201,8 @@ export const th = {
       cup_one: '{{value}} ถ้วย',
       cup_other: '{{value}} ถ้วย',
       floz: '{{value}} ออนซ์ของเหลว',
+      piece_one: '{{value}} ชิ้น',
+      piece_other: '{{value}} ชิ้น',
     },
     measureUnit: {
       g: 'ก.',
@@ -214,6 +216,8 @@ export const th = {
       cup_one: 'ถ้วย',
       cup_other: 'ถ้วย',
       floz: 'ออนซ์ของเหลว',
+      piece_one: 'ชิ้น',
+      piece_other: 'ชิ้น',
     },
 
     count: {

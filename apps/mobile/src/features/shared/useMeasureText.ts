@@ -1,15 +1,16 @@
 import { useTranslation } from 'react-i18next'
 
-import { amountText, type MeasureUnit } from '@/lib/measures'
+import { amountText, type PartUnit } from '@/lib/measures'
 import { formatPortion, type PortionWords } from '@/lib/portions'
 
 /**
  * The figure an amount in a unit reads as. Whole grams and millilitres, with
  * the thousands separator; spoons and cups as the quarters a measuring set has
  * ("1½ tbsp", "¾ cup"); kilograms and litres with plain decimals, since "1½ kg"
- * reads like a recipe from another century.
+ * reads like a recipe from another century. A count of pieces is quarters too
+ * ("2¼ pcs").
  */
-export function measureFigure(unit: MeasureUnit, amount: number): string {
+export function measureFigure(unit: PartUnit, amount: number): string {
   if (unit === 'g' || unit === 'ml') {
     // Whole from 50 up, as `roundedFor` rounds them: below that a gram is a
     // visible share of the amount, and 10.5 g printed as "11" disagreed with
@@ -36,10 +37,10 @@ export function useMeasureText() {
   const { t } = useTranslation('common')
   return {
     /** "150 g", "2 tbsp", "小さじ2". */
-    amount: (amount: number, unit: MeasureUnit) =>
+    amount: (amount: number, unit: PartUnit) =>
       t(`measure.${unit}`, { count: pluralCount(amount), value: measureFigure(unit, amount) }),
     /** "tbsp", "cups": the unit alone, agreeing with the figure beside it. */
-    unit: (unit: MeasureUnit, count = 1) => t(`measureUnit.${unit}`, { count: pluralCount(count) }),
+    unit: (unit: PartUnit, count = 1) => t(`measureUnit.${unit}`, { count: pluralCount(count) }),
   }
 }
 

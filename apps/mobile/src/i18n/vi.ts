@@ -199,6 +199,8 @@ export const vi = {
       cup_one: '{{value}} cốc',
       cup_other: '{{value}} cốc',
       floz: '{{value}} fl oz',
+      piece_one: '{{value}} miếng',
+      piece_other: '{{value}} miếng',
     },
     measureUnit: {
       g: 'g',
@@ -212,6 +214,8 @@ export const vi = {
       cup_one: 'cốc',
       cup_other: 'cốc',
       floz: 'fl oz',
+      piece_one: 'miếng',
+      piece_other: 'miếng',
     },
 
     count: {

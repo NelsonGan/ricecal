@@ -73,7 +73,12 @@ export function partChanges(
  * routinely eaten by half. It also left no way to say "a bit more than one".
  */
 export const PART_STEP = 0.25
-export const PART_MAX = 10
+/**
+ * The most of one part, and the same twenty `set_ingredient_quantity` accepts.
+ * It was ten, which a 300 g bowl of noodles never reaches and a plate of
+ * prawns or dumplings counted in pieces does: twelve typed in came back as ten.
+ */
+export const PART_MAX = 20
 
 /**
  * How much a part moves per tap when it is edited by weight. Ten grams flat

@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(66);
+select plan(67);
 
 \set user_a '11111111-1111-1111-1111-111111111111'
 \set user_b '22222222-2222-2222-2222-222222222222'
@@ -264,6 +264,12 @@ select is(
   (select kcal from public.food_log_details where user_id = :'user_a'),
   (:fixture_kcal / 2),
   'and picking it leaves the total where it was'
+);
+
+-- A count of the serving, for a prawn read as "5 pcs" rather than 75 g.
+select lives_ok(
+  format('select public.set_ingredient_unit(%L::uuid, %L)', :'ing_id', 'piece'),
+  'an ingredient can be read in pieces'
 );
 
 select throws_ok(

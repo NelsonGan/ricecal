@@ -7,15 +7,15 @@ import { MacroFigures } from '@/features/shared/MacroFigures'
 import { MeasureList, UnitPill } from '@/features/shared/MeasurePicker'
 import { PartRow } from '@/features/shared/PartRow'
 import { measureFigure, useMeasureText } from '@/features/shared/useMeasureText'
-import type { MeasureUnit } from '@/lib/measures'
+import type { PartUnit } from '@/lib/measures'
 import { roundHalfUp } from '@/lib/nutrition'
 import { formatPortion, titleCase } from '@/lib/portions'
 import { useThemeColors } from '@/theme/useTheme'
-import { Button, Card, cn, Divider, Sheet, TEXT_SCALES, Text, useNumpadField } from '@/ui'
+import { Badge, Button, Card, cn, Divider, Sheet, TEXT_SCALES, Text, useNumpadField } from '@/ui'
 import { usePartMacros } from './MacrosToggle'
 import { PartLine } from './PartLine'
 import { type PartEdits, stagedParts, stepPart } from './parts'
-import { partUnit, partUnits, quantityIn, shownIn, stepIn } from './partUnits'
+import { partFace, partUnit, partUnits, quantityIn, shownIn, stepIn } from './partUnits'
 
 /**
  * One part's amount, typed where it is read, in the unit the row is shown in.
@@ -152,7 +152,7 @@ export type PlateEditorProps = {
    * Read a part in another unit: 36 g of soy sauce as 2 tbsp. Moves no amount,
    * so it is written at once rather than staged.
    */
-  onUnitChange: (ingredient: EntryIngredient, unit: MeasureUnit) => void
+  onUnitChange: (ingredient: EntryIngredient, unit: PartUnit) => void
   /** The person's unit system, which decides whether ounces are on offer. */
   units?: Units
 }
@@ -283,8 +283,27 @@ export function PlateEditor({
    * no unit keeps the multiplier, since "× 2" is the only thing that can be
    * said about how much of it there was.
    */
+  /**
+   * The unit a part is read in, decided on the part as fetched rather than as
+   * staged: staging rounds a part's grams to the gram, which can move one
+   * piece's weight across the line that decides pieces or grams mid-edit.
+   */
+  const faceOf = (ingredient: EntryIngredient) =>
+    partFace(ingredients.find((item) => item.id === ingredient.id) ?? ingredient, units)
+
+  /**
+   * Keeps the unit a part was first edited in, when nobody had picked one. The
+   * app's own choice reads the count ("four of a '1 serving' prawn opens in
+   * pieces"), so without this a part stepped down to one would open in grams
+   * next time, and a part stepped up in grams would open in pieces.
+   */
+  const keepFace = (ingredient: EntryIngredient, unit: PartUnit | null) => {
+    const fetched = ingredients.find((item) => item.id === ingredient.id)
+    if (fetched && fetched.displayUnit === null && unit) onUnitChange(fetched, unit)
+  }
+
   const stepTarget = (ingredient: EntryIngredient, direction: 1 | -1): number | null => {
-    const unit = partUnit(ingredient, units)
+    const unit = faceOf(ingredient)
     if (unit) return stepIn(ingredient, unit, direction)
     const next = stepPart(ingredient.quantity, direction)
     return next === null || next === ingredient.quantity ? null : next
@@ -297,6 +316,7 @@ export function PlateEditor({
     // Removal is the swipe.
     const next = stepTarget(ingredient, direction)
     if (next === null) return
+    keepFace(ingredient, faceOf(ingredient))
     stage(ingredient.id, next)
   }
 
@@ -304,9 +324,11 @@ export function PlateEditor({
    * An amount typed in by hand, which is the precise way to answer "it was
    * more like 200 g". The buttons are the nudge.
    */
-  const setAmount = (ingredient: EntryIngredient, unit: MeasureUnit, amount: number) => {
+  const setAmount = (ingredient: EntryIngredient, unit: PartUnit, amount: number) => {
     const next = quantityIn(ingredient, unit, amount)
-    if (next !== null) stage(ingredient.id, next)
+    if (next === null) return
+    keepFace(ingredient, unit)
+    stage(ingredient.id, next)
   }
 
   /**
@@ -322,10 +344,16 @@ export function PlateEditor({
   const plate = (
     <Card flush contentClassName="gap-0">
       {parts.map((ingredient, index) => {
-        const unit = partUnit(ingredient, units)
+        const unit = faceOf(ingredient)
         const switchable = partUnits(ingredient, units).length > 1
         const amount = unit ? shownIn(ingredient, unit) : 0
         const unitName = unit ? measureText.unit(unit, amount) : ''
+        // Counted in pieces, what they weigh stays in sight beside the pill:
+        // "5 pcs" says how many, and 75 g is what to check against the plate.
+        const weighUnit = unit === 'piece' ? partUnit(ingredient, units) : null
+        const weight = weighUnit
+          ? measureText.amount(shownIn(ingredient, weighUnit), weighUnit)
+          : null
         // The minus STOPS at the smallest amount rather than removing the row,
         // which it used to do. With the plate writing itself, that is a part
         // deleted by a tap that looks like the twenty before it. Swiping the row
@@ -365,6 +393,21 @@ export function PlateEditor({
               onLess={atFloor ? null : () => step(ingredient, -1)}
               onMore={atCeiling ? null : () => step(ingredient, 1)}
               joined
+              // A quiet tag under the calories, on their right edge, rather
+              // than grey text adrift beside the pill: it reads as the row's
+              // answer to "how much is that", second to the kcal above it.
+              aside={
+                weight ? (
+                  <Badge
+                    tone="neutral"
+                    size="sm"
+                    className="ml-auto shrink-0 self-center border-2 border-line px-3 py-1"
+                    labelClassName="text-[14px] leading-[18px]"
+                  >
+                    {weight}
+                  </Badge>
+                ) : undefined
+              }
               // What the part brings, under the calories it adds up to, when
               // the header's Macros switch asks for it. Coloured figures rather
               // than words on every row: the total names them once.
@@ -482,7 +525,7 @@ export function PlateEditor({
           // unit here moves no amount, so every line would cost the same.
           <MeasureList
             choices={partUnits(choosing, units).map((option) => {
-              const current = option === partUnit(choosing, units)
+              const current = option === faceOf(choosing)
               return {
                 key: option,
                 title: measureText.amount(shownIn(choosing, option), option),

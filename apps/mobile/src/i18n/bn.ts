@@ -196,6 +196,8 @@ export const bn = {
       cup_one: '{{value}} কাপ',
       cup_other: '{{value}} কাপ',
       floz: '{{value}} fl oz',
+      piece_one: '{{value}} পিস',
+      piece_other: '{{value}} পিস',
     },
     measureUnit: {
       g: 'g',
@@ -209,6 +211,8 @@ export const bn = {
       cup_one: 'কাপ',
       cup_other: 'কাপ',
       floz: 'fl oz',
+      piece_one: 'পিস',
+      piece_other: 'পিস',
     },
 
     count: {

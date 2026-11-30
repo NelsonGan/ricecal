@@ -199,6 +199,8 @@ export const ta = {
       cup_one: '{{value}} கப்',
       cup_other: '{{value}} கப்',
       floz: '{{value}} fl oz',
+      piece_one: '{{value}} துண்டு',
+      piece_other: '{{value}} துண்டு',
     },
     measureUnit: {
       g: 'g',
@@ -212,6 +214,8 @@ export const ta = {
       cup_one: 'கப்',
       cup_other: 'கப்',
       floz: 'fl oz',
+      piece_one: 'துண்டு',
+      piece_other: 'துண்டு',
     },
 
     count: {

@@ -66,10 +66,13 @@ create table public.food_log_ingredients (
   -- 36 g. Display only, like `recipe_ingredients.display_unit`: the amount is
   -- still `quantity` of the serving, and the app converts through `grams` for a
   -- weight or through the millilitres the serving label states for a volume.
-  -- Null is the app's own choice (grams wherever the part was weighed), which is
-  -- every row a build before this one wrote and all it will ever write.
+  -- Null is the app's own choice (grams wherever the part was weighed, pieces
+  -- for a small counted thing like a prawn), which is every row a build before
+  -- this one wrote and all it will ever write. 'piece' reads the part as a count
+  -- of its serving ("5 prawns"); a build that does not know it falls back to its
+  -- own choice, as it does for any unit it cannot read the part in.
   display_unit text check (
-    display_unit in ('g', 'kg', 'oz', 'lb', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'floz')
+    display_unit in ('g', 'kg', 'oz', 'lb', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'floz', 'piece')
   ),
 
   -- Plate order, as the model listed them.

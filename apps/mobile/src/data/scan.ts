@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { useCallback } from 'react'
 
 import { track } from '@/lib/analytics'
-import { isMeasureUnit, type MeasureUnit } from '@/lib/measures'
+import { isPartUnit, type PartUnit } from '@/lib/measures'
 import { supabase } from '@/lib/supabase'
 import { useToast } from '@/ui'
 import { invalidateEatenTotals, invalidateEntryPosts, keys } from './keys'
@@ -41,10 +41,10 @@ export type EntryIngredient = {
   position: number
   /**
    * The unit the person picked to read this part in, or null for the app's own
-   * choice. Display only: the amount is `quantity` either way. See
-   * `features/logging/partUnits`.
+   * choice. Display only: the amount is `quantity` either way. 'piece' reads
+   * it as a count of its serving. See `features/logging/partUnits`.
    */
-  displayUnit: MeasureUnit | null
+  displayUnit: PartUnit | null
 }
 
 export function useEntryIngredients(entryId: string | undefined) {
@@ -74,7 +74,7 @@ export function useEntryIngredients(entryId: string | undefined) {
         fat: Number(row.fat_g ?? 0),
         position: row.position ?? 0,
         // A unit this build has never heard of reads as no choice at all.
-        displayUnit: isMeasureUnit(row.display_unit) ? row.display_unit : null,
+        displayUnit: isPartUnit(row.display_unit) ? row.display_unit : null,
       }))
     },
   })
@@ -162,7 +162,7 @@ export function useSetIngredientUnit() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (input: { ingredientId: string; unit: MeasureUnit; entryId: string }) => {
+    mutationFn: async (input: { ingredientId: string; unit: PartUnit; entryId: string }) => {
       const { error } = await supabase.rpc('set_ingredient_unit', {
         p_ingredient_id: input.ingredientId,
         p_unit: input.unit,

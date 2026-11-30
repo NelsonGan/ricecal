@@ -106,6 +106,8 @@ export const common = {
     cup_one: '{{value}} cup',
     cup_other: '{{value}} cups',
     floz: '{{value}} fl oz',
+    piece_one: '{{value}} pc',
+    piece_other: '{{value}} pcs',
   },
   /** The unit on its own, under a stepper's figure or on a chip. */
   measureUnit: {
@@ -120,6 +122,8 @@ export const common = {
     cup_one: 'cup',
     cup_other: 'cups',
     floz: 'fl oz',
+    piece_one: 'pc',
+    piece_other: 'pcs',
   },
 
   /** Reused counts. i18next picks _one/_other from `count`. */

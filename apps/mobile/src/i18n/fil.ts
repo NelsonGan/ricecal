@@ -206,6 +206,8 @@ export const fil = {
       cup_one: '{{value}} tasa',
       cup_other: '{{value}} tasa',
       floz: '{{value}} fl oz',
+      piece_one: '{{value}} piraso',
+      piece_other: '{{value}} piraso',
     },
     measureUnit: {
       g: 'g',
@@ -219,6 +221,8 @@ export const fil = {
       cup_one: 'tasa',
       cup_other: 'tasa',
       floz: 'fl oz',
+      piece_one: 'piraso',
+      piece_other: 'piraso',
     },
 
     count: {
