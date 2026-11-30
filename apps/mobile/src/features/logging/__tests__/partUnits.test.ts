@@ -1,5 +1,14 @@
 import type { EntryIngredient } from '@/data/scan'
-import { amountIn, partUnit, partUnits, perUnitMl, quantityIn, shownIn, stepIn } from '../partUnits'
+import {
+  amountIn,
+  partFace,
+  partUnit,
+  partUnits,
+  perUnitMl,
+  quantityIn,
+  shownIn,
+  stepIn,
+} from '../partUnits'
 
 /**
  * A plate's part read in kitchen units. The amount is always the stored
@@ -36,8 +45,9 @@ it('reads the millilitres a serving label states', () => {
 })
 
 it('offers weights for a weighed part and volumes only where the label says one', () => {
-  expect(partUnits(rice, 'metric')).toEqual(['g'])
-  expect(partUnits(rice, 'imperial')).toEqual(['oz', 'g'])
+  // Rice is counted too ("serving" is a thing, not a measure): see below.
+  expect(partUnits(rice, 'metric')).toEqual(['g', 'piece'])
+  expect(partUnits(rice, 'imperial')).toEqual(['oz', 'g', 'piece'])
   expect(partUnits(part(), 'metric')).toEqual(['g', 'ml', 'tsp', 'tbsp'])
 })
 
@@ -113,38 +123,65 @@ it('still reads a drink in volumes once its grams are rounded mid-edit', () => {
   expect(partUnits(spoon, 'metric')).not.toContain('g')
 })
 
-it('counts a small piece whole rather than weighing it by ten grams', () => {
+const prawns = part({
+  id: 'prawn',
+  name: 'prawn',
+  servingLabel: '1 prawn (15 g)',
+  quantity: 70 / 15,
+  grams: 70,
+})
+
+it('opens a small counted part in pieces and anything else in its measure', () => {
+  expect(partFace(prawns, 'metric')).toBe('piece')
+  // A helping is weighed: one more bowl of rice would double it.
+  expect(partFace(rice, 'metric')).toBe('g')
+  // A measured serving keeps its measure: a count of "1 tbsp" is tablespoons.
+  expect(partFace(part(), 'metric')).toBe('tbsp')
+  expect(partFace(part({ servingLabel: '100 g', quantity: 0.3, grams: 30 }), 'metric')).toBe('g')
+  // A pick wins both ways.
+  expect(partFace({ ...prawns, displayUnit: 'g' }, 'metric')).toBe('g')
+  expect(partFace({ ...rice, displayUnit: 'piece' }, 'metric')).toBe('piece')
+  // Pieces of something that cannot be counted fall back to its measure.
+  expect(partFace(part({ displayUnit: 'piece' }), 'metric')).toBe('tbsp')
+})
+
+it('offers pieces beside the weights only where the part can be counted', () => {
+  expect(partUnits(prawns, 'metric')).toEqual(['g', 'piece'])
+  expect(partUnits(rice, 'imperial')).toEqual(['oz', 'g', 'piece'])
+  expect(partUnits(part(), 'metric')).not.toContain('piece')
+  const tea = part({ servingLabel: 'Regular (350 ml)', quantity: 1, grams: 350 })
+  expect(partUnits(tea, 'metric')).not.toContain('piece')
+})
+
+it('reads the cards in the weight even when the part is counted in pieces', () => {
+  expect(partUnit({ ...prawns, displayUnit: 'piece' }, 'metric')).toBe('g')
+  expect(partUnit(prawns, 'metric')).toBe('g')
+})
+
+it('steps pieces by whole ones from the count on screen', () => {
   // The prawns that read 4, 5¼, 4¾, 5¼ under taps meant to add one.
-  const prawns = part({
-    id: 'prawn',
-    name: 'prawn',
-    servingLabel: '1 prawn (15 g)',
-    quantity: 70 / 15,
-    grams: 70,
-  })
-  expect(stepIn(prawns, 'g', 1)).toBe(5)
-  expect(stepIn(prawns, 'g', -1)).toBe(4)
-  // From a whole count, a whole prawn either way.
+  expect(shownIn(prawns, 'piece')).toBe(4.75)
+  expect(stepIn(prawns, 'piece', 1)).toBe(5)
+  expect(stepIn(prawns, 'piece', -1)).toBe(4)
   const five = { ...prawns, quantity: 5, grams: 75 }
-  expect(stepIn(five, 'g', 1)).toBe(6)
-  expect(stepIn(five, 'g', -1)).toBe(4)
-  // In ounces too: the piece is the handle, not the unit's marks.
-  expect(stepIn(five, 'oz', 1)).toBe(6)
+  expect(stepIn(five, 'piece', 1)).toBe(6)
+  expect(stepIn(five, 'piece', -1)).toBe(4)
+  // Typed as a count, written as one.
+  expect(quantityIn(prawns, 'piece', 7)).toBe(7)
+  expect(quantityIn(prawns, 'piece', 40)).toBe(10)
 })
 
-it('moves a piece in quarters below one and stops at the floor', () => {
+it('moves pieces in quarters below one and stops at the floor and ceiling', () => {
   const one = part({ servingLabel: '1 serving', quantity: 1, grams: 30 })
-  expect(stepIn(one, 'g', -1)).toBe(0.75)
-  expect(stepIn(one, 'g', 1)).toBe(2)
-  expect(stepIn({ ...one, quantity: 0.5, grams: 15 }, 'g', 1)).toBe(0.75)
-  expect(stepIn({ ...one, quantity: 0.25, grams: 7.5 }, 'g', -1)).toBeNull()
-  expect(stepIn({ ...one, quantity: 10, grams: 300 }, 'g', 1)).toBeNull()
+  expect(stepIn(one, 'piece', -1)).toBe(0.75)
+  expect(stepIn(one, 'piece', 1)).toBe(2)
+  expect(stepIn({ ...one, quantity: 0.5, grams: 15 }, 'piece', 1)).toBe(0.75)
+  expect(stepIn({ ...one, quantity: 0.25, grams: 7.5 }, 'piece', -1)).toBeNull()
+  expect(stepIn({ ...one, quantity: 10, grams: 300 }, 'piece', 1)).toBeNull()
 })
 
-it('keeps weighing a helping or a measured serving by ten grams', () => {
-  // A 180 g helping of rice is no piece: one more would double it.
+it('keeps grams on ten-gram steps whatever the piece weighs', () => {
+  // Read in grams on purpose, prawns move by ten grams like anything else.
+  expect(stepIn(prawns, 'g', 1)).toBeCloseTo(80 / 15, 4)
   expect(stepIn(rice, 'g', 1)).toBeCloseTo(190 / 180, 4)
-  // "100 g" counted whole is just the grams again, in hundreds.
-  const spinach = part({ servingLabel: '100 g', quantity: 0.3, grams: 30 })
-  expect(stepIn(spinach, 'g', 1)).toBeCloseTo(0.4, 4)
 })

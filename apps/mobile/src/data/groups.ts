@@ -8,7 +8,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Database, Tables } from '@/lib/database.types'
 import { onGroupChatPush } from '@/lib/groupChatPushes'
-import { isMeasureUnit } from '@/lib/measures'
+import { isPartUnit } from '@/lib/measures'
 import { listen } from '@/lib/realtime'
 import { supabase } from '@/lib/supabase'
 import { type ActivitySession, toSession } from './activity'
@@ -1276,7 +1276,7 @@ export function useGroupFood(groupId: string, entryId: string) {
           protein: num(row.protein_g),
           fat: num(row.fat_g),
           position: num(row.position),
-          displayUnit: isMeasureUnit(row.display_unit) ? row.display_unit : null,
+          displayUnit: isPartUnit(row.display_unit) ? row.display_unit : null,
         })),
       }
     },

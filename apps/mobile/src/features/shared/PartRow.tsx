@@ -38,6 +38,12 @@ export type PartRowProps = {
    */
   detail?: ReactNode
   /**
+   * Beside the pill, outside it: what a part counted in pieces weighs ("75 g"),
+   * so the count's weight stays in sight without a second field. A joined row
+   * only.
+   */
+  aside?: ReactNode
+  /**
    * One line: the name over its calories, and the amount on the right with no
    * minus and plus. For a recipe, whose amounts are measured and typed rather
    * than nudged by eye the way a plate's are.
@@ -69,6 +75,7 @@ export function PartRow({
   onMore,
   children,
   joined = false,
+  aside,
   detail,
   inline = false,
   leading,
@@ -132,8 +139,8 @@ export function PartRow({
           {joined ? detail : null}
 
           {joined ? (
-            <View className="flex-row">
-              <View className="max-w-full flex-row items-stretch overflow-hidden rounded-full border-[3px] border-line bg-surface">
+            <View className="flex-row items-center gap-3">
+              <View className="max-w-full shrink flex-row items-stretch overflow-hidden rounded-full border-[3px] border-line bg-surface">
                 <Tappable
                   onPress={() => onLess?.()}
                   disabled={onLess === null}
@@ -164,6 +171,7 @@ export function PartRow({
                   <Icon set="ui" name="plus" size={16} tintColor={colors.ink} />
                 </Tappable>
               </View>
+              {aside}
             </View>
           ) : (
             <View className="flex-row items-center justify-between gap-3">

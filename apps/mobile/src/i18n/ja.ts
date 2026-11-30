@@ -199,6 +199,8 @@ export const ja = {
       cup_one: 'カップ{{value}}',
       cup_other: 'カップ{{value}}',
       floz: '{{value}} 液量オンス',
+      piece_one: '{{value}}個',
+      piece_other: '{{value}}個',
     },
     measureUnit: {
       g: 'g',
@@ -212,6 +214,8 @@ export const ja = {
       cup_one: 'カップ',
       cup_other: 'カップ',
       floz: '液量オンス',
+      piece_one: '個',
+      piece_other: '個',
     },
 
     count: {

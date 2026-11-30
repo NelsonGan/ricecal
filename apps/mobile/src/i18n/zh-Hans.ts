@@ -202,6 +202,8 @@ export const zhHans = {
       cup_one: '{{value}}杯',
       cup_other: '{{value}}杯',
       floz: '{{value}}液量盎司',
+      piece_one: '{{value}}个',
+      piece_other: '{{value}}个',
     },
     measureUnit: {
       g: '克',
@@ -215,6 +217,8 @@ export const zhHans = {
       cup_one: '杯',
       cup_other: '杯',
       floz: '液量盎司',
+      piece_one: '个',
+      piece_other: '个',
     },
 
     count: {

@@ -197,6 +197,8 @@ export const ko = {
       cup_one: '{{value}}컵',
       cup_other: '{{value}}컵',
       floz: '{{value}} 액량 온스',
+      piece_one: '{{value}}개',
+      piece_other: '{{value}}개',
     },
     measureUnit: {
       g: 'g',
@@ -210,6 +212,8 @@ export const ko = {
       cup_one: '컵',
       cup_other: '컵',
       floz: '액량 온스',
+      piece_one: '개',
+      piece_other: '개',
     },
 
     count: {

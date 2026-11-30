@@ -204,6 +204,8 @@ export const id = {
       cup_one: '{{value}} cangkir',
       cup_other: '{{value}} cangkir',
       floz: '{{value}} fl oz',
+      piece_one: '{{value}} buah',
+      piece_other: '{{value}} buah',
     },
     measureUnit: {
       g: 'g',
@@ -217,6 +219,8 @@ export const id = {
       cup_one: 'cangkir',
       cup_other: 'cangkir',
       floz: 'fl oz',
+      piece_one: 'buah',
+      piece_other: 'buah',
     },
 
     count: {

@@ -40,6 +40,16 @@ export const MEASURES: Record<MeasureUnit, { family: MeasureFamily; size: number
 export const isMeasureUnit = (value: unknown): value is MeasureUnit =>
   typeof value === 'string' && Object.hasOwn(MEASURES, value)
 
+/**
+ * What a plate's part can be read in: a kitchen unit, or a count of its own
+ * serving ("5 pcs" of prawns). Only parts have the count: a recipe ingredient
+ * is stored in grams or millilitres and has no piece to count.
+ */
+export type PartUnit = MeasureUnit | 'piece'
+
+export const isPartUnit = (value: unknown): value is PartUnit =>
+  value === 'piece' || isMeasureUnit(value)
+
 /** The unit a family is stored in: `recipe_ingredients.unit`'s `g` and `ml`. */
 export const BASE_UNIT = { weight: 'g', volume: 'ml' } as const
 

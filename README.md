@@ -2738,14 +2738,23 @@ a half, cups by a quarter) from the figure on screen, not the exact one: 2½ tbs
 stored to four places reads back as 2.50003, whose next mark down was 2½ itself.
 A part with no unit keeps its multiplier and cannot be typed into.
 
-**A small piece steps by the piece, not by ten grams.** When a part is read in
-a weight, one of it weighs `PIECE_MAX_GRAMS` (50 g) or less and its serving is a
-thing rather than a measure ("1 prawn (15 g)", "1 serving", not "100 g" or
-"1 tbsp"), plus and minus move the count to the next whole one from the count
-on screen: 4¾ prawns go up to 5 and down to 4, in quarters below one. Ten grams
-of a 15 g prawn is two thirds of one, so the row read 4, 5¼, 4¾, 5¼ under taps
-that were meant to add a prawn. A heavier part is a helping, where a whole one
-would double it, and keeps the ten grams. Typing a weight is unchanged.
+**A part can also be read in pieces**, a count of its own serving ("5 pcs" of
+a 15 g prawn), offered in the same "Measure in" list wherever the part was
+weighed and its serving is a thing rather than a measure ("1 prawn (15 g)",
+"1 serving", not "100 g" or "1 tbsp", whose count is just the measure again).
+Stored as `display_unit = 'piece'`; a build that predates it reads an unknown
+unit as no pick and shows grams. In pieces the field is the count, plus and
+minus move it to the next whole one from the count on screen (4¾ up to 5, down
+to 4, quarters below one), and the weight sits muted beside the pill. Grams
+step by ten whatever the part is, so each unit's buttons do what its name says.
+
+**A small counted part opens in pieces.** With nothing picked, a part whose
+piece weighs `PIECE_MAX_GRAMS` (50 g) or less opens counted rather than weighed
+(`partFace`). Ten grams of a 15 g prawn is two thirds of one, so a row of prawns
+stepped in grams read 4, 5¼, 4¾, 5¼ under taps meant to add a prawn. A heavier
+part is a helping, where one more would double it, and opens in grams. The
+read-only ingredient cards keep printing the weight (`partUnit`) beside the
+count either way: "5 × Prawn 75 g".
 
 **A part's macros are behind a "Macros" switch, off by default**, at the top
 right of the dish's INGREDIENTS card and of the ingredients page. It is one

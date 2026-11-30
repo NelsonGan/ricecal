@@ -197,6 +197,8 @@ export const hi = {
       cup_one: '{{value}} कप',
       cup_other: '{{value}} कप',
       floz: '{{value}} fl oz',
+      piece_one: '{{value}} पीस',
+      piece_other: '{{value}} पीस',
     },
     measureUnit: {
       g: 'g',
@@ -210,6 +212,8 @@ export const hi = {
       cup_one: 'कप',
       cup_other: 'कप',
       floz: 'fl oz',
+      piece_one: 'पीस',
+      piece_other: 'पीस',
     },
 
     count: {

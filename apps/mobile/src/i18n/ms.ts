@@ -205,6 +205,8 @@ export const ms = {
       cup_one: '{{value}} cawan',
       cup_other: '{{value}} cawan',
       floz: '{{value}} fl oz',
+      piece_one: '{{value}} biji',
+      piece_other: '{{value}} biji',
     },
     measureUnit: {
       g: 'g',
@@ -218,6 +220,8 @@ export const ms = {
       cup_one: 'cawan',
       cup_other: 'cawan',
       floz: 'fl oz',
+      piece_one: 'biji',
+      piece_other: 'biji',
     },
 
     count: {
