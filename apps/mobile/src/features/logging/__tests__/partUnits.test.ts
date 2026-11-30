@@ -112,3 +112,39 @@ it('still reads a drink in volumes once its grams are rounded mid-edit', () => {
   const spoon = part({ servingLabel: '1 tbsp', quantity: 1, grams: 15 })
   expect(partUnits(spoon, 'metric')).not.toContain('g')
 })
+
+it('counts a small piece whole rather than weighing it by ten grams', () => {
+  // The prawns that read 4, 5¼, 4¾, 5¼ under taps meant to add one.
+  const prawns = part({
+    id: 'prawn',
+    name: 'prawn',
+    servingLabel: '1 prawn (15 g)',
+    quantity: 70 / 15,
+    grams: 70,
+  })
+  expect(stepIn(prawns, 'g', 1)).toBe(5)
+  expect(stepIn(prawns, 'g', -1)).toBe(4)
+  // From a whole count, a whole prawn either way.
+  const five = { ...prawns, quantity: 5, grams: 75 }
+  expect(stepIn(five, 'g', 1)).toBe(6)
+  expect(stepIn(five, 'g', -1)).toBe(4)
+  // In ounces too: the piece is the handle, not the unit's marks.
+  expect(stepIn(five, 'oz', 1)).toBe(6)
+})
+
+it('moves a piece in quarters below one and stops at the floor', () => {
+  const one = part({ servingLabel: '1 serving', quantity: 1, grams: 30 })
+  expect(stepIn(one, 'g', -1)).toBe(0.75)
+  expect(stepIn(one, 'g', 1)).toBe(2)
+  expect(stepIn({ ...one, quantity: 0.5, grams: 15 }, 'g', 1)).toBe(0.75)
+  expect(stepIn({ ...one, quantity: 0.25, grams: 7.5 }, 'g', -1)).toBeNull()
+  expect(stepIn({ ...one, quantity: 10, grams: 300 }, 'g', 1)).toBeNull()
+})
+
+it('keeps weighing a helping or a measured serving by ten grams', () => {
+  // A 180 g helping of rice is no piece: one more would double it.
+  expect(stepIn(rice, 'g', 1)).toBeCloseTo(190 / 180, 4)
+  // "100 g" counted whole is just the grams again, in hundreds.
+  const spinach = part({ servingLabel: '100 g', quantity: 0.3, grams: 30 })
+  expect(stepIn(spinach, 'g', 1)).toBeCloseTo(0.4, 4)
+})

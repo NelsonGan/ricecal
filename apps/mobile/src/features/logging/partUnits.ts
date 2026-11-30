@@ -10,7 +10,7 @@ import {
   steppedTo,
   unitsFor,
 } from '@/lib/measures'
-import { PART_STEP, perUnitGrams, quantityForGrams } from './parts'
+import { PART_MAX, PART_STEP, perUnitGrams, quantityForGrams, roundedCount } from './parts'
 
 /**
  * The kitchen units a plate's part can be read in, and the arithmetic between
@@ -133,13 +133,54 @@ export function quantityIn(part: Part, unit: MeasureUnit, amount: number): numbe
 }
 
 /**
+ * The heaviest piece that plus and minus count whole rather than weigh by ten
+ * grams: a prawn, a slice of spam, a dumpling, an egg.
+ *
+ * Ten grams of a 15 g prawn is two thirds of one, so its row read 4, 5¼, 4¾,
+ * 5¼ under taps that were meant to add a prawn. Past this a piece is a helping
+ * (a 300 g bowl of noodles), where ten grams is the nudge and a whole one would
+ * double it.
+ */
+export const PIECE_MAX_GRAMS = 50
+
+/**
+ * Whether the buttons move this part a whole piece at a time: read in a weight,
+ * one of it weighs no more than `PIECE_MAX_GRAMS`, and its serving is a thing
+ * ("1 prawn (15 g)", "1 serving") rather than a measure ("100 g", "1 tbsp"),
+ * since a count of a measure is just the measure again.
+ */
+function stepsByPiece(part: Part, unit: MeasureUnit): boolean {
+  if (MEASURES[unit].family !== 'weight') return false
+  const per = perUnitGrams(part)
+  if (per === null || per > PIECE_MAX_GRAMS) return false
+  return leadingAmount(part.servingLabel) === null
+}
+
+/**
+ * A count moved to the next whole one, from the count on screen: 4¾ goes up to
+ * 5 and down to 4, as the heading reads it. Under one it moves in quarters,
+ * because half a dumpling is still an answer and the floor is a quarter.
+ */
+function stepPieces(part: Part, direction: 1 | -1): number | null {
+  const shown = roundedCount(part.quantity)
+  const step = shown < 1 || (shown === 1 && direction < 0) ? PART_STEP : 1
+  const next = Math.min(PART_MAX, Math.max(PART_STEP, steppedTo(shown, step, direction)))
+  if (next === part.quantity) return null
+  if (direction < 0 && next > part.quantity) return null
+  if (direction > 0 && next < part.quantity) return null
+  return next
+}
+
+/**
  * Where plus or minus takes a part read in a unit, on the unit's own marks:
- * grams by ten, spoons by a half, cups by a quarter. Null where there is
+ * grams by ten, spoons by a half, cups by a quarter, and a small piece by one
+ * whole piece (`stepsByPiece`). Null where there is
  * nowhere left to go, which the row shows as a disabled button. The quantity
  * floor is a quarter of one, as it always was, and the minus stops at it rather
  * than removing the part.
  */
 export function stepIn(part: Part, unit: MeasureUnit, direction: 1 | -1): number | null {
+  if (stepsByPiece(part, unit)) return stepPieces(part, direction)
   const { step, min, max } = stepFor(unit)
   // From the figure on screen, not the exact one: 2½ tbsp stored as a quantity
   // to four places reads back as 2.50003, which has no mark below it but 2½
