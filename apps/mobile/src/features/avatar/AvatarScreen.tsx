@@ -200,7 +200,7 @@ export function AvatarScreen() {
   const back = useBack('/today')
   const toast = useToast()
   const width = usePaneWidth()
-  const { saved, outfit: shown, free, loading, unreachable } = useAvatar()
+  const { saved, outfit: shown, free, chosen, loading, unreachable } = useAvatar()
   const save = useSaveAvatar()
   const requirePro = useRequirePro()
 
@@ -217,6 +217,10 @@ export function AvatarScreen() {
   const baseline = free ? shown : saved
   const current = draft ?? baseline
   const dirty = !same(current, baseline)
+  // Never saved, the figure is a guess from the profile and is neither on the
+  // profile page nor sendable to a group, so keeping it as it is has to be
+  // something Save can do.
+  const savable = dirty || !chosen
 
   // Nothing is editable until the saved outfit has loaded: an edit of the
   // placeholder would be saved over the real one.
@@ -277,7 +281,7 @@ export function AvatarScreen() {
     <Screen
       header={<AppBar title={t('title')} onBack={() => back()} backLabel={t('common:a11y.back')} />}
       footer={
-        <Button fullWidth disabled={!dirty || loading} onPress={onSave}>
+        <Button fullWidth disabled={!savable || loading} onPress={onSave}>
           {t('save')}
         </Button>
       }
