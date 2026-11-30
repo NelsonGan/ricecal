@@ -8327,8 +8327,9 @@ names the Apple Watch there and nowhere else: the watch app is iOS only.
 ### 1.4.0
 
 `update_1_4_0_2026_12` is three pages, each picture drawn in
-`Update140Preview.tsx`: the reader's own avatar, in the outfit they chose,
-standing in Today's summary card with the day's figure under it (button:
+`Update140Preview.tsx`: the reader's own avatar, standing still in Today's
+summary card over a sample figure (1,027 kcal left), in the outfit Today would
+draw (a free account's plain one) (button:
 Personalisation, where its switch and Customise avatar are, since the avatar is
 on for everyone once this ships); two food photos in a group chat, the bundled
 onboarding nasi lemak and laksa, with reactions under the first (button:

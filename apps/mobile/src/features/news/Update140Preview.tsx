@@ -5,6 +5,7 @@ import { View } from 'react-native'
 import { workoutIcon, workoutKindKey } from '@/features/activity/workoutKind'
 import { AvatarSummary, useAvatar } from '@/features/avatar'
 import { ONBOARDING_ART } from '@/features/onboarding/art'
+import { durationText } from '@/features/workouts/format'
 import { useThemeColors } from '@/theme/useTheme'
 import { Avatar, Icon, Text } from '@/ui'
 
@@ -88,8 +89,9 @@ export function ChatPhotosPreview() {
             </View>
             {/* Tucked over the bubble's corner, as the chat tucks them. */}
             <View className="absolute -bottom-3 right-2 flex-row items-center gap-0.5 rounded-full border-2 border-canvas bg-surface px-1.5 py-0.5">
-              <Text className="text-[14px] leading-[21px]">😋</Text>
+              {/* Two the chat's reaction picker really offers. */}
               <Text className="text-[14px] leading-[21px]">❤️</Text>
+              <Text className="text-[14px] leading-[21px]">🔥</Text>
               <Text variant="micro" className="ml-0.5 font-body-bold text-muted">
                 2
               </Text>
@@ -111,6 +113,7 @@ export function ChatPhotosPreview() {
  */
 export function PastActivityPreview() {
   const { t } = useTranslation(['news', 'activity', 'common'])
+  const { t: words } = useTranslation(['workouts', 'common'])
   const colors = useThemeColors()
   return (
     <View
@@ -135,9 +138,9 @@ export function PastActivityPreview() {
             {t('common:date.yesterday')}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            {/* The add page's duration wheels' own units, so the length reads in
-                the reader's language rather than as "1h 30m". */}
-            {`1 ${t('activity:manual.hours')} 30 ${t('activity:manual.minutes')}`}
+            {/* The workouts' own translated length, so it reads "1 h 30 min"
+                or "1시간 30분" rather than "1h 30m" in every language. */}
+            {durationText(words, 90 * 60)}
           </Text>
         </View>
         <View className="flex-row items-center justify-center gap-1.5 rounded-[14px] bg-hibiscus-soft py-2">
