@@ -3053,6 +3053,20 @@ under the shelf control (Favourites, Under 30 min, the six meal tags); it made
 the top of the tab busy for a shelf most people keep short, and it went. The
 meal tags and the star stay on the recipe itself.
 
+**Community is newest first**, by `recipes.published_at`, so the shelf shows
+what people shared lately. It used to be most saved first, which kept the same
+few recipes at the top for good. Publishing is its own step after writing (the
+Share sheet), so the date is when a recipe first went public, not
+`created_at`: the `recipes_stamp_published` trigger sets it the first time,
+whichever path publishes (`set_recipe_public`, a video's community card), and
+never moves it. A republish keeps the first date, or a cook could unpublish and
+republish every morning to stay on top, as saving your own recipe repeatedly
+once did for `saved_count`. It is in neither client grant, so nobody can date a
+recipe into the future either. Rows public before the column existed took their
+`created_at` (`20261130035242_community_published_at.sql`). Released apps still
+sort by `saved_count`, since the order is in the client's query, and the shelf
+still shows at most 100 recipes, so the oldest drop off once there are more.
+
 The plus in the bar (and the empty-shelf action when you have no recipes yet)
 opens a sheet on the Recipes tab with four tiles: Write it, Photo, Describe
 and Video (see [Importing a recipe from a video](#importing-a-recipe-from-a-video)).
