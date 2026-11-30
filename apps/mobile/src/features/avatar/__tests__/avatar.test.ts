@@ -330,6 +330,16 @@ describe('the free wardrobe', () => {
     expect(freeSave(saved, shown, shown, new Set(['top'])).top).toBe('tee')
   })
 
+  it('takes off a kept Pro extra that a hat chosen here would hide', () => {
+    const saved: Outfit = { ...defaultOutfit('guy'), accessory: 'pencil' }
+    const shown = freeOutfit(saved)
+    const current = { ...shown, headwear: 'bucket' as const }
+    expect(freeSave(saved, shown, current, new Set(['headwear']))).toMatchObject({
+      headwear: 'bucket',
+      accessory: null,
+    })
+  })
+
   it('keeps a Pro piece through a change of base that still wears it', () => {
     const saved: Outfit = { ...defaultOutfit('girl'), top: 'polo' }
     const shown = freeOutfit(saved)

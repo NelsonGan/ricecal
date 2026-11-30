@@ -581,5 +581,12 @@ export function freeSave(
     if (touched.has(slot) || current[slot] !== from[slot])
       Object.assign(out, { [slot]: current[slot] })
   }
+  // A hat chosen here over a Pro extra kept from before (a bucket over a
+  // pencil) would hide it unseen, as `choose` never lets a save do; the same
+  // for an extra chosen under a kept Pro hat.
+  if (hidesAccessory(out.headwear, out.accessory)) {
+    if (touched.has('headwear') && !touched.has('accessory')) out.accessory = null
+    else if (touched.has('accessory') && !touched.has('headwear')) out.headwear = null
+  }
   return out
 }

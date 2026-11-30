@@ -3257,12 +3257,13 @@ const AVATAR_SHARE_MOOD = 'close'
 /**
  * The viewer's avatar as it will arrive, and one button to send it. It goes
  * as a picture of the figure resting in a wink and a thumbs up, in the outfit
- * this phone draws for them (a free account's Pro pieces are off, as on Today).
+ * other people are shown it (Pro pieces only on a definite yes from the
+ * subscription, as on their profile page).
  */
 function AvatarChoice({ visible, onPick }: { visible: boolean; onPick: (uri: string) => void }) {
   const { t } = useTranslation('groups')
   const toast = useToast()
-  const { outfit, loading } = useAvatar()
+  const { sharedOutfit: outfit, sharedPending, loading } = useAvatar()
   const [drawing, setDrawing] = useState(false)
   const send = async () => {
     setDrawing(true)
@@ -3276,7 +3277,7 @@ function AvatarChoice({ visible, onPick }: { visible: boolean; onPick: (uri: str
       setDrawing(false)
     }
   }
-  if (loading) return <ChoicesSkeleton />
+  if (loading || sharedPending) return <ChoicesSkeleton />
   return (
     <View className="gap-md">
       <AvatarStage

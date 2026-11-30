@@ -6,10 +6,10 @@ import { type AvatarBase, freeOutfit, type Outfit, parseOutfit, serialiseOutfit 
 /**
  * The outfit to draw, and the one saved.
  *
- * They differ only for an account known to be without Pro, which draws the
- * default outfit on its chosen base while the saved outfit waits, untouched,
- * for the day the subscription comes back. Somebody who has never saved one
- * gets the base that matches their profile.
+ * They differ only for an account known to be without Pro, which draws its
+ * saved first-row pieces and the default for the rest (`freeOutfit`) while
+ * the saved outfit waits, untouched, for the day the subscription comes back.
+ * Somebody who has never saved one gets the base that matches their profile.
  */
 export function useAvatar() {
   const { data: settings, isPending, isPaused } = useSettings()
@@ -27,8 +27,16 @@ export function useAvatar() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `storedKey` stands for `stored`
   const saved = useMemo(() => parseOutfit(stored, fallbackBase), [storedKey, fallbackBase])
   const outfit = useMemo(() => (free ? freeOutfit(saved) : saved), [free, saved])
+  // Somebody else's eyes get Pro pieces only on a definite yes, as
+  // `social_avatar` decides: an account whose subscription lapsed must not
+  // send them out while the answer is still loading or unknown.
+  const sharedOutfit = useMemo(() => (entitled ? saved : freeOutfit(saved)), [entitled, saved])
   return {
     outfit,
+    /** The outfit as other people are shown it, for a picture sent to them. */
+    sharedOutfit,
+    /** The entitlement has not answered yet, so `sharedOutfit` may still change. */
+    sharedPending: loading,
     saved,
     free,
     /**

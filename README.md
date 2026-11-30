@@ -4370,8 +4370,9 @@ meal share a tile and swipe sideways inside it.
   bubble crops every photo to, so the whole figure shows in the thread. It is
   then uploaded and sent like a picked photo, so every app that draws a chat
   photo, an older one included, shows it, and nothing new is stored. The
-  outfit is the one this phone draws for its owner, so a free account's Pro
-  pieces are already off; a doctored app could send any picture, as it could
+  outfit is the one other people are shown (`sharedOutfit`): Pro pieces go
+  only on a definite yes from the subscription, so a lapsed account cannot send
+  them while the answer is loading or offline; a doctored app could send any picture, as it could
   through the photo button, so there is nothing more to enforce.
 - **Joins, likes and dislikes as quiet lines.** A member joining writes a
   `joined` row (not the one who made the group), and a like or a dislike of a

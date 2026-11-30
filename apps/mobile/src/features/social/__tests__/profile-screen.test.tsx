@@ -122,6 +122,14 @@ it('draws a friend’s avatar as the server sends it', async () => {
 
 it('draws nothing for somebody who never saved an avatar', async () => {
   mockProfileId = 'friend'
+  mockOthersProfile = {
+    user_id: 'friend',
+    display_name: 'Mina',
+    handle: 'mina',
+    post_count: 0,
+    follower_count: 0,
+    following_count: 0,
+  }
   mockTheirAvatar = null
   await render(<ProfileScreen />)
 

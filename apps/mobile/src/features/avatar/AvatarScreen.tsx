@@ -25,6 +25,7 @@ import { useAvatar, useSaveAvatar } from './useAvatar'
 import {
   type AvatarBase,
   BASES,
+  freeOutfit,
   freeSave,
   hidesAccessory,
   isFreeItem,
@@ -226,7 +227,12 @@ export function AvatarScreen() {
   }
 
   const chooseBase = (base: AvatarBase) => {
-    if (editable() && base !== current.base) setDraft(withBase(current, base))
+    if (!editable() || base === current.base) return
+    // A first-row piece on one base can be past the first row on the other
+    // (the guy's monocle on the girl), so a free account's switch takes it off
+    // rather than showing a piece Today and its friends will not draw.
+    const next = withBase(current, base)
+    setDraft(free ? freeOutfit(next) : next)
   }
 
   const choose = (item: string | null) => {
