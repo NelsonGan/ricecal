@@ -19,6 +19,7 @@ export type AnnouncementCta =
   | 'recipes'
   | 'social'
   | 'locations'
+  | 'add_activity'
 
 /** One page of an announcement, swiped through in order. */
 export type AnnouncementPage = {
@@ -33,6 +34,9 @@ export type AnnouncementPage = {
     | 'socialTab'
     | 'mealPlaces'
     | 'kitchenUnits'
+    | 'avatar'
+    | 'chatPhotos'
+    | 'pastActivity'
   /** Only where there is a switch or a screen worth going to; most pages need none. */
   cta?: AnnouncementCta
 }
@@ -45,7 +49,7 @@ export type Announcement = {
    */
   id: string
   /** `news:<key>.title` names it in the list under Me. */
-  key: 'update110' | 'groupsNews' | 'update130'
+  key: 'update110' | 'groupsNews' | 'update130' | 'update140'
   /** YYYY-MM-DD, for the list and for ordering. */
   releaseDate: string
   /** At least one. A release with several changes is one card of pages, not several cards. */
@@ -75,6 +79,22 @@ export type ShownAnnouncement = Announcement & {
 }
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
+  {
+    id: 'update_1_4_0_2026_12',
+    key: 'update140',
+    releaseDate: '2026-12-01',
+    pages: [
+      // The avatar is on for everyone once this ships, so the button goes to
+      // the switch that turns it off, beside the way to dress it.
+      { key: 'avatar', cta: 'personalisation' },
+      { key: 'chatPhotos', cta: 'groups' },
+      { key: 'pastActivity', cta: 'add_activity' },
+    ],
+    // As 1.3.0 did: only the newest card is put up, so an account that has
+    // still never been shown 1.1.0 gets its pages, and its Auto post foods
+    // switch, here. 1.3.0 switches nothing and stays in the list under Me.
+    folds: 'feed_auto_share_2026_10',
+  },
   {
     id: 'update_1_3_0_2026_11',
     key: 'update130',

@@ -4899,6 +4899,14 @@ The round button in the card's corner switches between them. Stats is the
 default, and the choice is per phone and per account
 (`features/avatar/preference.ts`, MMKV), like the other glance preferences.
 
+**Settings > Personalisation > Avatar** turns the avatar off altogether, in the
+same store and on by default. Off, the card is the stats alone: no button in
+the corner, no bite over the stats when a meal lands, and no drawings decoded.
+A meal that lands while it is off is spent there and then, so turning it back
+on does not play a bite for it. The card's second row, Customise avatar, opens
+the wardrobe (`/avatar`), which is otherwise reached only by tapping the
+avatar, so it shows only while the avatar is on.
+
 ### The mood is the ring's numbers
 
 `calorieMood` reads what was eaten against the day's budget, the same two
@@ -8316,6 +8324,23 @@ names the Apple Watch there and nowhere else: the watch app is iOS only.
   profile within 30 seconds, so a card another phone has shown is not shown
   again from a persisted cache.
 
+### 1.4.0
+
+`update_1_4_0_2026_12` is three pages, each picture drawn in
+`Update140Preview.tsx`: the reader's own avatar, in the outfit they chose,
+standing in Today's summary card with the day's figure under it (button:
+Personalisation, where its switch and Customise avatar are, since the avatar is
+on for everyone once this ships); two food photos in a group chat, the bundled
+onboarding nasi lemak and laksa, with reactions under the first (button:
+Groups); and the add-activity page in miniature, a game of badminton yesterday
+with its length and calories (button: Add activity, which opens
+`/activity/add` for today).
+
+It folds the 1.1.0 card, as 1.3.0 did and for the same reason: only the
+newest card is put up, so an account that has still never been shown 1.1.0
+needs its pages and its Auto post foods switch to come with this one. 1.3.0
+switches nothing and stays in the list under Me.
+
 ### 1.3.0
 
 `update_1_3_0_2026_11` is four pages, one per change in the release, each
@@ -8902,9 +8927,9 @@ user text. Extend the source type and these tables together when its domain chan
 | Rating skip `reason` / `RatingSkipReason` | `too_soon_after_install`, `too_soon_after_update`, `too_few_meals`, `too_few_active_days`, `asked_recently`, `asked_on_this_version` | `lib/rating/state.ts`; first failing gate at a checkpoint |
 | Counts and durations | `results`, `position`, `ingredients`, `servings`, `components`, `count`, `days`, `duration_ms`, `tier` | Shape/operation diagnostics. Search result counts/positions describe the answer or selected result, not diary nutrition |
 | Widget water `preset` | Home-screen action preset volume | Widget action choice; no daily water total or diary history |
-| `announcement` | An id from `features/news/announcements.ts`, lowercase letters, digits and underscores (checked by `see_announcements`); currently `update_1_3_0_2026_11`, `groups_2026_10` and `feed_auto_share_2026_10` | Never free text; a renamed id is a new announcement |
+| `announcement` | An id from `features/news/announcements.ts`, lowercase letters, digits and underscores (checked by `see_announcements`); currently `update_1_4_0_2026_12`, `update_1_3_0_2026_11`, `groups_2026_10` and `feed_auto_share_2026_10` | Never free text; a renamed id is a new announcement |
 | `source` / `AnnouncementSource` | `launch`, `settings` | `launch` is the card the app puts over Today; `settings` is one opened from the News list under Me |
-| `cta` / `AnnouncementCta` | `edit_profile`, `personalisation`, `groups`, `recipes`, `social`, `locations` | Where a page's button leads, named for analytics; a tap, not a changed setting |
+| `cta` / `AnnouncementCta` | `edit_profile`, `personalisation`, `groups`, `recipes`, `social`, `locations`, `add_activity` | Where a page's button leads, named for analytics; a tap, not a changed setting |
 | Announcement `via` | `done` ("Got it" on the last page), `close` (cross, scrim or back gesture) | Closing without a page's button |
 | Announcement `page` | The page, from 1, that the button was tapped or the card closed on | How far people read is `Dismissed` broken down by `page`; `done` is always the last page |
 | Group `visibility`, `via`, `by`, `meal`, `reaction` | `private`/`public`; `invite`/`public`; `handle`/`email` (an email address typed into the invite field); `breakfast`/`lunch`/`dinner` (the board column, not the diary's `Meal`); `like`/`dislike` | `src/lib/analytics/events.ts`; never a group name, a handle, an address, a food or a message |

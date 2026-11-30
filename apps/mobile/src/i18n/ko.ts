@@ -2005,6 +2005,24 @@ export const ko = {
     done: '확인',
     next: '다음',
     pageOf: '{{count}}페이지 중 {{page}}페이지',
+    update140: {
+      title: '아바타, 채팅 사진 등',
+    },
+    avatar: {
+      title: '내 아바타를 만나보세요',
+      body: '오늘에 기록한 식사를 모두 먹어요. 꾸미거나 끄려면 개인화에서 하세요.',
+      previewLabel: '오늘 화면의 내 아바타',
+    },
+    chatPhotos: {
+      title: '그룹 채팅에서 사진 보내기',
+      body: '그룹에 사진을 공유하거나 @로 친구를 언급하세요.',
+      previewLabel: '그룹 채팅에 공유한 사진 예시',
+    },
+    pastActivity: {
+      title: '지난 활동 추가하기',
+      body: '산책이나 경기를 기록하지 못했나요? 소모한 칼로리와 함께 추가하세요.',
+      previewLabel: '직접 추가한 활동 예시',
+    },
     update130: {
       title: '영상 레시피, 하나로 합친 소셜 탭 등',
     },
@@ -2748,6 +2766,11 @@ export const ko = {
     toggle: {
       stats: '통계 보기',
       avatar: '아바타 보기',
+    },
+    settings: {
+      title: '아바타',
+      show: '오늘에 아바타 보기',
+      customise: '아바타 꾸미기',
     },
     mood: {
       hungry: '배고파요',

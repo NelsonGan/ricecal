@@ -81,10 +81,44 @@ it('folds the 1.1.0 card into the Groups card only for an account that missed it
   expect(withMissed(groups, undefined).claims).toHaveLength(1)
 })
 
-it('makes the 1.3.0 card the newest, with its four pages and their buttons', () => {
-  expect(announcementDue(onboarded(['groups_2026_10', 'feed_auto_share_2026_10']))?.id).toBe(
-    'update_1_3_0_2026_11',
-  )
+it('makes the 1.4.0 card the newest, with its three pages and their buttons', () => {
+  expect(
+    announcementDue(
+      onboarded(['update_1_3_0_2026_11', 'groups_2026_10', 'feed_auto_share_2026_10']),
+    )?.id,
+  ).toBe('update_1_4_0_2026_12')
+  const update = ANNOUNCEMENTS.find((a) => a.id === 'update_1_4_0_2026_12')
+  expect(update?.enables).toBeUndefined()
+  expect(update?.pages.map((page) => [page.key, page.cta])).toEqual([
+    ['avatar', 'personalisation'],
+    ['chatPhotos', 'groups'],
+    ['pastActivity', 'add_activity'],
+  ])
+})
+
+it('carries the 1.1.0 switch on into the 1.4.0 card, and not the 1.3.0 or Groups pages', () => {
+  const update = ANNOUNCEMENTS.find((a) => a.id === 'update_1_4_0_2026_12')
+  if (!update) throw new Error('update')
+  const missed = withMissed(update, [])
+  expect(missed.pages.map((page) => page.key)).toEqual([
+    'avatar',
+    'chatPhotos',
+    'pastActivity',
+    'workouts',
+    'feedAutoShare',
+    'photoNote',
+  ])
+  expect(missed.claims).toEqual([
+    { id: 'update_1_4_0_2026_12', enables: undefined },
+    { id: 'feed_auto_share_2026_10', enables: { autoPostFoods: true } },
+  ])
+  // Saw 1.1.0 but nothing since: only its own pages, and nothing switched.
+  const seen = withMissed(update, ['feed_auto_share_2026_10'])
+  expect(seen.pages).toHaveLength(3)
+  expect(seen.claims).toEqual([{ id: 'update_1_4_0_2026_12', enables: undefined }])
+})
+
+it('keeps the 1.3.0 card in the list, with its four pages and their buttons', () => {
   const update = ANNOUNCEMENTS.find((a) => a.id === 'update_1_3_0_2026_11')
   expect(update?.enables).toBeUndefined()
   expect(update?.pages.map((page) => [page.key, page.cta])).toEqual([

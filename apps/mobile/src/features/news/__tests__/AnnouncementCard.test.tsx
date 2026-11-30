@@ -38,6 +38,11 @@ jest.mock('../Update130Preview', () => ({
   MealPlacesPreview: () => null,
   KitchenUnitsPreview: () => null,
 }))
+jest.mock('../Update140Preview', () => ({
+  AvatarPreview: () => null,
+  ChatPhotosPreview: () => null,
+  PastActivityPreview: () => null,
+}))
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -325,4 +330,25 @@ it('opens Recipes from the video page', async () => {
     await view.rerender(<AnnouncementCard announcement={null} source="launch" onClose={onClose} />)
   })
   expect(mockPush).toHaveBeenCalledWith('/recipes')
+})
+
+it('opens Personalisation from the avatar page and Add activity from the last page', async () => {
+  const latest = byId('update_1_4_0_2026_12')
+  mockProfile.seen_announcements = [feed.id, groups.id, update.id]
+  const onClose = jest.fn()
+  const view = await render(
+    <AnnouncementCard announcement={latest} source="launch" onClose={onClose} />,
+  )
+  await presented()
+  expect(screen.getByText('profile:personalisation.title')).toBeTruthy()
+  await toPage(3)
+  await fireEvent.press(screen.getByText('activity:manual.add'))
+  await withPlatform('android', async () => {
+    await view.rerender(<AnnouncementCard announcement={null} source="launch" onClose={onClose} />)
+  })
+  expect(mockPush).toHaveBeenCalledWith('/activity/add')
+  expect(track).toHaveBeenCalledWith(
+    'Announcement CTA Tapped',
+    expect.objectContaining({ announcement: latest.id, cta: 'add_activity', page: 3 }),
+  )
 })

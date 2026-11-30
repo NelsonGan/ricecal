@@ -2003,6 +2003,24 @@ export const zhHant = {
     done: '知道了',
     next: '下一步',
     pageOf: '第 {{page}} 頁，共 {{count}} 頁',
+    update140: {
+      title: '你的形象、聊天照片等',
+    },
+    avatar: {
+      title: '認識你的形象',
+      body: '你在「今天」記錄的每一餐，它都會吃掉。可在「個人化」中裝扮它或關閉它。',
+      previewLabel: '「今天」頁上的你的形象',
+    },
+    chatPhotos: {
+      title: '在小組聊天裡傳照片',
+      body: '和小組分享照片，或 @提及好友。',
+      previewLabel: '小組聊天中分享照片的範例',
+    },
+    pastActivity: {
+      title: '補記過去的活動',
+      body: '忘了記錄散步或球賽？補記上去，連同消耗的熱量。',
+      previewLabel: '手動新增活動的範例',
+    },
     update130: {
       title: '影片食譜、社交分頁等更新',
     },
@@ -2746,6 +2764,11 @@ export const zhHant = {
     toggle: {
       stats: '顯示數據',
       avatar: '顯示形象',
+    },
+    settings: {
+      title: '形象',
+      show: '在「今天」顯示形象',
+      customise: '裝扮形象',
     },
     mood: {
       hungry: '餓了',

@@ -2027,6 +2027,24 @@ export const id = {
     done: 'Oke',
     next: 'Lanjut',
     pageOf: 'Halaman {{page}} dari {{count}}',
+    update140: {
+      title: 'Avatarmu, foto di obrolan, dan lainnya',
+    },
+    avatar: {
+      title: 'Kenalan dengan avatarmu',
+      body: 'Avatar memakan setiap makanan yang kamu catat di Hari ini. Dandani atau matikan di Personalisasi.',
+      previewLabel: 'Avatarmu di Hari ini',
+    },
+    chatPhotos: {
+      title: 'Kirim foto di obrolan grup',
+      body: 'Bagikan foto ke grupmu, atau @sebut teman.',
+      previewLabel: 'Contoh foto yang dibagikan di obrolan grup',
+    },
+    pastActivity: {
+      title: 'Tambah aktivitas yang lalu',
+      body: 'Lupa mencatat jalan kaki atau pertandingan? Tambahkan beserta kalori yang terbakar.',
+      previewLabel: 'Contoh aktivitas yang ditambahkan manual',
+    },
     update130: {
       title: 'Resep dari video, satu tab Sosial, dan lainnya',
     },
@@ -2772,6 +2790,11 @@ export const id = {
     toggle: {
       stats: 'Tampilkan statistik',
       avatar: 'Tampilkan avatar',
+    },
+    settings: {
+      title: 'AVATAR',
+      show: 'Tampilkan avatar di Hari ini',
+      customise: 'Dandani avatar',
     },
     mood: {
       hungry: 'Lapar',

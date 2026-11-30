@@ -2003,6 +2003,24 @@ export const zhHans = {
     done: '知道了',
     next: '下一步',
     pageOf: '第 {{page}} 页，共 {{count}} 页',
+    update140: {
+      title: '你的形象、聊天照片等',
+    },
+    avatar: {
+      title: '认识你的形象',
+      body: '你在“今天”记录的每一餐，它都会吃掉。可在“个性化”中装扮它或关闭它。',
+      previewLabel: '“今天”页上的你的形象',
+    },
+    chatPhotos: {
+      title: '在小组聊天里发照片',
+      body: '和小组分享照片，或 @提及好友。',
+      previewLabel: '小组聊天中分享照片的示例',
+    },
+    pastActivity: {
+      title: '补记过去的活动',
+      body: '忘了记录散步或球赛？补记上去，连同消耗的热量。',
+      previewLabel: '手动添加活动的示例',
+    },
     update130: {
       title: '视频食谱、社交标签页等更新',
     },
@@ -2746,6 +2764,11 @@ export const zhHans = {
     toggle: {
       stats: '显示数据',
       avatar: '显示形象',
+    },
+    settings: {
+      title: '形象',
+      show: '在“今天”显示形象',
+      customise: '装扮形象',
     },
     mood: {
       hungry: '饿了',

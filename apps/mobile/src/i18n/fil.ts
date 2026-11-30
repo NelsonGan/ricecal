@@ -2048,6 +2048,24 @@ export const fil = {
     done: 'Sige',
     next: 'Susunod',
     pageOf: 'Pahina {{page}} ng {{count}}',
+    update140: {
+      title: 'Ang avatar mo, litrato sa chat at iba pa',
+    },
+    avatar: {
+      title: 'Kilalanin ang avatar mo',
+      body: 'Kinakain nito ang bawat pagkaing ini-log mo sa Ngayon. Bihisan ito, o i-off, sa Personalisasyon.',
+      previewLabel: 'Ang avatar mo sa Ngayon',
+    },
+    chatPhotos: {
+      title: 'Magpadala ng litrato sa group chat',
+      body: 'Magbahagi ng litrato sa grupo mo, o @banggitin ang kaibigan.',
+      previewLabel: 'Halimbawa ng mga litratong ibinahagi sa group chat',
+    },
+    pastActivity: {
+      title: 'Magdagdag ng nakaraang aktibidad',
+      body: 'Nakalimutan ang isang lakad o laro? Idagdag ito kasama ang nasunog na calories.',
+      previewLabel: 'Halimbawa ng aktibidad na idinagdag mo',
+    },
     update130: {
       title: 'Recipe mula sa video, iisang Social tab at iba pa',
     },
@@ -2798,6 +2816,11 @@ export const fil = {
     toggle: {
       stats: 'Ipakita ang stats',
       avatar: 'Ipakita ang avatar',
+    },
+    settings: {
+      title: 'AVATAR',
+      show: 'Ipakita ang avatar sa Ngayon',
+      customise: 'Bihisan ang avatar',
     },
     mood: {
       hungry: 'Gutom',

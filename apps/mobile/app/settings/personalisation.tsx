@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { type Meal, useMealTimes, useSettings, useUpdateMealTime, useUpdateSettings } from '@/data'
+import { AvatarSettingsCard } from '@/features/avatar'
 import { LocationsSettingsCard } from '@/features/places'
 import { ToggleRow } from '@/features/shared'
 import { useBack } from '@/lib/navigation'
@@ -38,8 +39,8 @@ const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner']
 const MINUTE_STEP = 5
 
 /**
- * Settings / personalisation: when the user's meals are, and how the camera
- * logs them.
+ * Settings / personalisation: when the user's meals are, how the camera logs
+ * them, and whether Today shows the avatar.
  *
  * One screen, because the times belong to the person rather than to the reminders
  * that read them: the same three rows decide when a reminder fires and, on a
@@ -129,9 +130,15 @@ export default function PersonalisationScreen() {
         )}
       </Card>
 
-      {/* With two panes, the meal times are the first and the photo note the
-          second, so no row runs across the fold. */}
+      {/* With two panes, the meal times are the first and the avatar, the
+          photo note and Locations the second, so no row runs across the fold. */}
       <Aside>
+        {/* The avatar on Today, and the way to its wardrobe (README: The
+            avatar on Today). Per phone, like the card it switches. First in
+            this column so the 1.4.0 news card's button lands on it above the
+            fold, rather than under a Locations card that grows when on. */}
+        <AvatarSettingsCard />
+
         <Card contentClassName="gap-0">
           {/* A switch shows a position whatever it is given, so it waits for the
               row rather than claiming "on" for a beat and then flipping. */}
