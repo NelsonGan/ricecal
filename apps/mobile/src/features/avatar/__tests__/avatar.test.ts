@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { hiddenRegion } from '../clipPath'
 import { EDGE_STEP, EDGES, HAIR_CROWNS, SPANS } from '../clips.generated'
 import { AVATAR_LAYERS, HAT_HAIR_CLIP } from '../layers.generated'
@@ -9,14 +11,18 @@ import { ACTIONS, DISSOLVE_MS, sample, windowOpacity } from '../timeline'
 import {
   BASES,
   defaultOutfit,
+  FREE_TILES,
   freeOutfit,
+  freeSave,
   HIDES_HAIR,
   hidesAccessory,
+  isFreeItem,
   itemsFor,
   type Outfit,
   parseOutfit,
   SLOTS,
   serialiseOutfit,
+  tilesFor,
   WARDROBE,
   withBase,
 } from '../wardrobe'
@@ -253,9 +259,82 @@ describe('parseOutfit', () => {
     expect(outfit.headwear).toBeNull()
   })
 
-  it('shows a free account the default outfit on its base, keeping the saved one', () => {
-    const saved = { ...defaultOutfit('girl'), top: 'puff' as const }
-    expect(freeOutfit(saved)).toEqual(defaultOutfit('girl'))
+  it('shows a free account its first-row pieces and the default for the rest', () => {
+    const saved: Outfit = {
+      ...defaultOutfit('girl'),
+      hair: 'bob',
+      top: 'puff',
+      shoes: 'green',
+      headwear: 'tudung',
+      accessory: 'cat-eye',
+    }
+    expect(freeOutfit(saved)).toEqual({
+      ...defaultOutfit('girl'),
+      hair: 'bob',
+      shoes: 'green',
+      accessory: 'cat-eye',
+    })
+  })
+})
+
+describe('the free wardrobe', () => {
+  it('is the first row of every slot, and holds every default', () => {
+    for (const base of BASES) {
+      const plain = defaultOutfit(base)
+      for (const slot of SLOTS) {
+        const tiles = tilesFor(base, slot)
+        expect(tiles.filter((item) => isFreeItem(base, slot, item))).toEqual(
+          tiles.slice(0, FREE_TILES),
+        )
+        expect(isFreeItem(base, slot, plain[slot])).toBe(true)
+      }
+    }
+  })
+
+  it('is the list Postgres enforces on what friends see', () => {
+    const sql = readFileSync(
+      join(__dirname, '../../../../../supabase/schemas/98_social_avatar.sql'),
+      'utf8',
+    )
+    const body = sql.match(/avatar_free_items\(\)[\s\S]*?select '([\s\S]*?)'::jsonb/)
+    if (!body?.[1]) throw new Error('private.avatar_free_items not found')
+    const expected = Object.fromEntries(
+      BASES.map((base) => [
+        base,
+        Object.fromEntries(
+          SLOTS.map((slot) => [
+            slot,
+            tilesFor(base, slot)
+              .slice(0, FREE_TILES)
+              .filter((item) => item !== null),
+          ]),
+        ),
+      ]),
+    )
+    expect(JSON.parse(body[1])).toEqual(expected)
+  })
+
+  it('saves what a free account chose without losing a Pro piece saved before', () => {
+    const saved: Outfit = { ...defaultOutfit('girl'), top: 'kebaya', headwear: 'tudung' }
+    const shown = freeOutfit(saved)
+    const current = { ...shown, shoes: 'green' as const }
+    expect(freeSave(saved, shown, current, new Set(['shoes']))).toEqual({
+      ...saved,
+      shoes: 'green',
+    })
+  })
+
+  it('writes a slot chosen to read the same as the default shown over a Pro piece', () => {
+    const saved: Outfit = { ...defaultOutfit('girl'), top: 'kebaya' }
+    const shown = freeOutfit(saved)
+    expect(freeSave(saved, shown, shown, new Set(['top'])).top).toBe('tee')
+  })
+
+  it('keeps a Pro piece through a change of base that still wears it', () => {
+    const saved: Outfit = { ...defaultOutfit('girl'), top: 'polo' }
+    const shown = freeOutfit(saved)
+    const current = withBase(shown, 'guy')
+    expect(freeSave(saved, shown, current, new Set())).toMatchObject({ base: 'guy', top: 'polo' })
   })
 })
 

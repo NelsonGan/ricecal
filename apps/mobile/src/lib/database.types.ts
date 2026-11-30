@@ -4577,6 +4577,7 @@ export type Database = {
         }
         Returns: string
       }
+      social_avatar: { Args: { p_user_id: string }; Returns: Json }
       social_blocked_profiles: {
         Args: { p_before_at?: string; p_before_id?: string; p_limit?: number }
         Returns: {

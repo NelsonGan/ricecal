@@ -1,4 +1,8 @@
 export { AvatarScreen } from './AvatarScreen'
+export { AvatarStage } from './AvatarStage'
 export { type AvatarMood, calorieMood } from './mood'
+export { renderAvatarPicture } from './picture'
 export { SummarySwitcher } from './SummarySwitcher'
+export { useAvatar } from './useAvatar'
 export { useMealLanded } from './useMealLanded'
+export { type Outfit, parseOutfit } from './wardrobe'

@@ -4351,9 +4351,9 @@ meal share a tile and swipe sideways inside it.
   whose queue keeps the stamp ahead of the check; read on the UI thread, the
   stamp could still be unwritten under a busy JS thread. A touch on a thumb
   that becomes a scroll clears the stamp, so it does not deaden the next tap.
-- **A food of one's own in the chat.** The + offers three tiles, Food, Workouts
-  and My Food, and under the one chosen a two-column grid of the viewer's recent
-  ones. My Food is their own written foods (recipes); sharing one
+- **A food of one's own in the chat.** The + offers four tiles, Food,
+  Workouts, My Food and Avatar (below), and under each of the first three a
+  two-column grid of the viewer's recent ones. My Food is their own written foods (recipes); sharing one
   (`group_messages.recipe_id`, only the sender's own) draws a card read live
   through `private.group_recipe`: photo, name, a serving's calories, how many
   it feeds. It hands members the recipe's `share_slug`, so sharing into a group
@@ -4362,6 +4362,17 @@ meal share a tile and swipe sideways inside it.
   `save_shared_recipe_copy`, gated as the recipe page is (`useCopyRecipe`).
   Deleting the recipe deletes the message. Its body is "Name (520 kcal)" for a
   push and an older app.
+- **Your avatar in the chat.** A fourth tile, Avatar, shows the viewer's own
+  figure in a wink and a thumbs up over one Send button. It goes as an
+  ordinary chat photo: `renderAvatarPicture` (`features/avatar/picture.tsx`)
+  draws the resting pose off screen with Skia, from the same layers and clips
+  as the moving figure, onto a pale pandan floor at 1200 by 900, the 4:3 a
+  bubble crops every photo to, so the whole figure shows in the thread. It is
+  then uploaded and sent like a picked photo, so every app that draws a chat
+  photo, an older one included, shows it, and nothing new is stored. The
+  outfit is the one this phone draws for its owner, so a free account's Pro
+  pieces are already off; a doctored app could send any picture, as it could
+  through the photo button, so there is nothing more to enforce.
 - **Joins, likes and dislikes as quiet lines.** A member joining writes a
   `joined` row (not the one who made the group), and a like or a dislike of a
   fellow member's food a `liked` or `disliked` row in each group the two share
@@ -5079,6 +5090,29 @@ a walk across a group's board, is an entry in `ACTIONS`: its poses and its
 tracks. Many figures on one screen pass `phase` so they do not breathe in
 step.
 
+### Who sees it
+
+A social profile draws its owner's avatar at the top of the page, resting in
+the default mood: nothing about anybody's day leaves with it. Your own comes
+from this phone (`useAvatar`), so a save shows at once; anyone else's from
+`public.social_avatar(p_user_id)`, since `user_settings` is owner-only. It
+answers null for anybody who never saved an outfit (the app would otherwise
+draw a base guessed from the profile's sex, which is not theirs to publish),
+and only to the people who may see the profile and whom `social_is_pro`
+answers for (the owner, or a public profile in the feed), plus a private
+profile's followers, since a friend's page is where it belongs.
+
+**What other people see is enforced in Postgres.** The wardrobe gate is the
+client's for the owner's own figure, like the trend ranges, but a free
+account's outfit as anybody else reads it keeps only its base and the pieces
+in `private.avatar_free_items()`, each slot's first row; a dropped slot draws
+its default in the app, which is always a free piece. That list mirrors
+`isFreeItem` in `wardrobe.ts`, and `avatar.test.ts` reads the schema file and
+fails when the two disagree, so a new piece added at the front of a slot
+moves the row in both or in neither. A Pro account's outfit goes out whole,
+including ids a reading app does not know, which `parseOutfit` draws as the
+slot's default.
+
 ### The wardrobe, and who gets it
 
 Eight slots (hair, face, top, bottom, shoes, headwear, accessory, held), each
@@ -5093,14 +5127,17 @@ hairstyles. Every piece fits both bodies, but each base has its own wardrobe
 on the guy, no kain pelikat, samping, songkok or baju Melayu on the girl.
 Switching base keeps what the new base also wears and swaps the rest for its
 defaults, and a stored piece the base does not wear reads as the default.
-Everyone picks guy or girl;
+Everyone picks guy or girl and
+the first row of every slot's grid (`FREE_TILES`, four tiles, "none" included
+where a slot can be empty, so each slot's default is always free); the rest of
 the wardrobe is Pro, refused through `useRequirePro('avatar')` like any other
-gate. A free account sees every piece and gets the paywall when it taps one.
-The gate is the client's alone, like the trend ranges: the outfit is only ever
-drawn for its owner, and a free account draws the plain outfit whatever is
-stored. If the avatar is ever shown to other people, enforce it in Postgres
-first. Only a definite "not Pro" draws the plain outfit; while the entitlement
-is still loading or unknown (a cold start, offline) the saved one stays on.
+gate. A free account sees every piece, the ones past the first row marked Pro,
+and gets the paywall when it taps one. On its own phone a free account draws
+its saved first-row pieces and the default for the rest (`freeOutfit`), and a
+save writes what it chose over the saved outfit (`freeSave`), so a Pro piece
+saved under a subscription that has lapsed waits for it to come back. Only a
+definite "not Pro" draws the free outfit; while the entitlement is still
+loading or unknown (a cold start, offline) the saved one stays on.
 
 The outfit is `user_settings.avatar`, a jsonb object of item ids, so it follows
 the account to every phone. It is an object rather than a column per slot
@@ -7700,7 +7737,7 @@ is on **Me, Edit** for everybody who never reaches a paywall.
 | groups led at once (joining is never limited) | 2 | unlimited |
 | group icons | 7 drawings | 34 drawings, or an uploaded picture |
 | gold ring round your face | no | yes |
-| avatar on Today | the default outfit, guy or girl | the whole wardrobe |
+| avatar on Today, a profile and the chat | guy or girl, and the first row of each wardrobe slot (4 tiles) | the whole wardrobe |
 | trends | 7 days | 7d / 30d / a year |
 | workout progress chart | 3 months | a year, all time |
 | reviews | the newest week | every week and month |

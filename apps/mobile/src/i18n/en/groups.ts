@@ -121,7 +121,11 @@ export const groups = {
   tabWorkouts: 'Workouts',
   /** The viewer's own recipes, as the chat's + offers them. */
   tabMyFood: 'My recipes',
+  tabAvatar: 'Avatar',
   shareMyFoodEmpty: 'Recipes you write show here.',
+  avatarHint: 'Say hi with your avatar',
+  sendAvatar: 'Send avatar',
+  avatarFailed: 'Couldn’t draw your avatar. Try again.',
   shareFoodEmpty: 'Foods you post show here.',
   shareWorkoutEmpty: 'Workouts you log or record show here.',
   /** The figures on a workout card in the chat, each over its value. */

@@ -1,9 +1,15 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { type ReactElement, useCallback, useRef, useState } from 'react'
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
+import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { useAvatarUrl, useEntitlement, useProfile, useUserId } from '@/data'
-import { useSocialPosts, useSocialProfile, useSocialWorkoutCount } from '@/data/social'
+import {
+  useSocialAvatar,
+  useSocialPosts,
+  useSocialProfile,
+  useSocialWorkoutCount,
+} from '@/data/social'
+import { AvatarStage, parseOutfit, useAvatar } from '@/features/avatar'
 import {
   ContentSafety,
   FollowButton,
@@ -29,13 +35,16 @@ import {
   useWindowLayout,
 } from '@/ui'
 
+/** The avatar's stage at the top of a profile: about a third of a phone's screen. */
+const STAGE_HEIGHT = 260
+
 export default function ProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   return <Profile key={id} id={id} />
 }
 
 function Profile({ id }: { id: string }) {
-  const { t } = useTranslation('social')
+  const { t } = useTranslation(['social', 'avatar'])
   const router = useRouter()
   const viewer = useUserId()
   const ownProfile = useProfile()
@@ -57,11 +66,34 @@ function Profile({ id }: { id: string }) {
   const bio = person?.bio || account?.bio
   const avatarPath = person?.avatar_path ?? account?.avatar_path
   const ownAvatar = useAvatarUrl(mine ? (avatarPath ?? undefined) : undefined)
+  // The avatar, resting: nothing about anybody's day is drawn on it. Your own
+  // comes from this phone so a save shows at once; anyone else's from the
+  // server, which has taken a free account's Pro pieces off.
+  const focused = useIsFocused()
+  const own = useAvatar()
+  const theirs = useSocialAvatar(id, !mine).data
+  const figure = useMemo(() => {
+    if (mine) return own.chosen && !own.loading ? own.outfit : null
+    return theirs && typeof theirs === 'object' && !Array.isArray(theirs)
+      ? parseOutfit(theirs, 'guy')
+      : null
+  }, [mine, own.chosen, own.loading, own.outfit, theirs])
   const header = visible ? (
     <View className="border-b-2 border-track bg-surface px-5 pb-5 pt-2">
       {/* The band runs the width of the grid under it; what is in it keeps to
           a phone's, so an iPad's button is not a metre long. */}
       <View className="w-full max-w-[600px] gap-4 self-center">
+        {figure ? (
+          <AvatarStage
+            outfit={figure}
+            height={STAGE_HEIGHT}
+            animated={focused}
+            accessibilityLabel={t('avatarOf', { name })}
+            accessibilityHint={mine ? t('avatar:openHint') : undefined}
+            onPress={mine ? () => router.push('/avatar') : undefined}
+            className="mt-2"
+          />
+        ) : null}
         <View className="flex-row items-center gap-4">
           <ProRing pro={person?.is_pro ?? (mine && entitled)} size="lg">
             <SocialPhoto

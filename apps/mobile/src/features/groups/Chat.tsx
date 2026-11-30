@@ -88,6 +88,7 @@ import { useBlockAuthor } from '@/data/moderation'
 import { REPORT_REASONS, type ReportReason } from '@/data/types'
 import { count, distance, duration } from '@/features/activity/format'
 import { showsDistance, workoutIcon, workoutKindKey } from '@/features/activity/workoutKind'
+import { AvatarStage, renderAvatarPicture, useAvatar } from '@/features/avatar'
 import { useCopyRecipe } from '@/features/recipes'
 import { MealPhoto, type Outgoing, useOutbox } from '@/features/shared'
 import { QueryNotice, SocialPhoto } from '@/features/social/components'
@@ -492,6 +493,20 @@ export function ChatScreen({
   const sendFood = useCallback((post: RecentFoodPost) => share({ food: foodOf(post) }), [share])
   const sendWorkout = useCallback((workout: ChatWorkout) => share({ workout }), [share])
   const sendRecipe = useCallback((recipe: Recipe) => share({ recipe: recipeOf(recipe) }), [share])
+  // The avatar goes as an ordinary photo: every app that can draw a chat
+  // photo, an older one included, shows it, and nothing new is stored.
+  const sendAvatar = useCallback(
+    (uri: string) => {
+      setPicking(false)
+      send('', {
+        photo: { path: '', local_uri: uri },
+        ...(replying ? { replyTo: quoteOf(replying) } : {}),
+      })
+      setAnswering(null)
+      toNewest()
+    },
+    [send, replying, toNewest],
+  )
 
   const openPicker = useCallback(() => setPicking(true), [])
   const cancelReply = useCallback(() => setAnswering(null), [])
@@ -836,6 +851,7 @@ export function ChatScreen({
           onPickFood={sendFood}
           onPickWorkout={sendWorkout}
           onPickRecipe={sendRecipe}
+          onPickAvatar={sendAvatar}
         />
       </Screen>
     </Mentions.Provider>
@@ -2963,14 +2979,15 @@ function MessageMenu({
   )
 }
 
-type ShareKind = 'food' | 'workouts' | 'recipes'
+type ShareKind = 'food' | 'workouts' | 'recipes' | 'avatar'
 
 /**
- * The + beside the field: Food, Workouts and My Food in a segmented control,
- * and under the one chosen a list of the viewer's recent ones of that kind,
- * one tap to share. Food is a recent post, a workout one logged in the app or
- * recorded by a health store, My Food one of their own written foods. Opens
- * on food, the thing most shared.
+ * The + beside the field: Food, Workouts, My Food and Avatar in a segmented
+ * control, and under the one chosen a list of the viewer's recent ones of
+ * that kind, one tap to share. Food is a recent post, a workout one logged in
+ * the app or recorded by a health store, My Food one of their own written
+ * foods, and Avatar their own avatar, sent as a picture. Opens on food, the
+ * thing most shared.
  */
 function SharePicker({
   visible,
@@ -2978,12 +2995,15 @@ function SharePicker({
   onPickFood,
   onPickWorkout,
   onPickRecipe,
+  onPickAvatar,
 }: {
   visible: boolean
   onClose: () => void
   onPickFood: (post: RecentFoodPost) => void
   onPickWorkout: (workout: ChatWorkout) => void
   onPickRecipe: (recipe: Recipe) => void
+  /** The avatar drawn into a picture, by its local file. */
+  onPickAvatar: (uri: string) => void
 }) {
   const { t } = useTranslation(['groups', 'common'])
   const [kind, setKind] = useState<ShareKind>('food')
@@ -3009,6 +3029,7 @@ function SharePicker({
             { value: 'food', label: t('tabFood') },
             { value: 'workouts', label: t('tabWorkouts') },
             { value: 'recipes', label: t('tabMyFood') },
+            { value: 'avatar', label: t('tabAvatar') },
           ]}
         />
         {/* Five rows tall whatever is in it, so the sheet holds its height
@@ -3018,8 +3039,10 @@ function SharePicker({
             <FoodChoices visible={visible} onPick={onPickFood} />
           ) : kind === 'workouts' ? (
             <WorkoutChoices visible={visible} onPick={onPickWorkout} />
-          ) : (
+          ) : kind === 'recipes' ? (
             <RecipeChoices visible={visible} onPick={onPickRecipe} />
+          ) : (
+            <AvatarChoice visible={visible} onPick={onPickAvatar} />
           )}
         </View>
       </View>
@@ -3227,6 +3250,53 @@ function RecipeChoices({
     </View>
   )
 }
+
+/** The figure in the avatar tab, and the picture sent: a wink and a thumbs up, as a hello. */
+const AVATAR_SHARE_MOOD = 'close'
+
+/**
+ * The viewer's avatar as it will arrive, and one button to send it. It goes
+ * as a picture of the figure resting in a wink and a thumbs up, in the outfit
+ * this phone draws for them (a free account's Pro pieces are off, as on Today).
+ */
+function AvatarChoice({ visible, onPick }: { visible: boolean; onPick: (uri: string) => void }) {
+  const { t } = useTranslation('groups')
+  const toast = useToast()
+  const { outfit, loading } = useAvatar()
+  const [drawing, setDrawing] = useState(false)
+  const send = async () => {
+    setDrawing(true)
+    try {
+      const uri = await renderAvatarPicture(outfit, AVATAR_SHARE_MOOD)
+      if (uri) onPick(uri)
+      else toast.show({ title: t('avatarFailed'), tone: 'error' })
+    } catch {
+      toast.show({ title: t('avatarFailed'), tone: 'error' })
+    } finally {
+      setDrawing(false)
+    }
+  }
+  if (loading) return <ChoicesSkeleton />
+  return (
+    <View className="gap-md">
+      <AvatarStage
+        outfit={outfit}
+        mood={AVATAR_SHARE_MOOD}
+        height={AVATAR_STAGE}
+        animated={visible}
+        accessibilityLabel={t('avatarHint')}
+      />
+      <Text variant="meta" className="text-center">
+        {t('avatarHint')}
+      </Text>
+      <Button fullWidth loading={drawing} disabled={drawing} onPress={send}>
+        {t('sendAvatar')}
+      </Button>
+    </View>
+  )
+}
+/** The avatar's stage, leaving the five rows' height for its line and button. */
+const AVATAR_STAGE = CHOICES * CHOICE_ROW - 108
 
 /** "Today, 12:42", "Yesterday, 19:05" or a date, for a post or a workout. */
 function postedAt(createdAt: string, today: string, yesterday: string): string {

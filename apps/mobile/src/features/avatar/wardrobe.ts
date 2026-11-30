@@ -528,10 +528,58 @@ export function withItem(outfit: Outfit, slot: Slot, item: string | null): Outfi
   return { ...outfit, [slot]: item } as Outfit
 }
 
+/** How many tiles a free account may choose in each slot: the grid's first row. */
+export const FREE_TILES = 4
+
 /**
- * What a free account wears: the default outfit on the base it chose. The
- * saved outfit is kept, so it comes back the day the subscription does.
+ * What a slot offers, tile by tile, in the order the customise grid draws it:
+ * "none" first where the slot can be empty, then the base's pieces.
+ */
+export function tilesFor(base: AvatarBase, slot: Slot): (string | null)[] {
+  return [...(OPTIONAL[slot] ? [null] : []), ...(itemsFor(base, slot) as readonly string[])]
+}
+
+/**
+ * Whether a free account may wear `item`: it is in the first row of its
+ * slot's grid. Each slot's default is its first tile, so the plain outfit is
+ * always free. Postgres holds the same list (`private.avatar_free_items`) and
+ * enforces it on the outfit other people see; a test keeps the two in step.
+ */
+export function isFreeItem(base: AvatarBase, slot: Slot, item: string | null): boolean {
+  return tilesFor(base, slot).slice(0, FREE_TILES).includes(item)
+}
+
+/**
+ * What a free account wears: whatever of the saved outfit is in each slot's
+ * first row, and the slot's default for the rest. The saved outfit is kept,
+ * so the rest comes back the day the subscription does.
  */
 export function freeOutfit(outfit: Outfit): Outfit {
-  return defaultOutfit(outfit.base)
+  const fallback = defaultOutfit(outfit.base)
+  const out = { ...outfit }
+  for (const slot of SLOTS) {
+    if (!isFreeItem(outfit.base, slot, outfit[slot])) Object.assign(out, { [slot]: fallback[slot] })
+  }
+  return out
+}
+
+/**
+ * What a free account saves: the outfit saved before (on the base now
+ * chosen), with the slots changed on this screen laid over it. A Pro piece
+ * saved under a subscription that has lapsed stays saved, rather than being
+ * written over by the default the screen shows in its place.
+ */
+export function freeSave(
+  saved: Outfit,
+  shown: Outfit,
+  current: Outfit,
+  touched: ReadonlySet<string>,
+): Outfit {
+  const from = withBase(shown, current.base)
+  const out = { ...withBase(saved, current.base) }
+  for (const slot of SLOTS) {
+    if (touched.has(slot) || current[slot] !== from[slot])
+      Object.assign(out, { [slot]: current[slot] })
+  }
+  return out
 }

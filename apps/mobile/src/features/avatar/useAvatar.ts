@@ -31,6 +31,13 @@ export function useAvatar() {
     outfit,
     saved,
     free,
+    /**
+     * Whether an outfit was ever saved. Only then is it on the profile page:
+     * before that the base is a guess from the profile's sex.
+     */
+    chosen: Boolean(
+      stored && typeof stored === 'object' && !Array.isArray(stored) && 'base' in stored,
+    ),
     // Until both have answered, `saved` is a guess (the defaults, on a base
     // read from a profile that is not there yet), and must not be saved over
     // the real one.
