@@ -156,6 +156,7 @@ export { SessionProvider, useSession, useUserId } from './session'
 export {
   focusOf,
   type TrackFocus,
+  UPDATE_SETTINGS_KEY,
   useMealTimes,
   useSettings,
   useUpdateMealTime,

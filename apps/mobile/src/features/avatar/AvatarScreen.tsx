@@ -25,12 +25,14 @@ import { useAvatar, useSaveAvatar } from './useAvatar'
 import {
   type AvatarBase,
   BASES,
+  freeOutfit,
+  freeSave,
   hidesAccessory,
-  itemsFor,
-  OPTIONAL,
+  isFreeItem,
   type Outfit,
   SLOTS,
   type Slot,
+  tilesFor,
   withBase,
   withItem,
 } from './wardrobe'
@@ -183,9 +185,10 @@ function same(a: Outfit, b: Outfit): boolean {
 /**
  * Your avatar: dress the figure on Today (README: The avatar on Today).
  *
- * The base is everybody's to choose; the wardrobe is Pro. A free account
- * sees every piece and is offered Pro when it taps one, rather than a screen
- * of padlocks it cannot try.
+ * The base and the first row of every slot are everybody's to choose; the
+ * rest of the wardrobe is Pro. A free account sees every piece and is offered
+ * Pro when it taps one past the first row, rather than a screen of padlocks
+ * it cannot try.
  *
  * Each tile is the avatar itself wearing that piece, cropped to where it goes,
  * so the choice is made on the body it will be worn on. The figure at the top
@@ -224,11 +227,17 @@ export function AvatarScreen() {
   }
 
   const chooseBase = (base: AvatarBase) => {
-    if (editable() && base !== current.base) setDraft(withBase(current, base))
+    if (!editable() || base === current.base) return
+    // A first-row piece on one base can be past the first row on the other
+    // (the guy's monocle on the girl), so a free account's switch takes it off
+    // rather than showing a piece Today and its friends will not draw.
+    const next = withBase(current, base)
+    setDraft(free ? freeOutfit(next) : next)
   }
 
   const choose = (item: string | null) => {
-    if (!editable() || !requirePro('avatar')) return
+    if (!editable()) return
+    if (!isFreeItem(current.base, slot, item) && !requirePro('avatar')) return
     // An extra the hat would hide comes with the hat off, and a hat comes with
     // the extra it would hide taken off, so neither is saved unseen.
     const base =
@@ -242,13 +251,14 @@ export function AvatarScreen() {
   }
 
   const onSave = () => {
-    // A free account changes only its base; the wardrobe it saved under Pro
-    // stays put for the day it comes back. The cache moves at once and the
-    // write follows, offline included, so the screen closes straight away.
+    // A free account writes its base and what it chose here; a piece it
+    // saved under Pro stays put for the day the subscription comes back. The
+    // cache moves at once and the write follows, offline included, so the
+    // screen closes straight away.
     save(
-      free ? withBase(saved, current.base) : current,
+      free ? freeSave(saved, shown, current, touched) : current,
       () => toast.show({ title: t('saveFailed'), tone: 'warning' }),
-      free ? undefined : touched,
+      touched,
     )
     setDraft(null)
     setTouched(new Set())
@@ -261,10 +271,7 @@ export function AvatarScreen() {
   // and an iPad's reading column never push the fourth tile onto a new row.
   const [grid, setGrid] = useState(0)
   const tile = Math.floor((grid - GAP * (COLUMNS - 1)) / COLUMNS)
-  const items: (string | null)[] = [
-    ...(OPTIONAL[slot] ? [null] : []),
-    ...(itemsFor(current.base, slot) as readonly string[]),
-  ]
+  const items = tilesFor(current.base, slot)
 
   return (
     <Screen
@@ -344,7 +351,13 @@ export function AvatarScreen() {
 
       <Card
         title={t(`slot.${slot}`)}
-        action={free ? <Badge tone="kaya">{t('pro')}</Badge> : undefined}
+        action={
+          free ? (
+            <Text variant="caption" className="text-muted">
+              {t('firstRowFree')}
+            </Text>
+          ) : undefined
+        }
       >
         <View
           className="flex-row flex-wrap"
@@ -354,6 +367,7 @@ export function AvatarScreen() {
           {tile > 0 &&
             items.map((item) => {
               const selected = current[slot] === item
+              const locked = free && !isFreeItem(current.base, slot, item)
               const label = item === null ? t('none') : t(`item.${slot}.${item}` as never)
               return (
                 <Tappable
@@ -361,7 +375,7 @@ export function AvatarScreen() {
                   onPress={() => choose(item)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={label}
+                  accessibilityLabel={locked ? `${label}, ${t('pro')}` : label}
                   className={cn(
                     'items-center justify-center overflow-hidden rounded-[14px] border-2 bg-surface-alt',
                     selected ? 'border-pandan' : 'border-transparent',
@@ -390,6 +404,12 @@ export function AvatarScreen() {
                   {selected ? (
                     <View className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-pandan">
                       <Icon set="ui" name="check" size={12} tintColor="#FFFFFF" />
+                    </View>
+                  ) : locked ? (
+                    <View className="absolute right-1 top-1" pointerEvents="none">
+                      <Badge tone="kaya" size="sm">
+                        {t('pro')}
+                      </Badge>
                     </View>
                   ) : null}
                 </Tappable>

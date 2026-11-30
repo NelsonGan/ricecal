@@ -39,6 +39,7 @@ export const social = {
   follow: 'Follow',
   unfollow: 'Unfollow',
   followsYou: 'Follows you',
+  avatarOf: '{{name}}’s avatar',
   removeFollower: 'Remove follower',
   removeFollowerBody: 'They will lose access to your followers-only posts.',
   share: 'Share to feed',

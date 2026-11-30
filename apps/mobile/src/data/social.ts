@@ -386,6 +386,22 @@ export function useSocialWorkoutCount(profileId: string) {
     ...MEMORY_OPTIONS,
   })
 }
+/**
+ * Somebody's saved avatar outfit as their profile page draws it, or null when
+ * they never saved one or the viewer may not see it. Postgres has already
+ * taken a free account's Pro pieces off; the caller parses what is left with
+ * `parseOutfit`, which gives a dropped slot its default.
+ */
+export function useSocialAvatar(profileId: string, enabled = true) {
+  const viewer = useUserId()
+  const params = { p_user_id: profileId }
+  return useQuery({
+    queryKey: keys.socialRead(viewer, 'social_avatar', params),
+    queryFn: async ({ signal }) => (await rpc('social_avatar', params, signal)) ?? null,
+    enabled: enabled && Boolean(profileId),
+    ...MEMORY_OPTIONS,
+  })
+}
 /** The caller's post of one workout, or null, for its page to offer Share or Edit post. */
 export function useWorkoutPost(workoutId: string) {
   const viewer = useUserId()

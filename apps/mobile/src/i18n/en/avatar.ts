@@ -46,6 +46,7 @@ export const avatar = {
   },
   none: 'None',
   pro: 'Pro',
+  firstRowFree: 'First row free',
   save: 'Save',
   saved: 'Avatar saved',
   saveFailed: 'Couldn’t save. Try again.',

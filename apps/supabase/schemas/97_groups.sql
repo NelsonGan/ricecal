@@ -614,7 +614,8 @@ begin
         select jsonb_build_object('id', r.id, 'author', private.group_person(r.author_id),
           'body', private.group_message_body(r, v_user),
           'is_food', r.post_id is not null, 'is_workout', num_nonnulls(r.workout_id, r.activity_id) > 0,
-          'is_recipe', r.recipe_id is not null, 'is_photo', r.photo_path is not null)
+          'is_recipe', r.recipe_id is not null, 'is_photo', r.photo_path is not null,
+          'is_avatar', r.avatar is not null)
         from public.group_messages r
         where r.id = m.reply_to_id and not r.quarantined
           and not private.social_pair_blocked(r.author_id)
@@ -630,6 +631,8 @@ begin
       -- An attached photo, signed through social_photo_claims for whoever may
       -- read this message (private.group_chat_photo_claims).
       'photo', case when m.photo_path is not null then jsonb_build_object('path', m.photo_path) end,
+      -- The author's avatar as it was sent, already as other people are shown it.
+      'avatar', m.avatar,
       -- Only asked for by an app that draws them (`p_events`), so only ever
       -- present for one. A like or a dislike names the food and whose it is,
       -- read live, with the photo or drawing the board shows for it so the

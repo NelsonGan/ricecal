@@ -181,6 +181,12 @@ create table public.group_messages (
   -- can no longer change (record_social_photo_etags), so a signature skips
   -- the HEAD it otherwise costs.
   photo_etag  text,
+  -- The author's avatar, sent into the thread: the outfit as other people are
+  -- shown it (`private.avatar_shown`) when it was sent, so a free account's
+  -- Pro pieces never reach the group, and a later change of clothes does not
+  -- rewrite what was sent. The app draws it live, without a bubble, and a tap
+  -- has it eat; the body is "👋" for a push and an app from before avatars.
+  avatar      jsonb,
   unique (author_id, request_id),
   -- Only ever the author's own, and only ever a key the photos function
   -- minted, which is how a message is kept from naming someone else's diary.
@@ -191,6 +197,11 @@ create table public.group_messages (
   -- A photo is a message of its own: it shares nothing else and is never an event.
   constraint group_messages_photo_alone check (
     photo_path is null or (event is null and num_nonnulls(post_id, workout_id, activity_id, recipe_id) = 0)
+  ),
+  -- An avatar is a message of its own, like a photo.
+  constraint group_messages_avatar_alone check (
+    avatar is null or (jsonb_typeof(avatar) = 'object' and event is null and photo_path is null
+      and num_nonnulls(post_id, workout_id, activity_id, recipe_id) = 0)
   ),
   -- A message shares one thing at most.
   constraint group_messages_one_share check (num_nonnulls(post_id, workout_id, activity_id, recipe_id) <= 1),
@@ -918,22 +929,35 @@ $$;
 -- own `chats/` folder) takes the body as its caption, and the stored body is
 -- "📷" or "📷 " and the caption, so a push, the chat bar and an app from before
 -- photos still say there was one.
+--
+-- The author's avatar (`p_avatar`) is read here from their saved outfit, as
+-- other people are shown it, rather than taken from the app, so no app can
+-- send Pro pieces it is not entitled to. It takes no caption: the body is
+-- "👋", which a push and an app from before avatars draw.
 create or replace function public.send_group_message(p_group_id uuid, p_body text, p_request_id uuid,
   p_reply_to uuid default null, p_post_id uuid default null,
   p_workout_id uuid default null, p_activity_id uuid default null, p_recipe_id uuid default null,
-  p_photo_path text default null)
+  p_photo_path text default null, p_avatar boolean default false)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_user uuid := private.group_require_member(p_group_id); v_id uuid; v_body text := btrim(coalesce(p_body, ''));
+  v_avatar jsonb;
 begin
   if p_request_id is null then
     raise exception 'Request id required' using errcode = '22023';
   end if;
   select m.id into v_id from public.group_messages m where m.author_id = v_user and m.request_id = p_request_id;
   if v_id is not null then return v_id; end if;
-  if num_nonnulls(p_post_id, p_workout_id, p_activity_id, p_recipe_id, p_photo_path) > 1 then
+  if num_nonnulls(p_post_id, p_workout_id, p_activity_id, p_recipe_id, p_photo_path,
+       nullif(coalesce(p_avatar, false), false)) > 1 then
     raise exception 'Share one thing at a time' using errcode = '22023';
   end if;
-  if p_photo_path is not null then
+  if coalesce(p_avatar, false) then
+    v_avatar := private.avatar_shown(v_user);
+    if v_avatar is null then
+      raise exception 'Avatar unavailable' using errcode = '42501', hint = 'avatar_unsaved';
+    end if;
+    v_body := '👋';
+  elsif p_photo_path is not null then
     -- The table's own check says the same; this one says it with a hint.
     if p_photo_path !~ ('^chats/' || v_user::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$') then
       raise exception 'Photo unavailable' using errcode = '42501', hint = 'photo_gone';
@@ -978,9 +1002,9 @@ begin
     raise exception 'Try again later' using errcode = 'P0001', hint = 'rate_limited';
   end if;
   insert into public.group_messages(group_id, author_id, body, request_id, reply_to_id, post_id, workout_id,
-    activity_id, recipe_id, photo_path)
+    activity_id, recipe_id, photo_path, avatar)
   values (p_group_id, v_user, v_body, p_request_id, p_reply_to, p_post_id, p_workout_id, p_activity_id, p_recipe_id,
-    p_photo_path)
+    p_photo_path, v_avatar)
   returning id into v_id;
   update public.group_members m set chat_read_at = now()
   where m.group_id = p_group_id and m.user_id = v_user;

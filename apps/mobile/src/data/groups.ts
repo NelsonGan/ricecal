@@ -250,6 +250,8 @@ export type ChatQuote = {
   is_food: boolean
   /** Missing from a server older than chat photos. */
   is_photo?: boolean
+  /** Missing from a server older than chat avatars. */
+  is_avatar?: boolean
 }
 
 /** A photo attached to a chat message, signed like any social photo. */
@@ -298,6 +300,11 @@ export type GroupMessage = {
   recipe?: ChatRecipe | null
   /** An attached photo; the body is then "📷" and any caption (`photoCaption`). */
   photo?: ChatPhoto | null
+  /**
+   * The author's avatar, sent into the thread: their outfit as other people
+   * are shown it, read with `parseOutfit`. The body is then "👋".
+   */
+  avatar?: unknown
   /** Set on a join or a like line, which takes no reply, reaction or menu. */
   event?: ChatEvent | null
   reactions?: { emoji: string; count: number }[]
@@ -741,7 +748,7 @@ export function ownMessage(
   id: string,
   body: string,
   createdAt: string,
-  extra?: Pick<GroupMessage, 'reply_to' | 'food' | 'workout' | 'recipe' | 'photo'>,
+  extra?: Pick<GroupMessage, 'reply_to' | 'food' | 'workout' | 'recipe' | 'photo' | 'avatar'>,
 ): GroupMessage {
   return {
     id,
@@ -754,6 +761,7 @@ export function ownMessage(
     workout: extra?.workout ?? null,
     recipe: extra?.recipe ?? null,
     photo: extra?.photo ?? null,
+    avatar: extra?.avatar ?? null,
     reactions: [],
     my_reaction: null,
   }
@@ -1459,8 +1467,10 @@ type GroupAction =
       recipeId?: string
       /** A photo already uploaded to the viewer's `chats/` folder; the body is its caption. */
       photoPath?: string
+      /** The viewer's own avatar; the server reads the outfit itself. */
+      avatar?: boolean
       /** The quote and the card as drawn while sending, kept on the row until a refetch. */
-      sent?: Pick<GroupMessage, 'reply_to' | 'food' | 'workout' | 'recipe' | 'photo'>
+      sent?: Pick<GroupMessage, 'reply_to' | 'food' | 'workout' | 'recipe' | 'photo' | 'avatar'>
     }
   | {
       action: 'reactMessage'
@@ -1568,6 +1578,8 @@ async function perform(input: GroupAction): Promise<unknown> {
         // Only sent with a photo, so a text message still reaches a server
         // from before photos, whose function has no such argument.
         ...(input.photoPath ? { p_photo_path: input.photoPath } : {}),
+        // The same for an avatar: only a server that draws them is asked to.
+        ...(input.avatar ? { p_avatar: true } : {}),
       })
       notify('message', id)
       return id
