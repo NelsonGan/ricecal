@@ -4899,13 +4899,13 @@ The round button in the card's corner switches between them. Stats is the
 default, and the choice is per phone and per account
 (`features/avatar/preference.ts`, MMKV), like the other glance preferences.
 
-**Settings > Personalisation > Avatar** turns the avatar off altogether, in the
+**Settings > Personalisation > Avatar** takes the avatar off Today, in the
 same store and on by default. Off, the card is the stats alone: no button in
 the corner, no bite over the stats when a meal lands, and no drawings decoded.
 A meal that lands while it is off is spent there and then, so turning it back
-on does not play a bite for it. The card's second row, Customise avatar, opens
-the wardrobe (`/avatar`), which is otherwise reached only by tapping the
-avatar, so it shows only while the avatar is on.
+on does not play a bite for it. It is about Today only: the avatar on a profile
+and in group chat (below) is unchanged, so the card's second row, Customise
+avatar, opens the wardrobe (`/avatar`) whichever way the switch is set.
 
 ### The mood is the ring's numbers
 
