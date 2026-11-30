@@ -10,18 +10,40 @@ import { createJsonStore } from '@/lib/jsonStore'
  */
 export type SummaryView = 'stats' | 'avatar'
 
-const store = createJsonStore<{ view: SummaryView }>(
+type Preference = {
+  view: SummaryView
+  /**
+   * Whether the avatar is on Today at all: the toggle in the card's corner,
+   * and the bite over the stats when a meal lands. On until turned off in
+   * Personalisation, so the release that brings it shows it to everyone.
+   */
+  enabled: boolean
+}
+
+const store = createJsonStore<Preference>(
   'ricecal-avatar',
-  (stored) => ({
-    view: (stored as { view?: unknown } | undefined)?.view === 'avatar' ? 'avatar' : 'stats',
-  }),
+  (stored) => {
+    const value = stored as { view?: unknown; enabled?: unknown } | undefined
+    return {
+      view: value?.view === 'avatar' ? 'avatar' : 'stats',
+      enabled: value?.enabled !== false,
+    }
+  },
   { bestEffort: true },
 )
 
 export function setSummaryView(userId: string, view: SummaryView): void {
-  store.set(userId, { view })
+  store.set(userId, { ...store.get(userId), view })
 }
 
 export function useSummaryView(userId: string): SummaryView {
   return store.useValue(userId, (value) => value.view)
+}
+
+export function setAvatarEnabled(userId: string, enabled: boolean): void {
+  store.set(userId, { ...store.get(userId), enabled })
+}
+
+export function useAvatarEnabled(userId: string): boolean {
+  return store.useValue(userId, (value) => value.enabled)
 }

@@ -2044,6 +2044,24 @@ export const ms = {
     done: 'Faham',
     next: 'Seterusnya',
     pageOf: 'Halaman {{page}} daripada {{count}}',
+    update140: {
+      title: 'Avatar anda, foto sembang dan banyak lagi',
+    },
+    avatar: {
+      title: 'Kenali avatar anda',
+      body: 'Ia makan setiap hidangan yang anda catat di Hari ini. Gayakannya, atau matikannya, dalam Pemperibadian.',
+      previewLabel: 'Avatar anda di Hari ini',
+    },
+    chatPhotos: {
+      title: 'Hantar foto dalam sembang kumpulan',
+      body: 'Kongsi foto dengan kumpulan anda, atau @sebut rakan.',
+      previewLabel: 'Contoh foto yang dikongsi dalam sembang kumpulan',
+    },
+    pastActivity: {
+      title: 'Tambah aktiviti lepas',
+      body: 'Terlepas catat berjalan atau perlawanan? Tambahnya dengan kalori yang dibakar.',
+      previewLabel: 'Contoh aktiviti yang ditambah sendiri',
+    },
     update130: {
       title: 'Resipi video, satu tab Sosial dan banyak lagi',
     },
@@ -2792,6 +2810,11 @@ export const ms = {
     toggle: {
       stats: 'Tunjuk statistik',
       avatar: 'Tunjuk avatar',
+    },
+    settings: {
+      title: 'AVATAR',
+      show: 'Tunjuk avatar di Hari ini',
+      customise: 'Gayakan avatar',
     },
     mood: {
       hungry: 'Lapar',

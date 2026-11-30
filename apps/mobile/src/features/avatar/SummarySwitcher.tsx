@@ -6,7 +6,7 @@ import Animated, { cubicBezier } from 'react-native-reanimated'
 import { preloadAvatar } from './AvatarFigure'
 import { AvatarSummary } from './AvatarSummary'
 import type { AvatarMood } from './mood'
-import { setSummaryView, useSummaryView } from './preference'
+import { setSummaryView, useAvatarEnabled, useSummaryView } from './preference'
 import { SummaryToggle } from './SummaryToggle'
 import { useAvatar } from './useAvatar'
 
@@ -15,26 +15,7 @@ const FLASH_HOLD_MS = 900
 
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1)
 
-/**
- * Today's summary card body: the stats or the avatar, and the toggle between
- * them (README: The avatar on Today).
- *
- * When a meal lands the avatar eats it. With the avatar showing that happens
- * in place; with the stats showing, the avatar fades in over them for the
- * bite and fades back out once its face has settled on the day's new mood.
- * The stats stay laid out underneath throughout, so the card keeps their
- * height and nothing on the screen moves.
- */
-export function SummarySwitcher({
-  userId,
-  stats,
-  mood,
-  figure,
-  caption,
-  mealLanded,
-  onMealPlayed,
-  active,
-}: {
+type SummarySwitcherProps = {
   userId: string
   stats: ReactNode
   mood: AvatarMood
@@ -46,9 +27,37 @@ export function SummarySwitcher({
   onMealPlayed: (id: string) => void
   /** Whether the screen is on top, so nobody misses the bite behind a sheet. */
   active: boolean
-}) {
+}
+
+/**
+ * Today's summary card body: the stats or the avatar, and the toggle between
+ * them (README: The avatar on Today).
+ *
+ * When a meal lands the avatar eats it. With the avatar showing that happens
+ * in place; with the stats showing, the avatar fades in over them for the
+ * bite and fades back out once its face has settled on the day's new mood.
+ * The stats stay laid out underneath throughout, so the card keeps their
+ * height and nothing on the screen moves.
+ *
+ * With the avatar turned off in Personalisation it is the stats alone: no
+ * toggle, no bite over them, and no drawings decoded for a figure nobody will
+ * see. The stats keep the same wrappers either way, so turning it off or on
+ * does not remount the ring and replay its fill.
+ */
+export function SummarySwitcher({
+  userId,
+  stats,
+  mood,
+  figure,
+  caption,
+  mealLanded,
+  onMealPlayed,
+  active,
+}: SummarySwitcherProps) {
   const router = useRouter()
-  const view = useSummaryView(userId)
+  const enabled = useAvatarEnabled(userId)
+  const chosen = useSummaryView(userId)
+  const view = enabled ? chosen : 'stats'
   const { outfit } = useAvatar()
   const [height, setHeight] = useState(0)
   const [eating, setEating] = useState(false)
@@ -56,27 +65,44 @@ export function SummarySwitcher({
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
+    // Spent at once while the avatar is off, on screen or not, so turning it
+    // back on does not play a bite for a meal logged while it was away.
+    if (mealLanded && !enabled) {
+      onMealPlayed(mealLanded)
+      return
+    }
     if (!mealLanded || !active) return
     onMealPlayed(mealLanded)
     clearTimeout(hold.current)
     setEating(true)
     if (view === 'stats') setFlash(true)
-  }, [mealLanded, active, view, onMealPlayed])
+  }, [mealLanded, active, view, enabled, onMealPlayed])
 
   useEffect(() => () => clearTimeout(hold.current), [])
 
   // Ready before the first meal, which may be the first time the avatar shows.
-  useEffect(() => preloadAvatar(outfit, mood), [outfit, mood])
+  useEffect(() => {
+    if (enabled) preloadAvatar(outfit, mood)
+  }, [enabled, outfit, mood])
+
+  // Turned off mid-bite, the figure unmounts before it can say the bite is
+  // over; turned back on, it would start eating again.
+  useEffect(() => {
+    if (enabled) return
+    clearTimeout(hold.current)
+    setEating(false)
+    setFlash(false)
+  }, [enabled])
 
   // A meal that landed in this very render bites straight away, rather than a
   // render later once the effect above has run, so the new mood never shows
   // before the spoon does.
-  const biting = eating || (mealLanded !== null && active)
+  const biting = enabled && (eating || (mealLanded !== null && active))
   // Over the stats the avatar is revealed by `flash`, set in the effect after
   // that render is on screen: revealed in the render itself, the fade began
   // before the new totals and the spoon had been drawn, and the old mood
   // showed for a few frames.
-  const showAvatar = view === 'avatar' || flash
+  const showAvatar = enabled && (view === 'avatar' || flash)
 
   return (
     <View>
@@ -99,7 +125,7 @@ export function SummarySwitcher({
           {stats}
         </Animated.View>
       </View>
-      {height > 0 ? (
+      {enabled && height > 0 ? (
         // Mounted even while hidden, still and invisible: creating the canvas
         // and uploading its drawings when the first meal lands left the card
         // blank for a few frames. Showing it is then only a fade.
@@ -132,15 +158,17 @@ export function SummarySwitcher({
           />
         </Animated.View>
       ) : null}
-      <SummaryToggle
-        className="absolute -right-1.5 -top-2"
-        value={view}
-        onChange={(next) => {
-          clearTimeout(hold.current)
-          setFlash(false)
-          setSummaryView(userId, next)
-        }}
-      />
+      {enabled ? (
+        <SummaryToggle
+          className="absolute -right-1.5 -top-2"
+          value={view}
+          onChange={(next) => {
+            clearTimeout(hold.current)
+            setFlash(false)
+            setSummaryView(userId, next)
+          }}
+        />
+      ) : null}
     </View>
   )
 }

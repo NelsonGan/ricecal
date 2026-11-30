@@ -1,5 +1,7 @@
 export { AvatarScreen } from './AvatarScreen'
+export { AvatarSettingsCard } from './AvatarSettingsCard'
 export { AvatarStage } from './AvatarStage'
+export { AvatarSummary } from './AvatarSummary'
 export { type AvatarMood, calorieMood } from './mood'
 export { SummarySwitcher } from './SummarySwitcher'
 export { useAvatar } from './useAvatar'

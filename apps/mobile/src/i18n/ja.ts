@@ -2016,6 +2016,24 @@ export const ja = {
     done: 'OK',
     next: '次へ',
     pageOf: '{{count}}ページ中{{page}}ページ目',
+    update140: {
+      title: 'アバター、チャットの写真など',
+    },
+    avatar: {
+      title: 'あなたのアバター',
+      body: '「今日」で記録した食事をすべて食べます。着せ替えやオフは「パーソナライズ」で。',
+      previewLabel: '「今日」に表示されるあなたのアバター',
+    },
+    chatPhotos: {
+      title: 'グループチャットで写真を送る',
+      body: 'グループに写真をシェアしたり、@で友だちをメンションできます。',
+      previewLabel: 'グループチャットでシェアされた写真の例',
+    },
+    pastActivity: {
+      title: '過去のアクティビティを追加',
+      body: '散歩や試合を記録し忘れた？消費カロリーと一緒にあとから追加できます。',
+      previewLabel: '手動で追加したアクティビティの例',
+    },
     update130: {
       title: '動画からレシピ、ソーシャルタブなど',
     },
@@ -2767,6 +2785,11 @@ export const ja = {
     toggle: {
       stats: '数値を表示',
       avatar: 'アバターを表示',
+    },
+    settings: {
+      title: 'アバター',
+      show: '「今日」にアバターを表示',
+      customise: 'アバターを着せ替え',
     },
     mood: {
       hungry: 'おなかぺこぺこ',

@@ -16,6 +16,27 @@ export const news = {
   next: 'Next',
   /** The dots under a card's pages, read by VoiceOver and TalkBack. */
   pageOf: 'Page {{page}} of {{count}}',
+  update140: {
+    /** Its row in the News list. Each page has its own title. */
+    title: 'Your avatar, chat photos and more',
+  },
+  avatar: {
+    title: 'Meet your avatar',
+    /** Names the Personalisation screen, where its switch and Customise are. */
+    body: 'It eats every meal you log on Today. Dress it up, or turn it off, in Personalisation.',
+    previewLabel: 'Your avatar on Today',
+  },
+  chatPhotos: {
+    title: 'Send photos in group chat',
+    body: 'Share a photo with your group, or @mention a friend.',
+    previewLabel: 'An example of photos shared in a group chat',
+  },
+  pastActivity: {
+    title: 'Add a past activity',
+    /** The button under it opens Add activity, so the body need not say where. */
+    body: 'Missed a walk or a game? Add it with the calories it burned.',
+    previewLabel: 'An example of an activity added by hand',
+  },
   update130: {
     /** Its row in the News list. Each page has its own title. */
     title: 'Video recipes, one Social tab and more',

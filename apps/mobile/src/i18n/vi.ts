@@ -2022,6 +2022,24 @@ export const vi = {
     done: 'Đã hiểu',
     next: 'Tiếp',
     pageOf: 'Trang {{page}} / {{count}}',
+    update140: {
+      title: 'Nhân vật của bạn, ảnh trong trò chuyện và hơn thế',
+    },
+    avatar: {
+      title: 'Gặp nhân vật của bạn',
+      body: 'Nhân vật ăn mọi bữa bạn ghi ở Hôm nay. Thay đồ hoặc tắt nó trong Cá nhân hoá.',
+      previewLabel: 'Nhân vật của bạn ở Hôm nay',
+    },
+    chatPhotos: {
+      title: 'Gửi ảnh trong trò chuyện nhóm',
+      body: 'Chia sẻ ảnh với nhóm, hoặc @nhắc tên bạn bè.',
+      previewLabel: 'Ví dụ ảnh được chia sẻ trong trò chuyện nhóm',
+    },
+    pastActivity: {
+      title: 'Thêm hoạt động đã qua',
+      body: 'Quên ghi một buổi đi bộ hay trận đấu? Thêm vào kèm lượng calo đã đốt.',
+      previewLabel: 'Ví dụ hoạt động được thêm thủ công',
+    },
     update130: {
       title: 'Công thức từ video, một thẻ Cộng đồng và hơn thế',
     },
@@ -2770,6 +2788,11 @@ export const vi = {
     toggle: {
       stats: 'Hiện số liệu',
       avatar: 'Hiện nhân vật',
+    },
+    settings: {
+      title: 'NHÂN VẬT',
+      show: 'Hiện nhân vật ở Hôm nay',
+      customise: 'Thay đồ cho nhân vật',
     },
     mood: {
       hungry: 'Đói bụng',

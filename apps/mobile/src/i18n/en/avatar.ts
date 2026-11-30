@@ -21,6 +21,12 @@ export const avatar = {
     stats: 'Show stats',
     avatar: 'Show avatar',
   },
+  /** Settings > Personalisation. Off, Today shows the stats alone. */
+  settings: {
+    title: 'AVATAR',
+    show: 'Show avatar on Today',
+    customise: 'Customise avatar',
+  },
   mood: {
     hungry: 'Hungry',
     onTrack: 'On track',
