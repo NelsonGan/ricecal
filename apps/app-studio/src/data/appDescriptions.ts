@@ -49,12 +49,13 @@ A day over budget gets "a bit over today, tomorrow is a new count." Never a tell
 Terms of Use: https://ricecal.app/terms
 Privacy Policy: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Added a layout made for iPad
-- Added full details for a friend's food or workout
-- Added a reminder before a free trial ends
-- Fixed meals taken offline not being saved
+    whatsNew: `- Added an avatar that eats every meal you log
+- Added activities you log by hand
+- Added photos and mentions in group chats
+- Added a photo of your plate after cooking a recipe
+- Added the option to count ingredients in pieces
 
-A bigger screen means a bigger plate.`,
+Every bite counts.`,
   },
 
   ms: {
@@ -83,12 +84,13 @@ Hari yang terlebih sedikit dapat "lebih sedikit hari ini, esok kiraan baharu." B
 Terma Penggunaan: https://ricecal.app/terms
 Dasar Privasi: https://ricecal.app/privacy
 Hubungi kami: https://ricecal.app/contact`,
-    whatsNew: `- Menambah reka letak khas untuk iPad
-- Menambah butiran penuh makanan atau senaman rakan
-- Menambah peringatan sebelum percubaan percuma tamat
-- Membaiki hidangan luar talian yang tidak disimpan
+    whatsNew: `- Menambah avatar yang makan setiap hidangan yang anda catat
+- Menambah aktiviti yang dicatat sendiri
+- Menambah foto dan sebutan dalam sembang kumpulan
+- Menambah foto pinggan selepas memasak resipi
+- Menambah pilihan untuk mengira bahan mengikut biji
 
-Skrin lebih besar bermakna pinggan lebih besar.`,
+Setiap suapan bermakna.`,
   },
 
   zh: {
@@ -117,12 +119,13 @@ Skrin lebih besar bermakna pinggan lebih besar.`,
 使用条款：https://ricecal.app/terms
 隐私政策：https://ricecal.app/privacy
 联系我们：https://ricecal.app/contact`,
-    whatsNew: `- 新增了专为 iPad 设计的布局
-- 新增了好友食物或训练的完整详情
-- 新增了免费试用结束前的提醒
-- 修复了离线时记录的餐食没有保存的问题
+    whatsNew: `- 新增了会吃下你记录的每一餐的形象
+- 新增了手动记录的活动
+- 新增了群聊中的照片和提及
+- 新增了做完菜谱后的餐盘照片
+- 新增了按个数计算食材的选项
 
-屏幕更大，盘子也更大。`,
+每一口都算数。`,
   },
 
   id: {
@@ -151,12 +154,13 @@ Hari yang lewat sedikit dapat "hari ini sedikit lebih, besok hitungan baru." Buk
 Ketentuan Penggunaan: https://ricecal.app/terms
 Kebijakan Privasi: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Menambahkan tata letak khusus untuk iPad
-- Menambahkan detail lengkap makanan atau latihan teman
-- Menambahkan pengingat sebelum uji coba gratis berakhir
-- Memperbaiki makanan yang dicatat saat offline tidak tersimpan
+    whatsNew: `- Menambahkan avatar yang memakan setiap makanan yang kamu catat
+- Menambahkan aktivitas yang dicatat sendiri
+- Menambahkan foto dan sebutan di obrolan grup
+- Menambahkan foto piring setelah memasak resep
+- Menambahkan opsi menghitung bahan per buah
 
-Layar lebih besar berarti piring lebih besar.`,
+Setiap suapan berarti.`,
   },
 
   th: {
@@ -185,12 +189,13 @@ Layar lebih besar berarti piring lebih besar.`,
 ข้อกำหนดการใช้งาน: https://ricecal.app/terms
 นโยบายความเป็นส่วนตัว: https://ricecal.app/privacy
 ติดต่อเรา: https://ricecal.app/contact`,
-    whatsNew: `- เพิ่มเลย์เอาต์สำหรับ iPad โดยเฉพาะ
-- เพิ่มรายละเอียดเต็มของอาหารหรือการออกกำลังกายของเพื่อน
-- เพิ่มการแจ้งเตือนก่อนการทดลองใช้ฟรีสิ้นสุด
-- แก้ไขปัญหามื้ออาหารที่ถ่ายตอนออฟไลน์หายไป
+    whatsNew: `- เพิ่มอวาตาร์ที่กินทุกมื้อที่คุณบันทึก
+- เพิ่มการบันทึกกิจกรรมด้วยตัวเอง
+- เพิ่มรูปภาพและการกล่าวถึงในแชตกลุ่ม
+- เพิ่มรูปจานอาหารหลังทำสูตรอาหารเสร็จ
+- เพิ่มตัวเลือกนับส่วนประกอบเป็นชิ้น
 
-จอใหญ่ขึ้น จานก็ใหญ่ขึ้น`,
+ทุกคำที่กินมีความหมาย`,
   },
 
   vi: {
@@ -219,12 +224,13 @@ Ngày quá một chút sẽ nhận được "hôm nay hơi quá, mai đếm lạ
 Điều khoản sử dụng: https://ricecal.app/terms
 Chính sách bảo mật: https://ricecal.app/privacy
 Liên hệ: https://ricecal.app/contact`,
-    whatsNew: `- Thêm bố cục dành riêng cho iPad
-- Thêm chi tiết đầy đủ về món ăn hoặc buổi tập của bạn bè
-- Thêm lời nhắc trước khi bản dùng thử miễn phí kết thúc
-- Khắc phục lỗi bữa ăn ghi khi ngoại tuyến không được lưu
+    whatsNew: `- Thêm nhân vật ăn mọi bữa bạn ghi lại
+- Thêm hoạt động tự ghi
+- Thêm ảnh và nhắc đến trong trò chuyện nhóm
+- Thêm ảnh đĩa ăn sau khi nấu xong công thức
+- Thêm tùy chọn đếm nguyên liệu theo miếng
 
-Màn hình lớn hơn, đĩa ăn cũng lớn hơn.`,
+Mỗi miếng ăn đều đáng giá.`,
   },
 
   ja: {
@@ -253,12 +259,13 @@ Apple Health または Health Connect をつなぐと、消費した分が食べ
 利用規約：https://ricecal.app/terms
 プライバシーポリシー：https://ricecal.app/privacy
 お問い合わせ：https://ricecal.app/contact`,
-    whatsNew: `- iPad向けのレイアウトを追加しました
-- 友達の食事やワークアウトの詳細を追加しました
-- 無料期間が終わる前のリマインダーを追加しました
-- オフラインで記録した食事が保存されない問題を修正しました
+    whatsNew: `- 記録した食事を毎回食べるアバターを追加しました
+- アクティビティの手動記録を追加しました
+- グループチャットに写真とメンションを追加しました
+- レシピを作り終えたあとのお皿の写真を追加しました
+- 材料を個数で数えるオプションを追加しました
 
-画面が大きければ、お皿も大きく。`,
+ひと口ひと口が大切。`,
   },
 
   ko: {
@@ -287,12 +294,13 @@ Apple Health나 Health Connect를 연결하면 소모한 칼로리가 먹을 수
 이용약관: https://ricecal.app/terms
 개인정보처리방침: https://ricecal.app/privacy
 문의: https://ricecal.app/contact`,
-    whatsNew: `- iPad 전용 레이아웃을 추가했습니다
-- 친구의 음식이나 운동 상세 정보를 추가했습니다
-- 무료 체험이 끝나기 전 알림을 추가했습니다
-- 오프라인에서 기록한 식사가 저장되지 않던 문제를 수정했습니다
+    whatsNew: `- 기록한 모든 식사를 먹는 아바타를 추가했습니다
+- 직접 기록하는 활동을 추가했습니다
+- 그룹 채팅에 사진과 언급을 추가했습니다
+- 레시피를 다 만든 뒤 찍는 접시 사진을 추가했습니다
+- 재료를 개수로 세는 옵션을 추가했습니다
 
-화면이 커지면 접시도 커집니다.`,
+한 입 한 입이 소중합니다.`,
   },
 
   hi: {
@@ -321,12 +329,13 @@ Apple Health या Health Connect जोड़िए और जो कैलो
 उपयोग की शर्तें: https://ricecal.app/terms
 गोपनीयता नीति: https://ricecal.app/privacy
 संपर्क: https://ricecal.app/contact`,
-    whatsNew: `- iPad के लिए ख़ास लेआउट जोड़ा गया
-- दोस्त के खाने या वर्कआउट की पूरी जानकारी जोड़ी गई
-- फ़्री ट्रायल ख़त्म होने से पहले रिमाइंडर जोड़ा गया
-- ऑफ़लाइन लिए गए भोजन के सेव न होने की समस्या ठीक की गई
+    whatsNew: `- हर दर्ज भोजन खाने वाला अवतार जोड़ा गया
+- हाथ से दर्ज की जाने वाली गतिविधियाँ जोड़ी गईं
+- ग्रुप चैट में फ़ोटो और ज़िक्र जोड़े गए
+- रेसिपी पकाने के बाद थाली की फ़ोटो जोड़ी गई
+- सामग्री को पीस में गिनने का विकल्प जोड़ा गया
 
-बड़ी स्क्रीन यानी बड़ी थाली।`,
+हर निवाला मायने रखता है।`,
   },
 
   ta: {
@@ -355,12 +364,13 @@ Apple Health அல்லது Health Connect உடன் இணைத்த�
 பயன்பாட்டு விதிமுறைகள்: https://ricecal.app/terms
 தனியுரிமைக் கொள்கை: https://ricecal.app/privacy
 தொடர்புக்கு: https://ricecal.app/contact`,
-    whatsNew: `- iPad-க்கான தனி வடிவமைப்பு சேர்க்கப்பட்டது
-- நண்பரின் உணவு அல்லது உடற்பயிற்சியின் முழு விவரங்கள் சேர்க்கப்பட்டன
-- இலவச சோதனை முடிவதற்கு முன் நினைவூட்டல் சேர்க்கப்பட்டது
-- ஆஃப்லைனில் பதிவு செய்த உணவு சேமிக்கப்படாதது சரிசெய்யப்பட்டது
+    whatsNew: `- நீங்கள் பதிவு செய்யும் ஒவ்வொரு உணவையும் சாப்பிடும் அவதார் சேர்க்கப்பட்டது
+- கையால் பதிவு செய்யும் செயல்பாடுகள் சேர்க்கப்பட்டன
+- குழு அரட்டையில் புகைப்படங்களும் குறிப்பிடுதலும் சேர்க்கப்பட்டன
+- செய்முறையைச் சமைத்த பின் தட்டின் புகைப்படம் சேர்க்கப்பட்டது
+- பொருட்களைத் துண்டுகளாக எண்ணும் வசதி சேர்க்கப்பட்டது
 
-பெரிய திரை என்றால் பெரிய தட்டு.`,
+ஒவ்வொரு கவளமும் முக்கியம்.`,
   },
 
   bn: {
@@ -389,12 +399,13 @@ Apple Health বা Health Connect যুক্ত করলে শরীরচ�
 ব্যবহারের শর্তাবলি: https://ricecal.app/terms
 গোপনীয়তার নীতি: https://ricecal.app/privacy
 যোগাযোগ: https://ricecal.app/contact`,
-    whatsNew: `- iPad-এর জন্য আলাদা লেআউট যোগ করা হয়েছে
-- বন্ধুর খাবার বা ওয়ার্কআউটের পুরো বিবরণ যোগ করা হয়েছে
-- ফ্রি ট্রায়াল শেষ হওয়ার আগে রিমাইন্ডার যোগ করা হয়েছে
-- অফলাইনে নেওয়া খাবার সেভ না হওয়া ঠিক করা হয়েছে
+    whatsNew: `- প্রতিটি লগ করা খাবার খায় এমন অবতার যোগ করা হয়েছে
+- নিজে লগ করা অ্যাক্টিভিটি যোগ করা হয়েছে
+- গ্রুপ চ্যাটে ছবি ও উল্লেখ যোগ করা হয়েছে
+- রেসিপি রান্নার পর থালার ছবি যোগ করা হয়েছে
+- উপকরণ পিস হিসেবে গোনার বিকল্প যোগ করা হয়েছে
 
-বড় স্ক্রিন মানে বড় থালা।`,
+প্রতিটি গ্রাসই গুরুত্বপূর্ণ।`,
   },
 
   fil: {
@@ -423,12 +434,13 @@ Ang araw na lumagpas nang kaunti ay makakakuha ng "medyo lumagpas ngayon, bukas 
 Mga Tuntunin ng Paggamit: https://ricecal.app/terms
 Patakaran sa Privacy: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Nagdagdag ng layout na para sa iPad
-- Nagdagdag ng buong detalye ng pagkain o workout ng kaibigan
-- Nagdagdag ng paalala bago matapos ang libreng trial
-- Inayos ang mga pagkaing kinuha nang offline na hindi nase-save
+    whatsNew: `- Nagdagdag ng avatar na kumakain ng bawat pagkaing nila-log mo
+- Nagdagdag ng aktibidad na mano-manong nila-log
+- Nagdagdag ng mga larawan at banggit sa group chat
+- Nagdagdag ng larawan ng plato pagkatapos magluto ng recipe
+- Nagdagdag ng opsyong bilangin ang mga sangkap nang piraso
 
-Mas malaking screen, mas malaking plato.`,
+Bawat subo ay mahalaga.`,
   },
 
   es: {
@@ -457,12 +469,13 @@ Un día pasado de la cuenta recibe "hoy te has pasado un poco, mañana se cuenta
 Términos de uso: https://ricecal.app/terms
 Política de privacidad: https://ricecal.app/privacy
 Contacto: https://ricecal.app/contact`,
-    whatsNew: `- Se añadió un diseño pensado para iPad
-- Se añadieron los detalles completos de la comida o el entrenamiento de un amigo
-- Se añadió un recordatorio antes de que termine la prueba gratuita
-- Se corrigió que no se guardaran las comidas registradas sin conexión
+    whatsNew: `- Se añadió un avatar que se come cada comida que registras
+- Se añadieron actividades registradas a mano
+- Se añadieron fotos y menciones en los chats de grupo
+- Se añadió una foto del plato al terminar una receta
+- Se añadió la opción de contar ingredientes por piezas
 
-Pantalla más grande, plato más grande.`,
+Cada bocado cuenta.`,
   },
 
   fr: {
@@ -491,12 +504,13 @@ Une journée un peu au-dessus reçoit « un peu trop aujourd’hui, demain on re
 Conditions d’utilisation: https://ricecal.app/terms
 Politique de confidentialité: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Ajout d'une mise en page pensée pour l'iPad
-- Ajout des détails complets du repas ou de l'entraînement d'un ami
-- Ajout d'un rappel avant la fin de l'essai gratuit
-- Correction des repas enregistrés hors ligne qui n'étaient pas sauvegardés
+    whatsNew: `- Ajout d'un avatar qui mange chaque repas enregistré
+- Ajout des activités saisies à la main
+- Ajout des photos et des mentions dans les discussions de groupe
+- Ajout d'une photo de l'assiette après avoir cuisiné une recette
+- Ajout du comptage des ingrédients à la pièce
 
-Plus grand écran, plus grande assiette.`,
+Chaque bouchée compte.`,
   },
 
   de: {
@@ -525,12 +539,13 @@ Ein Tag über dem Budget bekommt „heute ein bisschen drüber, morgen wird neu 
 Nutzungsbedingungen: https://ricecal.app/terms
 Datenschutzrichtlinie: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Eigenes Layout für das iPad hinzugefügt
-- Vollständige Details zum Essen oder Training von Freunden hinzugefügt
-- Erinnerung vor dem Ende der kostenlosen Testphase hinzugefügt
-- Verlust offline erfasster Mahlzeiten behoben
+    whatsNew: `- Avatar zum Mitessen bei jeder erfassten Mahlzeit hinzugefügt
+- Manuell erfasste Aktivitäten hinzugefügt
+- Fotos und Erwähnungen in Gruppenchats hinzugefügt
+- Foto vom Teller nach dem Kochen eines Rezepts hinzugefügt
+- Zählen von Zutaten nach Stück hinzugefügt
 
-Größerer Bildschirm, größerer Teller.`,
+Jeder Bissen zählt.`,
   },
 
   pt: {
@@ -559,12 +574,13 @@ Um dia acima da meta recebe "passou um pouco hoje, amanhã a conta recomeça." N
 Termos de Uso: https://ricecal.app/terms
 Política de Privacidade: https://ricecal.app/privacy
 Contato: https://ricecal.app/contact`,
-    whatsNew: `- Adicionado um layout feito para iPad
-- Adicionados os detalhes completos da comida ou do treino de um amigo
-- Adicionado um lembrete antes do fim do teste grátis
-- Corrigidas refeições registradas offline que não eram salvas
+    whatsNew: `- Adicionado um avatar que come cada refeição registrada
+- Adicionadas atividades registradas à mão
+- Adicionadas fotos e menções nos chats de grupo
+- Adicionada uma foto do prato ao terminar uma receita
+- Adicionada a opção de contar ingredientes por unidade
 
-Tela maior, prato maior.`,
+Cada mordida conta.`,
   },
 
   it: {
@@ -593,12 +609,13 @@ Una giornata sopra la soglia riceve "oggi un po’ oltre, domani si riconta." Ma
 Termini di utilizzo: https://ricecal.app/terms
 Informativa sulla privacy: https://ricecal.app/privacy
 Contatti: https://ricecal.app/contact`,
-    whatsNew: `- Aggiunto un layout pensato per iPad
-- Aggiunti i dettagli completi del cibo o dell'allenamento di un amico
-- Aggiunto un promemoria prima della fine della prova gratuita
-- Risolto il mancato salvataggio dei pasti registrati offline
+    whatsNew: `- Aggiunto un avatar che mangia ogni pasto registrato
+- Aggiunte le attività registrate a mano
+- Aggiunte foto e menzioni nelle chat di gruppo
+- Aggiunta una foto del piatto dopo aver cucinato una ricetta
+- Aggiunta l'opzione per contare gli ingredienti a pezzi
 
-Schermo più grande, piatto più grande.`,
+Ogni boccone conta.`,
   },
 
   nl: {
@@ -627,12 +644,13 @@ Een dag boven het budget krijgt "vandaag een beetje eroverheen, morgen telt opni
 Gebruiksvoorwaarden: https://ricecal.app/terms
 Privacybeleid: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Indeling speciaal voor iPad toegevoegd
-- Volledige details van het eten of de training van een vriend toegevoegd
-- Herinnering voor het einde van de gratis proefperiode toegevoegd
-- Verlies van offline vastgelegde maaltijden opgelost
+    whatsNew: `- Avatar die elke vastgelegde maaltijd opeet toegevoegd
+- Handmatig vastgelegde activiteiten toegevoegd
+- Foto's en vermeldingen in groepschats toegevoegd
+- Foto van je bord na het koken van een recept toegevoegd
+- Optie om ingrediënten per stuk te tellen toegevoegd
 
-Groter scherm, groter bord.`,
+Elke hap telt.`,
   },
 
   ru: {
@@ -661,12 +679,13 @@ Groter scherm, groter bord.`,
 Условия использования: https://ricecal.app/terms
 Политика конфиденциальности: https://ricecal.app/privacy
 Связаться с нами: https://ricecal.app/contact`,
-    whatsNew: `- Добавлен макет для iPad
-- Добавлены полные сведения о еде или тренировке друга
-- Добавлено напоминание до конца бесплатного пробного периода
-- Исправлена потеря приёмов пищи без сети
+    whatsNew: `- Добавлен съедающий каждый приём пищи аватар
+- Добавлена ручная запись активностей
+- Добавлены фото и упоминания в групповых чатах
+- Добавлено фото тарелки после приготовления рецепта
+- Добавлен подсчёт ингредиентов в штуках
 
-Больше экран, больше тарелка.`,
+Каждый кусочек важен.`,
   },
 
   tr: {
@@ -695,12 +714,13 @@ Bütçeyi biraz aşan gün "bugün biraz fazla oldu, yarın sayım yeniden başl
 Kullanım Koşulları: https://ricecal.app/terms
 Gizlilik Politikası: https://ricecal.app/privacy
 İletişim: https://ricecal.app/contact`,
-    whatsNew: `- iPad için özel düzen eklendi
-- Bir arkadaşın yemeğinin veya antrenmanının tüm ayrıntıları eklendi
-- Ücretsiz deneme bitmeden önce hatırlatma eklendi
-- Çevrimdışı kaydedilen öğünlerin kaybolması düzeltildi
+    whatsNew: `- Kaydettiğin her öğünü yiyen avatar eklendi
+- Elle kaydedilen aktiviteler eklendi
+- Grup sohbetlerine fotoğraf ve bahsetme eklendi
+- Tarif pişirildikten sonra tabak fotoğrafı eklendi
+- Malzemeleri adet olarak sayma seçeneği eklendi
 
-Daha büyük ekran, daha büyük tabak.`,
+Her lokma önemli.`,
   },
 
   pl: {
@@ -729,12 +749,13 @@ Dzień ponad limit dostaje „dziś trochę więcej, jutro liczymy od nowa." Nig
 Warunki korzystania: https://ricecal.app/terms
 Polityka prywatności: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Dodano układ przygotowany dla iPada
-- Dodano pełne szczegóły jedzenia lub treningu znajomego
-- Dodano przypomnienie przed końcem darmowego okresu próbnego
-- Naprawiono utratę posiłków zapisanych offline
+    whatsNew: `- Dodano awatara zjadającego każdy zapisany posiłek
+- Dodano ręczne zapisywanie aktywności
+- Dodano zdjęcia i wzmianki w czatach grupowych
+- Dodano zdjęcie talerza po ugotowaniu przepisu
+- Dodano liczenie składników w sztukach
 
-Większy ekran to większy talerz.`,
+Każdy kęs się liczy.`,
   },
 
   uk: {
@@ -763,12 +784,13 @@ Większy ekran to większy talerz.`,
 Умови використання: https://ricecal.app/terms
 Політика конфіденційності: https://ricecal.app/privacy
 Зв’язатися з нами: https://ricecal.app/contact`,
-    whatsNew: `- Додано макет для iPad
-- Додано повні відомості про їжу чи тренування друга
-- Додано нагадування до кінця безкоштовного пробного періоду
-- Виправлено втрату офлайн-записів їжі
+    whatsNew: `- Додано аватар із апетитом до кожної записаної страви
+- Додано ручний запис активностей
+- Додано фото та згадки в групових чатах
+- Додано фото тарілки після приготування рецепта
+- Додано підрахунок інгредієнтів у штуках
 
-Більший екран, більша тарілка.`,
+Кожен шматочок важливий.`,
   },
 
   sv: {
@@ -797,12 +819,13 @@ En dag över budget får "lite över idag, imorgon räknas det om." Aldrig en ti
 Användarvillkor: https://ricecal.app/terms
 Integritetspolicy: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Lade till en layout gjord för iPad
-- Lade till alla detaljer om en väns mat eller träningspass
-- Lade till en påminnelse innan gratisperioden tar slut
-- Åtgärdade att måltider loggade offline inte sparades
+    whatsNew: `- Lade till en avatar som äter varje loggad måltid
+- Lade till aktiviteter som loggas för hand
+- Lade till foton och omnämnanden i gruppchattar
+- Lade till ett foto av tallriken efter ett recept
+- Lade till ett val att räkna ingredienser i styck
 
-Större skärm, större tallrik.`,
+Varje tugga räknas.`,
   },
 
   nb: {
@@ -831,12 +854,13 @@ En dag over budsjett får "litt over i dag, i morgen telles det på nytt." Aldri
 Bruksvilkår: https://ricecal.app/terms
 Personvernerklæring: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- La til et oppsett laget for iPad
-- La til alle detaljer om en venns mat eller treningsøkt
-- La til en påminnelse før gratisperioden slutter
-- Rettet at måltider logget uten nett ikke ble lagret
+    whatsNew: `- La til en avatar som spiser hvert måltid du logger
+- La til aktiviteter som logges for hånd
+- La til bilder og omtaler i gruppechatter
+- La til et bilde av tallerkenen etter en oppskrift
+- La til et valg for å telle ingredienser i stykk
 
-Større skjerm, større tallerken.`,
+Hver bit teller.`,
   },
 
   da: {
@@ -865,12 +889,13 @@ En dag over budgettet får "lidt over i dag, i morgen tælles der forfra." Aldri
 Brugsvilkår: https://ricecal.app/terms
 Privatlivspolitik: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Tilføjede et layout lavet til iPad
-- Tilføjede alle detaljer om en vens mad eller træning
-- Tilføjede en påmindelse før den gratis prøveperiode slutter
-- Rettede at måltider logget offline ikke blev gemt
+    whatsNew: `- Tilføjede en avatar som spiser hvert måltid du logger
+- Tilføjede aktiviteter der logges i hånden
+- Tilføjede billeder og omtaler i gruppechats
+- Tilføjede et billede af tallerkenen efter en opskrift
+- Tilføjede et valg om at tælle ingredienser i antal
 
-Større skærm, større tallerken.`,
+Hver bid tæller.`,
   },
 };
 
