@@ -1857,14 +1857,21 @@ function shapeNutrition(raw: unknown): Nutrition {
  * answer (plain water), a reply with no energy in it would otherwise be written
  * as a free version of whatever was asked for. NaN fails every check that
  * reads it, here and in the cascade's estimate tier.
+ *
+ * So is energy with a macro left out. Read as 0 g, a missing fat or carb made
+ * the energy look like alcohol to `pricedReplacement`, and fried chicken was
+ * saved at 800 kcal with nothing in it. A few calories need no macros (water,
+ * black coffee). A negative figure is no figure: clamped, it would be water.
  */
 export function shapeEstimate(raw: unknown): Nutrition {
-  const kcal = (raw as Record<string, unknown> | null | undefined)?.kcal
-  const stated =
-    (typeof kcal === 'number' && Number.isFinite(kcal)) ||
-    (typeof kcal === 'string' && kcal.trim() !== '' && Number.isFinite(Number(kcal)))
+  const o = raw as Record<string, unknown> | null | undefined
+  const stated = (value: unknown) =>
+    (typeof value === 'number' && Number.isFinite(value)) ||
+    (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)))
   const shaped = shapeNutrition(raw)
-  return stated ? shaped : { ...shaped, kcal: Number.NaN }
+  const energy = stated(o?.kcal) && Number(o?.kcal) >= 0
+  const macros = stated(o?.carbs_g) && stated(o?.protein_g) && stated(o?.fat_g)
+  return energy && (macros || shaped.kcal <= 10) ? shaped : { ...shaped, kcal: Number.NaN }
 }
 
 /**

@@ -185,5 +185,27 @@ Deno.test('an estimate with no energy in it is not a free food', () => {
   eq(pricedReplacement(shapeEstimate({ kcal: 'about 300', carbs_g: 0 }), 200), false)
   eq(pricedReplacement(shapeEstimate({ kcal: null }), null), false)
   eq(pricedReplacement(shapeEstimate({ kcal: 0, carbs_g: 0, protein_g: 0, fat_g: 0 }), 250), true)
-  eq(shapeEstimate({ kcal: '143', carbs_g: 10.6 }).kcal, 143)
+  eq(shapeEstimate({ kcal: '143', carbs_g: 10.6, protein_g: 1.6, fat_g: 0 }).kcal, 143)
+})
+Deno.test('an estimate with energy but no macros is not a spirit', () => {
+  // Read as 0 g of each, all of the energy looked like alcohol, and fried
+  // chicken was saved at 800 kcal with nothing in it.
+  eq(pricedReplacement(shapeEstimate({ kcal: 800 }), 300), false)
+  eq(pricedReplacement(shapeEstimate({ kcal: 280, carbs_g: null, fat_g: null }), null), false)
+  eq(pricedReplacement(shapeEstimate({ kcal: 400, protein_g: 'lots' }), 150), false)
+  // One macro stated is not enough: a fat left out read as 0 g opened the
+  // alcohol reading again.
+  eq(pricedReplacement(shapeEstimate({ kcal: 800, protein_g: 40 }), 300), false)
+  eq(pricedReplacement(shapeEstimate({ kcal: 800, carbs_g: 5, protein_g: 40 }), 300), false)
+  // A negative figure is no figure, not water.
+  eq(pricedReplacement(shapeEstimate({ kcal: -800 }), 300), false)
+  eq(
+    pricedReplacement(shapeEstimate({ kcal: '-5', carbs_g: 0, protein_g: 0, fat_g: 0 }), 300),
+    false,
+  )
+  // Nothing to explain: water and black coffee with their macros left out.
+  eq(pricedReplacement(shapeEstimate({ kcal: 0 }), 250), true)
+  eq(pricedReplacement(shapeEstimate({ kcal: 2, carbs_g: null }), null), true)
+  // A spirit states its zeros.
+  eq(pricedReplacement(shapeEstimate({ kcal: 104, carbs_g: 0, protein_g: 0, fat_g: 0 }), 45), true)
 })
