@@ -1,6 +1,6 @@
 import { createMeter } from './entitlement.ts'
 import { interpretInstruction, shapeInterpretation } from './llm.ts'
-import { findRefinePart, matchingRefineParts } from './refine.ts'
+import { findRefinePart, matchingRefineParts, pricedReplacement } from './refine.ts'
 
 const eq = (got: unknown, want: unknown) => {
   if (got !== want) throw new Error(`expected ${want}, got ${got}`)
@@ -138,4 +138,44 @@ Deno.test('ambiguous additions are distinguishable from new ingredients', () => 
   const parts = ['Chicken breast', 'Chicken thigh']
   eq(matchingRefineParts(parts, 'chicken', (p) => p).length, 2)
   eq(matchingRefineParts(parts, 'egg', (p) => p).length, 0)
+})
+
+// What the estimator answered for each, 2026-12-02. Every drink was refused, so
+// "it was a Tiger beer" or "plain water" could not be applied.
+const priced = (kcal: number, carbs_g: number, protein_g: number, fat_g: number) => ({
+  kcal,
+  carbs_g,
+  protein_g,
+  fat_g,
+})
+Deno.test('a swap to a drink with nothing in it or alcohol in it is priced', () => {
+  eq(pricedReplacement(priced(0, 0, 0, 0), 250), true) // plain water
+  eq(pricedReplacement(priced(0, 0, 0, 0), 330), true) // diet coke
+  eq(pricedReplacement(priced(2, 0, 0.3, 0), null), true) // black coffee
+  eq(pricedReplacement(priced(143, 10.6, 1.6, 0), 330), true) // Tiger beer
+  eq(pricedReplacement(priced(150, 13, 1.6, 0), null), true) // a beer, no weight
+  eq(pricedReplacement(priced(127, 4.1, 0.1, 0), 150), true) // red wine
+  eq(pricedReplacement(priced(117, 0, 0, 0), 50), true) // soju
+  eq(pricedReplacement(priced(170, 14, 0, 0), 250), true) // gin and tonic
+})
+Deno.test('food is still priced only when its figures agree', () => {
+  eq(pricedReplacement(priced(260, 57, 5, 0.5), 200), true) // steamed rice
+  eq(pricedReplacement(priced(198, 0, 37, 4.3), 120), true) // chicken breast
+  eq(pricedReplacement(priced(620, 68, 17, 30), 350), true) // nasi lemak
+  // A slipped decimal point, the check's reason to exist.
+  eq(pricedReplacement(priced(900, 10, 5, 5), null), false)
+  eq(pricedReplacement(priced(900, 10, 5, 5), 300), false)
+  // Fat-free and priced 40% over its macros: a wrong answer, not a drink.
+  eq(pricedReplacement(priced(360, 57, 5, 0.5), 200), false)
+  // Energy with fat beside it is not alcohol.
+  eq(pricedReplacement(priced(400, 10, 5, 8), 200), false)
+  // More alcohol than the part could hold.
+  eq(pricedReplacement(priced(700, 0, 0, 0), 100), false)
+  eq(pricedReplacement(priced(700, 0, 0, 0), null), false)
+  // Macros with no energy, and the old bounds.
+  eq(pricedReplacement(priced(0, 20, 0, 0), 100), false)
+  eq(pricedReplacement(priced(Number.NaN, 0, 0, 0), 100), false)
+  eq(pricedReplacement(priced(-5, 0, 0, 0), 100), false)
+  eq(pricedReplacement(priced(25000, 6000, 250, 0), null), false)
+  eq(pricedReplacement(priced(500, 100, 25, 0), 50), false)
 })

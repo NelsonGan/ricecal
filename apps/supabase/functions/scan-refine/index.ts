@@ -74,7 +74,7 @@ import {
   mockActive,
 } from '../_shared/llm.ts'
 import { readSessionId } from '../_shared/posthog.ts'
-import { findRefinePart, matchingRefineParts } from '../_shared/refine.ts'
+import { findRefinePart, matchingRefineParts, pricedReplacement } from '../_shared/refine.ts'
 
 type RefineRequest = {
   food_log_id: string
@@ -529,14 +529,7 @@ Deno.serve(async (req: Request) => {
           mock,
           meter,
         )
-        const energy = nutrition.carbs_g * 4 + nutrition.protein_g * 4 + nutrition.fat_g * 9
-        if (
-          !(nutrition.kcal > 0 && nutrition.kcal <= 20000) ||
-          Math.abs(energy - nutrition.kcal) / nutrition.kcal > 0.25 ||
-          (grams != null && nutrition.kcal > grams * 9)
-        ) {
-          throw new Error('could not price replacement')
-        }
+        if (!pricedReplacement(nutrition, grams)) throw new Error('could not price replacement')
         // Priced per unit, so the pricing does not care which terms the plate is
         // in. The amount it keeps does, and it is read after the fold.
         await foldPlate()

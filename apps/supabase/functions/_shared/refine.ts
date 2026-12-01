@@ -31,3 +31,38 @@ export function findRefinePart<T>(
   const matches = matchingRefineParts(parts, wanted, nameOf)
   return matches.length === 1 ? matches[0] : undefined
 }
+
+/** What a gram of alcohol is worth. No macro carries it, so Atwater cannot see it. */
+const ETHANOL_KCAL_PER_G = 7
+
+/**
+ * Whether the estimator's price for a swapped-in part can be written. The check
+ * is the model agreeing with itself, which is what catches a slipped decimal
+ * point: 900 kcal over 10 g of each macro.
+ *
+ * Two kinds of real food failed it on every try, and a person who wrote "it was
+ * a Tiger beer" or "plain water, not teh tarik" was told the correction could
+ * not be applied. A drink with nothing in it is 0 kcal, which a ratio cannot be
+ * taken of, and black coffee's 2 kcal against 0.3 g of protein is rounding, not
+ * disagreement, so a few calories either way always pass. Alcohol is 7 kcal a
+ * gram that no macro holds: beer's carbohydrate is a third of its energy, and
+ * soju has none at all. Energy above the macros is read as alcohol only when it
+ * is most of the energy, the part has no fat, and the alcohol fits inside the
+ * part's own weight at no more than half of it, which is stronger than any
+ * spirit. A fat-free food priced a little high is still refused.
+ */
+export function pricedReplacement(
+  nutrition: { kcal: number; carbs_g: number; protein_g: number; fat_g: number },
+  grams: number | null,
+): boolean {
+  const { kcal, carbs_g, protein_g, fat_g } = nutrition
+  if (!(kcal >= 0 && kcal <= 20000)) return false
+  if (grams != null && kcal > grams * 9) return false
+  const atwater = carbs_g * 4 + protein_g * 4 + fat_g * 9
+  const unexplained = kcal - atwater
+  if (Math.abs(unexplained) <= Math.max(kcal * 0.25, 10)) return true
+  const alcohol = unexplained / ETHANOL_KCAL_PER_G
+  return (
+    unexplained >= atwater && fat_g <= 1 && (grams == null ? alcohol <= 40 : alcohol <= grams * 0.5)
+  )
+}
