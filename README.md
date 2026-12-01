@@ -2896,8 +2896,9 @@ Three consequences:
   above the macros counts as alcohol when it is most of the energy, the part
   has no fat and the alcohol fits in the part's weight. A sweet cocktail
   (mojito, shandy) is still refused, since its sugar explains too much.
-  An answer with no energy figure, or with energy and none of the three
-  macros, is refused rather than read as water or as a spirit.
+  An answer with no energy figure (or a negative one), or with more than a few
+  calories and a macro left out, is refused rather than read as water or as a
+  spirit.
 - The interpreter is shown each part's **count and calories**, not just its
   name. "I left half the rice" cannot be answered from the word "rice".
 - A stated calorie total **rescales** rather than overrides. `override_kcal`
