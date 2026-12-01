@@ -1873,7 +1873,12 @@ function MessageContent({
     return (
       <View className={cn('rounded-[18px] p-1', bubble)}>
         {quote ? <View className="px-1.5 pt-0.5">{quote}</View> : null}
-        <ChatPicture photo={message.photo} mine={message.mine} name={message.author.name} />
+        <ChatPicture
+          photo={message.photo}
+          mine={message.mine}
+          name={message.author.name}
+          tail={last && !caption}
+        />
         {caption ? (
           <MessageText mine={message.mine} className="px-2.5 pb-1 pt-1.5">
             {caption}
@@ -1993,7 +1998,18 @@ const PHOTO_ASPECT = 3 / 4
  * own copy for the sender, and a social signature for everyone else, which is
  * refused once the message is hidden, deleted or its author blocked.
  */
-function ChatPicture({ photo, mine, name }: { photo: ChatPhoto; mine: boolean; name: string }) {
+function ChatPicture({
+  photo,
+  mine,
+  name,
+  tail,
+}: {
+  photo: ChatPhoto
+  mine: boolean
+  name: string
+  /** The photo sits in the bubble's tail corner, so that corner squares off too. */
+  tail: boolean
+}) {
   const { t } = useTranslation('groups')
   const { width } = useWindowDimensions()
   const w = Math.min(PHOTO_MAX_W, Math.round(width * 0.64))
@@ -2001,7 +2017,13 @@ function ChatPicture({ photo, mine, name }: { photo: ChatPhoto; mine: boolean; n
   const label = t('photoFrom', { name: mine ? t('you') : name })
   return (
     <View
-      className="items-center justify-center overflow-hidden rounded-[14px] bg-surface-alt"
+      // 14px inside the bubble's 18px and 2px inside its 6px tail, across the
+      // bubble's 4px padding. A round photo in a square tail corner left a
+      // wedge of bubble showing on that one side.
+      className={cn(
+        'items-center justify-center overflow-hidden rounded-[14px] bg-surface-alt',
+        tail && (mine ? 'rounded-br-[2px]' : 'rounded-bl-[2px]'),
+      )}
       style={{ width: w, height: Math.round(w * PHOTO_ASPECT) }}
     >
       <View className="absolute">
