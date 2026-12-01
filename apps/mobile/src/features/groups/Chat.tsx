@@ -1863,6 +1863,8 @@ function MessageContent({
   const quote = message.reply_to ? (
     <Quote quote={message.reply_to} mine={message.mine} onJump={onJump} />
   ) : null
+  // ChatPicture's corners are these radii minus the photo bubble's p-1, so a
+  // change to either here needs the same change there.
   const bubble = cn(
     message.mine ? 'bg-pandan' : 'bg-surface',
     last && (message.mine ? 'rounded-br-[6px]' : 'rounded-bl-[6px]'),
