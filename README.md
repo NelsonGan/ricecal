@@ -2888,6 +2888,14 @@ Three consequences:
 - A part that turned out to be a different food is a **swap**, and it is priced
   by asking what the new food costs rather than how it differs from the old one.
   As a delta the model put rendang chicken 172 kcal below fried chicken.
+  The price is checked against its own macros before it is written
+  (`pricedReplacement` in `_shared/refine.ts`), and that check used to refuse
+  every drink: water and diet soda are 0 kcal, which no ratio can be taken of,
+  and alcohol is 7 kcal a gram that no macro holds, so "it was a Tiger beer"
+  failed on every try. A few calories either way now always pass, and energy
+  above the macros counts as alcohol when it is most of the energy, the part
+  has no fat and the alcohol fits in the part's weight. A sweet cocktail
+  (mojito, shandy) is still refused, since its sugar explains too much.
 - The interpreter is shown each part's **count and calories**, not just its
   name. "I left half the rice" cannot be answered from the word "rice".
 - A stated calorie total **rescales** rather than overrides. `override_kcal`
