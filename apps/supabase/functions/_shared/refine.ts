@@ -46,10 +46,14 @@ const ETHANOL_KCAL_PER_G = 7
  * taken of, and black coffee's 2 kcal against 0.3 g of protein is rounding, not
  * disagreement, so a few calories either way always pass. Alcohol is 7 kcal a
  * gram that no macro holds: beer's carbohydrate is a third of its energy, and
- * soju has none at all. Energy above the macros is read as alcohol only when it
- * is most of the energy, the part has no fat, and the alcohol fits inside the
- * part's own weight at no more than half of it, which is stronger than any
- * spirit. A fat-free food priced a little high is still refused.
+ * soju has none at all.
+ *
+ * Energy above the macros is read as alcohol only when it is most of the
+ * energy, the part has no fat, and there is no more of it than a real drink of
+ * that weight holds: 15% of the weight for anything sweet (sake and strong wine
+ * sit just under), 45% for a spirit, which has next to no sugar. A slipped
+ * decimal on fruit or rice is far more than that. Without a weight the cap is
+ * 40 g, two large drinks.
  */
 export function pricedReplacement(
   nutrition: { kcal: number; carbs_g: number; protein_g: number; fat_g: number },
@@ -61,8 +65,9 @@ export function pricedReplacement(
   const atwater = carbs_g * 4 + protein_g * 4 + fat_g * 9
   const unexplained = kcal - atwater
   if (Math.abs(unexplained) <= Math.max(kcal * 0.25, 10)) return true
+  if (unexplained < atwater || fat_g > 1) return false
   const alcohol = unexplained / ETHANOL_KCAL_PER_G
-  return (
-    unexplained >= atwater && fat_g <= 1 && (grams == null ? alcohol <= 40 : alcohol <= grams * 0.5)
-  )
+  if (grams == null) return alcohol <= 40
+  const strength = carbs_g <= grams * 0.02 ? 0.45 : 0.15
+  return alcohol <= grams * strength
 }

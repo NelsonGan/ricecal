@@ -176,7 +176,10 @@ async function rebuildFromParts(
     }),
     { kcal: 0, carbs: 0, protein: 0, fat: 0 },
   )
-  if (sum.kcal <= 0) return null
+  // Zero is a plate, not a failure: a swap can make one ("plain water, not teh
+  // tarik" on a drink logged alone), and refusing it here came after the part
+  // was already renamed, leaving a list that no longer matched the total.
+  if (!(sum.kcal >= 0)) return null
 
   const round1 = (value: number) => Math.round(value * 10) / 10
 

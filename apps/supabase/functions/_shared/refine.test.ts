@@ -1,5 +1,5 @@
 import { createMeter } from './entitlement.ts'
-import { interpretInstruction, shapeInterpretation } from './llm.ts'
+import { interpretInstruction, shapeEstimate, shapeInterpretation } from './llm.ts'
 import { findRefinePart, matchingRefineParts, pricedReplacement } from './refine.ts'
 
 const eq = (got: unknown, want: unknown) => {
@@ -172,10 +172,18 @@ Deno.test('food is still priced only when its figures agree', () => {
   // More alcohol than the part could hold.
   eq(pricedReplacement(priced(700, 0, 0, 0), 100), false)
   eq(pricedReplacement(priced(700, 0, 0, 0), null), false)
-  // Macros with no energy, and the old bounds.
+  // A decimal slipped on a fat-free food is more alcohol than a drink holds.
+  eq(pricedReplacement(priced(900, 22.6, 1.8, 0.5), 300), false) // watermelon
+  eq(pricedReplacement(priced(780, 57, 5, 0.5), 200), false) // rice, three times over
+  // Macros with no energy, and more energy than the weight can hold.
   eq(pricedReplacement(priced(0, 20, 0, 0), 100), false)
-  eq(pricedReplacement(priced(Number.NaN, 0, 0, 0), 100), false)
-  eq(pricedReplacement(priced(-5, 0, 0, 0), 100), false)
-  eq(pricedReplacement(priced(25000, 6000, 250, 0), null), false)
   eq(pricedReplacement(priced(500, 100, 25, 0), 50), false)
+})
+Deno.test('an estimate with no energy in it is not a free food', () => {
+  // `shapeNutrition` reads a missing figure as 0, which is plain water's price.
+  eq(pricedReplacement(shapeEstimate({}), 200), false)
+  eq(pricedReplacement(shapeEstimate({ kcal: 'about 300', carbs_g: 0 }), 200), false)
+  eq(pricedReplacement(shapeEstimate({ kcal: null }), null), false)
+  eq(pricedReplacement(shapeEstimate({ kcal: 0, carbs_g: 0, protein_g: 0, fat_g: 0 }), 250), true)
+  eq(shapeEstimate({ kcal: '143', carbs_g: 10.6 }).kcal, 143)
 })

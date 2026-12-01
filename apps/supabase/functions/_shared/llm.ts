@@ -1852,6 +1852,22 @@ function shapeNutrition(raw: unknown): Nutrition {
 }
 
 /**
+ * The estimator's answer, shaped. An energy figure that is missing or not a
+ * number is NaN rather than `shapeNutrition`'s 0: since a 0 kcal swap is a real
+ * answer (plain water), a reply with no energy in it would otherwise be written
+ * as a free version of whatever was asked for. NaN fails every check that
+ * reads it, here and in the cascade's estimate tier.
+ */
+export function shapeEstimate(raw: unknown): Nutrition {
+  const kcal = (raw as Record<string, unknown> | null | undefined)?.kcal
+  const stated =
+    (typeof kcal === 'number' && Number.isFinite(kcal)) ||
+    (typeof kcal === 'string' && kcal.trim() !== '' && Number.isFinite(Number(kcal)))
+  const shaped = shapeNutrition(raw)
+  return stated ? shaped : { ...shaped, kcal: Number.NaN }
+}
+
+/**
  * Tier 4: nutrition from model knowledge. A separate call made only after the
  * catalogue has failed, since the vision call returns no nutrients, so a good
  * catalogue match can never be averaged against a model opinion.
@@ -1876,7 +1892,7 @@ export async function estimateNutrition(
         sodium_mg: null,
       }
     }
-    if (mock?.nutrition) return shapeNutrition(mock.nutrition)
+    if (mock?.nutrition) return shapeEstimate(mock.nutrition)
     const mid = Math.round((item.kcal_low + item.kcal_high) / 2) || 500
     // Atwater-consistent split: half carbs, a fifth protein, the rest fat.
     return shapeNutrition({
@@ -1933,7 +1949,7 @@ export async function estimateNutrition(
     ],
     300,
   )
-  return shapeNutrition(raw)
+  return shapeEstimate(raw)
 }
 
 /** The entry state the interpreter reasons over. */
