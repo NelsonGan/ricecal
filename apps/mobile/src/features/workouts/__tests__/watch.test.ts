@@ -90,6 +90,44 @@ describe('the state the watch is sent', () => {
       durationS: null,
       distanceM: null,
     })
+    expect(once[0].exercises[0].sets[0]).not.toHaveProperty('doneAt')
+  })
+
+  it('says when each set was ticked, so the watch can move on from the last one', () => {
+    const live = workout()
+    const [first, second] = live.exercises[0].sets
+    const ticked = apply(live, {
+      type: 'completeSet',
+      key: live.exercises[0].key,
+      setId: second.id,
+      at: NOW - 1000,
+      fill: { weightKg: 60, reps: 8 },
+    })
+    const sets = watchWorkout(ticked, undefined, 90).exercises[0].sets
+    expect(sets.find((set) => set.id === first.id)?.doneAt).toBeNull()
+    expect(sets.find((set) => set.id === second.id)).toMatchObject({
+      done: true,
+      doneAt: NOW - 1000,
+    })
+  })
+
+  it('times a set completed on the watch by the press, as the watch draws it', () => {
+    const live = workout()
+    const set = live.exercises[0].sets[1]
+    const after = run(live, {
+      seq: 1,
+      workoutId: 'w1',
+      at: NOW - 5000,
+      type: 'complete',
+      exerciseKey: live.exercises[0].key,
+      setId: set.id,
+      weightKg: 60,
+      reps: 8,
+      durationS: null,
+      distanceM: null,
+      restS: 0,
+    })
+    expect(after?.exercises[0].sets[1]).toMatchObject({ done: true, doneAt: NOW - 5000 })
   })
 })
 

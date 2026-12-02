@@ -550,6 +550,41 @@ export function supersetRuns<T extends { superset: number | null }>(
 }
 
 /**
+ * The set to do next, as the lock screen and the watch show it: the first not
+ * ticked after the set ticked last, in the order a workout is done (a superset
+ * a round at a time, so after A1 comes B1). Ticking a set out of order moves on
+ * from there rather than back to the first gap; once the end is reached, the
+ * sets skipped earlier come round again. With nothing ticked it is the first.
+ * `WatchStore.next` on the watch is the same rule.
+ */
+export function nextSet(workout: LiveWorkout): { exercise: LiveExercise; set: LiveSet } | null {
+  const order: { exercise: LiveExercise; set: LiveSet }[] = []
+  for (const run of supersetRuns(workout.exercises)) {
+    const rounds = Math.max(...run.map((exercise) => exercise.sets.length))
+    for (let index = 0; index < rounds; index++) {
+      for (const exercise of run) {
+        const set = exercise.sets[index]
+        if (set) order.push({ exercise, set })
+      }
+    }
+  }
+  // The latest tick; a tie (sets ticked together) goes to the one done later.
+  let last = -1
+  let lastAt = Number.NEGATIVE_INFINITY
+  order.forEach(({ set }, index) => {
+    if (set.done && set.doneAt !== null && set.doneAt >= lastAt) {
+      last = index
+      lastAt = set.doneAt
+    }
+  })
+  for (let step = 1; step <= order.length; step++) {
+    const entry = order[(last + step) % order.length]
+    if (!entry.set.done) return entry
+  }
+  return null
+}
+
+/**
  * A superset is a run of neighbouring cards sharing a number, and nothing else
  * is. Removing a partner left one card alone under the bracket; reordering, or
  * unlinking the middle of three, left a group split around another card, which

@@ -36,6 +36,8 @@ struct WatchSet: Codable, Equatable, Identifiable {
   var restS: Double
   /// A routine's own figures, before last time's were offered. Only on routines.
   var plan: Figures?
+  /// Epoch milliseconds of its tick, so the next set follows the last one ticked.
+  var doneAt: Double?
 
   var figures: Figures {
     get { Figures(weightKg: weightKg, reps: reps, durationS: durationS, distanceM: distanceM) }
@@ -72,6 +74,7 @@ struct WatchSet: Codable, Equatable, Identifiable {
     distanceM = c.value(.distanceM, nil)
     restS = c.value(.restS, 0)
     plan = c.value(.plan, nil)
+    doneAt = c.value(.doneAt, nil)
   }
 }
 

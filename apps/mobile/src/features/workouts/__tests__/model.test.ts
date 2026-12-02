@@ -23,6 +23,7 @@ import {
   liveTotals,
   matchPrevious,
   newWorkout,
+  nextSet,
   restAfter,
   setHints,
   setLoad,
@@ -262,6 +263,129 @@ describe('the workout document', () => {
     const [set] = toPayload(workout, 2_000_000, { kcal: 12000, healthWorkoutId: null }).exercises[0]
       .sets
     expect(set).toMatchObject({ weight_kg: 1000, reps: 1000 })
+  })
+})
+
+describe('the set the lock screen and the watch show next', () => {
+  const row = {
+    exerciseId: 'barbell-row',
+    name: 'Bent Over Row (Barbell)',
+    tracking: 'weight_reps' as const,
+  }
+  const four = { ...bench, sets: [1, 2, 3, 4].map(() => ({ weightKg: 60, reps: 8 })) }
+  /** "Bench 2" for the second bench set: the exercise's first word and the set's place. */
+  const named = (workout: LiveWorkout) => {
+    const next = nextSet(workout)
+    if (!next) return null
+    return `${next.exercise.name.split(' ')[0]} ${next.exercise.sets.indexOf(next.set) + 1}`
+  }
+  const tick = (workout: LiveWorkout, exercise: number, set: number, at: number) =>
+    apply(workout, {
+      type: 'completeSet',
+      key: workout.exercises[exercise].key,
+      setId: workout.exercises[exercise].sets[set].id,
+      at,
+    })
+  const untick = (workout: LiveWorkout, exercise: number, set: number) =>
+    apply(workout, {
+      type: 'uncompleteSet',
+      key: workout.exercises[exercise].key,
+      setId: workout.exercises[exercise].sets[set].id,
+    })
+
+  it('is the first set while nothing is ticked, and the one after each tick in order', () => {
+    let workout = workoutWith([four])
+    expect(named(workout)).toBe('Bench 1')
+    workout = tick(workout, 0, 0, 10)
+    expect(named(workout)).toBe('Bench 2')
+  })
+
+  it('follows a set ticked in the middle rather than going back to the first gap', () => {
+    let workout = workoutWith([four])
+    workout = tick(workout, 0, 2, 10)
+    expect(named(workout)).toBe('Bench 4')
+  })
+
+  it('carries on into the next exercise after a middle tick', () => {
+    let workout = workoutWith([four], [{ ...row, sets: [{}, {}] }])
+    workout = tick(workout, 0, 3, 10)
+    expect(named(workout)).toBe('Bent 1')
+    workout = tick(workout, 1, 0, 20)
+    expect(named(workout)).toBe('Bent 2')
+  })
+
+  it('skips sets after the tick that are already done', () => {
+    let workout = workoutWith([four])
+    workout = tick(workout, 0, 2, 10)
+    workout = tick(workout, 0, 1, 20)
+    expect(named(workout)).toBe('Bench 4')
+  })
+
+  it('comes round to the sets skipped once the end is reached', () => {
+    let workout = workoutWith([four], [{ ...row, sets: [{}] }])
+    workout = tick(workout, 0, 2, 10)
+    workout = tick(workout, 0, 3, 20)
+    workout = tick(workout, 1, 0, 30)
+    expect(named(workout)).toBe('Bench 1')
+    workout = tick(workout, 0, 0, 40)
+    expect(named(workout)).toBe('Bench 2')
+    workout = tick(workout, 0, 1, 50)
+    expect(nextSet(workout)).toBeNull()
+  })
+
+  it('goes by the latest tick, not by where the ticked set sits', () => {
+    let workout = workoutWith([four], [{ ...row, sets: [{}, {}] }])
+    workout = tick(workout, 1, 0, 10)
+    workout = tick(workout, 0, 0, 20)
+    expect(named(workout)).toBe('Bench 2')
+  })
+
+  it('falls back to the tick before when the latest is taken back', () => {
+    let workout = workoutWith([four])
+    workout = tick(workout, 0, 0, 10)
+    workout = tick(workout, 0, 2, 20)
+    workout = untick(workout, 0, 2)
+    expect(named(workout)).toBe('Bench 2')
+  })
+
+  it('falls back to the tick before when the latest set is deleted', () => {
+    let workout = workoutWith([four])
+    workout = tick(workout, 0, 0, 10)
+    workout = tick(workout, 0, 2, 20)
+    const { key, sets } = workout.exercises[0]
+    workout = apply(workout, { type: 'removeSet', key, setId: sets[2].id })
+    expect(named(workout)).toBe('Bench 2')
+  })
+
+  it('follows a superset a round at a time from a set ticked out of order', () => {
+    let workout = workoutWith(
+      [{ ...four, superset: 1 }],
+      [{ ...row, superset: 1, sets: [{}, {}, {}, {}] }],
+    )
+    workout = tick(workout, 0, 1, 10)
+    expect(named(workout)).toBe('Bent 2')
+    workout = tick(workout, 1, 1, 20)
+    expect(named(workout)).toBe('Bench 3')
+  })
+
+  it('takes the later set when several were ticked at the same moment', () => {
+    let workout = workoutWith([four, { ...row, sets: [{}, {}] }])
+    workout = tick(workout, 0, 0, 10)
+    workout = tick(workout, 0, 1, 10)
+    expect(named(workout)).toBe('Bench 3')
+  })
+
+  it('ignores a ticked set with no time, as one saved before times were kept', () => {
+    const workout = workoutWith([four])
+    const sets = workout.exercises[0].sets.map((set, index) =>
+      index === 2 ? { ...set, done: true, doneAt: null } : set,
+    )
+    expect(named({ ...workout, exercises: [{ ...workout.exercises[0], sets }] })).toBe('Bench 1')
+  })
+
+  it('is nothing for a workout with no sets left', () => {
+    expect(nextSet(completeAll(workoutWith([four]), 10))).toBeNull()
+    expect(nextSet(workoutWith())).toBeNull()
   })
 })
 

@@ -93,7 +93,7 @@ export function watchExercises(
         done: set.done,
         ...figuresFor(set.done ? set : tickedSet(set, 0, hints[index]), exercise.tracking),
         restS: restAfter(workout, exercise, defaultRestS, set.id),
-        ...(withPlan ? { plan: figuresFor(set, exercise.tracking) } : null),
+        ...(withPlan ? { plan: figuresFor(set, exercise.tracking) } : { doneAt: set.doneAt }),
       })),
     }
   })

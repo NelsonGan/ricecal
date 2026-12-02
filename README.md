@@ -6788,6 +6788,14 @@ background if it has to.
   tick started a rest with none. The queue is locked: the press wakes JS to
   drain it on another thread, and a quick double tap could otherwise apply one
   press twice.
+- **"Next set" is the one after the set ticked last**, in the order the
+  workout is done, not the first set left unticked (`nextSet`, by `doneAt`).
+  Someone who skips the warm-up and ticks the second working set is shown the
+  third, where the first gap kept the lock screen and the watch on the warm-up
+  however far they got. Past the last set it comes round to the ones skipped.
+  The watch makes the same choice itself (`WatchStore.next`) from a `doneAt`
+  the phone sends with each set and its own presses stamp, so a tick on the
+  wrist moves on before the phone has answered.
 - **"Next set" follows superset rounds**: after A1 comes B1, not A2, and the
   tick between two members of a round starts no rest. A round ends early where
   the partners after this one have no set that far down, so A's third set
