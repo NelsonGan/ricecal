@@ -161,10 +161,10 @@ create policy "Server only" on public.scan_experiment_window as restrictive
   using (false) with check (false);
 
 -- A free ceiling set by hand for one account, for support: someone on two
--- who asks for a third scan. An account with a row here is taken out
--- of the experiment as well (its arm reads null), since a ceiling the split did
--- not choose would muddy whichever arm it was in. Server only, like the window;
--- a row is added and removed through the Management API.
+-- who asks for a third scan. The account keeps its arm: PostHog was told the
+-- arm once and is never told it again, so a readout leaves these accounts out
+-- by joining this table rather than by the arm changing under it. Server only,
+-- like the window; a row is added and removed through the Management API.
 create table public.free_scan_overrides (
   user_id     uuid primary key references auth.users (id) on delete cascade,
   daily_scans integer not null check (daily_scans >= 1),
@@ -194,8 +194,6 @@ security definer
 set search_path = ''
 as $$
   select case
-    when exists (select 1 from public.free_scan_overrides o where o.user_id = u.id)
-      then null
     when w.singleton is null
       or u.created_at < w.starts_at or u.created_at >= w.ends_at
       then null

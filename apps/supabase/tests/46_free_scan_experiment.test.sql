@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(26);
+select plan(28);
 
 -- Ids chosen by their last hex digit, which is what decided the arm.
 \set two_user     'e1000000-0000-4000-8000-00000000000a'
@@ -66,6 +66,10 @@ select public.claim_scan(:'new_even');
 select public.claim_scan(:'new_even');
 select public.claim_scan(:'early_user');
 select public.claim_scan(:'early_user');
+select public.claim_scan(:'two_user');
+select public.claim_scan(:'two_user');
+select public.claim_scan(:'control_user');
+select public.claim_scan(:'control_user');
 
 select is((select allowed from public.claim_scan(:'new_even')), false,
   'a new account is refused its third scan');
@@ -73,6 +77,10 @@ select is((select daily_limit from public.claim_scan(:'new_even')), 2,
   'and the refusal names two, which is the figure the toast prints');
 select is((select allowed from public.claim_scan(:'early_user')), true,
   'an account made before the experiment is allowed its third');
+select is((select allowed from public.claim_scan(:'two_user')), false,
+  'two is refused its third');
+select is((select allowed from public.claim_scan(:'control_user')), true,
+  'the control is allowed its third');
 
 -- -- WHAT THE APP CAN ASK ----------------------------------------------------
 
@@ -115,8 +123,8 @@ select is((select allowed from public.claim_scan(:'new_even')), true,
 
 insert into public.free_scan_overrides (user_id, daily_scans, reason)
 values (:'two_user', 3, 'support');
-select is(public.scan_experiment_arm(:'two_user'), null,
-  'and it takes an account out of the experiment, so the readout does not count it');
+select is(public.scan_experiment_arm(:'two_user'), 'two',
+  'and leaves the account its arm, which PostHog was already told');
 
 insert into public.free_scan_overrides (user_id, daily_scans, reason)
 values (:'pro_user', 1, 'support');

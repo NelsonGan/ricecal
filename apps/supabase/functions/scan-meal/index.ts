@@ -25,8 +25,8 @@
 // is asking, settled before any work starts.
 //
 // They are asked of different inputs, which is the freemium shape. A typed meal
-// needs a subscription; a photographed one spends one of the day's scans, three
-// on a free account and a hundred on a paid one. So the same endpoint answers 402 to
+// needs a subscription; a photographed one spends one of the day's scans, two
+// on a free account (three on an older one) and a hundred on a paid one. So the same endpoint answers 402 to
 // one input and 429 to either, and the client reads the `code` in the body.
 
 import { createClient } from '@supabase/supabase-js'
@@ -174,7 +174,7 @@ Deno.serve(async (req: Request) => {
   // neither is refundable once spent.
   //
   // The two inputs are not the same product. Photographing a plate is what the
-  // app is for, and a free account gets three a day. Typing a meal costs the same
+  // app is for, and a free account gets two a day. Typing a meal costs the same
   // model time for a meal the user could have photographed, so it is Pro.
   //
   // Both checks run in mock mode, or a local stack would be the one place every

@@ -35,30 +35,6 @@ CREATE OR REPLACE FUNCTION public.free_daily_scans()
   select 2;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.scan_experiment_arm (
-  p_user uuid
-)
-  RETURNS text
-  LANGUAGE sql
-  STABLE
-  SECURITY DEFINER
-  SET search_path TO ''
-  AS $function$
-  select case
-    when exists (select 1 from public.free_scan_overrides o where o.user_id = u.id)
-      then null
-    when w.singleton is null
-      or u.created_at < w.starts_at or u.created_at >= w.ends_at
-      then null
-    when right(u.id::text, 1) in ('0', '2', '4', '6', '8', 'a', 'c', 'e')
-      then 'two'
-    else 'control'
-  end
-  from auth.users u
-  left join public.scan_experiment_window w on true
-  where u.id = p_user;
-$function$;
-
 CREATE TABLE public.free_scan_overrides (
   user_id     uuid                     NOT NULL,
   daily_scans integer                  NOT NULL,

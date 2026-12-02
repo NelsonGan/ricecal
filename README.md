@@ -1079,7 +1079,7 @@ lives at `/tutorial` now, offered once from Today as a toast a beat after the
 diary appears, and permanently from a row in Me.
 
 The paywall is the last thing rather than a step of its own. "Later" lands on
-the real app, and the app it lands on works: three photographed plates a day,
+the real app, and the app it lands on works: two photographed plates a day,
 the barcode scanner, the whole catalogue, three recipes, three workout
 routines, the week's trends.
 
@@ -7866,9 +7866,10 @@ accounts on 2 December, before any of those trials had reached a payment.
   weeks 1 and 4.
 - **One account's ceiling, for support**, is a row in `free_scan_overrides`
   (`user_id`, `daily_scans`, `reason`), server only and written through the
-  Management API. `free_daily_scans_for` answers the row's figure first, and
-  `scan_experiment_arm` reads null for that account, so it drops out of the
-  readout. Pro ignores it. Delete the row to put the account back.
+  Management API. `free_daily_scans_for` answers the row's figure first. The
+  account keeps its arm, because PostHog was told the arm once and is never
+  told again; leave these accounts out of a readout by joining the table. Pro
+  ignores it. Delete the row to put the account back.
 
 ### The webhook
 
@@ -8978,7 +8979,7 @@ user text. Extend the source type and these tables together when its domain chan
 | Workouts | Workout started (by source), finished, discarded; routine saved | Started counts discarded workouts too, so finished over started is the completion rate. Finished fires on the save returning, queued saves included (`queued: true`); a queued save that lands later and edits to a saved workout send nothing. Rest timers, sets and records are not tracked |
 | Home-screen widgets | Observed kind additions/removals, supported deep links and queued water actions | First observation is a silent baseline; later foreground diffs can miss intermediate changes. Stored baseline belongs to the handset, not reset on account switches. Each account gets the current count without fabricated add/remove events; results from a cancelled account's poll are discarded even if it returns |
 | Share and subscription management | External handoff request or share helper result | A browser/store/share-sheet handoff does not prove a message, claim, cancellation or store review was completed |
-| Hard paywall `/paywall` | `Paywall Shown` with `screen: hard` and refused `ProFeature` | `data/refusals.ts` records before navigation; review redirects also record. Free camera allowance is three scans/day; a further refusal can reach camera trigger |
+| Hard paywall `/paywall` | `Paywall Shown` with `screen: hard` and refused `ProFeature` | `data/refusals.ts` records before navigation; review redirects also record. Free camera allowance is two scans/day (three on accounts made before the free-scan experiment ended); a further refusal can reach camera trigger |
 | Intro paywall | `Paywall Shown` with `intro` as screen and trigger | `useTrackPaywallShown` records once per mounted presentation; revisits count again |
 | Standing Pro offer | `Paywall Shown`, `screen: hard`, `trigger: nudge` | At timer scheduling: no milestone due, the streak loaded, known free entitlement, tutorial already offered, profile loaded with no announcement due or claimed this launch, due per-account clock and not offered in this mounted launch. No toast. Account/entitlement changes cancel the timer; a newly eligible account schedules its own. Any recorded paywall restarts the two-day clock, which is rechecked when the timer fires |
 | Milestone Pro offer | `Paywall Shown`, `screen: hard`, `trigger: nudge_streak` or `nudge_goal` | At timer scheduling: a milestone not yet offered to this account (a 7 day logging streak, or the newest weigh-in reaching the goal weight from the side the oldest started on), known free entitlement, tutorial already offered, profile loaded with no announcement due or claimed this launch, due per-account clock and not offered in this mounted launch. Account/entitlement changes cancel the timer; a newly eligible account schedules its own. Any recorded paywall restarts the two-day clock, which is rechecked when the timer fires; a milestone reached inside it stays owed |
@@ -9451,7 +9452,7 @@ revenue owner.
 | `health_provider` | Person provider or null | GA4 string or null | Successful granted connection; null clears it on disconnect. Background imports are not connection decisions |
 | `meal_reminders` | Person count | GA4 user-property string | Number of enabled meal reminders; hook writes on mount, account change or changed count, not every refetch |
 | `widgets_installed` | Person count | GA4 user-property string | Current handset widget-kind count; first valid poll for each signed-in account and detected changes, including zero |
-| `scan_experiment` | Person `two` or `control` | GA4 user-property string; not sent to RevenueCat | `useAnalyticsIdentity`, from `scan_experiment()` (the server's arm). Sent once per account and install, only for accounts in the free-scan experiment, so its presence means enrolled. Firebase clears it at an account switch |
+| `scan_experiment` | Person `two` or `control` | GA4 user-property string; not sent to RevenueCat | `useAnalyticsIdentity`, from `scan_experiment()` (the server's arm). Sent once per account and install, only for accounts in the free-scan experiment, so its presence means enrolled. The experiment closed on 2 December 2026, so no account made since has it. A support override (`free_scan_overrides`) leaves it as it was. Firebase clears it at an account switch |
 | `entitled` | Super property on every custom event | GA4 user property | After a real entitlement answer for the current account; account switches clear the preceding answer. No false value while offline with unknown status |
 | `app_variant` | Super property | Not sent | Registered at client start and after every reset, from the build (`production`, `preview`, `simulator`, `development`) |
 | `revenuecat_revenue_enabled` | Not sent | Firebase default event parameter, 0 or 1 | Starts at 0; set to 1 only after HTTP 200 acknowledges this account's current installation attribute |
