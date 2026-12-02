@@ -754,6 +754,7 @@ export const ms = {
       title: 'Hari ini',
       add: 'Tambah makanan atau senaman',
       startWorkout: 'Mula senaman',
+      searchFood: 'Cari makanan',
       backToTodayA11y: 'Kembali ke hari ini',
       kcalLeft: 'BAKI KCAL',
       kcalOver: 'LEBIH KCAL',

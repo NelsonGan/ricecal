@@ -1014,12 +1014,16 @@ function openRowCount() {
  * The add button, and what it adds: food first, because that is what this
  * screen is for and what it is pressed for nearly every time, then a workout,
  * which used to be three taps away behind the activity card and the Workouts
- * page. A running workout is resumed rather than replaced.
+ * page. A running workout is resumed rather than replaced. Above those, the
+ * dish search for a meal with no photo, and an activity done away from the
+ * phone, each otherwise one card or one screen further in. An activity lands on
+ * the day being looked at, as one from the activity card does.
  */
 function AddButton({ openRows }: { openRows: OpenRows }) {
-  const { t } = useTranslation(['common', 'logging', 'workouts'])
+  const { t } = useTranslation(['activity', 'common', 'logging', 'workouts'])
   const router = useRouter()
   const starter = useWorkoutStarter()
+  const { selectedDate } = useSelectedDate()
   const open = useSyncExternalStore(openRows.subscribe, openRows.read) > 0
   if (open) return null
   return (
@@ -1047,6 +1051,19 @@ function AddButton({ openRows }: { openRows: OpenRows }) {
                 icon: { set: 'body', name: 'dumbbell-green' },
                 onPress: () => starter.start({ name: defaultWorkoutName(t), source: 'today' }),
               },
+          {
+            key: 'search',
+            label: t('logging:today.searchFood'),
+            icon: { set: 'ui', name: 'search' },
+            onPress: () => router.push('/log/search'),
+          },
+          {
+            key: 'activity',
+            label: t('activity:manual.add'),
+            icon: { set: 'body', name: 'running-shoe' },
+            onPress: () =>
+              router.push({ pathname: '/activity/add', params: { date: selectedDate } }),
+          },
         ]}
       />
       {starter.dialog}

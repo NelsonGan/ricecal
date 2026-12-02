@@ -21,6 +21,8 @@ export const logging = {
     add: 'Add food or a workout',
     /** That menu's second row; its first is `common:nav.log`. */
     startWorkout: 'Start workout',
+    /** Its third, the dish search for a meal with no photo. The fourth is `activity:manual.add`. */
+    searchFood: 'Search food',
     /**
      * The floating button back to today. Its visible label is the word above, so
      * this is the sentence the arrow and the position are saying.

@@ -745,6 +745,7 @@ export const id = {
       title: 'Hari ini',
       add: 'Tambah makanan atau latihan',
       startWorkout: 'Mulai latihan',
+      searchFood: 'Cari makanan',
       backToTodayA11y: 'Kembali ke hari ini',
       kcalLeft: 'SISA KKAL',
       kcalOver: 'KKAL LEBIH',

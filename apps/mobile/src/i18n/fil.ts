@@ -754,6 +754,7 @@ export const fil = {
       title: 'Ngayon',
       add: 'Magdagdag ng pagkain o workout',
       startWorkout: 'Simulan ang workout',
+      searchFood: 'Maghanap ng pagkain',
       backToTodayA11y: 'Bumalik sa ngayon',
       kcalLeft: 'KCAL NA NATITIRA',
       kcalOver: 'KCAL NA LAMPAS',

@@ -737,6 +737,7 @@ export const zhHant = {
       title: '今天',
       add: '新增飲食或訓練',
       startWorkout: '開始訓練',
+      searchFood: '搜尋食物',
       backToTodayA11y: '回到今天',
       kcalLeft: '剩餘大卡',
       kcalOver: '超出大卡',

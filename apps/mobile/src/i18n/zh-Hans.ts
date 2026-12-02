@@ -737,6 +737,7 @@ export const zhHans = {
       title: '今天',
       add: '添加饮食或训练',
       startWorkout: '开始训练',
+      searchFood: '搜索食物',
       backToTodayA11y: '回到今天',
       kcalLeft: '剩余千卡',
       kcalOver: '超出千卡',

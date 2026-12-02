@@ -733,6 +733,7 @@ export const hi = {
       title: 'आज',
       add: 'खाना या वर्कआउट जोड़ें',
       startWorkout: 'वर्कआउट शुरू करें',
+      searchFood: 'खाना खोजें',
       backToTodayA11y: 'आज पर वापस जाएं',
       kcalLeft: 'बचा KCAL',
       kcalOver: 'ज़्यादा KCAL',

@@ -739,6 +739,7 @@ export const vi = {
       title: 'Hôm nay',
       add: 'Thêm món ăn hoặc buổi tập',
       startWorkout: 'Bắt đầu tập',
+      searchFood: 'Tìm món ăn',
       backToTodayA11y: 'Quay lại hôm nay',
       kcalLeft: 'KCAL CÒN LẠI',
       kcalOver: 'KCAL VƯỢT',

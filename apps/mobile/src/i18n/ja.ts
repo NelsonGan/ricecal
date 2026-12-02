@@ -741,6 +741,7 @@ export const ja = {
       title: '今日',
       add: '食事かワークアウトを追加',
       startWorkout: 'ワークアウトを開始',
+      searchFood: '食べ物を検索',
       backToTodayA11y: '今日に戻る',
       kcalLeft: '残り KCAL',
       kcalOver: '超過 KCAL',

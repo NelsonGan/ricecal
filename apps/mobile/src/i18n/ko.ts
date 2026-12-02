@@ -734,6 +734,7 @@ export const ko = {
       title: '오늘',
       add: '식단 또는 운동 추가',
       startWorkout: '운동 시작',
+      searchFood: '음식 검색',
       backToTodayA11y: '오늘로 돌아가기',
       kcalLeft: '남은 KCAL',
       kcalOver: '초과 KCAL',

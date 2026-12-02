@@ -736,6 +736,7 @@ export const th = {
       title: 'วันนี้',
       add: 'เพิ่มอาหารหรือการออกกำลังกาย',
       startWorkout: 'เริ่มออกกำลังกาย',
+      searchFood: 'ค้นหาอาหาร',
       backToTodayA11y: 'กลับไปที่วันนี้',
       kcalLeft: 'แคลที่เหลือ',
       kcalOver: 'แคลที่เกิน',

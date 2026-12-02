@@ -731,6 +731,7 @@ export const bn = {
       title: 'আজ',
       add: 'খাবার বা ওয়ার্কআউট যোগ করুন',
       startWorkout: 'ওয়ার্কআউট শুরু করুন',
+      searchFood: 'খাবার খুঁজুন',
       backToTodayA11y: 'আজ পাতায় ফিরুন',
       kcalLeft: 'বাকি KCAL',
       kcalOver: 'বেশি KCAL',

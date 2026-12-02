@@ -17,7 +17,7 @@ import {
 import { datePattern } from '@/lib/dates'
 import { useThemeColors } from '@/theme/useTheme'
 import type { DateStripMark } from '@/ui'
-import { Card, cn, Icon, IconButton, Skeleton, Tappable, Text } from '@/ui'
+import { cn, Icon, IconButton, Skeleton, Tappable, Text } from '@/ui'
 import { MealPhoto } from '../shared/MealPhoto'
 import { monthEnd, monthWeeks, stepMonth, weekdayColumns } from './month'
 import { markFor } from './week'
@@ -33,19 +33,16 @@ import { markFor } from './week'
 const PLACEHOLDER_ICON = { set: 'food', name: 'empty-plate' } as const
 
 /**
- * THE VERDICT IS THE CELL'S FILL: soft pandan under goal, soft kaya over, and a
- * dashed outline with nothing inside for a day with nothing on it, because
- * absence is not a result.
+ * THE VERDICT IS THE CELL'S OUTLINE: pandan under goal, kaya over, and a dashed
+ * line for a day with nothing on it, because absence is not a result.
  *
- * A fill rather than the outline it used to be. A 2pt line in green or yellow
- * round a picture was the thing a reader had to look for, and the key had to
- * be read before the month could be; a whole tinted square is read from arm's
- * length, and leaves the outline free to mark the chosen day on the iPhone Duo.
+ * Nothing on the grid is selected. A tap leaves the calendar for that day, so a
+ * filled cell would be marking a choice the grid is about to stop showing.
  */
-const fills: Record<DateStripMark, string> = {
-  under: 'bg-pandan-soft',
-  over: 'bg-kaya-soft',
-  missed: 'border-line-strong border-dashed',
+const outlines: Record<DateStripMark, string> = {
+  under: 'border-pandan',
+  over: 'border-kaya',
+  missed: 'border-line border-dashed',
 }
 
 /**
@@ -56,13 +53,10 @@ const fills: Record<DateStripMark, string> = {
  * are outlined would have two picture sizes and two number positions. A
  * transparent border on the rest keeps every cell the same box.
  */
-const BORDER = 'border-[1.5px] border-transparent'
+const BORDER = 'border-2 border-transparent'
 
-/** The picture's own box, under the date and over the workout bar. */
-const PLATE = 36
-
-/** A cell's height: the date, the plate, and the workout mark's row. */
-const CELL = 'h-[76px]'
+/** The picture's own box. Nearly the full width of a cell on a 6.1in phone. */
+const PLATE = 42
 
 type CellProps = {
   date: string | null
@@ -83,9 +77,7 @@ type CellProps = {
  * day went. The picture is why this view exists, since a month of dots is
  * `day_marks` in a different shape, so the cell is almost entirely picture.
  *
- * A tap opens that day in the diary, so nothing on the grid is marked chosen:
- * it would be marking a choice the grid is about to stop showing. The one
- * exception is the iPhone Duo open, where the day stays beside the grid.
+ * A tap opens that day in the diary. See `outlines` for why no cell is selected.
  *
  * A day that has been and gone with nothing on it gets the dashed outline. Today
  * before breakfast, a day still ahead and a day the account had no budget on get
@@ -109,7 +101,7 @@ function Cell({
 
   // The same border and padding as a day, or a part week shares its row out
   // differently from a full one and its days drift off their weekday columns.
-  if (!date) return <View className={cn(CELL, 'flex-1', BORDER)} />
+  if (!date) return <View className={cn('h-[66px] flex-1 px-0.5', BORDER)} />
 
   /**
    * A day the diary has something to say about.
@@ -134,14 +126,11 @@ function Cell({
   return (
     <Tappable
       className={cn(
-        CELL,
-        'flex-1 items-center rounded-[12px] px-[3px] pt-1 pb-1',
+        'h-[66px] flex-1 items-center justify-center gap-0.5 rounded-[14px] px-0.5 py-1',
         BORDER,
-        // A plain fill for a day that was logged with no verdict to give (no
-        // budget yet, or the verdict still on its way), under the verdict's own.
         logged && 'bg-track',
-        mark && fills[mark],
-        selected && 'border-pandan',
+        selected && 'bg-pandan-soft',
+        mark && outlines[mark],
         ahead && 'opacity-40',
       )}
       onPress={ahead ? undefined : () => onSelect(date)}
@@ -152,12 +141,10 @@ function Cell({
     >
       {/* Fixed calendar cells keep dates on one line; the button announces
           the full translated date and verdict. */}
-      {/* Top left, as a wall calendar has it, so the number is a label on the
-          day rather than a line of text competing with the plate under it. */}
       <Text
         className={cn(
-          'self-start pl-0.5 font-display text-[11px] leading-[13px]',
-          selected ? 'text-pandan-ink' : logged ? 'text-body' : 'text-faint',
+          'font-display text-[11px] leading-[13px]',
+          selected ? 'text-pandan-ink' : 'text-faint',
         )}
         numberOfLines={1}
         maxFontSizeMultiplier={1.3}
@@ -172,26 +159,36 @@ function Cell({
         {picture}
       </View>
 
-      {/* The mark's row is kept on every day, for the same reason as the plate's
-          box. */}
-      <View className="mt-auto h-4 items-center justify-center">
-        {trained ? <WorkoutMark /> : null}
-      </View>
+      {/* Over the plate's lower corner rather than beside the date, where a
+          two-digit day ran into it on a 50pt cell. The plate is the cell's
+          answer to "what did I eat" and the badge sits on it as the second
+          answer, "and I trained". */}
+      {trained ? <WorkoutBadge className="absolute -right-0.5 bottom-0" /> : null}
     </Tappable>
   )
 }
 
 /**
- * A day with a workout: the green dumbbell, under the plate, the same in the
- * cell and in the key, and the same drawing as the workout streak tile.
+ * A day with a workout: the green dumbbell on a white disc ringed in pandan,
+ * the same in a cell's corner and in the key, and the same drawing as the
+ * workout streak tile over the grid.
  *
- * Under the plate rather than on it: a badge over the plate's corner covered
- * the food. The drawing rather than a glyph, because at this size a dumbbell
- * flattened to one colour read as two blobs, and the green one is drawn to read
- * small.
+ * Drawn rather than tinted: a dumbbell flattened to one colour at this size
+ * read as two blobs.
  */
-function WorkoutMark({ size = 22 }: { size?: number }) {
-  return <Icon set="body" name="dumbbell-green" size={size} />
+function WorkoutBadge({ small = false, className }: { small?: boolean; className?: string }) {
+  return (
+    <View
+      className={cn(
+        'items-center justify-center rounded-full border-[1.5px] border-pandan bg-surface',
+        small ? 'h-[18px] w-[18px]' : 'h-[22px] w-[22px]',
+        className,
+      )}
+      pointerEvents="none"
+    >
+      <Icon set="body" name="dumbbell-green" size={small ? 13 : 16} />
+    </View>
+  )
 }
 
 /**
@@ -282,7 +279,7 @@ export type MonthCalendarProps = {
  * The one calendar in the app. Workouts had a month of their own on the
  * Workouts page and on Progress, a second grid of the same days that could only
  * say half of what this one does; a trained day here is the same cell with a
- * dumbbell under its plate.
+ * badge in its corner.
  *
  * Arrows rather than a pager, unlike the week strip: twelve taps reaches a year
  * where the strip would need fifty-two swipes, and a paging grid a screen tall
@@ -401,7 +398,7 @@ export function MonthCalendar({
                   onSelect={onSelect}
                   trained={trained}
                   selected={date !== null && date === selected}
-                  // Said, not only drawn: the mark is a picture, and the
+                  // Said, not only drawn: the badge is a picture, and the
                   // button's label is what a screen reader has of the cell.
                   label={
                     verdict && trained ? t('workouts:stats.dayTrained', { day: verdict }) : verdict
@@ -413,44 +410,47 @@ export function MonthCalendar({
         ))}
       </View>
 
-      {/* The month in a line, then the key, together on one card: the card is
-          the grid's caption. The line holds its height while the counts load,
-          so the key under it does not jump. */}
-      <Card flush contentClassName="gap-2.5 px-4 py-3.5">
+      {/* The month in a line, then the key. The line holds its height while
+          the counts load, so the key under it does not jump.
+
+          Kept out of the add button's column (its 62pt and a gap): in a month
+          short enough not to scroll, the button floated over the key's last
+          swatch. Wrapping a line earlier is cheaper than a key read in half. */}
+      <View className="gap-2 pr-[74px]">
         <Text variant="label" numberOfLines={2} accessibilityLiveRegion="polite">
           {summary ?? ' '}
         </Text>
 
-        {/* Four even columns, a swatch over its word, so the key reads as one
-            row of four rather than a sentence that wraps wherever a word runs
-            out. Each swatch IS a cell in miniature: a square filled as the grid
-            fills it, and the workout mark exactly as a cell draws it. */}
-        <View className="flex-row">
-          {(['under', 'over', 'missed', 'workout'] as const).map((kind) => (
-            <View key={kind} className="min-w-0 flex-1 items-center gap-1.5">
-              <View className="h-6 items-center justify-center">
-                {kind === 'workout' ? (
-                  <WorkoutMark size={28} />
-                ) : (
-                  // The missed one dotted rather than dashed: a dash the length
-                  // of a cell's drew a small square as a broken ring.
-                  <View
-                    className={cn(
-                      'h-6 w-6 rounded-[7px] border-[1.5px]',
-                      kind === 'under' && 'border-pandan-soft-line bg-pandan-soft',
-                      kind === 'over' && 'border-kaya-soft-line bg-kaya-soft',
-                      kind === 'missed' && 'border-line-strong border-dotted',
-                    )}
-                  />
+        {/* Each swatch IS a cell in miniature: an outlined square in the colour
+            the grid uses, not a dot in it, and the workout badge exactly as the
+            corner of a cell draws it. A legend that speaks a different language
+            from the thing it explains has to be translated before it can be
+            read. */}
+        <View className="flex-row flex-wrap items-center gap-x-4 gap-y-2">
+          {(['under', 'over', 'missed'] as const).map((kind) => (
+            <View key={kind} className="max-w-full flex-row items-center gap-1.5">
+              {/* 14pt rather than 12, and the missed one dotted in a stronger
+                  line: a dash the length of a cell's drew a 12pt square as a
+                  broken ring rather than a dashed one. */}
+              <View
+                className={cn(
+                  'h-3.5 w-3.5 rounded-[4px] border-2',
+                  kind === 'missed' ? 'border-line-strong border-dotted' : outlines[kind],
                 )}
-              </View>
-              <Text variant="micro" className="text-center" numberOfLines={2}>
+              />
+              <Text variant="micro" className="shrink">
                 {t(`logging:calendar.legend.${kind}`)}
               </Text>
             </View>
           ))}
+          <View className="max-w-full flex-row items-center gap-1.5">
+            <WorkoutBadge small />
+            <Text variant="micro" className="shrink">
+              {t('logging:calendar.legend.workout')}
+            </Text>
+          </View>
         </View>
-      </Card>
+      </View>
     </View>
   )
 }

@@ -741,6 +741,7 @@ export const ta = {
       title: 'இன்று',
       add: 'உணவு அல்லது வொர்க்அவுட்டைச் சேர்',
       startWorkout: 'வொர்க்அவுட்டைத் தொடங்கு',
+      searchFood: 'உணவைத் தேடு',
       backToTodayA11y: 'இன்றைய நாளுக்குத் திரும்பு',
       kcalLeft: 'மீதி KCAL',
       kcalOver: 'அதிக KCAL',
