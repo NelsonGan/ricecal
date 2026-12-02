@@ -2,12 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, Platform, Pressable, View, type ViewInstance } from 'react-native'
 import Animated, { ZoomIn } from 'react-native-reanimated'
 
-import { radius, slab } from '@/theme/tokens'
 import { useTheme } from '@/theme/useTheme'
-import { FLOAT_SHADOW, NavAction } from './BottomNav'
+import { NAV_ACTION_SIZE, NavAction } from './BottomNav'
 import { cn } from './cn'
 import { Icon, type IconProps } from './Icon'
-import { Squish } from './Squish'
+import { LineMark, RoundButton, SOFT_SHADOW } from './RoundButton'
 import { Text } from './Text'
 
 /** One icon by set and name, the pair kept together as `IconProps` keeps it. */
@@ -153,20 +152,14 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
                       top: at.y + at.h / 2 + dy - CHOICE / 2,
                     }}
                   >
-                    <Squish
-                      depth={slab.sm}
-                      radius={radius.full}
-                      slabClassName="bg-line"
-                      className={cn(
-                        'h-[58px] w-[58px] items-center justify-center',
-                        isDark ? 'border border-line-strong bg-surface-alt' : 'bg-surface',
-                      )}
+                    <RoundButton
+                      size={CHOICE}
                       onPress={choose}
-                      accessibilityRole="button"
                       accessibilityLabel={action.label}
+                      className={isDark ? 'border border-line-strong bg-surface-alt' : 'bg-surface'}
                     >
                       <Icon {...action.icon} size={34} />
-                    </Squish>
+                    </RoundButton>
                     {/* The name, on a pill of its own so it reads over whatever
                         the scrim is dimming. Pressable too, since it is what the
                         eye lands on; the circle is the button a screen reader
@@ -178,6 +171,7 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
                         'max-w-full rounded-full px-2.5 py-1',
                         isDark ? 'bg-surface-alt' : 'bg-surface',
                       )}
+                      style={SOFT_SHADOW}
                     >
                       <Text
                         variant="caption"
@@ -192,45 +186,21 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
               })}
 
               {/* The button again, as a close, exactly over the one that opened
-                it. The shadow lifts it off the scrim as the bar's lifts it off
-                the page. */}
-              <View className="absolute" style={[{ left: at.x, top: at.y }, FLOAT_SHADOW]}>
-                <CloseAction
-                  label={closeLabel}
+                it: the same circle with its plus turned into a cross. */}
+              <View className="absolute" style={{ left: at.x, top: at.y }}>
+                <RoundButton
+                  size={NAV_ACTION_SIZE}
                   onPress={() => setAt(null)}
-                  tint={colors.onPandan}
-                />
+                  accessibilityLabel={closeLabel}
+                  className="bg-pandan"
+                >
+                  <LineMark kind="close" color={colors.onPandan} />
+                </RoundButton>
               </View>
             </>
           ) : null}
         </View>
       </Modal>
     </>
-  )
-}
-
-/** `NavAction`'s tile with a cross in it. */
-function CloseAction({
-  label,
-  onPress,
-  tint,
-}: {
-  label: string
-  onPress: () => void
-  tint: string
-}) {
-  return (
-    <Squish
-      depth={slab.lg}
-      radius={radius.tile}
-      slabClassName="bg-pandan-slab"
-      // `NAV_ACTION_SIZE`, as a literal for NativeWind.
-      className="h-[54px] w-[54px] items-center justify-center bg-pandan"
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Icon set="ui" name="close" size={22} tintColor={tint} />
-    </Squish>
   )
 }

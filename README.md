@@ -1229,12 +1229,16 @@ row and lifts its floating corners by that much. Zero on a pushed page. A list
 that `Screen` does not scroll, the feed, reads `useNavInset` and pads itself.
 
 **The add button floats over Today alone**, at the bottom right, as `Screen`'s
-`floatingTrailing`, a 54pt tile (it was 62, and covered most of a calendar
-cell). It is `FabMenu`, a radial dial: a tap fans two round buttons out on a
+`floatingTrailing`, a flat 56pt pandan circle with a thin plus, on a soft
+shadow rather than a slab (`RoundButton`). It was a 62pt raised tile, which
+covered most of a calendar cell and, with round choices fanned around it, read
+as a heavy 3D puck; the floating controls are the one place the raised look
+gives way to a flat one, because they sit over the page rather than on it. It
+is `FabMenu`, a radial dial: a tap fans two flat round buttons out on a
 quarter circle around it, each with its name on a pill under it, **Log food**
 (the log sheet) and **Start workout** (an empty workout, straight into the
-logger; **Resume workout** while one is running), over a scrim, and the button
-turns into a close in place. Food sits lowest on the arc, nearest the thumb,
+logger; **Resume workout** while one is running), over a scrim, and the button's
+plus turns a quarter into a cross in place. Food sits lowest on the arc, nearest the thumb,
 because it is what the button is pressed for nearly every time; the workout
 choice is there because starting one used to be three taps away, behind the
 activity card's Workouts button and the Workouts page. The arc only fits the

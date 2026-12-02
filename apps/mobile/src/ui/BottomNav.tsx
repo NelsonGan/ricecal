@@ -2,13 +2,13 @@ import { createContext, type ReactNode, type Ref, useContext } from 'react'
 import { View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { radius, slab, spacing } from '@/theme/tokens'
+import { spacing } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
 import { type TabBarPlacement, useWindowLayout } from './adaptive'
 import { CountBadge } from './Badge'
 import { cn } from './cn'
 import { Icon, type IconProps } from './Icon'
-import { Squish } from './Squish'
+import { LineMark, RoundButton } from './RoundButton'
 import { Tappable, type TappableProps } from './Tappable'
 import { Text } from './Text'
 
@@ -283,11 +283,11 @@ export function NavItem({
 }
 
 /**
- * The add button's edge. 54 rather than the 62 it was: it floats over the
+ * The add button's edge. 56 rather than the 62 it was: it floats over the
  * screen's content, and at 62 it covered most of a calendar cell and read as
  * the loudest thing on Today.
  */
-export const NAV_ACTION_SIZE = 54
+export const NAV_ACTION_SIZE = 56
 
 export type NavActionProps = {
   onPress: () => void
@@ -296,35 +296,25 @@ export type NavActionProps = {
 }
 
 /**
- * The add action: a pandan tile. Today floats it in the bottom right corner,
- * above the bar, as `Screen`'s `floatingTrailing`; the bar's own `action` slot
- * is unused, for the reason `NavBar` gives.
+ * The add action: a flat pandan circle with a thin plus, on a soft shadow (see
+ * `RoundButton`). Today floats it in the bottom right corner, above the bar, as
+ * `Screen`'s `floatingTrailing`; the bar's own `action` slot is unused, for the
+ * reason `NavBar` gives.
  */
 export function NavAction({ onPress, label, className }: NavActionProps) {
   const colors = useThemeColors()
 
   return (
-    <Squish
-      depth={slab.lg}
-      radius={radius.tile}
-      slabClassName="bg-pandan-slab"
-      // NativeWind needs the literal; it is `NAV_ACTION_SIZE`.
-      className={cn('h-[54px] w-[54px] items-center justify-center bg-pandan', className)}
+    <RoundButton
+      size={NAV_ACTION_SIZE}
       onPress={onPress}
-      accessibilityRole="button"
       accessibilityLabel={label}
+      className={cn('bg-pandan', className)}
     >
-      {/* The app's own plus, drawn the way `Stepper` draws it on a pandan fill —
-          and tinted to the role rather than to white, because the fill brightens
-          in dark mode and takes near-black content.
-
-          It was a `+` in Baloo 2 until now, which is the one thing a display face
-          cannot be trusted with: the glyph sits on the font's maths axis, above
-          the centre of its line box, so a tile that centred the line centred the
-          wrong thing and the cross rode high in it. An icon is a square, and a
-          square centres. */}
-      <Icon set="ui" name="plus" size={24} tintColor={colors.onPandan} />
-    </Squish>
+      {/* Tinted to the role rather than to white, because the fill brightens
+          in dark mode and takes near-black content. */}
+      <LineMark kind="plus" color={colors.onPandan} />
+    </RoundButton>
   )
 }
 
