@@ -4910,16 +4910,24 @@ are the rhythms each is kept on: a daily training streak would break on every
 rest day. The title's day-streak pill stands aside while the month is open, so
 the food streak is not said twice. Neither tile draws a zero while its request
 is out, and each shows a lone `—` when it is held offline with nothing cached.
-The week streak is the server's, so a workout still in the outbox has its badge
+The week streak is the server's, so a workout still in the outbox has its bar
 on the grid before it moves the tile.
 
-**A trained day carries a dumbbell badge** on its plate's lower corner, from
-`useWorkoutDates` plus the workouts still in this phone's outbox, so one
-finished offline is on its day before it syncs. On the plate rather than beside
-the date, where a two-digit day ran into it on a 50pt cell. A day's button says
-"workout logged" after its verdict. Under the grid one line sums the month
-("27 days logged · 14 workouts") once both halves have answered, then the key,
-whose workout swatch is the badge itself.
+**The verdict is the cell's fill**: soft pandan under goal, soft kaya over, a
+dashed outline round an empty past day. It used to be a 2pt outline round the
+plate, which had to be looked for; a tinted square reads from arm's length. The
+date sits top left, as on a wall calendar.
+
+**A trained day carries a green bar across its foot** with a dumbbell in it,
+from `useWorkoutDates` plus the workouts still in this phone's outbox, so one
+finished offline is on its day before it syncs. A bar rather than the badge on
+the plate's corner it replaced, which covered the food and was the smallest
+thing in the cell: a week of training reads as a green line across the month.
+The dumbbell is drawn from views, because the app's drawing tinted to one
+colour at 12pt read as two blobs. A day's button says "workout logged" after its
+verdict. Under the grid one card sums the month ("27 days logged · 14
+workouts") once both halves have answered, over the key, whose swatches are
+cells in miniature.
 
 **It reaches back a year, as the strip and the diary do**, so trained days
 older than that are no longer on any month: the Workouts page's own calendar
