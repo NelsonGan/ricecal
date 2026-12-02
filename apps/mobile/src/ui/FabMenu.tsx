@@ -10,8 +10,9 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
 import { radius, slab, spacing } from '@/theme/tokens'
-import { useThemeColors } from '@/theme/useTheme'
+import { useTheme } from '@/theme/useTheme'
 import { FLOAT_SHADOW, NavAction } from './BottomNav'
+import { cn } from './cn'
 import { Icon, type IconProps } from './Icon'
 import { Squish } from './Squish'
 import { Text } from './Text'
@@ -64,7 +65,7 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
   const [at, setAt] = useState<Anchor | null>(null)
   const pending = useRef<(() => void) | null>(null)
   const window = useWindowDimensions()
-  const colors = useThemeColors()
+  const { isDark, colors } = useTheme()
   const open = at !== null
 
   // Reads only the ref, so one function serves every render.
@@ -105,55 +106,68 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
         onRequestClose={() => setAt(null)}
         onDismiss={run}
       >
-        <Pressable
-          className="flex-1 bg-black/35"
-          onPress={() => setAt(null)}
-          accessibilityLabel={closeLabel}
-          accessibilityViewIsModal
-        />
-        {at ? (
-          <>
-            <Animated.View
-              entering={FadeInDown.duration(180)}
-              className="absolute items-stretch gap-2.5"
-              style={{
-                right: window.width - (at.x + at.w),
-                bottom: window.height - at.y + spacing.stack,
-                maxWidth: window.width - spacing.gutter * 2,
-              }}
-            >
-              {/* Nearest the button first: the list is drawn bottom up. */}
-              {[...actions].reverse().map((action) => (
-                <Squish
-                  key={action.key}
-                  depth={slab.sm}
-                  radius={radius.full}
-                  slabClassName="bg-line"
-                  className="flex-row items-center gap-3 bg-surface py-2.5 pr-5 pl-3"
-                  containerClassName="max-w-full"
-                  onPress={() => {
-                    pending.current = action.onPress
-                    setAt(null)
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={action.label}
-                >
-                  <Icon {...action.icon} size={30} />
-                  <Text variant="label" className="shrink text-heading" numberOfLines={1}>
-                    {action.label}
-                  </Text>
-                </Squish>
-              ))}
-            </Animated.View>
+        {/* One container holds the scrim, the rows and the close, and it is
+            the modal view for VoiceOver. On the scrim alone the flag hid its
+            siblings, and the rows could not be reached at all. */}
+        <View className="flex-1" accessibilityViewIsModal>
+          <Pressable
+            // Darker in dark mode, where a light scrim over a dark page
+            // changed nothing and the rows sat among the cards under them.
+            className={cn('absolute inset-0', isDark ? 'bg-black/60' : 'bg-black/35')}
+            onPress={() => setAt(null)}
+            accessibilityLabel={closeLabel}
+          />
+          {at ? (
+            <>
+              <Animated.View
+                entering={FadeInDown.duration(180)}
+                className="absolute items-stretch gap-2.5"
+                style={{
+                  right: window.width - (at.x + at.w),
+                  bottom: window.height - at.y + spacing.stack,
+                  maxWidth: window.width - spacing.gutter * 2,
+                }}
+              >
+                {/* Nearest the button first: the list is drawn bottom up. */}
+                {[...actions].reverse().map((action) => (
+                  <Squish
+                    key={action.key}
+                    depth={slab.sm}
+                    radius={radius.full}
+                    slabClassName="bg-line"
+                    className={cn(
+                      'flex-row items-center gap-3 py-2.5 pr-5 pl-3',
+                      isDark ? 'border border-line-strong bg-surface-alt' : 'bg-surface',
+                    )}
+                    containerClassName="max-w-full"
+                    onPress={() => {
+                      pending.current = action.onPress
+                      setAt(null)
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={action.label}
+                  >
+                    <Icon {...action.icon} size={30} />
+                    <Text variant="label" className="shrink text-heading" numberOfLines={1}>
+                      {action.label}
+                    </Text>
+                  </Squish>
+                ))}
+              </Animated.View>
 
-            {/* The button again, as a close, exactly over the one that opened
+              {/* The button again, as a close, exactly over the one that opened
                 it. The shadow lifts it off the scrim as the bar's lifts it off
                 the page. */}
-            <View className="absolute" style={[{ left: at.x, top: at.y }, FLOAT_SHADOW]}>
-              <CloseAction label={closeLabel} onPress={() => setAt(null)} tint={colors.onPandan} />
-            </View>
-          </>
-        ) : null}
+              <View className="absolute" style={[{ left: at.x, top: at.y }, FLOAT_SHADOW]}>
+                <CloseAction
+                  label={closeLabel}
+                  onPress={() => setAt(null)}
+                  tint={colors.onPandan}
+                />
+              </View>
+            </>
+          ) : null}
+        </View>
       </Modal>
     </>
   )

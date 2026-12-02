@@ -1237,7 +1237,9 @@ because it is what the button is pressed for nearly every time; the workout
 row is there because starting one used to be three taps away, behind the
 activity card's Workouts button and the Workouts page. The chosen row runs once
 the menu's modal has gone, since presenting the log sheet while that window is
-still closing is how iOS ends up presenting nothing. It has been raised in the middle of the bar, which capped
+still closing is how iOS ends up presenting nothing.
+
+The button has been raised in the middle of the bar, which capped
 it at four tabs, and beside the pill on every tab, which took the width a fifth
 tab needed. The first time it floated over Today it sat over the last row of
 the day and over the Delete of any row swiped open beneath it. `Screen` now
@@ -4907,7 +4909,9 @@ and `workout_overview()`. A day for food and a week for training, because those
 are the rhythms each is kept on: a daily training streak would break on every
 rest day. The title's day-streak pill stands aside while the month is open, so
 the food streak is not said twice. Neither tile draws a zero while its request
-is out.
+is out, and each shows a lone `—` when it is held offline with nothing cached.
+The week streak is the server's, so a workout still in the outbox has its badge
+on the grid before it moves the tile.
 
 **A trained day carries a dumbbell badge** on its plate's lower corner, from
 `useWorkoutDates` plus the workouts still in this phone's outbox, so one
@@ -4916,6 +4920,12 @@ the date, where a two-digit day ran into it on a 50pt cell. A day's button says
 "workout logged" after its verdict. Under the grid one line sums the month
 ("27 days logged · 14 workouts") once both halves have answered, then the key,
 whose workout swatch is the badge itself.
+
+**It reaches back a year, as the strip and the diary do**, so trained days
+older than that are no longer on any month: the Workouts page's own calendar
+paged back without limit. Taking this one further would mean taking the day
+view further too, since a tap opens the day. Older training is in History and
+in Progress's all-time totals.
 
 Arrows rather than a pager: twelve taps reaches a year where the strip needs
 fifty-two swipes, and a paging grid a screen tall would fight the vertical
@@ -6338,8 +6348,9 @@ opened, edited, deleted, repeated, shared as text or saved as a routine. Every
 exercise has a page with its history, charts, bests, rep records and muscle
 split. This week's totals, a line over three months (free) or a year and all
 time (Pro), a 30-day muscle split and the personal-records list are on the
-progress screen; the week streak sits beside the page's title, as the day
-streak does on Today. There is no workout calendar here: trained days are on
+progress screen; the week streak sits beside the page's title as a dumbbell
+pill in pandan, the colours of the workout tile on Today's month (the flame in
+kaya is the food streak's). There is no workout calendar here: trained days are on
 Today's month, beside what was eaten on them (see *Or the whole month, as
 pictures*), with the week streak over it. History is a list only. Settings
 exports every set as CSV and imports a history from Strong or Hevy.
@@ -8896,7 +8907,7 @@ This table is the source of truth for the tracking contract. Update it in the sa
 | Group Reaction Set | ricecal_group_reaction_set | reaction: 'like' &#124; 'dislike' | `src/features/groups/MealSheet.tsx` | A like or dislike tapped on a member's food, in the meal sheet or on a food card in the chat (`Thumbs`); each set, before the write settles. Clearing a reaction sends nothing. |
 | Group Message Sent | ricecal_group_message_sent | none | `src/features/groups/Chat.tsx` | `send_group_message` returned; each message. Never carries the text. |
 | Meal Shared | ricecal_meal_shared | picture: 'photo' &#124; 'drawing' | `app/log/food/[id].tsx` | Meal picture share helper reports sent; each send. Android share intent cannot confirm completion. |
-| Workout Started | ricecal_workout_started | source: WorkoutSource; exercises: number | `src/features/workouts/start.tsx` | A workout is opened on the logger from empty, a routine, a template, or a past workout repeated; once per start, including one that is later discarded. `source: past` appears only in data from builds that still had "Log a past workout". |
+| Workout Started | ricecal_workout_started | source: WorkoutSource; exercises: number | `src/features/workouts/start.tsx`<br>`app/(tabs)/today.tsx` | A workout is opened on the logger from empty, a routine, a template, a past workout repeated, or Today's add button; once per start, including one that is later discarded. `source: past` appears only in data from builds that still had "Log a past workout". |
 | Workout Finished | ricecal_workout_finished | exercises: number; sets: number; duration_min: number; from_routine: boolean; saved_to_health: boolean; queued: boolean | `src/features/workouts/WorkoutForm.tsx`<br>`app/workout/finish.tsx` | Save of a finished workout returns, either from the server or into the phone's outbox (`queued: true`); once per save. Editing a saved workout later emits nothing, and a queued save landing later is not a second event. |
 | Workout Discarded | ricecal_workout_discarded | sets: number; minutes: number | `src/features/workouts/start.tsx` | A running workout is thrown away from the logger, the "still training?" prompt, or by starting another over it; once per discard, with its ticked sets and minutes. |
 | Routine Saved | ricecal_routine_saved | is_new: boolean; exercises: number; from_template: boolean | `src/data/workouts.ts` | A routine insert or update succeeds, including a template added to the user's routines, a workout saved as one, or a finished workout updating the routine it started from; each success, with counts only. |
@@ -8983,6 +8994,7 @@ user text. Extend the source type and these tables together when its domain chan
 | Counts and durations | `results`, `position`, `ingredients`, `servings`, `components`, `count`, `days`, `duration_ms`, `tier` | Shape/operation diagnostics. Search result counts/positions describe the answer or selected result, not diary nutrition |
 | Widget water `preset` | Home-screen action preset volume | Widget action choice; no daily water total or diary history |
 | `announcement` | An id from `features/news/announcements.ts`, lowercase letters, digits and underscores (checked by `see_announcements`); currently `update_1_4_0_2026_12`, `update_1_3_0_2026_11`, `groups_2026_10` and `feed_auto_share_2026_10` | Never free text; a renamed id is a new announcement |
+| Workout `source` / `WorkoutSource` | `empty`, `routine`, `template`, `repeat`, `today` | `empty` is the Workouts page's start button and the exercise page; `today` is Today's add button, in builds after 1.4.1; `past` only in data from builds that still had "Log a past workout" |
 | `source` / `AnnouncementSource` | `launch`, `settings` | `launch` is the card the app puts over Today; `settings` is one opened from the News list under Me |
 | `cta` / `AnnouncementCta` | `edit_profile`, `personalisation`, `groups`, `recipes`, `social`, `locations`, `add_activity` | Where a page's button leads, named for analytics; a tap, not a changed setting |
 | Announcement `via` | `done` ("Got it" on the last page), `close` (cross, scrim or back gesture) | Closing without a page's button |

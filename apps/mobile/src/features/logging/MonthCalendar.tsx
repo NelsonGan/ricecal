@@ -307,17 +307,19 @@ export function MonthCalendar({
   const outbox = useOutbox(userId)
 
   /**
-   * How many workouts each day of the month had: the saved ones, and the ones
-   * still on the phone waiting to be sent, so a workout finished offline is on
-   * its day straight away rather than after the next sync. The two never count
-   * the same workout twice: a sent one leaves the outbox in the same step that
-   * invalidates the saved dates.
+   * Each day's workouts: the saved ones, and the ones still on the phone
+   * waiting to be sent, so a workout finished offline is on its day straight
+   * away rather than after the next sync. By id, because a queued document can
+   * be one that is already saved (an edit, or a save whose answer was lost).
    */
   const workouts = useMemo(() => {
-    const out: Record<string, number> = { ...saved.data }
+    const out: Record<string, Set<string>> = {}
+    for (const [date, ids] of Object.entries(saved.data ?? {})) out[date] = new Set(ids)
     for (const document of outbox) {
       if (document.log_date < month || document.log_date > to) continue
-      out[document.log_date] = (out[document.log_date] ?? 0) + 1
+      const ids = out[document.log_date] ?? new Set<string>()
+      ids.add(document.id)
+      out[document.log_date] = ids
     }
     return out
   }, [saved.data, outbox, month, to])
@@ -341,15 +343,11 @@ export function MonthCalendar({
    * Only once both halves have answered, for the reason `ready` exists: a count
    * that ticks up a beat after it is drawn reads as the month changing.
    */
-  let logged = 0
-  for (const week of weeks) {
-    for (const date of week) {
-      if (!date) continue
-      const mark = markFor(date, marks?.[date], today, ready, extendsBudget)
-      if (mark === 'under' || mark === 'over') logged++
-    }
-  }
-  const trainedCount = Object.values(workouts).reduce((sum, n) => sum + n, 0)
+  // Days with anything on them, verdict or not: a day logged before the
+  // account had a budget draws no outline and still counts toward the streak.
+  const logged = Object.values(marks ?? {}).filter((day) => day.entryCount > 0).length
+  // Every workout rather than every trained day: two on one day are two.
+  const trainedCount = Object.values(workouts).reduce((sum, ids) => sum + ids.size, 0)
   const summary =
     ready && saved.isSuccess
       ? `${t('logging:calendar.logged', { count: logged })} · ${t('logging:calendar.workouts', { count: trainedCount })}`
@@ -383,7 +381,7 @@ export function MonthCalendar({
                 ? markFor(date, marks?.[date], today, ready, extendsBudget)
                 : undefined
 
-              const trained = Boolean(date && workouts[date])
+              const trained = Boolean(date && workouts[date]?.size)
               const verdict = at
                 ? t(`logging:week.a11y.${mark ?? (ahead ? 'ahead' : 'plain')}`, {
                     day: format(at, datePattern('weekdayDayMonthLong')),
@@ -413,8 +411,12 @@ export function MonthCalendar({
       </View>
 
       {/* The month in a line, then the key. The line holds its height while
-          the counts load, so the key under it does not jump. */}
-      <View className="gap-2">
+          the counts load, so the key under it does not jump.
+
+          Kept out of the add button's column (its 62pt and a gap): in a month
+          short enough not to scroll, the button floated over the key's last
+          swatch. Wrapping a line earlier is cheaper than a key read in half. */}
+      <View className="gap-2 pr-[74px]">
         <Text variant="label" numberOfLines={2} accessibilityLiveRegion="polite">
           {summary ?? ' '}
         </Text>

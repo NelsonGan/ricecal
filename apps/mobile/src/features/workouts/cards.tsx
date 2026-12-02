@@ -92,10 +92,10 @@ function Tile({ icon, label, value }: { icon: React.ReactNode; label: string; va
 }
 
 /**
- * The week streak as a pill, for the Workouts bar: the same pill
- * Today puts beside its date for the day streak. Nothing until the count is
- * known, because "0 week streak" is the wrong sentence about somebody whose
- * request is still out.
+ * The week streak as a pill, for the Workouts bar: the shape of the pill
+ * Today puts beside its date for the day streak, in the workout tile's colour.
+ * Nothing until the count is known, because "0 week streak" is the wrong
+ * sentence about somebody whose request is still out.
  */
 export function WeekStreakBadge({ weeks }: { weeks: number | undefined }) {
   const { t } = useTranslation(['workouts'])
@@ -104,9 +104,11 @@ export function WeekStreakBadge({ weeks }: { weeks: number | undefined }) {
     // Flame and count only: it rides in the app bar, whose two sides are kept
     // equal, and the full "7 week streak" there squeezed the title to a letter.
     <View accessible accessibilityLabel={t('workouts:overview.streak', { count: weeks })}>
-      <Badge tone="kaya">
-        <Icon set="body" name="flame-burn" size={18} />
-        <Text variant="caption" className="text-kaya-ink">
+      {/* The dumbbell in pandan, as the workout streak tile over Today's
+          month draws it: the flame in kaya is the food streak's. */}
+      <Badge tone="pandan">
+        <Icon set="body" name="dumbbell" size={18} />
+        <Text variant="caption" className="text-pandan-ink">
           {weeks}
         </Text>
       </Badge>

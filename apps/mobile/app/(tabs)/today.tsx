@@ -1045,7 +1045,7 @@ function AddButton({ openRows }: { openRows: OpenRows }) {
                 key: 'workout',
                 label: t('logging:today.startWorkout'),
                 icon: { set: 'body', name: 'dumbbell' },
-                onPress: () => starter.start({ name: defaultWorkoutName(t), source: 'empty' }),
+                onPress: () => starter.start({ name: defaultWorkoutName(t), source: 'today' }),
               },
         ]}
       />

@@ -356,24 +356,30 @@ const recordsOf = (set: Partial<Tables<'workout_set_details'>>): WorkoutSet['rec
     set.is_distance_pr && ('distance' as const),
   ].filter((record): record is WorkoutSet['records'][number] => Boolean(record))
 
-/** The days with a workout between two dates, for the calendar. */
+/**
+ * The workouts between two dates, for Today's month calendar: each day's ids.
+ * Ids rather than a count, so the calendar can add the workouts still in this
+ * phone's outbox without counting one twice: an edit of a saved workout is
+ * queued under the same id, and a save the server committed but did not answer
+ * stays queued until it is sent again.
+ */
 export function useWorkoutDates(from: string, to: string) {
   const userId = useUserId()
 
   return useQuery({
     queryKey: keys.workoutDates(userId, from, to),
     gcTime: KEPT_A_DAY,
-    queryFn: async (): Promise<Record<string, number>> => {
+    queryFn: async (): Promise<Record<string, string[]>> => {
       const rows = unwrap(
         await supabase
           .from('workouts')
-          .select('log_date')
+          .select('id, log_date')
           .eq('user_id', userId)
           .gte('log_date', from)
           .lte('log_date', to),
       )
-      const out: Record<string, number> = {}
-      for (const row of rows) out[row.log_date] = (out[row.log_date] ?? 0) + 1
+      const out: Record<string, string[]> = {}
+      for (const row of rows) out[row.log_date] = [...(out[row.log_date] ?? []), row.id]
       return out
     },
   })

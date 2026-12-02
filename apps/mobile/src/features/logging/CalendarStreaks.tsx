@@ -25,22 +25,22 @@ export function CalendarStreaks({ className }: { className?: string }) {
     <View className={cn('flex-row gap-3', className)}>
       <StreakTile
         tone="kaya"
-        icon={<Icon set="body" name="flame-burn" size={30} />}
+        icon={<Icon set="body" name="flame-burn" size={28} />}
         label={t('logging:calendar.foodStreak')}
         // Nothing until the count is known, and a symbol when it cannot be:
         // "0 days" is a sentence about the user, and the wrong one on every
         // account that has a streak.
         value={
-          food.isPending
-            ? null
-            : food.isError
-              ? '—'
+          food.isError || (food.isPending && food.isPaused)
+            ? '—'
+            : food.isPending
+              ? null
               : t('logging:calendar.days', { count: food.current })
         }
       />
       <StreakTile
         tone="pandan"
-        icon={<Icon set="body" name="dumbbell" size={30} />}
+        icon={<Icon set="body" name="dumbbell" size={28} />}
         label={t('logging:calendar.workoutStreak')}
         value={
           overview.data
@@ -83,7 +83,7 @@ function StreakTile({
       radius={radius.tile}
       containerClassName="min-w-0 flex-1"
       slabClassName={palette.slab}
-      className={cn('grow flex-row items-center gap-2.5 px-3 py-3', palette.fill)}
+      className={cn('grow flex-row items-center gap-2.5 px-3 py-2.5', palette.fill)}
       // No `onPress`, so this is a plain view on a slab: it reports, and the
       // calendar under it is where a day is opened.
       accessible
