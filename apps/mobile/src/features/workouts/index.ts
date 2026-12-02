@@ -78,7 +78,6 @@ export {
 export { TEMPLATE_GROUPS, TEMPLATES, templateById, templatePlans } from './templates'
 export { WatchSignOut, WatchSync } from './WatchSync'
 export { WheelSheet } from './WheelSheet'
-export { WorkoutCalendar } from './WorkoutCalendar'
 export { WorkoutEditor } from './WorkoutEditor'
 export {
   NOT_LOADED,

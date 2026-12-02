@@ -34,6 +34,7 @@ import { socialEntryPost } from '@/data/social'
 import { SessionItem, useSessionLabel } from '@/features/activity'
 import { calorieMood, SummarySwitcher, useMealLanded } from '@/features/avatar'
 import {
+  CalendarStreaks,
   createDeleteGate,
   MonthCalendar,
   monthStart,
@@ -49,10 +50,12 @@ import { EntryList, MacroBars, ScreenTitle } from '@/features/shared'
 import { useTutorialOffer } from '@/features/tutorial'
 import {
   ActivityCard,
+  defaultWorkoutName,
   openLogger,
   removeWorkoutFromHealth,
   useAskedDelete,
   useHasActiveWorkout,
+  useWorkoutStarter,
   WorkoutItem,
 } from '@/features/workouts'
 import { datePattern } from '@/lib/dates'
@@ -69,9 +72,9 @@ import {
   Card,
   ConfirmSheet,
   EmptyState,
+  FabMenu,
   Icon,
   IconButton,
-  NavAction,
   Screen,
   Skeleton,
   SkeletonRow,
@@ -543,13 +546,7 @@ function TodayContent() {
   // state, because a swipe re-rendered the whole day, every row and every
   // row's gestures, to hide one button.
   const [openRows] = useState(openRowCount)
-  const addButton = (
-    <AddButton
-      openRows={openRows}
-      onPress={() => router.push('/log')}
-      label={t('common:nav.log')}
-    />
-  )
+  const addButton = <AddButton openRows={openRows} />
 
   const backToToday = isToday ? null : (
     <Button
@@ -673,8 +670,9 @@ function TodayContent() {
         trailing={
           // Nothing at all until the count is known: "0 day streak" is a
           // sentence about the user, and it is the wrong one on every account
-          // that has a streak.
-          streak.isPending ? undefined : (
+          // that has a streak. Nor while the month is open, whose tiles carry
+          // this streak and the workout one side by side.
+          streak.isPending || calendar ? undefined : (
             // Badge lays a non-text child out as a row and centres it, so the
             // flame sits against the middle of the label rather than its
             // baseline.
@@ -689,23 +687,26 @@ function TodayContent() {
       />
 
       {calendar ? (
-        /* The month on its own, with no day selected and nothing under it. A
+        <>
+          <CalendarStreaks />
+          {/* The month on its own, with no day selected and nothing under it. A
            tap is a way to get to a day: it leaves the calendar and opens that
            day here, exactly as picking it on the week strip would. It used to
            select the day in place and list its meals and water under the grid,
-           a second, smaller copy of the diary on the same screen. */
-        <MonthCalendar
-          month={month}
-          onMonthChange={setMonth}
-          // With two panes the day's list stays beside the grid, so a tap shows
-          // that day there and the month stays open: list and detail.
-          onSelect={(date) => {
-            setSelectedDate(date)
-            if (!split) setCalendar(false)
-          }}
-          selected={split ? selectedDate : undefined}
-          today={todayKey}
-        />
+           a second, smaller copy of the diary on the same screen. */}
+          <MonthCalendar
+            month={month}
+            onMonthChange={setMonth}
+            // With two panes the day's list stays beside the grid, so a tap shows
+            // that day there and the month stays open: list and detail.
+            onSelect={(date) => {
+              setSelectedDate(date)
+              if (!split) setCalendar(false)
+            }}
+            selected={split ? selectedDate : undefined}
+            today={todayKey}
+          />
+        </>
       ) : (
         <>
           {/* The week, above everything it explains. A day is picked here and the
@@ -1009,15 +1010,46 @@ function openRowCount() {
   }
 }
 
-function AddButton({
-  openRows,
-  onPress,
-  label,
-}: {
-  openRows: OpenRows
-  onPress: () => void
-  label: string
-}) {
+/**
+ * The add button, and what it adds: food first, because that is what this
+ * screen is for and what it is pressed for nearly every time, then a workout,
+ * which used to be three taps away behind the activity card and the Workouts
+ * page. A running workout is resumed rather than replaced.
+ */
+function AddButton({ openRows }: { openRows: OpenRows }) {
+  const { t } = useTranslation(['common', 'logging', 'workouts'])
+  const router = useRouter()
+  const starter = useWorkoutStarter()
   const open = useSyncExternalStore(openRows.subscribe, openRows.read) > 0
-  return open ? null : <NavAction onPress={onPress} label={label} />
+  if (open) return null
+  return (
+    <>
+      <FabMenu
+        label={t('logging:today.add')}
+        closeLabel={t('common:action.close')}
+        actions={[
+          {
+            key: 'food',
+            label: t('common:nav.log'),
+            icon: { set: 'system', name: 'camera' },
+            onPress: () => router.push('/log'),
+          },
+          starter.running
+            ? {
+                key: 'workout',
+                label: t('workouts:start.resume'),
+                icon: { set: 'body', name: 'dumbbell' },
+                onPress: () => openLogger(router),
+              }
+            : {
+                key: 'workout',
+                label: t('logging:today.startWorkout'),
+                icon: { set: 'body', name: 'dumbbell' },
+                onPress: () => starter.start({ name: defaultWorkoutName(t), source: 'empty' }),
+              },
+        ]}
+      />
+      {starter.dialog}
+    </>
+  )
 }

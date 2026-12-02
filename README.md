@@ -1228,8 +1228,16 @@ the bar covers (its height plus the home indicator), and `Screen` pads the last
 row and lifts its floating corners by that much. Zero on a pushed page. A list
 that `Screen` does not scroll, the feed, reads `useNavInset` and pads itself.
 
-**The log button floats over Today alone**, at the bottom right, as `Screen`'s
-`floatingTrailing`. It has been raised in the middle of the bar, which capped
+**The add button floats over Today alone**, at the bottom right, as `Screen`'s
+`floatingTrailing`. It is `FabMenu`: a tap raises two rows out of it, **Log
+food** (the log sheet) and **Start workout** (an empty workout, straight into
+the logger; **Resume workout** while one is running), over a light scrim, and
+the button turns into a close in place. Food is the row nearest the thumb
+because it is what the button is pressed for nearly every time; the workout
+row is there because starting one used to be three taps away, behind the
+activity card's Workouts button and the Workouts page. The chosen row runs once
+the menu's modal has gone, since presenting the log sheet while that window is
+still closing is how iOS ends up presenting nothing. It has been raised in the middle of the bar, which capped
 it at four tabs, and beside the pill on every tab, which took the width a fifth
 tab needed. The first time it floated over Today it sat over the last row of
 the day and over the Delete of any row swiped open beneath it. `Screen` now
@@ -1932,7 +1940,7 @@ is the evidence: the widget did its job.
 
 ## Logging a meal
 
-Three ways in, and the FAB opens all of them in one sheet
+Three ways in, and the FAB's **Log food** opens all of them in one sheet
 (`app/log/index.tsx`): **Snap** a photo, **Describe** it in words, or **Search**
 — for a dish in the catalogue, for food this account wrote itself, or for a meal
 it has eaten before. Scanning a barcode is a tab inside the camera. Whatever the
@@ -4872,7 +4880,10 @@ nothing", and only then does an empty past day mean "missed".
 ### Or the whole month, as pictures
 
 The toggle beside the heading swaps the week strip for a month grid, and it
-**replaces** the screen under it. The two views answer different questions
+**replaces** the screen under it. It is the app's one calendar: meals and
+training on the same days. Workouts used to have a month of their own on the
+Workouts page and on Progress, a second grid of the same days that could say
+only half of what this one does. The two views answer different questions
 ("what did I eat" and "what have I been eating") and the month can only answer
 its one by being mostly pictures, which leaves no room for the ring, the water
 and the list. Nothing is under the grid and no day on it is selected: a tap
@@ -4889,6 +4900,22 @@ It is a separate function from `day_marks` rather than two more columns on it.
 The strip asks that one for a week on every swipe and has no use for a picture;
 joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
+
+**Over the grid, the two streaks side by side** (`CalendarStreaks`): days in a
+row with food logged, and weeks in a row with a workout, from `logging_streak()`
+and `workout_overview()`. A day for food and a week for training, because those
+are the rhythms each is kept on: a daily training streak would break on every
+rest day. The title's day-streak pill stands aside while the month is open, so
+the food streak is not said twice. Neither tile draws a zero while its request
+is out.
+
+**A trained day carries a dumbbell badge** on its plate's lower corner, from
+`useWorkoutDates` plus the workouts still in this phone's outbox, so one
+finished offline is on its day before it syncs. On the plate rather than beside
+the date, where a two-digit day ran into it on a 50pt cell. A day's button says
+"workout logged" after its verdict. Under the grid one line sums the month
+("27 days logged · 14 workouts") once both halves have answered, then the key,
+whose workout swatch is the badge itself.
 
 Arrows rather than a pager: twelve taps reaches a year where the strip needs
 fifty-two swipes, and a paging grid a screen tall would fight the vertical
@@ -6273,14 +6300,14 @@ Gym sessions logged set by set, the way Hevy and Strong do it, plus the
 routines they start from and the records they set. Today is what went in;
 Workouts is what was done. It was the second tab until Groups needed the room;
 now it is a page, opened from the Workouts button on Today's activity card and
-from the first row of the Activity settings on Me. Its URL stays `/workouts`,
+from the first row of the Activity settings on Me. An empty workout also
+starts straight from Today's add button. Its URL stays `/workouts`,
 so the Live Activity, the watch and old notification links still land on it.
 The minimised bar of a running workout floats over the tabs only; the page has
 its own Resume button.
 
 ```
-app/workouts.tsx              streak, start button, routines, history, and a
-                              month calendar view
+app/workouts.tsx              streak, start button, routines, history
 app/workout/active.tsx        the logger
 app/workout/finish.tsx        name, notes, start and end times, save
 app/workout/[id].tsx          a saved workout, with its records and muscles
@@ -6310,16 +6337,12 @@ record the moment a set beats one. A saved workout can be
 opened, edited, deleted, repeated, shared as text or saved as a routine. Every
 exercise has a page with its history, charts, bests, rep records and muscle
 split. This week's totals, a line over three months (free) or a year and all
-time (Pro), a 30-day muscle split, a calendar and the personal-records list are
-on the progress screen; the week streak sits beside the tab's title, as the day
-streak does on Today. The toggle on the title's other side is Today's too: it
-swaps the tab for the month (`WorkoutCalendar`, the progress page's calendar
-with days that can be picked), every trained day filled, and under it the
-workouts of the day tapped, today until another is. That list is History's
-cards for one day, PR badges included (it asks for the record counts History
-has, for one day's workouts), and it holds the day's workouts still waiting to
-sync, as History does. Settings exports every set as CSV and imports
-a history from Strong or Hevy.
+time (Pro), a 30-day muscle split and the personal-records list are on the
+progress screen; the week streak sits beside the page's title, as the day
+streak does on Today. There is no workout calendar here: trained days are on
+Today's month, beside what was eaten on them (see *Or the whole month, as
+pictures*), with the week streak over it. History is a list only. Settings
+exports every set as CSV and imports a history from Strong or Hevy.
 
 ### The catalogue is code, and every entry has a drawing
 
@@ -7339,7 +7362,8 @@ The feature list was taken from both apps and checked off against them before
 release. In: empty, routine, template and repeat starts; the PREVIOUS column;
 warm-up, drop and failure sets; RPE; supersets; per-exercise rest with ±15 s and
 skip; warm-up sets; live records; rep records and charts
-per exercise; muscle split; weekly bars, calendar and week streak; the Live
+per exercise; muscle split; weekly bars and week streak; trained days on Today's
+month calendar; the Live
 Activity with its buttons; Apple Health; late finishes;
 reminders; custom exercises; kg and lb; keeping the screen on; sharing a workout;
 CSV export; importing a Strong or Hevy history; and an Apple Watch app that logs

@@ -737,6 +737,8 @@ export const vi = {
     },
     today: {
       title: 'Hôm nay',
+      add: 'Thêm món ăn hoặc buổi tập',
+      startWorkout: 'Bắt đầu tập',
       backToTodayA11y: 'Quay lại hôm nay',
       kcalLeft: 'KCAL CÒN LẠI',
       kcalOver: 'KCAL VƯỢT',
@@ -801,7 +803,18 @@ export const vi = {
         under: 'Dưới mục tiêu',
         over: 'Trên mục tiêu',
         missed: 'Không ghi',
+        workout: 'Buổi tập',
       },
+      foodStreak: 'Chuỗi ăn uống',
+      workoutStreak: 'Chuỗi tập luyện',
+      days_one: '{{count}} ngày',
+      days_other: '{{count}} ngày',
+      weeks_one: '{{count}} tuần',
+      weeks_other: '{{count}} tuần',
+      logged_one: '{{count}} ngày đã ghi',
+      logged_other: '{{count}} ngày đã ghi',
+      workouts_one: '{{count}} buổi tập',
+      workouts_other: '{{count}} buổi tập',
     },
 
     selector: {
@@ -2196,11 +2209,6 @@ export const vi = {
       mobility: { name: 'Linh hoạt', description: 'Lăn cơ, giãn cơ và chuyển động liền mạch.' },
     },
 
-    calendar: {
-      showList: 'Hiện danh sách',
-      dayEmpty: 'Không có buổi tập ngày này',
-    },
-
     history: {
       title: 'Lịch sử',
       emptyTitle: 'Chưa có buổi tập nào',
@@ -2483,7 +2491,6 @@ export const vi = {
       split: 'Phân bổ nhóm cơ',
       splitRange: '30 ngày gần nhất',
       records: 'Kỷ lục cá nhân',
-      calendar: 'Lịch',
       dayTrained: '{{day}}, có buổi tập',
     },
 

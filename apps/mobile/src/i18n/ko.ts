@@ -732,6 +732,8 @@ export const ko = {
     },
     today: {
       title: '오늘',
+      add: '식단 또는 운동 추가',
+      startWorkout: '운동 시작',
       backToTodayA11y: '오늘로 돌아가기',
       kcalLeft: '남은 KCAL',
       kcalOver: '초과 KCAL',
@@ -796,7 +798,18 @@ export const ko = {
         under: '목표 이내',
         over: '목표 초과',
         missed: '기록 없음',
+        workout: '운동',
       },
+      foodStreak: '식단 연속 기록',
+      workoutStreak: '운동 연속 기록',
+      days_one: '{{count}}일',
+      days_other: '{{count}}일',
+      weeks_one: '{{count}}주',
+      weeks_other: '{{count}}주',
+      logged_one: '{{count}}일 기록',
+      logged_other: '{{count}}일 기록',
+      workouts_one: '운동 {{count}}회',
+      workouts_other: '운동 {{count}}회',
     },
 
     selector: {
@@ -2175,11 +2188,6 @@ export const ko = {
       mobility: { name: '모빌리티', description: '롤링, 스트레칭, 플로우.' },
     },
 
-    calendar: {
-      showList: '목록 보기',
-      dayEmpty: '이날은 운동 기록이 없어요',
-    },
-
     history: {
       title: '기록',
       emptyTitle: '아직 운동 기록이 없어요',
@@ -2462,7 +2470,6 @@ export const ko = {
       split: '부위 비율',
       splitRange: '최근 30일',
       records: '개인 기록',
-      calendar: '달력',
       dayTrained: '{{day}}, 운동 기록 있음',
     },
 

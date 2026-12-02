@@ -17,6 +17,10 @@ export const logging = {
   },
   today: {
     title: 'Today',
+    /** The floating + on Today, which opens a menu of what it can add. */
+    add: 'Add food or a workout',
+    /** That menu's second row; its first is `common:nav.log`. */
+    startWorkout: 'Start workout',
     /**
      * The floating button back to today. Its visible label is the word above, so
      * this is the sentence the arrow and the position are saying.
@@ -142,7 +146,24 @@ export const logging = {
       /** Never "over budget" and never a failure. The same wording as the strip. */
       over: 'Over goal',
       missed: 'Not logged',
+      /** The badge in a day's corner: a workout was logged that day. */
+      workout: 'Workout',
     },
+    /**
+     * The two streak tiles over the month. Food is counted in days and
+     * training in weeks, so each label names which.
+     */
+    foodStreak: 'Food streak',
+    workoutStreak: 'Workout streak',
+    days_one: '{{count}} day',
+    days_other: '{{count}} days',
+    weeks_one: '{{count}} week',
+    weeks_other: '{{count}} weeks',
+    /** The month in one line under the grid, joined with a middle dot. */
+    logged_one: '{{count}} day logged',
+    logged_other: '{{count}} days logged',
+    workouts_one: '{{count}} workout',
+    workouts_other: '{{count}} workouts',
   },
 
   selector: {

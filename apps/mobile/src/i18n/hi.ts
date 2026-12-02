@@ -731,6 +731,8 @@ export const hi = {
     },
     today: {
       title: 'आज',
+      add: 'खाना या वर्कआउट जोड़ें',
+      startWorkout: 'वर्कआउट शुरू करें',
       backToTodayA11y: 'आज पर वापस जाएं',
       kcalLeft: 'बचा KCAL',
       kcalOver: 'ज़्यादा KCAL',
@@ -795,7 +797,18 @@ export const hi = {
         under: 'लक्ष्य के भीतर',
         over: 'लक्ष्य से ऊपर',
         missed: 'दर्ज नहीं',
+        workout: 'वर्कआउट',
       },
+      foodStreak: 'खाने की स्ट्रीक',
+      workoutStreak: 'वर्कआउट स्ट्रीक',
+      days_one: '{{count}} दिन',
+      days_other: '{{count}} दिन',
+      weeks_one: '{{count}} हफ़्ता',
+      weeks_other: '{{count}} हफ़्ते',
+      logged_one: '{{count}} दिन दर्ज',
+      logged_other: '{{count}} दिन दर्ज',
+      workouts_one: '{{count}} वर्कआउट',
+      workouts_other: '{{count}} वर्कआउट',
     },
 
     selector: {
@@ -2178,11 +2191,6 @@ export const hi = {
       mobility: { name: 'मोबिलिटी', description: 'रोल, स्ट्रेच और फ़्लो।' },
     },
 
-    calendar: {
-      showList: 'सूची दिखाएँ',
-      dayEmpty: 'इस दिन कोई वर्कआउट नहीं',
-    },
-
     history: {
       title: 'इतिहास',
       emptyTitle: 'अभी कोई वर्कआउट नहीं',
@@ -2465,7 +2473,6 @@ export const hi = {
       split: 'मसल्स का बंटवारा',
       splitRange: 'पिछले 30 दिन',
       records: 'पर्सनल रिकॉर्ड',
-      calendar: 'कैलेंडर',
       dayTrained: '{{day}}, वर्कआउट किया',
     },
 

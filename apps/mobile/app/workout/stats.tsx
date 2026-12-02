@@ -37,7 +37,6 @@ import {
   periodsFor,
   useExerciseLibrary,
   volumeText,
-  WorkoutCalendar,
   weightText,
 } from '@/features/workouts'
 import { datePattern } from '@/lib/dates'
@@ -71,8 +70,8 @@ const WEEK_KEY = {
 
 /**
  * Progress: the week so far, training as bars over three months to all time,
- * the month as a calendar, where the last thirty days of sets went by muscle,
- * and every personal best.
+ * where the last thirty days of sets went by muscle, and every personal best.
+ * The month as a calendar is Today's, where trained days sit beside meals.
  */
 export default function WorkoutStatsScreen() {
   const { t } = useTranslation(['workouts', 'common'])
@@ -97,7 +96,6 @@ export default function WorkoutStatsScreen() {
         loading={overview.isPending && !overview.isPaused}
       />
       <Totals unit={unit} />
-      <WorkoutCalendar />
       {/* With two panes the totals over time are the first, and where the sets
           went and the bests they set are the second. See `Aside`. */}
       <Aside>

@@ -743,6 +743,8 @@ export const id = {
     },
     today: {
       title: 'Hari ini',
+      add: 'Tambah makanan atau latihan',
+      startWorkout: 'Mulai latihan',
       backToTodayA11y: 'Kembali ke hari ini',
       kcalLeft: 'SISA KKAL',
       kcalOver: 'KKAL LEBIH',
@@ -807,7 +809,18 @@ export const id = {
         under: 'Di bawah target',
         over: 'Di atas target',
         missed: 'Tidak dicatat',
+        workout: 'Latihan',
       },
+      foodStreak: 'Rentetan makan',
+      workoutStreak: 'Rentetan latihan',
+      days_one: '{{count}} hari',
+      days_other: '{{count}} hari',
+      weeks_one: '{{count}} minggu',
+      weeks_other: '{{count}} minggu',
+      logged_one: '{{count}} hari dicatat',
+      logged_other: '{{count}} hari dicatat',
+      workouts_one: '{{count}} latihan',
+      workouts_other: '{{count}} latihan',
     },
 
     selector: {
@@ -2198,11 +2211,6 @@ export const id = {
       mobility: { name: 'Mobilitas', description: 'Foam roll, peregangan dan flow.' },
     },
 
-    calendar: {
-      showList: 'Tampilkan daftar',
-      dayEmpty: 'Tidak ada latihan pada hari itu',
-    },
-
     history: {
       title: 'Riwayat',
       emptyTitle: 'Belum ada latihan',
@@ -2485,7 +2493,6 @@ export const id = {
       split: 'Pembagian otot',
       splitRange: '30 hari terakhir',
       records: 'Rekor pribadi',
-      calendar: 'Kalender',
       dayTrained: '{{day}}, ada latihan',
     },
 

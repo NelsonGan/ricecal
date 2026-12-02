@@ -752,6 +752,8 @@ export const fil = {
     },
     today: {
       title: 'Ngayon',
+      add: 'Magdagdag ng pagkain o workout',
+      startWorkout: 'Simulan ang workout',
       backToTodayA11y: 'Bumalik sa ngayon',
       kcalLeft: 'KCAL NA NATITIRA',
       kcalOver: 'KCAL NA LAMPAS',
@@ -816,7 +818,18 @@ export const fil = {
         under: 'Mas mababa sa target',
         over: 'Lampas sa target',
         missed: 'Hindi naka-log',
+        workout: 'Workout',
       },
+      foodStreak: 'Sunod-sunod na pagkain',
+      workoutStreak: 'Sunod-sunod na workout',
+      days_one: '{{count}} araw',
+      days_other: '{{count}} araw',
+      weeks_one: '{{count}} linggo',
+      weeks_other: '{{count}} linggo',
+      logged_one: '{{count}} araw na may tala',
+      logged_other: '{{count}} araw na may tala',
+      workouts_one: '{{count}} workout',
+      workouts_other: '{{count}} workout',
     },
 
     selector: {
@@ -2225,11 +2238,6 @@ export const fil = {
       mobility: { name: 'Mobility', description: 'Roll, stretch at flow.' },
     },
 
-    calendar: {
-      showList: 'Ipakita ang listahan',
-      dayEmpty: 'Walang workout sa araw na ito',
-    },
-
     history: {
       title: 'Kasaysayan',
       emptyTitle: 'Wala pang workout',
@@ -2512,7 +2520,6 @@ export const fil = {
       split: 'Hati ng muscle',
       splitRange: 'Huling 30 araw',
       records: 'Mga personal record',
-      calendar: 'Kalendaryo',
       dayTrained: '{{day}}, may workout',
     },
 

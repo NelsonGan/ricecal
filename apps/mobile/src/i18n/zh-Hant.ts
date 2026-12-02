@@ -735,6 +735,8 @@ export const zhHant = {
     },
     today: {
       title: '今天',
+      add: '新增飲食或訓練',
+      startWorkout: '開始訓練',
       backToTodayA11y: '回到今天',
       kcalLeft: '剩餘大卡',
       kcalOver: '超出大卡',
@@ -799,7 +801,18 @@ export const zhHant = {
         under: '在目標以內',
         over: '超過目標',
         missed: '沒有紀錄',
+        workout: '訓練',
       },
+      foodStreak: '飲食連續',
+      workoutStreak: '訓練連續',
+      days_one: '{{count}} 天',
+      days_other: '{{count}} 天',
+      weeks_one: '{{count}} 週',
+      weeks_other: '{{count}} 週',
+      logged_one: '記錄了 {{count}} 天',
+      logged_other: '記錄了 {{count}} 天',
+      workouts_one: '{{count}} 次訓練',
+      workouts_other: '{{count}} 次訓練',
     },
 
     selector: {
@@ -2173,11 +2186,6 @@ export const zhHant = {
       mobility: { name: '活動度', description: '滾筒放鬆、伸展和流動練習。' },
     },
 
-    calendar: {
-      showList: '顯示列表',
-      dayEmpty: '這一天沒有訓練',
-    },
-
     history: {
       title: '歷史紀錄',
       emptyTitle: '還沒有訓練',
@@ -2460,7 +2468,6 @@ export const zhHant = {
       split: '肌群分布',
       splitRange: '最近 30 天',
       records: '個人紀錄',
-      calendar: '日曆',
       dayTrained: '{{day}}，有訓練',
     },
 
