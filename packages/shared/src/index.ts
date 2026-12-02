@@ -33,7 +33,12 @@ export const SCHEMA_VERSION = '6'
  * the table says "unlimited": it is an abuse ceiling rather than a quota, and
  * printing it would invite reading it as a restriction on the thing being sold.
  */
-export const FREE_DAILY_SCANS = 3
+/**
+ * What an account made today gets. Accounts made before the free-scan
+ * experiment ended may keep three (`free_daily_scans_for` in Postgres), which
+ * is why signed-in screens print the server's figure instead.
+ */
+export const FREE_DAILY_SCANS = 2
 export const FREE_RECIPES = 3
 /**
  * Recipes a free account may import from a video each month

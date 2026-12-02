@@ -16,11 +16,23 @@ CREATE OR REPLACE FUNCTION public.free_daily_scans_for (
   select case
     when exists (select 1 from public.free_scan_overrides o where o.user_id = p_user)
       then (select o.daily_scans from public.free_scan_overrides o where o.user_id = p_user)
-    when public.scan_experiment_arm(p_user) = 'two'
-     and not exists (select 1 from public.scan_experiment_window w where w.stopped)
-      then 2
+    when (select u.created_at from auth.users u where u.id = p_user)
+         < '2026-11-27 07:17:24.690935+00'::timestamptz
+      then 3
+    when public.scan_experiment_arm(p_user) = 'control'
+      then 3
     else public.free_daily_scans()
   end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.free_daily_scans()
+  RETURNS integer
+  LANGUAGE sql
+  IMMUTABLE
+  PARALLEL SAFE
+  SET search_path TO ''
+  AS $function$
+  select 2;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.scan_experiment_arm (
@@ -84,3 +96,11 @@ CREATE POLICY "Server only" ON public.free_scan_overrides
 -- revokes that shaped them (README, "Things a diff cannot see"). The overrides
 -- are the server's alone.
 revoke all on public.free_scan_overrides from public, anon, authenticated;
+
+-- Hand-written, as data has to be: the free-scan experiment ends when this
+-- migration runs, on the database's own clock. Accounts made from now on join
+-- no arm and get `free_daily_scans()`, which is two. The row stays: it is how
+-- the `control` accounts keep three.
+update public.scan_experiment_window
+   set ends_at = now()
+ where ends_at > now();

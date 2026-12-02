@@ -285,12 +285,12 @@ export function useScanQuota() {
 }
 
 /**
- * The free-scan experiment's arm, and the free ceiling that comes with it.
+ * The account's arm in the free-scan experiment, and its free ceiling.
  *
- * The server decides both (`scan_experiment_arm` in Postgres), because the
- * ceiling is what `claim_scan` enforces: accounts made in the enrolment window
- * are split in half, and `two` gets two free scans a day instead of three.
- * `arm` is null for everyone outside the window.
+ * The server decides both (`free_daily_scans_for` in Postgres), because the
+ * ceiling is what `claim_scan` enforces. The experiment is over: accounts made
+ * before it and its `control` arm keep three, and `two` and every account made
+ * since get two. `arm` is null for everyone made outside the window.
  *
  * Read for the copy that states the ceiling before anything is refused, and by
  * `useAnalyticsIdentity` to file the arm on the PostHog person. An account's arm
@@ -322,10 +322,11 @@ export function useScanExperiment() {
 
 /**
  * How many free scans a day this account gets, for copy, or null until the
- * server has answered. Not the shared constant in the meantime: three is wrong
- * for half of the experiment's accounts, and a table promising three to
- * somebody the server refuses at two is the one thing this exists to prevent.
- * Signed out, nobody is in the experiment, so it is the constant.
+ * server has answered. Not the shared constant in the meantime: two is wrong
+ * for an account made before the experiment ended, and a table promising one
+ * figure while the server enforces another is the one thing this exists to
+ * prevent. Signed out, the next account will be a new one, so it is the
+ * constant.
  */
 export function useFreeDailyScans(): number | null {
   const { userId } = useSession()
