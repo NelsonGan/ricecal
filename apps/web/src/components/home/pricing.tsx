@@ -16,13 +16,11 @@ import { useRegion } from "@/lib/use-region";
 /**
  * How many plates a free account may photograph in a day. A copy of the app's
  * `FREE_DAILY_SCANS`, which Postgres enforces; `PlanComparison` holds the
- * other copy on this site and all three have to move together.
- *
- * Printed as "up to" while the free-scan experiment runs: half the accounts
- * made in its window get two (`scan_experiment_arm` in Postgres), and a page
- * promising three to them would be wrong. Drop the "up to" when it ends.
+ * other copy on this site and all three have to move together. It is what an
+ * account made today gets; older accounts may keep three, which this page,
+ * written for people who have not signed up, has no need to say.
  */
-const FREE_DAILY_SCANS = 3;
+const FREE_DAILY_SCANS = 2;
 
 /**
  * The three ways to buy Pro. One is shown at a time, behind a picker: they are
@@ -180,7 +178,7 @@ export function Pricing() {
               was half of is `PlanComparison` below. It names the daily figure,
               because "log your meals" reads as no limit at all. */}
           <p className={BLURB}>
-            Up to {FREE_DAILY_SCANS} photo meals a day, the barcode scanner and the
+            {FREE_DAILY_SCANS} photo meals a day, the barcode scanner and the
             whole catalogue.
           </p>
 

@@ -69,7 +69,11 @@ create policy "scan_usage: read own"
 -- because 100 photographed meals in one day is not a diary and nobody eating
 -- normally will meet it. It is an abuse ceiling wearing a quota's clothes, and
 -- printing it would invite the reading where it is a restriction. The free one is
--- sold exactly as it is: three a day.
+-- sold exactly as it is: two a day.
+--
+-- `free_daily_scans()` is the figure for an account made today. Accounts made
+-- before the free-scan experiment ended keep what they were given (see
+-- `free_daily_scans_for` below), so this is not every free account's ceiling.
 -- ---------------------------------------------------------------------------
 create or replace function public.free_daily_scans()
 returns integer
@@ -78,7 +82,7 @@ immutable
 parallel safe
 set search_path = ''
 as $$
-  select 3;
+  select 2;
 $$;
 
 revoke execute on function public.free_daily_scans from public, anon;
@@ -101,9 +105,14 @@ grant execute on function public.pro_daily_scans to authenticated, service_role;
 -- The free-scan experiment: does a free allowance of two scans a day sell more
 -- Pro than three, and what does it cost in people who stay?
 --
--- Accounts created inside the enrolment window are split in half, and the half
--- in `two` gets two free scans a day. Everyone else, inside the window or not,
--- keeps three. An account's arm never changes while the window row does not:
+-- Over, and two won: it ran from 27 November to 2 December 2026, and every
+-- account made since gets two. What is left of it is the record of who was in
+-- which arm, which decides the ceiling of the accounts made while it ran and
+-- which the readout of their trials still needs.
+--
+-- Accounts created inside the enrolment window were split in half, and the
+-- half in `two` gets two free scans a day while `control` keeps three. An
+-- account's arm never changes while the window row does not:
 -- it follows from when the account was made and from its id, so nothing is
 -- written per account and nothing can drift.
 --
@@ -120,12 +129,12 @@ grant execute on function public.pro_daily_scans to authenticated, service_role;
 -- report can be split by arm without the app having said anything.
 -- ---------------------------------------------------------------------------
 
--- The window, one row or none. No row means no experiment. The migration that
--- made it wrote the row with the deploy's own clock, so enrolment began on
--- deploy, and it is data so that ending it is an update rather than a release:
--- `stopped` puts everybody back on three at once while every account keeps its
--- arm for the readout, and an earlier `ends_at` stops new accounts joining
--- while the enrolled keep two.
+-- The window, one row. Both ends were written with a deploy's own clock: the
+-- migration that made it opened it, and the one that ended the experiment set
+-- `ends_at`. Do not delete the row. Without it nobody has an arm, and the
+-- `control` accounts, who were promised three, would fall to two. `stopped` is
+-- left from when stopping put `two` back on three; it no longer moves anyone's
+-- ceiling.
 create table public.scan_experiment_window (
   -- Always true, so the table can hold one row and no more.
   singleton  boolean primary key default true check (singleton),
@@ -148,6 +157,32 @@ grant select, insert, update, delete on public.scan_experiment_window to service
 -- Server only. Besides having no client grant, a restrictive policy means a
 -- permissive one added by mistake still admits no client row.
 create policy "Server only" on public.scan_experiment_window as restrictive
+  for all to anon, authenticated
+  using (false) with check (false);
+
+-- A free ceiling set by hand for one account, for support: someone on two
+-- who asks for a third scan. The account keeps its arm: PostHog was told the
+-- arm once and is never told it again, so a readout leaves these accounts out
+-- by joining this table rather than by the arm changing under it. Server only,
+-- like the window; a row is added and removed through the Management API.
+create table public.free_scan_overrides (
+  user_id     uuid primary key references auth.users (id) on delete cascade,
+  daily_scans integer not null check (daily_scans >= 1),
+  -- Why, in a few words, so a later reader knows whether it can go.
+  reason      text,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create trigger free_scan_overrides_set_updated_at
+  before update on public.free_scan_overrides
+  for each row execute function public.set_updated_at();
+
+alter table public.free_scan_overrides enable row level security;
+
+revoke all on public.free_scan_overrides from public, anon, authenticated;
+grant select, insert, update, delete on public.free_scan_overrides to service_role;
+create policy "Server only" on public.free_scan_overrides as restrictive
   for all to anon, authenticated
   using (false) with check (false);
 
@@ -176,8 +211,13 @@ $$;
 revoke execute on function public.scan_experiment_arm from public, anon, authenticated;
 grant execute on function public.scan_experiment_arm to service_role;
 
--- The free ceiling for one account: three, or two in the experiment's `two`
--- arm until the experiment is stopped.
+-- The free ceiling for one account. Nobody's was lowered when two became the
+-- free tier: accounts made before the experiment opened keep the three they
+-- signed up with, and so does its `control` arm. `two`, and everyone since,
+-- gets `free_daily_scans()`. An override beats all of it.
+--
+-- The experiment's opening is written out rather than read from the window row,
+-- so that a lost row could not take three away from the accounts made before it.
 create or replace function public.free_daily_scans_for(p_user uuid)
 returns integer
 language sql
@@ -186,9 +226,13 @@ security definer
 set search_path = ''
 as $$
   select case
-    when public.scan_experiment_arm(p_user) = 'two'
-     and not exists (select 1 from public.scan_experiment_window w where w.stopped)
-      then 2
+    when exists (select 1 from public.free_scan_overrides o where o.user_id = p_user)
+      then (select o.daily_scans from public.free_scan_overrides o where o.user_id = p_user)
+    when (select u.created_at from auth.users u where u.id = p_user)
+         < '2026-11-27 07:17:24.690935+00'::timestamptz
+      then 3
+    when public.scan_experiment_arm(p_user) = 'control'
+      then 3
     else public.free_daily_scans()
   end;
 $$;
@@ -258,7 +302,7 @@ grant execute on function public.scan_daily_limit to service_role;
 -- Returns the outcome rather than raising. A refusal is an ordinary answer here,
 -- and an exception would have to be caught and re-read to find out what the
 -- number even was. `entitled` rides along because the two refusals read
--- differently: a free account that has spent its three has something to buy, and
+-- differently: a free account that has spent its allowance has something to buy, and
 -- a Pro account that has spent its hundred has not.
 -- ---------------------------------------------------------------------------
 create or replace function public.claim_scan(p_user uuid)

@@ -509,9 +509,9 @@ The `auth` schema is **not** one of these. The diff tracks triggers on
 made the next diff emit `DROP TRIGGER` for it. It stays declarative, in
 `16_new_user.sql`.
 
-Nineteen service-only tables (scan items and misses, groups and their chat,
+Twenty service-only tables (scan items and misses, groups and their chat,
 push tokens, recipe saves and imports, social counters and rate limits, job
-runs, the free-scan experiment's window) have no
+runs, the free-scan experiment's window, free scan overrides) have no
 client grant, no permissive policy and a restrictive `"Server only"` policy that
 denies every client row.
 `98_client_table_privileges.sql` also removes `TRUNCATE`, `REFERENCES`, `TRIGGER`
@@ -1079,7 +1079,7 @@ lives at `/tutorial` now, offered once from Today as a toast a beat after the
 diary appears, and permanently from a row in Me.
 
 The paywall is the last thing rather than a step of its own. "Later" lands on
-the real app, and the app it lands on works: three photographed plates a day,
+the real app, and the app it lands on works: two photographed plates a day,
 the barcode scanner, the whole catalogue, three recipes, three workout
 routines, the week's trends.
 
@@ -7766,7 +7766,7 @@ is on **Me, Edit** for everybody who never reaches a paywall.
 
 | | Free | Pro |
 |---|---|---|
-| photographed plate | 3 a day (2 for the free-scan experiment's `two` arm) | 100 a day, sold as unlimited |
+| photographed plate | 2 a day (3 for an account made before the free-scan experiment ended, except its `two` arm) | 100 a day, sold as unlimited |
 | barcode, search, quick add, logging a saved recipe | yes | yes |
 | a meal typed in words | no | yes |
 | a meal corrected in words | no | yes |
@@ -7786,7 +7786,8 @@ is on **Me, Edit** for everybody who never reaches a paywall.
 
 Six of those numbers live in `packages/shared` for the copy to interpolate,
 and all six are enforced in Postgres: `free_daily_scans()` (through
-`free_daily_scans_for(user)`, which applies the experiment below),
+`free_daily_scans_for(user)`, which keeps three for the older accounts the
+experiment below describes),
 `free_recipe_limit()`, `free_monthly_imports()`, `free_routine_limit()`,
 `free_group_limit()`, `free_photo_retention_days()`.
 A seventh,
@@ -7817,51 +7818,58 @@ of the endpoint, before the photo is read and before the first model call.
 `Meter` is still threaded down to `chatJSON` and still required, but it only
 counts: what it records is what a scan cost us.
 
-**The free-scan experiment: two scans a day against three.** Running out of
-scans is the paywall that sells best (8.8% of those who see it start a
-checkout, against 2.5% to 4.3% for the others, October and November 2026), so
-the question is whether a smaller allowance sells more Pro than it costs in
-people who stop logging. Accounts created inside the window are split in half
-by the parity of their id's last hex digit: `two` gets two free scans a day,
-`control` keeps three. Everybody else keeps three.
+**The free-scan experiment: two scans a day against three. Over; two won.**
+Running out of scans is the paywall that sells best (8.8% of those who see it
+start a checkout, against 2.5% to 4.3% for the others, October and November
+2026), so the question was whether a smaller allowance sells more Pro than it
+costs in people who stop logging. From 27 November to 2 December 2026, accounts
+created inside the window were split in half by the parity of their id's last
+hex digit: `two` got two free scans a day, `control` kept three. After five days
+`two` had started store trials on 10 of 102 accounts against 1 of 95 (Fisher
+p ≈ 0.01; the four months before ran at 4.2% to 4.7% within five days of
+signing up), while 20% of `two` logged again a day or more after signing up
+against 40% of `control` (p ≈ 0.05). The owner made two the free tier for new
+accounts on 2 December, before any of those trials had reached a payment.
 
-- **The window is a row, opened by the deploy.** `scan_experiment_window` holds
-  one row (`starts_at`, `ends_at`, `stopped`), server only. The migration that
-  made it inserted the row with the database's own clock, so enrolment began
-  when it was applied, and runs for two months. No row means no experiment.
-- **Postgres decides, not a feature flag or an edge function.**
-  `scan_experiment_arm(user)` is the arm, `free_daily_scans_for(user)` the
-  ceiling, and `claim_scan` and `scan_usage_today` both read it, so the meter,
-  the refusal and the limit agree. Every path that spends a scan already goes
-  through `claim_scan`, and the app reads `scan_usage_today` straight from
-  PostgREST, so an edge function would be a second place to keep in step. A
-  flag on the phone could not set a ceiling the server enforces, is not read by
-  the builds already in the stores, and has not loaded on the first launch,
-  when a new account first scans.
+- **Nobody's ceiling went down.** `free_daily_scans()` is two, the figure for an
+  account made today. `free_daily_scans_for(user)` keeps three for accounts
+  made before the window opened (that instant is written into the function,
+  not read from the row, so a lost row cannot take it away) and for `control`.
+  `two` keeps two. `claim_scan` and `scan_usage_today` both read it, so the
+  meter, the refusal and the limit agree.
+- **The window row stays.** `scan_experiment_window` holds one row
+  (`starts_at`, `ends_at`, `stopped`), server only. The migration that made it
+  opened it on the database's own clock, and the one that ended the experiment
+  set `ends_at` the same way, so accounts made since have no arm. Deleting the
+  row would give `control` no arm and drop it to two. `stopped` no longer moves
+  any ceiling.
+- **Postgres decides, not a feature flag or an edge function.** Every path that
+  spends a scan already goes through `claim_scan`, and the app reads
+  `scan_usage_today` straight from PostgREST, so an edge function would be a
+  second place to keep in step. A flag on the phone could not set a ceiling the
+  server enforces, is not read by the builds already in the stores, and has not
+  loaded on the first launch, when a new account first scans.
 - **Nothing is stored per account.** The arm follows from the account's
-  creation time, its id and the window, so it never changes while the window
-  does not. Anyone holding the id can repeat it: PostHog's distinct id and
-  RevenueCat's app user id are the same uuid.
+  creation time, its id and the window. Anyone holding the id can repeat it:
+  PostHog's distinct id and RevenueCat's app user id are the same uuid.
 - **The app is told** by `scan_experiment()`, which answers the caller's arm and
   free ceiling. `useFreeDailyScans` puts the figure in the plan table and the
   subscription screen, as a dash until the server answers; the refusal toast
-  and the camera's meter already used the server's. Builds before this one
-  print three in the plan table whatever the arm, but are refused at two. The
-  website says "up to 3" while it runs.
-- **It is read** by the `scan_experiment` person property in PostHog (set only
-  for enrolled accounts) and, for money, by joining `subscriptions` to
-  `scan_experiment_arm` in SQL. Compare the arms on trial starts and paid
-  conversions (RevenueCat's events in PostHog), and on retention (`Daily App
-  Open` and meals logged in weeks 1 and 4). Between 1,000 and 1,900 accounts
-  a month were made from September to November 2026, so two months gives
-  roughly 1,000 to 1,700 an arm (the split put 49 to 52% of each of those
-  months in `two`). Trials run around 2 to 3% of new accounts, which is enough
-  to see a large effect on trials and not a small one.
-- **To end it**, update the row through the Management API, with no release:
-  `stopped = true` puts `two` back on three at once while every account keeps
-  its arm for the readout, and an earlier `ends_at` stops new accounts joining
-  while the enrolled keep two. When it is over for
-  good, drop the "up to" on the website.
+  and the camera's meter already used the server's. Signed out it prints
+  `FREE_DAILY_SCANS`, two. Builds from before the experiment print three in the
+  plan table for every account, and a new account on one is refused at two. The
+  website says two.
+- **The readout still splits by arm**: the `scan_experiment` person property in
+  PostHog (set only for enrolled accounts) and, for money, `subscriptions`
+  joined to `scan_experiment_arm` in SQL. Read paid conversions once the trials
+  started in the window have ended (6 to 9 December 2026), and retention in
+  weeks 1 and 4.
+- **One account's ceiling, for support**, is a row in `free_scan_overrides`
+  (`user_id`, `daily_scans`, `reason`), server only and written through the
+  Management API. `free_daily_scans_for` answers the row's figure first. The
+  account keeps its arm, because PostHog was told the arm once and is never
+  told again; leave these accounts out of a readout by joining the table. Pro
+  ignores it. Delete the row to put the account back.
 
 ### The webhook
 
@@ -8971,7 +8979,7 @@ user text. Extend the source type and these tables together when its domain chan
 | Workouts | Workout started (by source), finished, discarded; routine saved | Started counts discarded workouts too, so finished over started is the completion rate. Finished fires on the save returning, queued saves included (`queued: true`); a queued save that lands later and edits to a saved workout send nothing. Rest timers, sets and records are not tracked |
 | Home-screen widgets | Observed kind additions/removals, supported deep links and queued water actions | First observation is a silent baseline; later foreground diffs can miss intermediate changes. Stored baseline belongs to the handset, not reset on account switches. Each account gets the current count without fabricated add/remove events; results from a cancelled account's poll are discarded even if it returns |
 | Share and subscription management | External handoff request or share helper result | A browser/store/share-sheet handoff does not prove a message, claim, cancellation or store review was completed |
-| Hard paywall `/paywall` | `Paywall Shown` with `screen: hard` and refused `ProFeature` | `data/refusals.ts` records before navigation; review redirects also record. Free camera allowance is three scans/day; a further refusal can reach camera trigger |
+| Hard paywall `/paywall` | `Paywall Shown` with `screen: hard` and refused `ProFeature` | `data/refusals.ts` records before navigation; review redirects also record. Free camera allowance is two scans/day (three on accounts made before the free-scan experiment ended); a further refusal can reach camera trigger |
 | Intro paywall | `Paywall Shown` with `intro` as screen and trigger | `useTrackPaywallShown` records once per mounted presentation; revisits count again |
 | Standing Pro offer | `Paywall Shown`, `screen: hard`, `trigger: nudge` | At timer scheduling: no milestone due, the streak loaded, known free entitlement, tutorial already offered, profile loaded with no announcement due or claimed this launch, due per-account clock and not offered in this mounted launch. No toast. Account/entitlement changes cancel the timer; a newly eligible account schedules its own. Any recorded paywall restarts the two-day clock, which is rechecked when the timer fires |
 | Milestone Pro offer | `Paywall Shown`, `screen: hard`, `trigger: nudge_streak` or `nudge_goal` | At timer scheduling: a milestone not yet offered to this account (a 7 day logging streak, or the newest weigh-in reaching the goal weight from the side the oldest started on), known free entitlement, tutorial already offered, profile loaded with no announcement due or claimed this launch, due per-account clock and not offered in this mounted launch. Account/entitlement changes cancel the timer; a newly eligible account schedules its own. Any recorded paywall restarts the two-day clock, which is rechecked when the timer fires; a milestone reached inside it stays owed |
@@ -9444,7 +9452,7 @@ revenue owner.
 | `health_provider` | Person provider or null | GA4 string or null | Successful granted connection; null clears it on disconnect. Background imports are not connection decisions |
 | `meal_reminders` | Person count | GA4 user-property string | Number of enabled meal reminders; hook writes on mount, account change or changed count, not every refetch |
 | `widgets_installed` | Person count | GA4 user-property string | Current handset widget-kind count; first valid poll for each signed-in account and detected changes, including zero |
-| `scan_experiment` | Person `two` or `control` | GA4 user-property string; not sent to RevenueCat | `useAnalyticsIdentity`, from `scan_experiment()` (the server's arm). Sent once per account and install, only for accounts in the free-scan experiment, so its presence means enrolled. Firebase clears it at an account switch |
+| `scan_experiment` | Person `two` or `control` | GA4 user-property string; not sent to RevenueCat | `useAnalyticsIdentity`, from `scan_experiment()` (the server's arm). Sent once per account and install, only for accounts in the free-scan experiment, so its presence means enrolled. The experiment closed on 2 December 2026, so no account made since has it. A support override (`free_scan_overrides`) leaves it as it was. Firebase clears it at an account switch |
 | `entitled` | Super property on every custom event | GA4 user property | After a real entitlement answer for the current account; account switches clear the preceding answer. No false value while offline with unknown status |
 | `app_variant` | Super property | Not sent | Registered at client start and after every reset, from the build (`production`, `preview`, `simulator`, `development`) |
 | `revenuecat_revenue_enabled` | Not sent | Firebase default event parameter, 0 or 1 | Starts at 0; set to 1 only after HTTP 200 acknowledges this account's current installation attribute |
@@ -12044,13 +12052,11 @@ deletes the account. It refuses a hosted API URL.
 a local stack scans with no config and production can never mock silently.
 Requests may steer it via `body.mock`, honoured in mock mode only.
 
-**The free tier applies to a local stack too, so the fourth scan of the day fails
+**The free tier applies to a local stack too, so the third scan of the day fails
 there.** Both gates run before the mock-AI branch on purpose, and `handle_new_user`
 creates a profile, settings and meal times but no `subscriptions` row. So a fresh
-local account is a **free** account: three photographed plates a day work (two
-for an account made inside the free-scan experiment's window with an even last
-id digit; close the window locally with `delete from
-public.scan_experiment_window`), and
+local account is a **free** account: two photographed plates a day work (give
+one more with a `free_scan_overrides` row), and
 describe, fix-by-typing and the recipe reader all answer 402 `not_entitled`,
 which reads as a broken pipeline if you are not expecting it. One row fixes all
 of it:
