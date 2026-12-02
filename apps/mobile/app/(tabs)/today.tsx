@@ -668,11 +668,14 @@ function TodayContent() {
           </View>
         }
         trailing={
-          // Nothing at all until the count is known: "0 day streak" is a
-          // sentence about the user, and it is the wrong one on every account
-          // that has a streak. Nor while the month is open, whose tiles carry
-          // this streak and the workout one side by side.
-          streak.isPending || calendar ? undefined : (
+          // With the month open, both streaks, the grid under them being the
+          // evidence for each. Otherwise the food streak alone, and nothing at
+          // all until its count is known: "0 day streak" is a sentence about
+          // the user, and it is the wrong one on every account that has a
+          // streak.
+          calendar ? (
+            <CalendarStreaks />
+          ) : streak.isPending ? undefined : (
             // Badge lays a non-text child out as a row and centres it, so the
             // flame sits against the middle of the label rather than its
             // baseline.
@@ -688,7 +691,6 @@ function TodayContent() {
 
       {calendar ? (
         <>
-          <CalendarStreaks />
           {/* The month on its own, with no day selected and nothing under it. A
            tap is a way to get to a day: it leaves the calendar and opens that
            day here, exactly as picking it on the week strip would. It used to

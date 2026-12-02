@@ -4908,15 +4908,19 @@ The strip asks that one for a week on every swipe and has no use for a picture;
 joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
 
-**Over the grid, the two streaks side by side** (`CalendarStreaks`): days in a
-row with food logged, and weeks in a row with a workout, from `logging_streak()`
-and `workout_overview()`. A day for food and a week for training, because those
-are the rhythms each is kept on: a daily training streak would break on every
-rest day. The title's day-streak pill stands aside while the month is open, so
-the food streak is not said twice. Neither tile draws a zero while its request
-is out, and each shows a lone `—` when it is held offline with nothing cached.
-The week streak is the server's, so a workout still in the outbox has its badge
-on the grid before it moves the tile.
+**The two streaks ride in the title row while the month is open**
+(`CalendarStreaks`), as two pills where the day view has its food streak pill
+alone: days in a row with food logged, and weeks in a row with a workout, from
+`logging_streak()` and `workout_overview()`. A day for food and a week for
+training, because those are the rhythms each is kept on: a daily training
+streak would break on every rest day. They were two tiles over the grid, the
+largest thing above it; the title row's empty right side holds them for free.
+The pills are tighter than a `Badge` so both fit beside the view buttons and the
+title with their units, since a bare "14" by a dumbbell read as a count of
+workouts; a long date title shrinks to make room. Neither pill draws a zero
+while its request is out, and each shows a lone `—` when it is held offline
+with nothing cached. The week streak is the server's, so a workout still in the
+outbox has its badge on the grid before it moves the pill.
 
 **A trained day carries a dumbbell badge** on its plate's lower corner, from
 `useWorkoutDates` plus the workouts still in this phone's outbox, so one
@@ -4935,8 +4939,9 @@ beside the add button and said nothing a reader wanted; counts are worth
 reading, and they explain the outlines on the way. The counts come from the
 same `markFor` the cells are drawn with, so they cannot disagree with the grid,
 and they wait for both halves to answer, for the reason the verdicts wait. The
-card runs the full width: `Screen` already keeps the end of the page clear of
-the add button.
+card stops short of the add button's column: a month short enough not to
+scroll leaves the page at rest with the button over the card's last count, and
+that is the screen as first seen.
 
 **It reaches back a year, as the strip and the diary do**, so trained days
 older than that are no longer on any month: the Workouts page's own calendar

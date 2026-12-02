@@ -417,10 +417,11 @@ export function MonthCalendar({
         ))}
       </View>
 
-      {/* Full width: `Screen` already keeps the end of the page clear of the
-          add button, so the old 74pt gutter beside it only squeezed the key
-          into two ragged lines. */}
-      <Card flush contentClassName="flex-row px-2 py-3.5">
+      {/* Kept out of the add button's column (its 54pt and a gap). A month
+          short enough not to scroll leaves the page at rest with the button
+          floating over the card's last column, and that is the screen as
+          first seen. */}
+      <Card flush className="mr-[66px]" contentClassName="flex-row px-1 py-3">
         {LEGEND.map((kind, index) => {
           const count = counts?.[kind]
           const word = t(`logging:calendar.legend.${kind}`, { count: count ?? 0 })
@@ -428,7 +429,7 @@ export function MonthCalendar({
             <View
               key={kind}
               className={cn(
-                'min-w-0 flex-1 items-center gap-1 px-1',
+                'min-w-0 flex-1 items-center gap-1 px-0.5',
                 index > 0 && 'border-line border-l',
               )}
               accessible
@@ -453,7 +454,7 @@ export function MonthCalendar({
               <Text variant="numeric" maxFontSizeMultiplier={1.3}>
                 {count ?? ' '}
               </Text>
-              <Text variant="caption" className="text-center" numberOfLines={2}>
+              <Text variant="micro" className="text-center text-muted" numberOfLines={2}>
                 {word}
               </Text>
             </View>

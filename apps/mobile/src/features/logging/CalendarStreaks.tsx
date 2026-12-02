@@ -1,16 +1,19 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useStreak, useWorkoutOverview } from '@/data'
-import { radius, slab } from '@/theme/tokens'
-import { cn, Icon, Skeleton, Squish, Text } from '@/ui'
+import { Badge, cn, Icon, type IconProps, Skeleton, Text } from '@/ui'
 
 /**
  * The two streaks over the month: days in a row with food logged, and weeks in
- * a row with a workout. The calendar under them is the evidence for both, so
- * they sit together here rather than one beside Today's title and the other
- * beside the Workouts page's.
+ * a row with a workout. They ride in Today's title row while the month is
+ * open, where the day view has its food streak pill alone, and the calendar
+ * under them is the evidence for both.
+ *
+ * Two pills rather than the pair of tiles they were, which were the largest
+ * thing above the grid. Tighter than a `Badge` (less padding, a smaller
+ * drawing) so both fit beside the view buttons and the title with their units:
+ * a bare "14" by a dumbbell read as a count of workouts.
  *
  * A day for food and a week for training, because those are the rhythms each
  * is kept on: nobody trains every day, and a daily training streak would break
@@ -22,10 +25,10 @@ export function CalendarStreaks({ className }: { className?: string }) {
   const overview = useWorkoutOverview()
 
   return (
-    <View className={cn('flex-row gap-3', className)}>
-      <StreakTile
+    <View className={cn('flex-row gap-1.5', className)}>
+      <StreakPill
         tone="kaya"
-        icon={<Icon set="body" name="flame-burn" size={28} />}
+        icon={{ set: 'body', name: 'flame-burn' }}
         label={t('logging:calendar.foodStreak')}
         // Nothing until the count is known, and a symbol when it cannot be:
         // "0 days" is a sentence about the user, and the wrong one on every
@@ -38,9 +41,9 @@ export function CalendarStreaks({ className }: { className?: string }) {
               : t('logging:calendar.days', { count: food.current })
         }
       />
-      <StreakTile
+      <StreakPill
         tone="pandan"
-        icon={<Icon set="body" name="dumbbell" size={28} />}
+        icon={{ set: 'body', name: 'dumbbell' }}
         label={t('logging:calendar.workoutStreak')}
         value={
           overview.data
@@ -54,56 +57,45 @@ export function CalendarStreaks({ className }: { className?: string }) {
   )
 }
 
-const tones = {
-  kaya: { fill: 'bg-kaya-soft', slab: 'bg-kaya-soft-line', label: 'text-kaya-ink' },
-  pandan: { fill: 'bg-pandan-soft', slab: 'bg-pandan-soft-line', label: 'text-pandan-ink' },
-} as const
+/** One icon by set and name, the pair kept together as `IconProps` keeps it. */
+type IconChoice = IconProps extends infer T
+  ? T extends { set: infer S; name: infer N }
+    ? { set: S; name: N }
+    : never
+  : never
+
+const inks = { kaya: 'text-kaya-ink', pandan: 'text-pandan-ink' } as const
 
 /**
- * One streak: the drawing, then its name over the figure. A tile on a slab, as
- * `StatTile` is, but laid out across rather than down, so two fit a row with
- * the figure at a size that reads from arm's length.
+ * One streak: its drawing and its figure, the name said rather than drawn. The
+ * icon and the tone tell the two apart on sight, and the screen reader, which
+ * has neither, gets "Food streak: 15 days".
  */
-function StreakTile({
+function StreakPill({
   tone,
   icon,
   label,
   value,
 }: {
-  tone: keyof typeof tones
-  icon: ReactNode
+  tone: keyof typeof inks
+  icon: IconChoice
   label: string
   /** Null while it loads. */
   value: string | null
 }) {
-  const palette = tones[tone]
+  // A pill-sized placeholder, so the row does not grow a line when it lands.
+  if (value === null) return <Skeleton width={84} height={38} className="rounded-full" />
   return (
-    <Squish
-      depth={slab.md}
-      radius={radius.tile}
-      containerClassName="min-w-0 flex-1"
-      slabClassName={palette.slab}
-      className={cn('grow flex-row items-center gap-2.5 px-3 py-2.5', palette.fill)}
-      // No `onPress`, so this is a plain view on a slab: it reports, and the
-      // calendar under it is where a day is opened.
+    <Badge
+      tone={tone}
+      className="gap-1 px-2.5"
       accessible
-      accessibilityLabel={value ? `${label}: ${value}` : label}
+      accessibilityLabel={`${label}: ${value}`}
     >
-      {icon}
-      <View className="min-w-0 flex-1">
-        <Text variant="micro" className={palette.label} numberOfLines={1}>
-          {label}
-        </Text>
-        {value === null ? (
-          <Skeleton height={24} className="mt-1 w-3/4" />
-        ) : (
-          // One line, shrinking if it has to: "14 weeks" in a long translation
-          // broken over two lines reads as two figures.
-          <Text variant="numeric" numberOfLines={1} adjustsFontSizeToFit>
-            {value}
-          </Text>
-        )}
-      </View>
-    </Squish>
+      <Icon {...icon} size={16} />
+      <Text variant="caption" className={inks[tone]} numberOfLines={1}>
+        {value}
+      </Text>
+    </Badge>
   )
 }
