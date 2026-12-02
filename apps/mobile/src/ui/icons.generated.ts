@@ -23,7 +23,6 @@ export const icons = {
     dancing: require('../../assets/icons/body/dancing.png'),
     'distance-marker': require('../../assets/icons/body/distance-marker.png'),
     dumbbell: require('../../assets/icons/body/dumbbell.png'),
-    'dumbbell-green': require('../../assets/icons/body/dumbbell-green.png'),
     'first-aid': require('../../assets/icons/body/first-aid.png'),
     'flame-burn': require('../../assets/icons/body/flame-burn.png'),
     football: require('../../assets/icons/body/football.png'),

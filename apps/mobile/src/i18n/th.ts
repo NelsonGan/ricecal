@@ -801,7 +801,8 @@ export const th = {
         under: 'ต่ำกว่าเป้า',
         over: 'เกินเป้า',
         missed: 'ไม่ได้บันทึก',
-        workout: 'ออกกำลังกาย',
+        workout_one: 'ออกกำลังกาย',
+        workout_other: 'ออกกำลังกาย',
       },
       foodStreak: 'บันทึกอาหารต่อเนื่อง',
       workoutStreak: 'ออกกำลังกายต่อเนื่อง',
@@ -809,10 +810,6 @@ export const th = {
       days_other: '{{count}} วัน',
       weeks_one: '{{count}} สัปดาห์',
       weeks_other: '{{count}} สัปดาห์',
-      logged_one: 'บันทึก {{count}} วัน',
-      logged_other: 'บันทึก {{count}} วัน',
-      workouts_one: 'ออกกำลังกาย {{count}} ครั้ง',
-      workouts_other: 'ออกกำลังกาย {{count}} ครั้ง',
     },
 
     selector: {

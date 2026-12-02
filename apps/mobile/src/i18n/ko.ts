@@ -799,7 +799,8 @@ export const ko = {
         under: '목표 이내',
         over: '목표 초과',
         missed: '기록 없음',
-        workout: '운동',
+        workout_one: '운동',
+        workout_other: '운동',
       },
       foodStreak: '식단 연속 기록',
       workoutStreak: '운동 연속 기록',
@@ -807,10 +808,6 @@ export const ko = {
       days_other: '{{count}}일',
       weeks_one: '{{count}}주',
       weeks_other: '{{count}}주',
-      logged_one: '{{count}}일 기록',
-      logged_other: '{{count}}일 기록',
-      workouts_one: '운동 {{count}}회',
-      workouts_other: '운동 {{count}}회',
     },
 
     selector: {

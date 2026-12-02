@@ -810,7 +810,8 @@ export const id = {
         under: 'Di bawah target',
         over: 'Di atas target',
         missed: 'Tidak dicatat',
-        workout: 'Latihan',
+        workout_one: 'Latihan',
+        workout_other: 'Latihan',
       },
       foodStreak: 'Rentetan makan',
       workoutStreak: 'Rentetan latihan',
@@ -818,10 +819,6 @@ export const id = {
       days_other: '{{count}} hari',
       weeks_one: '{{count}} minggu',
       weeks_other: '{{count}} minggu',
-      logged_one: '{{count}} hari dicatat',
-      logged_other: '{{count}} hari dicatat',
-      workouts_one: '{{count}} latihan',
-      workouts_other: '{{count}} latihan',
     },
 
     selector: {

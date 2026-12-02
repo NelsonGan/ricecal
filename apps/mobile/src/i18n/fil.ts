@@ -819,7 +819,8 @@ export const fil = {
         under: 'Mas mababa sa target',
         over: 'Lampas sa target',
         missed: 'Hindi naka-log',
-        workout: 'Workout',
+        workout_one: 'Workout',
+        workout_other: 'Workout',
       },
       foodStreak: 'Sunod-sunod na pagkain',
       workoutStreak: 'Sunod-sunod na workout',
@@ -827,10 +828,6 @@ export const fil = {
       days_other: '{{count}} araw',
       weeks_one: '{{count}} linggo',
       weeks_other: '{{count}} linggo',
-      logged_one: '{{count}} araw na may tala',
-      logged_other: '{{count}} araw na may tala',
-      workouts_one: '{{count}} workout',
-      workouts_other: '{{count}} workout',
     },
 
     selector: {

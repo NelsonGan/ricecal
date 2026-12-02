@@ -107,7 +107,7 @@ export function WeekStreakBadge({ weeks }: { weeks: number | undefined }) {
       {/* The dumbbell in pandan, as the workout streak tile over Today's
           month draws it: the flame in kaya is the food streak's. */}
       <Badge tone="pandan">
-        <Icon set="body" name="dumbbell-green" size={20} />
+        <Icon set="body" name="dumbbell" size={18} />
         <Text variant="caption" className="text-pandan-ink">
           {weeks}
         </Text>

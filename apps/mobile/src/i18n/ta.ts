@@ -806,7 +806,8 @@ export const ta = {
         under: 'இலக்கிற்குள்',
         over: 'இலக்கைத் தாண்டி',
         missed: 'பதிவு இல்லை',
-        workout: 'வொர்க்அவுட்',
+        workout_one: 'வொர்க்அவுட்',
+        workout_other: 'வொர்க்அவுட்',
       },
       foodStreak: 'உணவுத் தொடர்ச்சி',
       workoutStreak: 'வொர்க்அவுட் தொடர்ச்சி',
@@ -814,10 +815,6 @@ export const ta = {
       days_other: '{{count}} நாட்கள்',
       weeks_one: '{{count}} வாரம்',
       weeks_other: '{{count}} வாரங்கள்',
-      logged_one: '{{count}} நாள் பதிவு',
-      logged_other: '{{count}} நாட்கள் பதிவு',
-      workouts_one: '{{count}} வொர்க்அவுட்',
-      workouts_other: '{{count}} வொர்க்அவுட்கள்',
     },
 
     selector: {

@@ -4921,14 +4921,22 @@ on the grid before it moves the tile.
 **A trained day carries a dumbbell badge** on its plate's lower corner, from
 `useWorkoutDates` plus the workouts still in this phone's outbox, so one
 finished offline is on its day before it syncs. On the plate rather than beside
-the date, where a two-digit day ran into it on a 50pt cell. The dumbbell is
-`body/dumbbell-green`, drawn for this and the same on the workout streak tile,
-the add menu and the Workouts page's streak pill. A cell filled with its
-verdict, with the dumbbell under the plate, was tried and dropped in favour of
-this one. A day's button says "workout logged" after its
-verdict. Under the grid one line sums the month ("27 days logged · 14
-workouts") once both halves have answered, then the key, whose workout swatch
-is the badge itself.
+the date, where a two-digit day ran into it on a 50pt cell. A cell filled with
+its verdict, with a dumbbell under the plate, was tried and dropped in favour of
+this one, and so was a green dumbbell: the yellow one is the app's drawing for
+a workout everywhere else. A day's button says "workout logged" after its
+verdict.
+
+**Under the grid, one card counts the month** in four columns, which are the
+key as well: days under goal, over it and not logged, each count under a cell
+in miniature, then workouts under the dumbbell (every workout, so two on one
+day are two). A key that only decoded the colours wrapped into two ragged lines
+beside the add button and said nothing a reader wanted; counts are worth
+reading, and they explain the outlines on the way. The counts come from the
+same `markFor` the cells are drawn with, so they cannot disagree with the grid,
+and they wait for both halves to answer, for the reason the verdicts wait. The
+card runs the full width: `Screen` already keeps the end of the page clear of
+the add button.
 
 **It reaches back a year, as the strip and the diary do**, so trained days
 older than that are no longer on any month: the Workouts page's own calendar

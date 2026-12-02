@@ -17,7 +17,7 @@ import {
 import { datePattern } from '@/lib/dates'
 import { useThemeColors } from '@/theme/useTheme'
 import type { DateStripMark } from '@/ui'
-import { cn, Icon, IconButton, Skeleton, Tappable, Text } from '@/ui'
+import { Card, cn, Icon, IconButton, Skeleton, Tappable, Text } from '@/ui'
 import { MealPhoto } from '../shared/MealPhoto'
 import { monthEnd, monthWeeks, stepMonth, weekdayColumns } from './month'
 import { markFor } from './week'
@@ -39,6 +39,9 @@ const PLACEHOLDER_ICON = { set: 'food', name: 'empty-plate' } as const
  * Nothing on the grid is selected. A tap leaves the calendar for that day, so a
  * filled cell would be marking a choice the grid is about to stop showing.
  */
+/** The key's columns, in the order the eye meets them on the grid. */
+const LEGEND = ['under', 'over', 'missed', 'workout'] as const
+
 const outlines: Record<DateStripMark, string> = {
   under: 'border-pandan',
   over: 'border-kaya',
@@ -169,24 +172,23 @@ function Cell({
 }
 
 /**
- * A day with a workout: the green dumbbell on a white disc ringed in pandan,
- * the same in a cell's corner and in the key, and the same drawing as the
- * workout streak tile over the grid.
+ * A day with a workout: the app's dumbbell on a white disc ringed in pandan,
+ * the same drawing as the workout streak tile over the grid and the key's
+ * workout column.
  *
  * Drawn rather than tinted: a dumbbell flattened to one colour at this size
  * read as two blobs.
  */
-function WorkoutBadge({ small = false, className }: { small?: boolean; className?: string }) {
+function WorkoutBadge({ className }: { className?: string }) {
   return (
     <View
       className={cn(
-        'items-center justify-center rounded-full border-[1.5px] border-pandan bg-surface',
-        small ? 'h-[18px] w-[18px]' : 'h-[22px] w-[22px]',
+        'h-[22px] w-[22px] items-center justify-center rounded-full border-[1.5px] border-pandan bg-surface',
         className,
       )}
       pointerEvents="none"
     >
-      <Icon set="body" name="dumbbell-green" size={small ? 13 : 16} />
+      <Icon set="body" name="dumbbell" size={16} />
     </View>
   )
 }
@@ -339,19 +341,24 @@ export function MonthCalendar({
   const next = stepMonth(month, 1, today)
 
   /**
-   * The month in one line: the days with something logged, and the workouts.
-   * Only once both halves have answered, for the reason `ready` exists: a count
-   * that ticks up a beat after it is drawn reads as the month changing.
+   * The month in counts, one for each thing the grid draws: days under goal,
+   * over it and not logged, as the cells are outlined, and every workout (two
+   * on one day are two). They are the key as well, each count over a cell in
+   * miniature, so the legend says something a reader wants rather than only
+   * decoding the colours. Only once both halves have answered, for the reason
+   * `ready` exists: a count that ticks up a beat after it is drawn reads as the
+   * month changing.
    */
-  // Days with anything on them, verdict or not: a day logged before the
-  // account had a budget draws no outline and still counts toward the streak.
-  const logged = Object.values(marks ?? {}).filter((day) => day.entryCount > 0).length
-  // Every workout rather than every trained day: two on one day are two.
-  const trainedCount = Object.values(workouts).reduce((sum, ids) => sum + ids.size, 0)
-  const summary =
-    ready && saved.isSuccess
-      ? `${t('logging:calendar.logged', { count: logged })} · ${t('logging:calendar.workouts', { count: trainedCount })}`
-      : null
+  const counts = useMemo(() => {
+    if (!ready || !saved.isSuccess) return null
+    const out = { under: 0, over: 0, missed: 0 }
+    for (const date of weeks.flat()) {
+      const mark = date ? markFor(date, marks?.[date], today, ready, extendsBudget) : undefined
+      if (mark) out[mark] += 1
+    }
+    const workout = Object.values(workouts).reduce((sum, ids) => sum + ids.size, 0)
+    return { ...out, workout }
+  }, [ready, saved.isSuccess, weeks, marks, today, extendsBudget, workouts])
 
   return (
     <View className={cn('gap-3', className)}>
@@ -410,47 +417,49 @@ export function MonthCalendar({
         ))}
       </View>
 
-      {/* The month in a line, then the key. The line holds its height while
-          the counts load, so the key under it does not jump.
-
-          Kept out of the add button's column (its 62pt and a gap): in a month
-          short enough not to scroll, the button floated over the key's last
-          swatch. Wrapping a line earlier is cheaper than a key read in half. */}
-      <View className="gap-2 pr-[74px]">
-        <Text variant="label" numberOfLines={2} accessibilityLiveRegion="polite">
-          {summary ?? ' '}
-        </Text>
-
-        {/* Each swatch IS a cell in miniature: an outlined square in the colour
-            the grid uses, not a dot in it, and the workout badge exactly as the
-            corner of a cell draws it. A legend that speaks a different language
-            from the thing it explains has to be translated before it can be
-            read. */}
-        <View className="flex-row flex-wrap items-center gap-x-4 gap-y-2">
-          {(['under', 'over', 'missed'] as const).map((kind) => (
-            <View key={kind} className="max-w-full flex-row items-center gap-1.5">
-              {/* 14pt rather than 12, and the missed one dotted in a stronger
-                  line: a dash the length of a cell's drew a 12pt square as a
-                  broken ring rather than a dashed one. */}
-              <View
-                className={cn(
-                  'h-3.5 w-3.5 rounded-[4px] border-2',
-                  kind === 'missed' ? 'border-line-strong border-dotted' : outlines[kind],
+      {/* Full width: `Screen` already keeps the end of the page clear of the
+          add button, so the old 74pt gutter beside it only squeezed the key
+          into two ragged lines. */}
+      <Card flush contentClassName="flex-row px-2 py-3.5">
+        {LEGEND.map((kind, index) => {
+          const count = counts?.[kind]
+          const word = t(`logging:calendar.legend.${kind}`, { count: count ?? 0 })
+          return (
+            <View
+              key={kind}
+              className={cn(
+                'min-w-0 flex-1 items-center gap-1 px-1',
+                index > 0 && 'border-line border-l',
+              )}
+              accessible
+              accessibilityLabel={count === undefined ? word : `${count} ${word}`}
+            >
+              <View className="h-6 items-center justify-center">
+                {kind === 'workout' ? (
+                  <Icon set="body" name="dumbbell" size={24} />
+                ) : (
+                  <View
+                    className={cn(
+                      'h-5 w-5 rounded-[6px] border-2',
+                      // Dotted in a stronger line: a cell's dash, shrunk to
+                      // 20pt, drew a broken ring rather than a dashed square.
+                      kind === 'missed'
+                        ? 'border-line-strong border-dotted'
+                        : cn('bg-track', outlines[kind]),
+                    )}
+                  />
                 )}
-              />
-              <Text variant="micro" className="shrink">
-                {t(`logging:calendar.legend.${kind}`)}
+              </View>
+              <Text variant="numeric" maxFontSizeMultiplier={1.3}>
+                {count ?? ' '}
+              </Text>
+              <Text variant="caption" className="text-center" numberOfLines={2}>
+                {word}
               </Text>
             </View>
-          ))}
-          <View className="max-w-full flex-row items-center gap-1.5">
-            <WorkoutBadge small />
-            <Text variant="micro" className="shrink">
-              {t('logging:calendar.legend.workout')}
-            </Text>
-          </View>
-        </View>
-      </View>
+          )
+        })}
+      </Card>
     </View>
   )
 }

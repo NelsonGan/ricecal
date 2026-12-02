@@ -143,13 +143,18 @@ export const logging = {
     showDay: 'Show the day',
     previousMonth: 'The month before',
     nextMonth: 'The month after',
+    /**
+     * The key under the grid, each word under a count of the month's days (or
+     * workouts) drawn that way.
+     */
     legend: {
       under: 'Under goal',
       /** Never "over budget" and never a failure. The same wording as the strip. */
       over: 'Over goal',
       missed: 'Not logged',
-      /** The badge in a day's corner: a workout was logged that day. */
-      workout: 'Workout',
+      /** The badge in a day's corner: a workout was logged that day. Counted, so plural. */
+      workout_one: 'Workout',
+      workout_other: 'Workouts',
     },
     /**
      * The two streak tiles over the month. Food is counted in days and
@@ -161,11 +166,6 @@ export const logging = {
     days_other: '{{count}} days',
     weeks_one: '{{count}} week',
     weeks_other: '{{count}} weeks',
-    /** The month in one line under the grid, joined with a middle dot. */
-    logged_one: '{{count}} day logged',
-    logged_other: '{{count}} days logged',
-    workouts_one: '{{count}} workout',
-    workouts_other: '{{count}} workouts',
   },
 
   selector: {

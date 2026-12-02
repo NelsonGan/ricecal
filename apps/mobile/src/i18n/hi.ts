@@ -798,7 +798,8 @@ export const hi = {
         under: 'लक्ष्य के भीतर',
         over: 'लक्ष्य से ऊपर',
         missed: 'दर्ज नहीं',
-        workout: 'वर्कआउट',
+        workout_one: 'वर्कआउट',
+        workout_other: 'वर्कआउट',
       },
       foodStreak: 'खाने की स्ट्रीक',
       workoutStreak: 'वर्कआउट स्ट्रीक',
@@ -806,10 +807,6 @@ export const hi = {
       days_other: '{{count}} दिन',
       weeks_one: '{{count}} हफ़्ता',
       weeks_other: '{{count}} हफ़्ते',
-      logged_one: '{{count}} दिन दर्ज',
-      logged_other: '{{count}} दिन दर्ज',
-      workouts_one: '{{count}} वर्कआउट',
-      workouts_other: '{{count}} वर्कआउट',
     },
 
     selector: {

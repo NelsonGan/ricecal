@@ -804,7 +804,8 @@ export const vi = {
         under: 'Dưới mục tiêu',
         over: 'Trên mục tiêu',
         missed: 'Không ghi',
-        workout: 'Buổi tập',
+        workout_one: 'Buổi tập',
+        workout_other: 'Buổi tập',
       },
       foodStreak: 'Chuỗi ăn uống',
       workoutStreak: 'Chuỗi tập luyện',
@@ -812,10 +813,6 @@ export const vi = {
       days_other: '{{count}} ngày',
       weeks_one: '{{count}} tuần',
       weeks_other: '{{count}} tuần',
-      logged_one: '{{count}} ngày đã ghi',
-      logged_other: '{{count}} ngày đã ghi',
-      workouts_one: '{{count}} buổi tập',
-      workouts_other: '{{count}} buổi tập',
     },
 
     selector: {

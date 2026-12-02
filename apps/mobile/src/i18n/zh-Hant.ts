@@ -802,7 +802,8 @@ export const zhHant = {
         under: '在目標以內',
         over: '超過目標',
         missed: '沒有紀錄',
-        workout: '訓練',
+        workout_one: '訓練',
+        workout_other: '訓練',
       },
       foodStreak: '飲食連續',
       workoutStreak: '訓練連續',
@@ -810,10 +811,6 @@ export const zhHant = {
       days_other: '{{count}} 天',
       weeks_one: '{{count}} 週',
       weeks_other: '{{count}} 週',
-      logged_one: '記錄了 {{count}} 天',
-      logged_other: '記錄了 {{count}} 天',
-      workouts_one: '{{count}} 次訓練',
-      workouts_other: '{{count}} 次訓練',
     },
 
     selector: {

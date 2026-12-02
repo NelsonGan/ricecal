@@ -819,7 +819,8 @@ export const ms = {
         under: 'Di bawah sasaran',
         over: 'Melebihi sasaran',
         missed: 'Tiada rekod',
-        workout: 'Senaman',
+        workout_one: 'Senaman',
+        workout_other: 'Senaman',
       },
       foodStreak: 'Rentetan makanan',
       workoutStreak: 'Rentetan senaman',
@@ -827,10 +828,6 @@ export const ms = {
       days_other: '{{count}} hari',
       weeks_one: '{{count}} minggu',
       weeks_other: '{{count}} minggu',
-      logged_one: '{{count}} hari direkod',
-      logged_other: '{{count}} hari direkod',
-      workouts_one: '{{count}} senaman',
-      workouts_other: '{{count}} senaman',
     },
 
     selector: {

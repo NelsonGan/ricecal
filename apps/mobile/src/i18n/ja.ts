@@ -806,7 +806,8 @@ export const ja = {
         under: '目標以内',
         over: '目標超え',
         missed: '記録なし',
-        workout: 'ワークアウト',
+        workout_one: 'ワークアウト',
+        workout_other: 'ワークアウト',
       },
       foodStreak: '食事の連続記録',
       workoutStreak: 'ワークアウトの連続',
@@ -814,10 +815,6 @@ export const ja = {
       days_other: '{{count}} 日',
       weeks_one: '{{count}} 週',
       weeks_other: '{{count}} 週',
-      logged_one: '{{count}} 日記録',
-      logged_other: '{{count}} 日記録',
-      workouts_one: 'ワークアウト {{count}} 回',
-      workouts_other: 'ワークアウト {{count}} 回',
     },
 
     selector: {

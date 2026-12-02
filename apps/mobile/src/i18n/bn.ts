@@ -796,7 +796,8 @@ export const bn = {
         under: 'লক্ষ্যের মধ্যে',
         over: 'লক্ষ্যের উপরে',
         missed: 'লেখা হয়নি',
-        workout: 'ওয়ার্কআউট',
+        workout_one: 'ওয়ার্কআউট',
+        workout_other: 'ওয়ার্কআউট',
       },
       foodStreak: 'খাবারের ধারা',
       workoutStreak: 'ওয়ার্কআউটের ধারা',
@@ -804,10 +805,6 @@ export const bn = {
       days_other: '{{count}} দিন',
       weeks_one: '{{count}} সপ্তাহ',
       weeks_other: '{{count}} সপ্তাহ',
-      logged_one: '{{count}} দিন লেখা হয়েছে',
-      logged_other: '{{count}} দিন লেখা হয়েছে',
-      workouts_one: '{{count}}টি ওয়ার্কআউট',
-      workouts_other: '{{count}}টি ওয়ার্কআউট',
     },
 
     selector: {

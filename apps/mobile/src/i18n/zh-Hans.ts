@@ -802,7 +802,8 @@ export const zhHans = {
         under: '在目标以内',
         over: '超过目标',
         missed: '没有记录',
-        workout: '训练',
+        workout_one: '训练',
+        workout_other: '训练',
       },
       foodStreak: '饮食连续',
       workoutStreak: '训练连续',
@@ -810,10 +811,6 @@ export const zhHans = {
       days_other: '{{count}} 天',
       weeks_one: '{{count}} 周',
       weeks_other: '{{count}} 周',
-      logged_one: '记录了 {{count}} 天',
-      logged_other: '记录了 {{count}} 天',
-      workouts_one: '{{count}} 次训练',
-      workouts_other: '{{count}} 次训练',
     },
 
     selector: {
