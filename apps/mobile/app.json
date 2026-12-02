@@ -3,7 +3,7 @@
     "name": "RiceCal",
     "slug": "ricecal",
     "scheme": "ricecal",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "orientation": "portrait",
     "platforms": ["ios", "android"],
     "icon": "./assets/icon.png",
