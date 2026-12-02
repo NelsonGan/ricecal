@@ -19,10 +19,10 @@ import {
   type LiveSet,
   type LiveWorkout,
   liveTotals,
+  nextSet,
   restAfter,
   type SetHint,
   setHints,
-  supersetRuns,
   tickedSet,
 } from './model'
 import { announceRestComplete } from './RestComplete'
@@ -276,24 +276,6 @@ function hintFor(
 ): SetHint {
   const index = exercise.sets.findIndex((entry) => entry.id === set.id)
   return setHints(exercise.sets, previous?.[exercise.exerciseId])[index]
-}
-
-/**
- * The set to do next: the first not ticked, in the order a workout is done.
- * A superset is the run of exercises sharing its number, done a round at a
- * time, so after A1 comes B1 rather than A2.
- */
-export function nextSet(workout: LiveWorkout): { exercise: LiveExercise; set: LiveSet } | null {
-  for (const round of supersetRuns(workout.exercises)) {
-    const rounds = Math.max(...round.map((exercise) => exercise.sets.length))
-    for (let index = 0; index < rounds; index++) {
-      for (const exercise of round) {
-        const set = exercise.sets[index]
-        if (set && !set.done) return { exercise, set }
-      }
-    }
-  }
-  return null
 }
 
 /**

@@ -52,6 +52,11 @@ export type WatchSet = WatchFigures & {
   restS: number
   /** A routine's own figures, before anything was offered. Only on routines. */
   plan?: WatchFigures
+  /**
+   * When it was ticked, epoch milliseconds, so the watch's next set follows
+   * the last one ticked. Absent on routines; an older watch ignores it.
+   */
+  doneAt?: number | null
 }
 
 export type WatchExercise = {

@@ -556,13 +556,17 @@ final class WatchStore: ObservableObject {
           set.figures = Figures(
             weightKg: command.weightKg, reps: command.reps, durationS: command.durationS,
             distanceM: command.distanceM)
+          if newlyDone { set.doneAt = command.at }
           set.done = true
         }
         if newlyDone, let restS = command.restS, restS > 0 {
           current.rest = WatchRest(endsAt: command.at + restS * 1000, totalS: restS)
         }
       case "uncomplete":
-        update(&current, command) { set in set.done = false }
+        update(&current, command) { set in
+          set.done = false
+          set.doneAt = nil
+        }
       case "addSet":
         if let index = current.exercises.firstIndex(where: { $0.key == command.exerciseKey }),
           let setId = command.setId,
@@ -650,9 +654,28 @@ final class WatchStore: ObservableObject {
     return order
   }
 
-  /// The set to do next: the first not done, in that order.
+  /**
+   The set to do next: the first not done after the set done last, in that
+   order, coming round to the ones skipped once the end is reached. A set
+   ticked out of order moves on from there rather than back to the first gap.
+   The phone's `nextSet`, which the Live Activity shows, is the same rule.
+   */
   static func next(in workout: WatchWorkout) -> (exercise: WatchExercise, set: WatchSet)? {
-    walk(workout).first { !$0.set.done }
+    let order = walk(workout)
+    // The latest tick; a tie (sets ticked together) goes to the one done later.
+    var last = -1
+    var lastAt = -Double.infinity
+    for (index, entry) in order.enumerated() {
+      if entry.set.done, let at = entry.set.doneAt, at >= lastAt {
+        last = index
+        lastAt = at
+      }
+    }
+    for step in stride(from: 1, through: order.count, by: 1) {
+      let entry = order[(last + step) % order.count]
+      if !entry.set.done { return entry }
+    }
+    return nil
   }
 
   static func doneSets(_ workout: WatchWorkout) -> Int {

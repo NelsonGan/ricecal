@@ -28,7 +28,7 @@ export {
 export * from './copy'
 export { useAskedDelete, useDeleteConfirm } from './deleteConfirm'
 export { ExerciseArt } from './ExerciseArt'
-export { nextSet, WorkoutEffects } from './effects'
+export { WorkoutEffects } from './effects'
 export { useEnergyBody } from './energyBody'
 export { workoutsCsv } from './exportCsv'
 export { FoldedFigures } from './FoldedFigures'
