@@ -61,8 +61,8 @@ const BORDER = 'border-[1.5px] border-transparent'
 /** The picture's own box, under the date and over the workout bar. */
 const PLATE = 36
 
-/** A cell's height: the date, the plate, and the workout bar's row. */
-const CELL = 'h-[74px]'
+/** A cell's height: the date, the plate, and the workout mark's row. */
+const CELL = 'h-[76px]'
 
 type CellProps = {
   date: string | null
@@ -135,7 +135,7 @@ function Cell({
     <Tappable
       className={cn(
         CELL,
-        'flex-1 items-center rounded-[12px] px-[3px] pt-1 pb-[3px]',
+        'flex-1 items-center rounded-[12px] px-[3px] pt-1 pb-1',
         BORDER,
         // A plain fill for a day that was logged with no verdict to give (no
         // budget yet, or the verdict still on its way), under the verdict's own.
@@ -172,50 +172,26 @@ function Cell({
         {picture}
       </View>
 
-      {/* The bar's row is kept on every day, for the same reason as the plate's
+      {/* The mark's row is kept on every day, for the same reason as the plate's
           box. */}
-      <View className="mt-auto h-3.5 self-stretch">{trained ? <WorkoutBar /> : null}</View>
+      <View className="mt-auto h-4 items-center justify-center">
+        {trained ? <WorkoutMark /> : null}
+      </View>
     </Tappable>
   )
 }
 
 /**
- * A day with a workout: a pandan bar across the foot of the cell with the
- * dumbbell in it, the same in the cell and in the key.
+ * A day with a workout: the green dumbbell, under the plate, the same in the
+ * cell and in the key, and the same drawing as the workout streak tile.
  *
- * A bar rather than the badge it replaced. A 22pt disc over the plate's corner
- * covered the food and was the smallest thing in the cell; a bar the cell's
- * width is a second row of signal under the first, and a week of training
- * reads as a green line across the month.
+ * Under the plate rather than on it: a badge over the plate's corner covered
+ * the food. The drawing rather than a glyph, because at this size a dumbbell
+ * flattened to one colour read as two blobs, and the green one is drawn to read
+ * small.
  */
-function WorkoutBar({ className }: { className?: string }) {
-  return (
-    <View
-      className={cn('h-3.5 items-center justify-center rounded-full bg-pandan', className)}
-      pointerEvents="none"
-    >
-      <DumbbellGlyph />
-    </View>
-  )
-}
-
-/**
- * A dumbbell in the bar's ink, drawn as plates on a bar.
- *
- * Built rather than the app's drawing tinted: that one flattened to one colour
- * at 12pt read as two blobs, and a bar this small wants a glyph, not a picture.
- */
-function DumbbellGlyph() {
-  const ink = 'rounded-[1px] bg-on-pandan'
-  return (
-    <View className="flex-row items-center">
-      <View className={cn(ink, 'h-1 w-[2px]')} />
-      <View className={cn(ink, 'h-2 w-[3px]')} />
-      <View className={cn(ink, 'h-[2px] w-1.5')} />
-      <View className={cn(ink, 'h-2 w-[3px]')} />
-      <View className={cn(ink, 'h-1 w-[2px]')} />
-    </View>
-  )
+function WorkoutMark({ size = 22 }: { size?: number }) {
+  return <Icon set="body" name="dumbbell-green" size={size} />
 }
 
 /**
@@ -306,7 +282,7 @@ export type MonthCalendarProps = {
  * The one calendar in the app. Workouts had a month of their own on the
  * Workouts page and on Progress, a second grid of the same days that could only
  * say half of what this one does; a trained day here is the same cell with a
- * green bar across its foot.
+ * dumbbell under its plate.
  *
  * Arrows rather than a pager, unlike the week strip: twelve taps reaches a year
  * where the strip would need fifty-two swipes, and a paging grid a screen tall
@@ -425,7 +401,7 @@ export function MonthCalendar({
                   onSelect={onSelect}
                   trained={trained}
                   selected={date !== null && date === selected}
-                  // Said, not only drawn: the bar is a picture, and the
+                  // Said, not only drawn: the mark is a picture, and the
                   // button's label is what a screen reader has of the cell.
                   label={
                     verdict && trained ? t('workouts:stats.dayTrained', { day: verdict }) : verdict
@@ -445,34 +421,34 @@ export function MonthCalendar({
           {summary ?? ' '}
         </Text>
 
-        {/* Each swatch IS a cell in miniature: a square filled as the grid
-            fills it, and the workout bar exactly as the foot of a cell draws
-            it. A legend that speaks a different language from the thing it
-            explains has to be translated before it can be read. */}
-        <View className="flex-row flex-wrap items-center gap-x-4 gap-y-2">
-          {(['under', 'over', 'missed'] as const).map((kind) => (
-            <View key={kind} className="max-w-full flex-row items-center gap-1.5">
-              {/* The missed one dotted rather than dashed: a dash the length of
-                  a cell's drew a small square as a broken ring. */}
-              <View
-                className={cn(
-                  'h-4 w-4 rounded-[5px] border-[1.5px]',
-                  kind === 'under' && 'border-pandan-soft-line bg-pandan-soft',
-                  kind === 'over' && 'border-kaya-soft-line bg-kaya-soft',
-                  kind === 'missed' && 'border-line-strong border-dotted',
+        {/* Four even columns, a swatch over its word, so the key reads as one
+            row of four rather than a sentence that wraps wherever a word runs
+            out. Each swatch IS a cell in miniature: a square filled as the grid
+            fills it, and the workout mark exactly as a cell draws it. */}
+        <View className="flex-row">
+          {(['under', 'over', 'missed', 'workout'] as const).map((kind) => (
+            <View key={kind} className="min-w-0 flex-1 items-center gap-1.5">
+              <View className="h-6 items-center justify-center">
+                {kind === 'workout' ? (
+                  <WorkoutMark size={28} />
+                ) : (
+                  // The missed one dotted rather than dashed: a dash the length
+                  // of a cell's drew a small square as a broken ring.
+                  <View
+                    className={cn(
+                      'h-6 w-6 rounded-[7px] border-[1.5px]',
+                      kind === 'under' && 'border-pandan-soft-line bg-pandan-soft',
+                      kind === 'over' && 'border-kaya-soft-line bg-kaya-soft',
+                      kind === 'missed' && 'border-line-strong border-dotted',
+                    )}
+                  />
                 )}
-              />
-              <Text variant="micro" className="shrink">
+              </View>
+              <Text variant="micro" className="text-center" numberOfLines={2}>
                 {t(`logging:calendar.legend.${kind}`)}
               </Text>
             </View>
           ))}
-          <View className="max-w-full flex-row items-center gap-1.5">
-            <WorkoutBar className="w-7" />
-            <Text variant="micro" className="shrink">
-              {t('logging:calendar.legend.workout')}
-            </Text>
-          </View>
         </View>
       </Card>
     </View>

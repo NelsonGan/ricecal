@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Modal,
-  Platform,
-  Pressable,
-  useWindowDimensions,
-  View,
-  type ViewInstance,
-} from 'react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
+import { Modal, Platform, Pressable, View, type ViewInstance } from 'react-native'
+import Animated, { ZoomIn } from 'react-native-reanimated'
 
-import { radius, slab, spacing } from '@/theme/tokens'
+import { radius, slab } from '@/theme/tokens'
 import { useTheme } from '@/theme/useTheme'
 import { FLOAT_SHADOW, NavAction } from './BottomNav'
 import { cn } from './cn'
@@ -43,13 +36,38 @@ export type FabMenuProps = {
 
 type Anchor = { x: number; y: number; w: number; h: number }
 
+/** A choice's circle. */
+const CHOICE = 58
+/** From the button's centre to each circle's. */
+const REACH = 124
+/** The box a label is centred in under its circle, and wraps inside. */
+const LABEL_WIDTH = 128
+/**
+ * The arc the choices sit on, in degrees from pointing right, counter-clockwise:
+ * from up and a little left to left and a little up. The button is in the
+ * screen's bottom right corner, so this quarter is the only one with room.
+ */
+const ARC = { from: 168, to: 108 } as const
+
+/** Where choice `index` of `count` sits, relative to the button's centre. */
+function fanOffset(index: number, count: number): { dx: number; dy: number } {
+  const degrees =
+    count === 1 ? (ARC.from + ARC.to) / 2 : ARC.from + ((ARC.to - ARC.from) * index) / (count - 1)
+  const radians = (degrees * Math.PI) / 180
+  // Screen y grows downwards, so up is minus.
+  return { dx: REACH * Math.cos(radians), dy: -REACH * Math.sin(radians) }
+}
+
 /**
  * The floating add button, opening a short menu of what can be added.
  *
- * A speed dial rather than a sheet: the choices rise out of the button, right
- * aligned above it, so the thumb that pressed it is already beside the one it
- * wants and the screen it is adding to stays in view under a light scrim. The
- * button turns into a close at the same spot, so the same tap undoes the open.
+ * A radial dial rather than a sheet or a list: the choices are round buttons
+ * fanned out on an arc around the button, each with its name under it, so the
+ * thumb that pressed it only has to swing to the one it wants, and the screen
+ * it is adding to stays in view under a scrim. The button turns into a close at
+ * the same spot, so the same tap undoes the open. Sized for two choices (a
+ * third at this reach would touch its neighbours); the first sits lowest on
+ * the arc, nearest the thumb.
  *
  * Drawn in a transparent modal, as `InfoTip`'s bubble is, so it sits over the
  * tab bar and every card without the screen making room for it. The button is
@@ -64,7 +82,6 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
   const anchor = useRef<ViewInstance>(null)
   const [at, setAt] = useState<Anchor | null>(null)
   const pending = useRef<(() => void) | null>(null)
-  const window = useWindowDimensions()
   const { isDark, colors } = useTheme()
   const open = at !== null
 
@@ -119,41 +136,60 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
           />
           {at ? (
             <>
-              <Animated.View
-                entering={FadeInDown.duration(180)}
-                className="absolute items-stretch gap-2.5"
-                style={{
-                  right: window.width - (at.x + at.w),
-                  bottom: window.height - at.y + spacing.stack,
-                  maxWidth: window.width - spacing.gutter * 2,
-                }}
-              >
-                {/* Nearest the button first: the list is drawn bottom up. */}
-                {[...actions].reverse().map((action) => (
-                  <Squish
+              {actions.map((action, index) => {
+                const { dx, dy } = fanOffset(index, actions.length)
+                const choose = () => {
+                  pending.current = action.onPress
+                  setAt(null)
+                }
+                return (
+                  <Animated.View
                     key={action.key}
-                    depth={slab.sm}
-                    radius={radius.full}
-                    slabClassName="bg-line"
-                    className={cn(
-                      'flex-row items-center gap-3 py-2.5 pr-5 pl-3',
-                      isDark ? 'border border-line-strong bg-surface-alt' : 'bg-surface',
-                    )}
-                    containerClassName="max-w-full"
-                    onPress={() => {
-                      pending.current = action.onPress
-                      setAt(null)
+                    entering={ZoomIn.duration(200).delay(index * 40)}
+                    className="absolute items-center gap-1.5"
+                    style={{
+                      width: LABEL_WIDTH,
+                      left: at.x + at.w / 2 + dx - LABEL_WIDTH / 2,
+                      top: at.y + at.h / 2 + dy - CHOICE / 2,
                     }}
-                    accessibilityRole="button"
-                    accessibilityLabel={action.label}
                   >
-                    <Icon {...action.icon} size={30} />
-                    <Text variant="label" className="shrink text-heading" numberOfLines={1}>
-                      {action.label}
-                    </Text>
-                  </Squish>
-                ))}
-              </Animated.View>
+                    <Squish
+                      depth={slab.sm}
+                      radius={radius.full}
+                      slabClassName="bg-line"
+                      className={cn(
+                        'h-[58px] w-[58px] items-center justify-center',
+                        isDark ? 'border border-line-strong bg-surface-alt' : 'bg-surface',
+                      )}
+                      onPress={choose}
+                      accessibilityRole="button"
+                      accessibilityLabel={action.label}
+                    >
+                      <Icon {...action.icon} size={34} />
+                    </Squish>
+                    {/* The name, on a pill of its own so it reads over whatever
+                        the scrim is dimming. Pressable too, since it is what the
+                        eye lands on; the circle is the button a screen reader
+                        is given. */}
+                    <Pressable
+                      onPress={choose}
+                      accessible={false}
+                      className={cn(
+                        'max-w-full rounded-full px-2.5 py-1',
+                        isDark ? 'bg-surface-alt' : 'bg-surface',
+                      )}
+                    >
+                      <Text
+                        variant="caption"
+                        className="text-center text-heading"
+                        numberOfLines={2}
+                      >
+                        {action.label}
+                      </Text>
+                    </Pressable>
+                  </Animated.View>
+                )
+              })}
 
               {/* The button again, as a close, exactly over the one that opened
                 it. The shadow lifts it off the scrim as the bar's lifts it off
@@ -188,12 +224,13 @@ function CloseAction({
       depth={slab.lg}
       radius={radius.tile}
       slabClassName="bg-pandan-slab"
-      className="h-[62px] w-[62px] items-center justify-center bg-pandan"
+      // `NAV_ACTION_SIZE`, as a literal for NativeWind.
+      className="h-[54px] w-[54px] items-center justify-center bg-pandan"
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Icon set="ui" name="close" size={26} tintColor={tint} />
+      <Icon set="ui" name="close" size={22} tintColor={tint} />
     </Squish>
   )
 }

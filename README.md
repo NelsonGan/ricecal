@@ -1229,15 +1229,18 @@ row and lifts its floating corners by that much. Zero on a pushed page. A list
 that `Screen` does not scroll, the feed, reads `useNavInset` and pads itself.
 
 **The add button floats over Today alone**, at the bottom right, as `Screen`'s
-`floatingTrailing`. It is `FabMenu`: a tap raises two rows out of it, **Log
-food** (the log sheet) and **Start workout** (an empty workout, straight into
-the logger; **Resume workout** while one is running), over a light scrim, and
-the button turns into a close in place. Food is the row nearest the thumb
+`floatingTrailing`, a 54pt tile (it was 62, and covered most of a calendar
+cell). It is `FabMenu`, a radial dial: a tap fans two round buttons out on a
+quarter circle around it, each with its name on a pill under it, **Log food**
+(the log sheet) and **Start workout** (an empty workout, straight into the
+logger; **Resume workout** while one is running), over a scrim, and the button
+turns into a close in place. Food sits lowest on the arc, nearest the thumb,
 because it is what the button is pressed for nearly every time; the workout
-row is there because starting one used to be three taps away, behind the
-activity card's Workouts button and the Workouts page. The chosen row runs once
-the menu's modal has gone, since presenting the log sheet while that window is
-still closing is how iOS ends up presenting nothing.
+choice is there because starting one used to be three taps away, behind the
+activity card's Workouts button and the Workouts page. The arc only fits the
+bottom right corner, which is the only place the button floats. The chosen
+action runs once the menu's modal has gone, since presenting the log sheet
+while that window is still closing is how iOS ends up presenting nothing.
 
 The button has been raised in the middle of the bar, which capped
 it at four tabs, and beside the pill on every tab, which took the width a fifth
@@ -4910,7 +4913,7 @@ are the rhythms each is kept on: a daily training streak would break on every
 rest day. The title's day-streak pill stands aside while the month is open, so
 the food streak is not said twice. Neither tile draws a zero while its request
 is out, and each shows a lone `—` when it is held offline with nothing cached.
-The week streak is the server's, so a workout still in the outbox has its bar
+The week streak is the server's, so a workout still in the outbox has its dumbbell
 on the grid before it moves the tile.
 
 **The verdict is the cell's fill**: soft pandan under goal, soft kaya over, a
@@ -4918,16 +4921,16 @@ dashed outline round an empty past day. It used to be a 2pt outline round the
 plate, which had to be looked for; a tinted square reads from arm's length. The
 date sits top left, as on a wall calendar.
 
-**A trained day carries a green bar across its foot** with a dumbbell in it,
-from `useWorkoutDates` plus the workouts still in this phone's outbox, so one
-finished offline is on its day before it syncs. A bar rather than the badge on
-the plate's corner it replaced, which covered the food and was the smallest
-thing in the cell: a week of training reads as a green line across the month.
-The dumbbell is drawn from views, because the app's drawing tinted to one
-colour at 12pt read as two blobs. A day's button says "workout logged" after its
-verdict. Under the grid one card sums the month ("27 days logged · 14
-workouts") once both halves have answered, over the key, whose swatches are
-cells in miniature.
+**A trained day carries a green dumbbell under its plate** (`body/dumbbell-green`,
+drawn for this, and the same drawing on the workout streak tile, the add menu
+and the Workouts page's streak pill), from `useWorkoutDates` plus the workouts
+still in this phone's outbox, so one finished offline is on its day before it
+syncs. Under the plate rather than the badge on its corner it replaced, which
+covered the food. The yellow dumbbell tinted to one colour read as two blobs at
+this size. A day's button says "workout logged" after its verdict. Under the
+grid one card sums the month ("27 days logged · 14 workouts") once both halves
+have answered, over the key: four even columns, each a swatch over its word,
+the swatches cells in miniature.
 
 **It reaches back a year, as the strip and the diary do**, so trained days
 older than that are no longer on any month: the Workouts page's own calendar

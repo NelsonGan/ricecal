@@ -40,7 +40,7 @@ export function CalendarStreaks({ className }: { className?: string }) {
       />
       <StreakTile
         tone="pandan"
-        icon={<Icon set="body" name="dumbbell" size={28} />}
+        icon={<Icon set="body" name="dumbbell-green" size={30} />}
         label={t('logging:calendar.workoutStreak')}
         value={
           overview.data

@@ -1038,13 +1038,13 @@ function AddButton({ openRows }: { openRows: OpenRows }) {
             ? {
                 key: 'workout',
                 label: t('workouts:start.resume'),
-                icon: { set: 'body', name: 'dumbbell' },
+                icon: { set: 'body', name: 'dumbbell-green' },
                 onPress: () => openLogger(router),
               }
             : {
                 key: 'workout',
                 label: t('logging:today.startWorkout'),
-                icon: { set: 'body', name: 'dumbbell' },
+                icon: { set: 'body', name: 'dumbbell-green' },
                 onPress: () => starter.start({ name: defaultWorkoutName(t), source: 'today' }),
               },
         ]}

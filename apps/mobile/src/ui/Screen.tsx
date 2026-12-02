@@ -32,7 +32,7 @@ import {
   useNavColumn,
   useWindowLayout,
 } from './adaptive'
-import { useNavInset } from './BottomNav'
+import { NAV_ACTION_SIZE, useNavInset } from './BottomNav'
 import { cn } from './cn'
 import { NumpadHost, useNumpadZone } from './Numpad'
 import { ToastHost } from './Toast'
@@ -95,7 +95,7 @@ const FIELD_CLEARANCE = spacing.lg + spacing.md + spacing.lg
 const FOLD_SEAM = 12
 
 /** A floating trailing control's height and the gap above it: the add button's. */
-const FLOATING_CLEARANCE = 62 + spacing.gutter
+const FLOATING_CLEARANCE = NAV_ACTION_SIZE + spacing.gutter
 
 export type ScreenProps = Omit<ScrollViewProps, 'contentContainerStyle'> & {
   /**
