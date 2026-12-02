@@ -7862,6 +7862,12 @@ by the parity of their id's last hex digit: `two` gets two free scans a day,
   its arm for the readout, and an earlier `ends_at` stops new accounts joining
   while the enrolled keep two. When it is over for
   good, drop the "up to" on the website.
+- **One account's ceiling, for support**, is a row in `free_scan_overrides`
+  (`user_id`, `daily_scans`, `reason`), server only and written through the
+  Management API. `free_daily_scans_for` answers the row's figure first, and
+  `scan_experiment_arm` reads null for that account, so someone given back
+  their third scan drops out of the readout rather than muddying `two`. Pro
+  ignores it. Delete the row to put the account back where the split put it.
 
 ### The webhook
 

@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(23);
 
 -- Ids chosen by their last hex digit, which is what decides the arm.
 \set two_user     'e1000000-0000-4000-8000-00000000000a'
@@ -90,9 +90,28 @@ select results_eq(
 select is((select daily_limit from public.scan_usage_today()), 2,
   'and the meter on the camera agrees with it');
 
--- -- ENDING IT ---------------------------------------------------------------
+-- -- AN OVERRIDE ------------------------------------------------------------
 
 reset role;
+
+insert into public.free_scan_overrides (user_id, daily_scans, reason)
+values (:'two_user', 3, 'support');
+select is(public.free_daily_scans_for(:'two_user'), 3,
+  'an override gives an account in two its third scan back');
+select is(public.scan_experiment_arm(:'two_user'), null,
+  'and takes it out of the experiment, so the readout does not count it');
+select is((select allowed from public.claim_scan(:'two_user')), true,
+  'claim_scan honours it');
+select is(public.scan_daily_limit(:'pro_user'), public.pro_daily_scans(),
+  'an override is a free ceiling and leaves Pro alone');
+select ok(
+  not has_table_privilege('authenticated', 'public.free_scan_overrides', 'SELECT')
+  and not has_table_privilege('anon', 'public.free_scan_overrides', 'SELECT'),
+  'the overrides are the server''s alone'
+);
+delete from public.free_scan_overrides;
+
+-- -- ENDING IT ---------------------------------------------------------------
 
 update public.scan_experiment_window set stopped = true;
 select is(public.free_daily_scans_for(:'two_user'), 3,

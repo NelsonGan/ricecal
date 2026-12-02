@@ -151,6 +151,32 @@ create policy "Server only" on public.scan_experiment_window as restrictive
   for all to anon, authenticated
   using (false) with check (false);
 
+-- A free ceiling set by hand for one account, for support: someone in `two`
+-- who asks for their third scan back. An account with a row here is taken out
+-- of the experiment as well (its arm reads null), since a ceiling the split did
+-- not choose would muddy whichever arm it was in. Server only, like the window;
+-- a row is added and removed through the Management API.
+create table public.free_scan_overrides (
+  user_id     uuid primary key references auth.users (id) on delete cascade,
+  daily_scans integer not null check (daily_scans >= 1),
+  -- Why, in a few words, so a later reader knows whether it can go.
+  reason      text,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create trigger free_scan_overrides_set_updated_at
+  before update on public.free_scan_overrides
+  for each row execute function public.set_updated_at();
+
+alter table public.free_scan_overrides enable row level security;
+
+revoke all on public.free_scan_overrides from public, anon, authenticated;
+grant select, insert, update, delete on public.free_scan_overrides to service_role;
+create policy "Server only" on public.free_scan_overrides as restrictive
+  for all to anon, authenticated
+  using (false) with check (false);
+
 create or replace function public.scan_experiment_arm(p_user uuid)
 returns text
 language sql
@@ -159,6 +185,8 @@ security definer
 set search_path = ''
 as $$
   select case
+    when exists (select 1 from public.free_scan_overrides o where o.user_id = u.id)
+      then null
     when w.singleton is null
       or u.created_at < w.starts_at or u.created_at >= w.ends_at
       then null
@@ -176,8 +204,8 @@ $$;
 revoke execute on function public.scan_experiment_arm from public, anon, authenticated;
 grant execute on function public.scan_experiment_arm to service_role;
 
--- The free ceiling for one account: three, or two in the experiment's `two`
--- arm until the experiment is stopped.
+-- The free ceiling for one account: its override if it has one, otherwise
+-- three, or two in the experiment's `two` arm until the experiment is stopped.
 create or replace function public.free_daily_scans_for(p_user uuid)
 returns integer
 language sql
@@ -186,6 +214,8 @@ security definer
 set search_path = ''
 as $$
   select case
+    when exists (select 1 from public.free_scan_overrides o where o.user_id = p_user)
+      then (select o.daily_scans from public.free_scan_overrides o where o.user_id = p_user)
     when public.scan_experiment_arm(p_user) = 'two'
      and not exists (select 1 from public.scan_experiment_window w where w.stopped)
       then 2
