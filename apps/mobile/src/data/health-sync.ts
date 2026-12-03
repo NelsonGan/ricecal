@@ -288,6 +288,18 @@ function tokenExpired(status: number, error: { message?: string }): boolean {
 }
 
 /**
+ * A request that carried the anon key instead of a signed-in token: supabase-js
+ * sends it when the session's refresh did not land, or the session is gone.
+ * PostgREST answers a refused anon caller 401 and a refused signed-in one 403,
+ * so only the 403 says anything about this function. Every other request from
+ * that phone is refused the same way, so the state belongs to the sign-in (the
+ * Supabase logs show it), not to the workout tidy-up.
+ */
+function sentWithoutToken(status: number, error: { code?: string }): boolean {
+  return status === 401 && error.code === '42501'
+}
+
+/**
  * Writes one reading. Every statement is an upsert onto a key the provider
  * cannot collide with, so calling this twice with the same reading is
  * indistinguishable from calling it once.
@@ -314,9 +326,9 @@ async function persist(
     // copy, and leftover copies go. An upsert alone only ever adds: one run
     // showed four times on Today. A failure costs only that tidying, so it is
     // reported and the upsert still goes ahead, unless the request never
-    // arrived or its token had just expired: the client's fetch already reports
+    // arrived or went without a valid token: the client's fetch already reports
     // a host that stays unreachable (lib/network.ts), the next sync sends a
-    // fresh token, and neither is news.
+    // fresh token, and none of these is news.
     let reconciled = 0
     if (reading.workouts.length > 0) {
       const span = workoutWindow(window.from, window.to)
@@ -328,7 +340,11 @@ async function persist(
         p_user_id: userId,
       })
       if (error) {
-        if (!neverArrived(status, error) && !tokenExpired(status, error))
+        if (
+          !neverArrived(status, error) &&
+          !tokenExpired(status, error) &&
+          !sentWithoutToken(status, error)
+        )
           reportError(error, { scope: 'health_reconcile', provider })
       } else if (typeof data === 'number') reconciled = data
     }
