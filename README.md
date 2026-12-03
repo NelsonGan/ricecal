@@ -4930,7 +4930,9 @@ the date, where a two-digit day ran into it on a 50pt cell. A cell filled with
 its verdict, with a dumbbell under the plate, was tried and dropped in favour of
 this one, and so was a green dumbbell: the yellow one is the app's drawing for
 a workout everywhere else. A day's button says "workout logged" after its
-verdict.
+verdict. The day a badge opens lists the same workouts, queued ones included
+(`useDayWorkouts`), tagged "Waiting to sync"; a tap on one offers to send it
+again or drop it, the sheet the Workouts history uses (`useQueuedWorkoutSheet`).
 
 **Under the grid, one flat strip counts the month** in four columns, which are
 the key as well: days under goal, over it and not logged, each count beside a
@@ -4941,7 +4943,8 @@ worth reading, and they explain the outlines on the way. It is the track's grey
 with no slab, a caption to the grid: a raised white card beside the raised add
 button read as a second control. The counts come from the same `markFor` the
 cells are drawn with, so they cannot disagree with the grid, and they wait for
-both halves to answer, for the reason the verdicts wait. The strip stops short
+both halves to answer, for the reason the verdicts wait; a workout read held
+offline or failed leaves only its own column blank. The strip stops short
 of the add button's column: a month short enough not to scroll leaves the page
 at rest with the button over the strip's last count, and that is the screen as
 first seen.

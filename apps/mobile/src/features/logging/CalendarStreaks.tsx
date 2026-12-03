@@ -39,8 +39,12 @@ export function CalendarStreaks({ className }: { className?: string }) {
       ? null
       : '—'
 
+  // The name alone while a figure loads: a dash read out there would say
+  // "unavailable" about a count that is on its way.
   const said = (label: string, value: number | string | null, unit: 'days' | 'weeks') =>
-    `${label}: ${typeof value === 'number' ? t(`logging:calendar.${unit}`, { count: value }) : '—'}`
+    value === null
+      ? label
+      : `${label}: ${typeof value === 'number' ? t(`logging:calendar.${unit}`, { count: value }) : value}`
 
   return (
     <Squish

@@ -32,6 +32,9 @@ import { markFor } from './week'
  */
 const PLACEHOLDER_ICON = { set: 'food', name: 'empty-plate' } as const
 
+/** The key's columns, in the order the eye meets them on the grid. */
+const LEGEND = ['under', 'over', 'missed', 'workout'] as const
+
 /**
  * THE VERDICT IS THE CELL'S OUTLINE: pandan under goal, kaya over, and a dashed
  * line for a day with nothing on it, because absence is not a result.
@@ -39,9 +42,6 @@ const PLACEHOLDER_ICON = { set: 'food', name: 'empty-plate' } as const
  * Nothing on the grid is selected. A tap leaves the calendar for that day, so a
  * filled cell would be marking a choice the grid is about to stop showing.
  */
-/** The key's columns, in the order the eye meets them on the grid. */
-const LEGEND = ['under', 'over', 'missed', 'workout'] as const
-
 const outlines: Record<DateStripMark, string> = {
   under: 'border-pandan',
   over: 'border-kaya',
@@ -313,15 +313,21 @@ export function MonthCalendar({
    * waiting to be sent, so a workout finished offline is on its day straight
    * away rather than after the next sync. By id, because a queued document can
    * be one that is already saved (an edit, or a save whose answer was lost).
+   * The queued copy wins: an edit that moved a workout to another day would
+   * otherwise badge and count it on both.
    */
   const workouts = useMemo(() => {
+    const dayOf = new Map<string, string>()
+    for (const [date, ids] of Object.entries(saved.data ?? {})) {
+      for (const id of ids) dayOf.set(id, date)
+    }
+    for (const document of outbox) dayOf.set(document.id, document.log_date)
     const out: Record<string, Set<string>> = {}
-    for (const [date, ids] of Object.entries(saved.data ?? {})) out[date] = new Set(ids)
-    for (const document of outbox) {
-      if (document.log_date < month || document.log_date > to) continue
-      const ids = out[document.log_date] ?? new Set<string>()
-      ids.add(document.id)
-      out[document.log_date] = ids
+    for (const [id, date] of dayOf) {
+      if (date < month || date > to) continue
+      const ids = out[date] ?? new Set<string>()
+      ids.add(id)
+      out[date] = ids
     }
     return out
   }, [saved.data, outbox, month, to])
@@ -348,17 +354,26 @@ export function MonthCalendar({
    * decoding the colours. Only once both halves have answered, for the reason
    * `ready` exists: a count that ticks up a beat after it is drawn reads as the
    * month changing.
+   *
+   * A workout read held offline or failed is not waited for: it would keep the
+   * food counts blank too, for as long as it stays that way (the workout dates
+   * are kept a day, the marks for good, so a phone offline overnight has one
+   * and not the other). The workout column alone stays blank then.
    */
+  const savedLoaded = saved.data !== undefined
+  const workoutsSettled = savedLoaded || saved.isPaused || saved.isError
   const counts = useMemo(() => {
-    if (!ready || !saved.isSuccess) return null
+    if (!ready || !workoutsSettled) return null
     const out = { under: 0, over: 0, missed: 0 }
     for (const date of weeks.flat()) {
       const mark = date ? markFor(date, marks?.[date], today, ready, extendsBudget) : undefined
       if (mark) out[mark] += 1
     }
-    const workout = Object.values(workouts).reduce((sum, ids) => sum + ids.size, 0)
+    const workout = savedLoaded
+      ? Object.values(workouts).reduce((sum, ids) => sum + ids.size, 0)
+      : undefined
     return { ...out, workout }
-  }, [ready, saved.isSuccess, weeks, marks, today, extendsBudget, workouts])
+  }, [ready, workoutsSettled, savedLoaded, weeks, marks, today, extendsBudget, workouts])
 
   return (
     <View className={cn('gap-3', className)}>

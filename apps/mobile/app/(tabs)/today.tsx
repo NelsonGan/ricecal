@@ -54,7 +54,9 @@ import {
   openLogger,
   removeWorkoutFromHealth,
   useAskedDelete,
+  useDayWorkouts,
   useHasActiveWorkout,
+  useQueuedWorkoutSheet,
   useWorkoutStarter,
   WorkoutItem,
 } from '@/features/workouts'
@@ -178,6 +180,7 @@ function TodayContent() {
     'avatar',
   ])
   const router = useRouter()
+  const userId = useUserId()
   const focused = useIsFocused()
   const toast = useToast()
   const fontScale = useFontScale()
@@ -290,7 +293,12 @@ function TodayContent() {
   // The ones logged in the app are not read back from Health as sessions (see
   // `isOwnWorkout` in `lib/health/apple.ts`), but a build from before workouts,
   // on a second iPhone or an iPad, does read them back. Each would show twice.
-  const workouts = useWorkoutsOn(selectedDate).data ?? []
+  //
+  // With the ones still on this phone, waiting to be sent: the month badges
+  // them, so the day a badge opens has to list them too. A tap on one offers to
+  // send it again or drop it, since it has no page yet.
+  const workouts = useDayWorkouts(userId, useWorkoutsOn(selectedDate).data, selectedDate)
+  const queuedSheet = useQueuedWorkoutSheet(userId)
   const savedToHealth = new Set(workouts.map((workout) => workout.healthWorkoutId))
   const sessions = (useActivitySessions(selectedDate).data ?? []).filter(
     (session) => !savedToHealth.has(session.externalId),
@@ -420,7 +428,6 @@ function TodayContent() {
   // The food map's way in (README: Meal locations): while Locations is on, or
   // once any meal has a place, so turning Locations off never hides a map of
   // places already saved. One row's id, asked only when off.
-  const userId = useUserId()
   const { enabled: locationsOn } = useLocationsPreference(userId)
   const anyLocated = useHasLocatedEntries({ enabled: !locationsOn })
   const showMap = locationsOn || anyLocated.data === true
@@ -690,25 +697,23 @@ function TodayContent() {
       />
 
       {calendar ? (
-        <>
-          {/* The month on its own, with no day selected and nothing under it. A
+        /* The month on its own, with no day selected and nothing under it. A
            tap is a way to get to a day: it leaves the calendar and opens that
            day here, exactly as picking it on the week strip would. It used to
            select the day in place and list its meals and water under the grid,
-           a second, smaller copy of the diary on the same screen. */}
-          <MonthCalendar
-            month={month}
-            onMonthChange={setMonth}
-            // With two panes the day's list stays beside the grid, so a tap shows
-            // that day there and the month stays open: list and detail.
-            onSelect={(date) => {
-              setSelectedDate(date)
-              if (!split) setCalendar(false)
-            }}
-            selected={split ? selectedDate : undefined}
-            today={todayKey}
-          />
-        </>
+           a second, smaller copy of the diary on the same screen. */
+        <MonthCalendar
+          month={month}
+          onMonthChange={setMonth}
+          // With two panes the day's list stays beside the grid, so a tap shows
+          // that day there and the month stays open: list and detail.
+          onSelect={(date) => {
+            setSelectedDate(date)
+            if (!split) setCalendar(false)
+          }}
+          selected={split ? selectedDate : undefined}
+          today={todayKey}
+        />
       ) : (
         <>
           {/* The week, above everything it explains. A day is picked here and the
@@ -909,8 +914,16 @@ function TodayContent() {
                   at: workout.startedAt,
                   node: <WorkoutItem workout={workout} />,
                   onPress: () =>
-                    router.push({ pathname: '/workout/[id]', params: { id: workout.id } }),
-                  onDelete: () => askWorkout.ask(workout),
+                    workout.pending
+                      ? queuedSheet.open(workout)
+                      : router.push({ pathname: '/workout/[id]', params: { id: workout.id } }),
+                  // A queued one is dropped rather than deleted: it was never
+                  // saved. The row closes, and goes once the drop is confirmed.
+                  onDelete: () => {
+                    if (!workout.pending) return askWorkout.ask(workout)
+                    queuedSheet.discard(workout)
+                    return Promise.resolve(false)
+                  },
                 })),
                 ...sessions.map((session) => ({
                   key: session.id,
@@ -962,6 +975,7 @@ function TodayContent() {
       )}
 
       {askWorkout.dialog}
+      {queuedSheet.sheet}
       {askSession.dialog}
       {askManual.dialog}
       <ConfirmSheet

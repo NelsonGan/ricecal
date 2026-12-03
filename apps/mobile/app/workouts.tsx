@@ -1,11 +1,9 @@
 import { useRouter } from 'expo-router'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import {
-  discardQueuedWorkout,
   type IconRef,
-  retryQueuedWorkout,
   summaryFromDocument,
   useCurrentWeight,
   useOutbox,
@@ -17,13 +15,12 @@ import {
   type WorkoutSummary,
 } from '@/data'
 import {
-  ActionSheet,
-  DiscardDialog,
   defaultWorkoutName,
   NOT_LOADED,
   openLogger,
   RoutineCard,
   routinePlans,
+  useQueuedWorkoutSheet,
   useRoutineGate,
   useWorkoutStarter,
   WeekStreakBadge,
@@ -58,16 +55,15 @@ export default function WorkoutsScreen() {
   const routineGate = useRoutineGate()
   // A workout still on the phone, tapped: it has no page yet, so a sheet
   // offers to send it again or to drop it.
-  const [queued, setQueued] = useState<{ id: string; name: string } | null>(null)
-  const [discarding, setDiscarding] = useState<{ id: string; name: string } | null>(null)
+  const queued = useQueuedWorkoutSheet(userId)
 
   // Stable, so the memoised cards only re-render when their own workout does.
   const openWorkout = useCallback(
     (workout: WorkoutSummary) => {
-      if (workout.pending) setQueued({ id: workout.id, name: workout.name })
+      if (workout.pending) queued.open(workout)
       else router.push({ pathname: '/workout/[id]', params: { id: workout.id } })
     },
-    [router],
+    [router, queued.open],
   )
 
   const history = useMemo(() => {
@@ -223,39 +219,7 @@ export default function WorkoutsScreen() {
 
       {starter.dialog}
 
-      <ActionSheet
-        visible={queued !== null}
-        onClose={() => setQueued(null)}
-        title={queued?.name}
-        description={t('workouts:history.pending')}
-        actions={
-          queued
-            ? [
-                {
-                  key: 'retry',
-                  label: t('common:action.retry'),
-                  icon: { set: 'ui', name: 'refresh' },
-                  onPress: () => retryQueuedWorkout(queued.id),
-                },
-                {
-                  key: 'discard',
-                  label: t('workouts:logger.discard'),
-                  icon: { set: 'ui', name: 'delete' },
-                  tone: 'danger',
-                  onPress: () => setDiscarding(queued),
-                },
-              ]
-            : []
-        }
-      />
-
-      <DiscardDialog
-        visible={discarding !== null}
-        onClose={() => setDiscarding(null)}
-        onDiscard={() => {
-          if (userId && discarding) void discardQueuedWorkout(userId, discarding.id)
-        }}
-      />
+      {queued.sheet}
     </Screen>
   )
 }
