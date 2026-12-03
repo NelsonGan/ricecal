@@ -217,8 +217,13 @@ export const keys = {
     ['workouts', userId, 'day', date, 'records'] as const,
   workout: (userId: string, id: string) => ['workouts', userId, 'one', id] as const,
   workoutOverview: (userId: string) => ['workouts', userId, 'overview'] as const,
+  /**
+   * `dayIds`, not the `dates` it was when it held a count per day: the cache
+   * is persisted, and a phone updating would rehydrate counts into code that
+   * reads ids.
+   */
   workoutDates: (userId: string, from: string, to: string) =>
-    ['workouts', userId, 'dates', from, to] as const,
+    ['workouts', userId, 'dayIds', from, to] as const,
   workoutWeeks: (userId: string, weeks: number) => ['workouts', userId, 'weeks', weeks] as const,
   workoutMonths: (userId: string, months: number | null) =>
     ['workouts', userId, 'months', months] as const,

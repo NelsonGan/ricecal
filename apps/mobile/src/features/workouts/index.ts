@@ -57,6 +57,7 @@ export { cancelPick, deliverPick, hasPick } from './pick'
 export { setWorkoutPrefs, useWorkoutPrefs } from './prefs'
 export * from './progress'
 export { useWatchEnergy, useWatchPulse, useWatchPulsing } from './pulse'
+export { useDayWorkouts, useQueuedWorkoutSheet } from './queued'
 export { RestBar } from './RestBar'
 export { RestCompleteCard, useRestComplete } from './RestComplete'
 export { RestSheet } from './RestSheet'
@@ -78,7 +79,6 @@ export {
 export { TEMPLATE_GROUPS, TEMPLATES, templateById, templatePlans } from './templates'
 export { WatchSignOut, WatchSync } from './WatchSync'
 export { WheelSheet } from './WheelSheet'
-export { WorkoutCalendar } from './WorkoutCalendar'
 export { WorkoutEditor } from './WorkoutEditor'
 export {
   NOT_LOADED,

@@ -282,6 +282,13 @@ export function NavItem({
   )
 }
 
+/**
+ * The add button's edge. 54 rather than the 62 it was: it floats over the
+ * screen's content, and at 62 it covered most of a calendar cell and read as
+ * the loudest thing on Today.
+ */
+export const NAV_ACTION_SIZE = 54
+
 export type NavActionProps = {
   onPress: () => void
   label: string
@@ -301,7 +308,8 @@ export function NavAction({ onPress, label, className }: NavActionProps) {
       depth={slab.lg}
       radius={radius.tile}
       slabClassName="bg-pandan-slab"
-      className={cn('h-[62px] w-[62px] items-center justify-center bg-pandan', className)}
+      // NativeWind needs the literal; it is `NAV_ACTION_SIZE`.
+      className={cn('h-[54px] w-[54px] items-center justify-center bg-pandan', className)}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -315,7 +323,7 @@ export function NavAction({ onPress, label, className }: NavActionProps) {
           the centre of its line box, so a tile that centred the line centred the
           wrong thing and the cross rode high in it. An icon is a square, and a
           square centres. */}
-      <Icon set="ui" name="plus" size={28} tintColor={colors.onPandan} />
+      <Icon set="ui" name="plus" size={24} tintColor={colors.onPandan} />
     </Squish>
   )
 }

@@ -1,15 +1,10 @@
-import { format } from 'date-fns/format'
-import { parseISO } from 'date-fns/parseISO'
 import { useRouter } from 'expo-router'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import {
-  discardQueuedWorkout,
   type IconRef,
-  retryQueuedWorkout,
   summaryFromDocument,
-  today,
   useCurrentWeight,
   useOutbox,
   useRoutines,
@@ -17,40 +12,23 @@ import {
   useSettings,
   useWorkoutOverview,
   useWorkouts,
-  useWorkoutsOn,
   type WorkoutSummary,
 } from '@/data'
-import type { WorkoutDocument } from '@/data/workout-outbox'
 import {
-  ActionSheet,
-  DiscardDialog,
   defaultWorkoutName,
   NOT_LOADED,
   openLogger,
   RoutineCard,
   routinePlans,
+  useQueuedWorkoutSheet,
   useRoutineGate,
   useWorkoutStarter,
   WeekStreakBadge,
-  WorkoutCalendar,
   WorkoutCard,
 } from '@/features/workouts'
-import { datePattern } from '@/lib/dates'
 import { useBack } from '@/lib/navigation'
-import { unitFor, type WeightUnit } from '@/lib/units'
-import {
-  AppBar,
-  Aside,
-  Button,
-  Card,
-  cn,
-  Icon,
-  ListRow,
-  Screen,
-  Skeleton,
-  Tappable,
-  Text,
-} from '@/ui'
+import { unitFor } from '@/lib/units'
+import { AppBar, Aside, Button, Card, Icon, ListRow, Screen, Skeleton, Text } from '@/ui'
 
 /**
  * The Workouts page: start one, start from a routine, and look back.
@@ -62,7 +40,7 @@ import {
  * streak stays here, beside the title.
  */
 export default function WorkoutsScreen() {
-  const { t } = useTranslation(['workouts', 'common', 'logging'])
+  const { t } = useTranslation(['workouts', 'common'])
   const router = useRouter()
   const back = useBack('/today')
   const { userId } = useSession()
@@ -75,22 +53,17 @@ export default function WorkoutsScreen() {
   const bodyKg = useCurrentWeight()
   const starter = useWorkoutStarter()
   const routineGate = useRoutineGate()
-  // The month instead of the list, as Today's toggle swaps its day for one, and
-  // the day picked in it. Today until another is tapped.
-  const [calendar, setCalendar] = useState(false)
-  const [day, setDay] = useState(today)
   // A workout still on the phone, tapped: it has no page yet, so a sheet
   // offers to send it again or to drop it.
-  const [queued, setQueued] = useState<{ id: string; name: string } | null>(null)
-  const [discarding, setDiscarding] = useState<{ id: string; name: string } | null>(null)
+  const queued = useQueuedWorkoutSheet(userId)
 
   // Stable, so the memoised cards only re-render when their own workout does.
   const openWorkout = useCallback(
     (workout: WorkoutSummary) => {
-      if (workout.pending) setQueued({ id: workout.id, name: workout.name })
+      if (workout.pending) queued.open(workout)
       else router.push({ pathname: '/workout/[id]', params: { id: workout.id } })
     },
-    [router],
+    [router, queued.open],
   )
 
   const history = useMemo(() => {
@@ -208,16 +181,13 @@ export default function WorkoutsScreen() {
           />
         </Card>
 
-        {/* The month is another way to read the history, so its toggle sits on
-            the history's heading and swaps only that section. */}
-        <View className="flex-row items-center justify-between pt-2">
-          <Text variant="subtitle">{t('workouts:history.title')}</Text>
-          <HistoryViewToggle calendar={calendar} onChange={setCalendar} />
-        </View>
+        {/* No month view here: trained days are on Today's calendar, beside
+            what was eaten on them, which is the one calendar in the app. */}
+        <Text variant="subtitle" className="pt-2">
+          {t('workouts:history.title')}
+        </Text>
 
-        {calendar ? (
-          <CalendarView day={day} onDay={setDay} unit={unit} outbox={outbox} onOpen={openWorkout} />
-        ) : workouts.isPending && !workouts.isPaused && !history.length ? (
+        {workouts.isPending && !workouts.isPaused && !history.length ? (
           <Card>
             <Skeleton className="h-[120px] w-full" />
           </Card>
@@ -249,144 +219,8 @@ export default function WorkoutsScreen() {
 
       {starter.dialog}
 
-      <ActionSheet
-        visible={queued !== null}
-        onClose={() => setQueued(null)}
-        title={queued?.name}
-        description={t('workouts:history.pending')}
-        actions={
-          queued
-            ? [
-                {
-                  key: 'retry',
-                  label: t('common:action.retry'),
-                  icon: { set: 'ui', name: 'refresh' },
-                  onPress: () => retryQueuedWorkout(queued.id),
-                },
-                {
-                  key: 'discard',
-                  label: t('workouts:logger.discard'),
-                  icon: { set: 'ui', name: 'delete' },
-                  tone: 'danger',
-                  onPress: () => setDiscarding(queued),
-                },
-              ]
-            : []
-        }
-      />
-
-      <DiscardDialog
-        visible={discarding !== null}
-        onClose={() => setDiscarding(null)}
-        onDiscard={() => {
-          if (userId && discarding) void discardQueuedWorkout(userId, discarding.id)
-        }}
-      />
+      {queued.sheet}
     </Screen>
-  )
-}
-
-/**
- * The calendar view: the month with every trained day filled, and under it
- * what was done on the day tapped. A workout opens its page as it does from the
- * history.
- */
-function CalendarView({
-  day,
-  onDay,
-  unit,
-  outbox,
-  onOpen,
-}: {
-  day: string
-  onDay: (date: string) => void
-  unit: WeightUnit
-  outbox: readonly WorkoutDocument[]
-  onOpen: (workout: WorkoutSummary) => void
-}) {
-  const { t } = useTranslation(['workouts'])
-  const bodyKg = useCurrentWeight()
-  // With records, so a card here carries the same PR badge it has in History.
-  const saved = useWorkoutsOn(day, { records: true })
-  // And the day's workouts still on the phone, as History lists them, or one
-  // finished offline is missing from its own day.
-  const list = useMemo(() => {
-    const rows = saved.data ?? []
-    const ids = new Set(rows.map((workout) => workout.id))
-    const pending = outbox
-      .filter((document) => document.log_date === day && !ids.has(document.id))
-      .map((document) => summaryFromDocument(document, bodyKg))
-    return [...pending, ...rows]
-  }, [saved.data, outbox, day, bodyKg])
-
-  return (
-    <>
-      <WorkoutCalendar selected={day} onSelect={onDay} />
-      <Text variant="subtitle" className="pt-2">
-        {format(parseISO(day), datePattern('weekdayDayMonthLong'))}
-      </Text>
-      {list.length ? (
-        <View className="gap-stack">
-          {list.map((workout) => (
-            <WorkoutCard key={workout.id} workout={workout} unit={unit} onPress={onOpen} />
-          ))}
-        </View>
-      ) : saved.isPending && !saved.isPaused ? (
-        <Card>
-          <Skeleton className="h-[120px] w-full" />
-        </Card>
-      ) : !saved.data ? (
-        <Unavailable offline={saved.isPaused} />
-      ) : (
-        <EmptyRow
-          icon={{ set: 'body', name: 'stopwatch' }}
-          title={t('workouts:calendar.dayEmpty')}
-        />
-      )}
-    </>
-  )
-}
-
-/**
- * List or month, as two icons in one small track with the current one raised.
- * Icons rather than words: the heading beside it already says what is listed.
- */
-function HistoryViewToggle({
-  calendar,
-  onChange,
-}: {
-  calendar: boolean
-  onChange: (calendar: boolean) => void
-}) {
-  const { t } = useTranslation(['workouts', 'logging'])
-  const options = [
-    { value: false, icon: 'list-view', label: t('workouts:calendar.showList') },
-    { value: true, icon: 'calendar-view', label: t('logging:calendar.showMonth') },
-  ] as const
-  return (
-    <View className="flex-row gap-1 rounded-full bg-track p-1" accessibilityRole="tablist">
-      {options.map((option) => {
-        const selected = option.value === calendar
-        return (
-          <Tappable
-            key={option.icon}
-            className={cn(
-              'h-[30px] w-[38px] items-center justify-center rounded-full',
-              selected && 'bg-surface',
-            )}
-            hitSlop={4}
-            onPress={() => onChange(option.value)}
-            accessibilityRole="tab"
-            accessibilityLabel={option.label}
-            accessibilityState={{ selected }}
-          >
-            {/* Untinted, as the icons are drawn: a tint flattens them to a blob
-              at this size. The one not showing is faded instead. */}
-            <Icon set="ui" name={option.icon} size={18} style={{ opacity: selected ? 1 : 0.45 }} />
-          </Tappable>
-        )
-      })}
-    </View>
   )
 }
 

@@ -34,6 +34,9 @@ export function WorkoutItem({ workout }: { workout: WorkoutSummary }) {
       tags={[
         ...(counted ? [durationText(t, workout.durationS)] : []),
         t('workouts:history.sets', { count: workout.setCount }),
+        // Still on this phone: a tap offers to send it again rather than
+        // opening a page it does not have yet.
+        ...(workout.pending ? [t('workouts:history.pending')] : []),
       ]}
       tagTone="hibiscus"
       value={counted ? counted : Math.max(1, Math.round(workout.durationS / 60))}

@@ -739,6 +739,9 @@ export const ja = {
     },
     today: {
       title: '今日',
+      add: '食事かワークアウトを追加',
+      startWorkout: 'ワークアウトを開始',
+      searchFood: '食べ物を検索',
       backToTodayA11y: '今日に戻る',
       kcalLeft: '残り KCAL',
       kcalOver: '超過 KCAL',
@@ -803,7 +806,15 @@ export const ja = {
         under: '目標以内',
         over: '目標超え',
         missed: '記録なし',
+        workout_one: 'ワークアウト',
+        workout_other: 'ワークアウト',
       },
+      foodStreak: '食事の連続記録',
+      workoutStreak: 'ワークアウトの連続',
+      days_one: '{{count}} 日',
+      days_other: '{{count}} 日',
+      weeks_one: '{{count}} 週',
+      weeks_other: '{{count}} 週',
     },
 
     selector: {
@@ -2193,11 +2204,6 @@ export const ja = {
       mobility: { name: 'モビリティ', description: 'ほぐして、伸ばして、流れるように。' },
     },
 
-    calendar: {
-      showList: 'リストを表示',
-      dayEmpty: 'この日のワークアウトはありません',
-    },
-
     history: {
       title: '履歴',
       emptyTitle: 'まだワークアウトがありません',
@@ -2480,7 +2486,6 @@ export const ja = {
       split: '部位の割合',
       splitRange: '直近 30 日',
       records: '自己ベスト',
-      calendar: 'カレンダー',
       dayTrained: '{{day}}、ワークアウトあり',
     },
 

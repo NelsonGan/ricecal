@@ -34,6 +34,7 @@ import { socialEntryPost } from '@/data/social'
 import { SessionItem, useSessionLabel } from '@/features/activity'
 import { calorieMood, SummarySwitcher, useMealLanded } from '@/features/avatar'
 import {
+  CalendarStreaks,
   createDeleteGate,
   MonthCalendar,
   monthStart,
@@ -49,10 +50,14 @@ import { EntryList, MacroBars, ScreenTitle } from '@/features/shared'
 import { useTutorialOffer } from '@/features/tutorial'
 import {
   ActivityCard,
+  defaultWorkoutName,
   openLogger,
   removeWorkoutFromHealth,
   useAskedDelete,
+  useDayWorkouts,
   useHasActiveWorkout,
+  useQueuedWorkoutSheet,
+  useWorkoutStarter,
   WorkoutItem,
 } from '@/features/workouts'
 import { datePattern } from '@/lib/dates'
@@ -69,9 +74,9 @@ import {
   Card,
   ConfirmSheet,
   EmptyState,
+  FabMenu,
   Icon,
   IconButton,
-  NavAction,
   Screen,
   Skeleton,
   SkeletonRow,
@@ -175,6 +180,7 @@ function TodayContent() {
     'avatar',
   ])
   const router = useRouter()
+  const userId = useUserId()
   const focused = useIsFocused()
   const toast = useToast()
   const fontScale = useFontScale()
@@ -287,7 +293,12 @@ function TodayContent() {
   // The ones logged in the app are not read back from Health as sessions (see
   // `isOwnWorkout` in `lib/health/apple.ts`), but a build from before workouts,
   // on a second iPhone or an iPad, does read them back. Each would show twice.
-  const workouts = useWorkoutsOn(selectedDate).data ?? []
+  //
+  // With the ones still on this phone, waiting to be sent: the month badges
+  // them, so the day a badge opens has to list them too. A tap on one offers to
+  // send it again or drop it, since it has no page yet.
+  const workouts = useDayWorkouts(userId, useWorkoutsOn(selectedDate).data, selectedDate)
+  const queuedSheet = useQueuedWorkoutSheet(userId)
   const savedToHealth = new Set(workouts.map((workout) => workout.healthWorkoutId))
   const sessions = (useActivitySessions(selectedDate).data ?? []).filter(
     (session) => !savedToHealth.has(session.externalId),
@@ -417,7 +428,6 @@ function TodayContent() {
   // The food map's way in (README: Meal locations): while Locations is on, or
   // once any meal has a place, so turning Locations off never hides a map of
   // places already saved. One row's id, asked only when off.
-  const userId = useUserId()
   const { enabled: locationsOn } = useLocationsPreference(userId)
   const anyLocated = useHasLocatedEntries({ enabled: !locationsOn })
   const showMap = locationsOn || anyLocated.data === true
@@ -543,13 +553,7 @@ function TodayContent() {
   // state, because a swipe re-rendered the whole day, every row and every
   // row's gestures, to hide one button.
   const [openRows] = useState(openRowCount)
-  const addButton = (
-    <AddButton
-      openRows={openRows}
-      onPress={() => router.push('/log')}
-      label={t('common:nav.log')}
-    />
-  )
+  const addButton = <AddButton openRows={openRows} />
 
   const backToToday = isToday ? null : (
     <Button
@@ -671,10 +675,14 @@ function TodayContent() {
           </View>
         }
         trailing={
-          // Nothing at all until the count is known: "0 day streak" is a
-          // sentence about the user, and it is the wrong one on every account
-          // that has a streak.
-          streak.isPending ? undefined : (
+          // With the month open, both streaks, the grid under them being the
+          // evidence for each. Otherwise the food streak alone, and nothing at
+          // all until its count is known: "0 day streak" is a sentence about
+          // the user, and it is the wrong one on every account that has a
+          // streak.
+          calendar ? (
+            <CalendarStreaks />
+          ) : streak.isPending ? undefined : (
             // Badge lays a non-text child out as a row and centres it, so the
             // flame sits against the middle of the label rather than its
             // baseline.
@@ -906,8 +914,16 @@ function TodayContent() {
                   at: workout.startedAt,
                   node: <WorkoutItem workout={workout} />,
                   onPress: () =>
-                    router.push({ pathname: '/workout/[id]', params: { id: workout.id } }),
-                  onDelete: () => askWorkout.ask(workout),
+                    workout.pending
+                      ? queuedSheet.open(workout)
+                      : router.push({ pathname: '/workout/[id]', params: { id: workout.id } }),
+                  // A queued one is dropped rather than deleted: it was never
+                  // saved. The row closes, and goes once the drop is confirmed.
+                  onDelete: () => {
+                    if (!workout.pending) return askWorkout.ask(workout)
+                    queuedSheet.discard(workout)
+                    return Promise.resolve(false)
+                  },
                 })),
                 ...sessions.map((session) => ({
                   key: session.id,
@@ -959,6 +975,7 @@ function TodayContent() {
       )}
 
       {askWorkout.dialog}
+      {queuedSheet.sheet}
       {askSession.dialog}
       {askManual.dialog}
       <ConfirmSheet
@@ -1009,15 +1026,63 @@ function openRowCount() {
   }
 }
 
-function AddButton({
-  openRows,
-  onPress,
-  label,
-}: {
-  openRows: OpenRows
-  onPress: () => void
-  label: string
-}) {
+/**
+ * The add button, and what it adds: food first, because that is what this
+ * screen is for and what it is pressed for nearly every time, then a workout,
+ * which used to be three taps away behind the activity card and the Workouts
+ * page. A running workout is resumed rather than replaced. Above those, the
+ * dish search for a meal with no photo, and an activity done away from the
+ * phone, each otherwise one card or one screen further in. An activity lands on
+ * the day being looked at, as one from the activity card does.
+ */
+function AddButton({ openRows }: { openRows: OpenRows }) {
+  const { t } = useTranslation(['activity', 'common', 'logging', 'workouts'])
+  const router = useRouter()
+  const starter = useWorkoutStarter()
+  const { selectedDate } = useSelectedDate()
   const open = useSyncExternalStore(openRows.subscribe, openRows.read) > 0
-  return open ? null : <NavAction onPress={onPress} label={label} />
+  if (open) return null
+  return (
+    <>
+      <FabMenu
+        label={t('logging:today.add')}
+        closeLabel={t('common:action.close')}
+        actions={[
+          {
+            key: 'food',
+            label: t('common:nav.log'),
+            icon: { set: 'system', name: 'camera' },
+            onPress: () => router.push('/log'),
+          },
+          starter.running
+            ? {
+                key: 'workout',
+                label: t('workouts:start.resume'),
+                icon: { set: 'body', name: 'dumbbell' },
+                onPress: () => openLogger(router),
+              }
+            : {
+                key: 'workout',
+                label: t('logging:today.startWorkout'),
+                icon: { set: 'body', name: 'dumbbell' },
+                onPress: () => starter.start({ name: defaultWorkoutName(t), source: 'today' }),
+              },
+          {
+            key: 'search',
+            label: t('logging:today.searchFood'),
+            icon: { set: 'ui', name: 'search' },
+            onPress: () => router.push('/log/search'),
+          },
+          {
+            key: 'activity',
+            label: t('activity:manual.add'),
+            icon: { set: 'body', name: 'running-shoe' },
+            onPress: () =>
+              router.push({ pathname: '/activity/add', params: { date: selectedDate } }),
+          },
+        ]}
+      />
+      {starter.dialog}
+    </>
+  )
 }

@@ -752,6 +752,9 @@ export const ms = {
     },
     today: {
       title: 'Hari ini',
+      add: 'Tambah makanan atau senaman',
+      startWorkout: 'Mula senaman',
+      searchFood: 'Cari makanan',
       backToTodayA11y: 'Kembali ke hari ini',
       kcalLeft: 'BAKI KCAL',
       kcalOver: 'LEBIH KCAL',
@@ -816,7 +819,15 @@ export const ms = {
         under: 'Di bawah sasaran',
         over: 'Melebihi sasaran',
         missed: 'Tiada rekod',
+        workout_one: 'Senaman',
+        workout_other: 'Senaman',
       },
+      foodStreak: 'Rentetan makanan',
+      workoutStreak: 'Rentetan senaman',
+      days_one: '{{count}} hari',
+      days_other: '{{count}} hari',
+      weeks_one: '{{count}} minggu',
+      weeks_other: '{{count}} minggu',
     },
 
     selector: {
@@ -2218,11 +2229,6 @@ export const ms = {
       mobility: { name: 'Mobiliti', description: 'Foam roll, regangan dan flow.' },
     },
 
-    calendar: {
-      showList: 'Tunjuk senarai',
-      dayEmpty: 'Tiada senaman pada hari tersebut',
-    },
-
     history: {
       title: 'Sejarah',
       emptyTitle: 'Belum ada senaman',
@@ -2505,7 +2511,6 @@ export const ms = {
       split: 'Pembahagian otot',
       splitRange: '30 hari lepas',
       records: 'Rekod peribadi',
-      calendar: 'Kalendar',
       dayTrained: '{{day}}, ada senaman',
     },
 

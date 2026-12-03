@@ -82,6 +82,7 @@ export {
 export { Dialog, type DialogAction, type DialogProps } from './Dialog'
 export { Divided, Divider, type DividerProps } from './Divider'
 export { EmptyState, type EmptyStateProps } from './EmptyState'
+export { FabMenu, type FabMenuAction, type FabMenuProps } from './FabMenu'
 export { FormCard, FormRow } from './Form'
 export { Icon, type IconProps, type IconSet, icons } from './Icon'
 export {

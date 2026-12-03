@@ -4,7 +4,16 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import type { DayPlate } from '@/data'
-import { storedImageSource, useDayMarks, useDayPlates, useMealPhotoUrl, useSettings } from '@/data'
+import {
+  storedImageSource,
+  useDayMarks,
+  useDayPlates,
+  useMealPhotoUrl,
+  useOutbox,
+  useSettings,
+  useUserId,
+  useWorkoutDates,
+} from '@/data'
 import { datePattern } from '@/lib/dates'
 import { useThemeColors } from '@/theme/useTheme'
 import type { DateStripMark } from '@/ui'
@@ -22,6 +31,9 @@ import { markFor } from './week'
  * on it and we have no picture of it". The second is the true sentence.
  */
 const PLACEHOLDER_ICON = { set: 'food', name: 'empty-plate' } as const
+
+/** The key's columns, in the order the eye meets them on the grid. */
+const LEGEND = ['under', 'over', 'missed', 'workout'] as const
 
 /**
  * THE VERDICT IS THE CELL'S OUTLINE: pandan under goal, kaya over, and a dashed
@@ -56,6 +68,8 @@ type CellProps = {
   /** A day that has not happened: dimmed, and not selectable. */
   ahead: boolean
   onSelect: (date: string) => void
+  /** A workout was saved on this day, or is waiting on the phone to be. */
+  trained?: boolean
   /** The day shown beside the grid, where there is room for both. */
   selected?: boolean
   label?: string
@@ -72,7 +86,16 @@ type CellProps = {
  * before breakfast, a day still ahead and a day the account had no budget on get
  * none: a day nobody has had yet has not been missed.
  */
-function Cell({ date, plate, mark, ahead, onSelect, selected = false, label }: CellProps) {
+function Cell({
+  date,
+  plate,
+  mark,
+  ahead,
+  onSelect,
+  trained = false,
+  selected = false,
+  label,
+}: CellProps) {
   // Called unconditionally, on `undefined` for a day with no photograph, which
   // is what the hook takes: a cell is a component so that the rule about hooks
   // holds for the empty ones as well as for the full ones.
@@ -138,16 +161,43 @@ function Cell({ date, plate, mark, ahead, onSelect, selected = false, label }: C
       <View style={{ width: PLATE, height: PLATE }} className="items-center justify-center">
         {picture}
       </View>
+
+      {/* Over the plate's lower corner rather than beside the date, where a
+          two-digit day ran into it on a 50pt cell. The plate is the cell's
+          answer to "what did I eat" and the badge sits on it as the second
+          answer, "and I trained". */}
+      {trained ? <WorkoutBadge className="absolute -right-0.5 bottom-0" /> : null}
     </Tappable>
   )
 }
 
 /**
- * A month's name between chevrons to the months either side, then its weekday
- * initials: the diary's calendar and the workout one (`app/workout/stats.tsx`)
- * page the same way. A chevron with no handler is disabled.
+ * A day with a workout: the app's dumbbell on a white disc ringed in pandan,
+ * the same drawing as the workout streak tile over the grid and the key's
+ * workout column.
+ *
+ * Drawn rather than tinted: a dumbbell flattened to one colour at this size
+ * read as two blobs.
  */
-export function MonthHeader({
+function WorkoutBadge({ className }: { className?: string }) {
+  return (
+    <View
+      className={cn(
+        'h-[22px] w-[22px] items-center justify-center rounded-full border-[1.5px] border-pandan bg-surface',
+        className,
+      )}
+      pointerEvents="none"
+    >
+      <Icon set="body" name="dumbbell" size={16} />
+    </View>
+  )
+}
+
+/**
+ * A month's name between chevrons to the months either side, then its weekday
+ * initials. A chevron with no handler is disabled.
+ */
+function MonthHeader({
   month,
   onPrevious,
   onNext,
@@ -223,9 +273,15 @@ export type MonthCalendarProps = {
 }
 
 /**
- * A month of meals, at a glance: the second way of reading the diary, answering
- * "what have I been eating" rather than "what did I eat". A month of totals is a
- * chart, and Trends already draws it.
+ * A month of meals and training, at a glance: the second way of reading the
+ * diary, answering "what have I been eating, and have I been training" rather
+ * than "what did I eat". A month of totals is a chart, and Trends already draws
+ * it.
+ *
+ * The one calendar in the app. Workouts had a month of their own on the
+ * Workouts page and on Progress, a second grid of the same days that could only
+ * say half of what this one does; a trained day here is the same cell with a
+ * badge in its corner.
  *
  * Arrows rather than a pager, unlike the week strip: twelve taps reaches a year
  * where the strip would need fifty-two swipes, and a paging grid a screen tall
@@ -242,12 +298,39 @@ export function MonthCalendar({
   selected,
   className,
 }: MonthCalendarProps) {
-  const { t } = useTranslation('logging')
+  const { t } = useTranslation(['logging', 'workouts'])
 
   const to = monthEnd(month)
   const { data: marks, isSuccess } = useDayMarks(month, to)
   const { data: plates } = useDayPlates(month, to)
   const { data: settings } = useSettings()
+  const userId = useUserId()
+  const saved = useWorkoutDates(month, to)
+  const outbox = useOutbox(userId)
+
+  /**
+   * Each day's workouts: the saved ones, and the ones still on the phone
+   * waiting to be sent, so a workout finished offline is on its day straight
+   * away rather than after the next sync. By id, because a queued document can
+   * be one that is already saved (an edit, or a save whose answer was lost).
+   * The queued copy wins: an edit that moved a workout to another day would
+   * otherwise badge and count it on both.
+   */
+  const workouts = useMemo(() => {
+    const dayOf = new Map<string, string>()
+    for (const [date, ids] of Object.entries(saved.data ?? {})) {
+      for (const id of ids) dayOf.set(id, date)
+    }
+    for (const document of outbox) dayOf.set(document.id, document.log_date)
+    const out: Record<string, Set<string>> = {}
+    for (const [id, date] of dayOf) {
+      if (date < month || date > to) continue
+      const ids = out[date] ?? new Set<string>()
+      ids.add(id)
+      out[date] = ids
+    }
+    return out
+  }, [saved.data, outbox, month, to])
 
   const weeks = useMemo(() => monthWeeks(month), [month])
 
@@ -262,6 +345,35 @@ export function MonthCalendar({
 
   const previous = stepMonth(month, -1, today)
   const next = stepMonth(month, 1, today)
+
+  /**
+   * The month in counts, one for each thing the grid draws: days under goal,
+   * over it and not logged, as the cells are outlined, and every workout (two
+   * on one day are two). They are the key as well, each count over a cell in
+   * miniature, so the legend says something a reader wants rather than only
+   * decoding the colours. Only once both halves have answered, for the reason
+   * `ready` exists: a count that ticks up a beat after it is drawn reads as the
+   * month changing.
+   *
+   * A workout read held offline or failed is not waited for: it would keep the
+   * food counts blank too, for as long as it stays that way (the workout dates
+   * are kept a day, the marks for good, so a phone offline overnight has one
+   * and not the other). The workout column alone stays blank then.
+   */
+  const savedLoaded = saved.data !== undefined
+  const workoutsSettled = savedLoaded || saved.isPaused || saved.isError
+  const counts = useMemo(() => {
+    if (!ready || !workoutsSettled) return null
+    const out = { under: 0, over: 0, missed: 0 }
+    for (const date of weeks.flat()) {
+      const mark = date ? markFor(date, marks?.[date], today, ready, extendsBudget) : undefined
+      if (mark) out[mark] += 1
+    }
+    const workout = savedLoaded
+      ? Object.values(workouts).reduce((sum, ids) => sum + ids.size, 0)
+      : undefined
+    return { ...out, workout }
+  }, [ready, workoutsSettled, savedLoaded, weeks, marks, today, extendsBudget, workouts])
 
   return (
     <View className={cn('gap-3', className)}>
@@ -291,6 +403,13 @@ export function MonthCalendar({
                 ? markFor(date, marks?.[date], today, ready, extendsBudget)
                 : undefined
 
+              const trained = Boolean(date && workouts[date]?.size)
+              const verdict = at
+                ? t(`logging:week.a11y.${mark ?? (ahead ? 'ahead' : 'plain')}`, {
+                    day: format(at, datePattern('weekdayDayMonthLong')),
+                  })
+                : undefined
+
               return (
                 <Cell
                   key={date ?? `blank-${index}`}
@@ -299,13 +418,12 @@ export function MonthCalendar({
                   mark={mark}
                   ahead={ahead}
                   onSelect={onSelect}
+                  trained={trained}
                   selected={date !== null && date === selected}
+                  // Said, not only drawn: the badge is a picture, and the
+                  // button's label is what a screen reader has of the cell.
                   label={
-                    at
-                      ? t(`week.a11y.${mark ?? (ahead ? 'ahead' : 'plain')}`, {
-                          day: format(at, datePattern('weekdayDayMonthLong')),
-                        })
-                      : undefined
+                    verdict && trained ? t('workouts:stats.dayTrained', { day: verdict }) : verdict
                   }
                 />
               )
@@ -314,19 +432,54 @@ export function MonthCalendar({
         ))}
       </View>
 
-      {/* The key, and each swatch IS a cell in miniature: an outlined square in
-          the colour the grid uses, not a dot in it. A legend that speaks a
-          different language from the thing it explains has to be translated
-          before it can be read. */}
-      <View className="flex-row flex-wrap items-center gap-4">
-        {(['under', 'over', 'missed'] as const).map((kind) => (
-          <View key={kind} className="max-w-full flex-row items-center gap-1.5">
-            <View className={cn('h-3 w-3 rounded-[3px] border-2', outlines[kind])} />
-            <Text variant="micro" className="shrink">
-              {t(`calendar.legend.${kind}`)}
-            </Text>
-          </View>
-        ))}
+      {/* Kept out of the add button's column (its 54pt and a gap). A month
+          short enough not to scroll leaves the page at rest with the button
+          floating over the card's last column, and that is the screen as
+          first seen.
+
+          A flat strip in the track's grey rather than a white card: it is a
+          caption to the grid, and a raised card beside the raised add button
+          read as a second control. */}
+      <View className="mr-[66px] min-h-[54px] flex-row items-center rounded-[20px] bg-track px-1 py-2">
+        {LEGEND.map((kind) => {
+          const count = counts?.[kind]
+          const word = t(`logging:calendar.legend.${kind}`, { count: count ?? 0 })
+          return (
+            <View
+              key={kind}
+              className="min-w-0 flex-1 items-center gap-0.5 px-0.5"
+              accessible
+              accessibilityLabel={count === undefined ? word : `${count} ${word}`}
+            >
+              <View className="flex-row items-center gap-1.5">
+                {kind === 'workout' ? (
+                  <Icon set="body" name="dumbbell" size={18} />
+                ) : (
+                  <View
+                    className={cn(
+                      'h-4 w-4 rounded-[5px] border-2',
+                      // Dotted in a stronger line: a cell's dash, shrunk to
+                      // 16pt, drew a broken ring rather than a dashed square.
+                      kind === 'missed'
+                        ? 'border-line-strong border-dotted'
+                        : cn('bg-surface', outlines[kind]),
+                    )}
+                  />
+                )}
+                <Text
+                  variant="button"
+                  className="text-[17px] text-heading"
+                  maxFontSizeMultiplier={1.3}
+                >
+                  {count ?? ' '}
+                </Text>
+              </View>
+              <Text variant="micro" className="text-center text-muted" numberOfLines={2}>
+                {word}
+              </Text>
+            </View>
+          )
+        })}
       </View>
     </View>
   )

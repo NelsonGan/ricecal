@@ -1228,8 +1228,23 @@ the bar covers (its height plus the home indicator), and `Screen` pads the last
 row and lifts its floating corners by that much. Zero on a pushed page. A list
 that `Screen` does not scroll, the feed, reads `useNavInset` and pads itself.
 
-**The log button floats over Today alone**, at the bottom right, as `Screen`'s
-`floatingTrailing`. It has been raised in the middle of the bar, which capped
+**The add button floats over Today alone**, at the bottom right, as `Screen`'s
+`floatingTrailing`: a 54pt raised pandan tile (`NavAction`), smaller than the
+62pt it was, which covered most of a calendar cell. It is `FabMenu`: a tap
+raises one column of equal rows out of it, over a scrim, and the button turns
+into a close in place. Bottom up: **Log food** (the log sheet), **Start
+workout** (an empty workout, straight into the logger; **Resume workout** while
+one is running), **Search food** (the dish search, for a meal with no photo)
+and **Add activity** (an activity done away from the phone, on the day being
+looked at). Food is the row nearest the thumb because it is what the button is
+pressed for nearly every time; the workout row is there because starting one
+used to be three taps away, behind the activity card's Workouts button and the
+Workouts page. A radial dial of round buttons was tried and dropped: it had room
+for two choices, and a flat circle sat oddly in an app of raised tiles. The
+chosen row runs once the menu's modal has gone, since presenting the log sheet
+while that window is still closing is how iOS ends up presenting nothing.
+
+The button has been raised in the middle of the bar, which capped
 it at four tabs, and beside the pill on every tab, which took the width a fifth
 tab needed. The first time it floated over Today it sat over the last row of
 the day and over the Delete of any row swiped open beneath it. `Screen` now
@@ -1932,7 +1947,7 @@ is the evidence: the widget did its job.
 
 ## Logging a meal
 
-Three ways in, and the FAB opens all of them in one sheet
+Three ways in, and the FAB's **Log food** opens all of them in one sheet
 (`app/log/index.tsx`): **Snap** a photo, **Describe** it in words, or **Search**
 — for a dish in the catalogue, for food this account wrote itself, or for a meal
 it has eaten before. Scanning a barcode is a tab inside the camera. Whatever the
@@ -4872,7 +4887,10 @@ nothing", and only then does an empty past day mean "missed".
 ### Or the whole month, as pictures
 
 The toggle beside the heading swaps the week strip for a month grid, and it
-**replaces** the screen under it. The two views answer different questions
+**replaces** the screen under it. It is the app's one calendar: meals and
+training on the same days. Workouts used to have a month of their own on the
+Workouts page and on Progress, a second grid of the same days that could say
+only half of what this one does. The two views answer different questions
 ("what did I eat" and "what have I been eating") and the month can only answer
 its one by being mostly pictures, which leaves no room for the ring, the water
 and the list. Nothing is under the grid and no day on it is selected: a tap
@@ -4889,6 +4907,53 @@ It is a separate function from `day_marks` rather than two more columns on it.
 The strip asks that one for a week on every swipe and has no use for a picture;
 joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
+
+**The two streaks ride in the title row while the month is open**
+(`CalendarStreaks`), as one white pill where the day view has its food streak
+pill alone: a flame and the days in a row with food logged, a hairline, then a
+dumbbell and the weeks in a row with a workout, from `logging_streak()` and
+`workout_overview()`. A day for food and a week for training, because those are
+the rhythms each is kept on: a daily training streak would break on every rest
+day. The pill is the height of the view buttons opposite it and sits on the same
+slab, so the row reads as two matching ends. Two tiles over the grid were the
+largest thing above it, and two coloured pills with their units written out
+crowded the title; the drawings carry the unit on sight, and the screen reader
+is told "Food streak: 15 days, Workout streak: 14 weeks". Neither figure draws
+a zero while its request is out, and each shows a lone `—` when it is held
+offline with nothing cached. The week streak is the server's, so a workout
+still in the outbox has its badge on the grid before it moves the pill.
+
+**A trained day carries a dumbbell badge** on its plate's lower corner, from
+`useWorkoutDates` plus the workouts still in this phone's outbox, so one
+finished offline is on its day before it syncs. On the plate rather than beside
+the date, where a two-digit day ran into it on a 50pt cell. A cell filled with
+its verdict, with a dumbbell under the plate, was tried and dropped in favour of
+this one, and so was a green dumbbell: the yellow one is the app's drawing for
+a workout everywhere else. A day's button says "workout logged" after its
+verdict. The day a badge opens lists the same workouts, queued ones included
+(`useDayWorkouts`), tagged "Waiting to sync"; a tap on one offers to send it
+again or drop it, the sheet the Workouts history uses (`useQueuedWorkoutSheet`).
+
+**Under the grid, one flat strip counts the month** in four columns, which are
+the key as well: days under goal, over it and not logged, each count beside a
+cell outline in miniature, then workouts beside the dumbbell (every workout, so
+two on one day are two). A key that only decoded the colours wrapped into two
+ragged lines beside the add button and said nothing a reader wanted; counts are
+worth reading, and they explain the outlines on the way. It is the track's grey
+with no slab, a caption to the grid: a raised white card beside the raised add
+button read as a second control. The counts come from the same `markFor` the
+cells are drawn with, so they cannot disagree with the grid, and they wait for
+both halves to answer, for the reason the verdicts wait; a workout read held
+offline or failed leaves only its own column blank. The strip stops short
+of the add button's column: a month short enough not to scroll leaves the page
+at rest with the button over the strip's last count, and that is the screen as
+first seen.
+
+**It reaches back a year, as the strip and the diary do**, so trained days
+older than that are no longer on any month: the Workouts page's own calendar
+paged back without limit. Taking this one further would mean taking the day
+view further too, since a tap opens the day. Older training is in History and
+in Progress's all-time totals.
 
 Arrows rather than a pager: twelve taps reaches a year where the strip needs
 fifty-two swipes, and a paging grid a screen tall would fight the vertical
@@ -6273,14 +6338,14 @@ Gym sessions logged set by set, the way Hevy and Strong do it, plus the
 routines they start from and the records they set. Today is what went in;
 Workouts is what was done. It was the second tab until Groups needed the room;
 now it is a page, opened from the Workouts button on Today's activity card and
-from the first row of the Activity settings on Me. Its URL stays `/workouts`,
+from the first row of the Activity settings on Me. An empty workout also
+starts straight from Today's add button. Its URL stays `/workouts`,
 so the Live Activity, the watch and old notification links still land on it.
 The minimised bar of a running workout floats over the tabs only; the page has
 its own Resume button.
 
 ```
-app/workouts.tsx              streak, start button, routines, history, and a
-                              month calendar view
+app/workouts.tsx              streak, start button, routines, history
 app/workout/active.tsx        the logger
 app/workout/finish.tsx        name, notes, start and end times, save
 app/workout/[id].tsx          a saved workout, with its records and muscles
@@ -6310,16 +6375,13 @@ record the moment a set beats one. A saved workout can be
 opened, edited, deleted, repeated, shared as text or saved as a routine. Every
 exercise has a page with its history, charts, bests, rep records and muscle
 split. This week's totals, a line over three months (free) or a year and all
-time (Pro), a 30-day muscle split, a calendar and the personal-records list are
-on the progress screen; the week streak sits beside the tab's title, as the day
-streak does on Today. The toggle on the title's other side is Today's too: it
-swaps the tab for the month (`WorkoutCalendar`, the progress page's calendar
-with days that can be picked), every trained day filled, and under it the
-workouts of the day tapped, today until another is. That list is History's
-cards for one day, PR badges included (it asks for the record counts History
-has, for one day's workouts), and it holds the day's workouts still waiting to
-sync, as History does. Settings exports every set as CSV and imports
-a history from Strong or Hevy.
+time (Pro), a 30-day muscle split and the personal-records list are on the
+progress screen; the week streak sits beside the page's title as a dumbbell
+pill in pandan, the colours of the workout tile on Today's month (the flame in
+kaya is the food streak's). There is no workout calendar here: trained days are on
+Today's month, beside what was eaten on them (see *Or the whole month, as
+pictures*), with the week streak over it. History is a list only. Settings
+exports every set as CSV and imports a history from Strong or Hevy.
 
 ### The catalogue is code, and every entry has a drawing
 
@@ -7339,7 +7401,8 @@ The feature list was taken from both apps and checked off against them before
 release. In: empty, routine, template and repeat starts; the PREVIOUS column;
 warm-up, drop and failure sets; RPE; supersets; per-exercise rest with ±15 s and
 skip; warm-up sets; live records; rep records and charts
-per exercise; muscle split; weekly bars, calendar and week streak; the Live
+per exercise; muscle split; weekly bars and week streak; trained days on Today's
+month calendar; the Live
 Activity with its buttons; Apple Health; late finishes;
 reminders; custom exercises; kg and lb; keeping the screen on; sharing a workout;
 CSV export; importing a Strong or Hevy history; and an Apple Watch app that logs
@@ -8872,7 +8935,7 @@ This table is the source of truth for the tracking contract. Update it in the sa
 | Group Reaction Set | ricecal_group_reaction_set | reaction: 'like' &#124; 'dislike' | `src/features/groups/MealSheet.tsx` | A like or dislike tapped on a member's food, in the meal sheet or on a food card in the chat (`Thumbs`); each set, before the write settles. Clearing a reaction sends nothing. |
 | Group Message Sent | ricecal_group_message_sent | none | `src/features/groups/Chat.tsx` | `send_group_message` returned; each message. Never carries the text. |
 | Meal Shared | ricecal_meal_shared | picture: 'photo' &#124; 'drawing' | `app/log/food/[id].tsx` | Meal picture share helper reports sent; each send. Android share intent cannot confirm completion. |
-| Workout Started | ricecal_workout_started | source: WorkoutSource; exercises: number | `src/features/workouts/start.tsx` | A workout is opened on the logger from empty, a routine, a template, or a past workout repeated; once per start, including one that is later discarded. `source: past` appears only in data from builds that still had "Log a past workout". |
+| Workout Started | ricecal_workout_started | source: WorkoutSource; exercises: number | `src/features/workouts/start.tsx`<br>`app/(tabs)/today.tsx` | A workout is opened on the logger from empty, a routine, a template, a past workout repeated, or Today's add button; once per start, including one that is later discarded. `source: past` appears only in data from builds that still had "Log a past workout". |
 | Workout Finished | ricecal_workout_finished | exercises: number; sets: number; duration_min: number; from_routine: boolean; saved_to_health: boolean; queued: boolean | `src/features/workouts/WorkoutForm.tsx`<br>`app/workout/finish.tsx` | Save of a finished workout returns, either from the server or into the phone's outbox (`queued: true`); once per save. Editing a saved workout later emits nothing, and a queued save landing later is not a second event. |
 | Workout Discarded | ricecal_workout_discarded | sets: number; minutes: number | `src/features/workouts/start.tsx` | A running workout is thrown away from the logger, the "still training?" prompt, or by starting another over it; once per discard, with its ticked sets and minutes. |
 | Routine Saved | ricecal_routine_saved | is_new: boolean; exercises: number; from_template: boolean | `src/data/workouts.ts` | A routine insert or update succeeds, including a template added to the user's routines, a workout saved as one, or a finished workout updating the routine it started from; each success, with counts only. |
@@ -8959,6 +9022,7 @@ user text. Extend the source type and these tables together when its domain chan
 | Counts and durations | `results`, `position`, `ingredients`, `servings`, `components`, `count`, `days`, `duration_ms`, `tier` | Shape/operation diagnostics. Search result counts/positions describe the answer or selected result, not diary nutrition |
 | Widget water `preset` | Home-screen action preset volume | Widget action choice; no daily water total or diary history |
 | `announcement` | An id from `features/news/announcements.ts`, lowercase letters, digits and underscores (checked by `see_announcements`); currently `update_1_4_0_2026_12`, `update_1_3_0_2026_11`, `groups_2026_10` and `feed_auto_share_2026_10` | Never free text; a renamed id is a new announcement |
+| Workout `source` / `WorkoutSource` | `empty`, `routine`, `template`, `repeat`, `today` | `empty` is the Workouts page's start button and the exercise page; `today` is Today's add button, in builds after 1.4.1; `past` only in data from builds that still had "Log a past workout" |
 | `source` / `AnnouncementSource` | `launch`, `settings` | `launch` is the card the app puts over Today; `settings` is one opened from the News list under Me |
 | `cta` / `AnnouncementCta` | `edit_profile`, `personalisation`, `groups`, `recipes`, `social`, `locations`, `add_activity` | Where a page's button leads, named for analytics; a tap, not a changed setting |
 | Announcement `via` | `done` ("Got it" on the last page), `close` (cross, scrim or back gesture) | Closing without a page's button |

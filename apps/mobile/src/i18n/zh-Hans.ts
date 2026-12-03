@@ -735,6 +735,9 @@ export const zhHans = {
     },
     today: {
       title: '今天',
+      add: '添加饮食或训练',
+      startWorkout: '开始训练',
+      searchFood: '搜索食物',
       backToTodayA11y: '回到今天',
       kcalLeft: '剩余千卡',
       kcalOver: '超出千卡',
@@ -799,7 +802,15 @@ export const zhHans = {
         under: '在目标以内',
         over: '超过目标',
         missed: '没有记录',
+        workout_one: '训练',
+        workout_other: '训练',
       },
+      foodStreak: '饮食连续',
+      workoutStreak: '训练连续',
+      days_one: '{{count}} 天',
+      days_other: '{{count}} 天',
+      weeks_one: '{{count}} 周',
+      weeks_other: '{{count}} 周',
     },
 
     selector: {
@@ -2173,11 +2184,6 @@ export const zhHans = {
       mobility: { name: '灵活性', description: '泡沫轴放松、拉伸和流动练习。' },
     },
 
-    calendar: {
-      showList: '显示列表',
-      dayEmpty: '这一天没有训练',
-    },
-
     history: {
       title: '历史记录',
       emptyTitle: '还没有训练',
@@ -2460,7 +2466,6 @@ export const zhHans = {
       split: '肌群分布',
       splitRange: '最近 30 天',
       records: '个人纪录',
-      calendar: '日历',
       dayTrained: '{{day}}，有训练',
     },
 

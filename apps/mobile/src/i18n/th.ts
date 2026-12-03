@@ -734,6 +734,9 @@ export const th = {
     },
     today: {
       title: 'วันนี้',
+      add: 'เพิ่มอาหารหรือการออกกำลังกาย',
+      startWorkout: 'เริ่มออกกำลังกาย',
+      searchFood: 'ค้นหาอาหาร',
       backToTodayA11y: 'กลับไปที่วันนี้',
       kcalLeft: 'แคลที่เหลือ',
       kcalOver: 'แคลที่เกิน',
@@ -798,7 +801,15 @@ export const th = {
         under: 'ต่ำกว่าเป้า',
         over: 'เกินเป้า',
         missed: 'ไม่ได้บันทึก',
+        workout_one: 'ออกกำลังกาย',
+        workout_other: 'ออกกำลังกาย',
       },
+      foodStreak: 'บันทึกอาหารต่อเนื่อง',
+      workoutStreak: 'ออกกำลังกายต่อเนื่อง',
+      days_one: '{{count}} วัน',
+      days_other: '{{count}} วัน',
+      weeks_one: '{{count}} สัปดาห์',
+      weeks_other: '{{count}} สัปดาห์',
     },
 
     selector: {
@@ -2173,11 +2184,6 @@ export const th = {
       mobility: { name: 'โมบิลิตี้', description: 'โฟมโรล ยืดเหยียด และเคลื่อนไหวต่อเนื่อง' },
     },
 
-    calendar: {
-      showList: 'แสดงรายการ',
-      dayEmpty: 'ไม่มีการออกกำลังกายในวันนี้',
-    },
-
     history: {
       title: 'ประวัติ',
       emptyTitle: 'ยังไม่มีการออกกำลังกาย',
@@ -2460,7 +2466,6 @@ export const th = {
       split: 'สัดส่วนกล้ามเนื้อ',
       splitRange: '30 วันล่าสุด',
       records: 'สถิติส่วนตัว',
-      calendar: 'ปฏิทิน',
       dayTrained: '{{day}} มีการออกกำลังกาย',
     },
 

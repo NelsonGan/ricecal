@@ -36,8 +36,12 @@ import type { RatingSkipReason, RatingTrigger } from '@/lib/rating/state'
  *   active days are the two engagement events below (`engagement.ts`).
  */
 
-/** What a workout started from. See `Workout Started`. */
-export type WorkoutSource = 'empty' | 'routine' | 'template' | 'repeat'
+/**
+ * What a workout started from. See `Workout Started`. `today` is an empty
+ * workout started from Today's add button, kept apart from the Workouts page's
+ * `empty` so the shortcut's use can be read.
+ */
+export type WorkoutSource = 'empty' | 'routine' | 'template' | 'repeat' | 'today'
 
 /** How an entry reached the diary. The one property most reports break down by. */
 export type LogMethod =

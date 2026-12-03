@@ -729,6 +729,9 @@ export const bn = {
     },
     today: {
       title: 'আজ',
+      add: 'খাবার বা ওয়ার্কআউট যোগ করুন',
+      startWorkout: 'ওয়ার্কআউট শুরু করুন',
+      searchFood: 'খাবার খুঁজুন',
       backToTodayA11y: 'আজ পাতায় ফিরুন',
       kcalLeft: 'বাকি KCAL',
       kcalOver: 'বেশি KCAL',
@@ -793,7 +796,15 @@ export const bn = {
         under: 'লক্ষ্যের মধ্যে',
         over: 'লক্ষ্যের উপরে',
         missed: 'লেখা হয়নি',
+        workout_one: 'ওয়ার্কআউট',
+        workout_other: 'ওয়ার্কআউট',
       },
+      foodStreak: 'খাবারের ধারা',
+      workoutStreak: 'ওয়ার্কআউটের ধারা',
+      days_one: '{{count}} দিন',
+      days_other: '{{count}} দিন',
+      weeks_one: '{{count}} সপ্তাহ',
+      weeks_other: '{{count}} সপ্তাহ',
     },
 
     selector: {
@@ -2176,11 +2187,6 @@ export const bn = {
       mobility: { name: 'নমনীয়তা', description: 'রোল, স্ট্রেচ আর সাবলীল নড়াচড়া।' },
     },
 
-    calendar: {
-      showList: 'তালিকা দেখান',
-      dayEmpty: 'এই দিনে কোনো ওয়ার্কআউট নেই',
-    },
-
     history: {
       title: 'ইতিহাস',
       emptyTitle: 'এখনো কোনো ওয়ার্কআউট নেই',
@@ -2469,7 +2475,6 @@ export const bn = {
       split: 'পেশির ভাগ',
       splitRange: 'গত ৩০ দিন',
       records: 'ব্যক্তিগত রেকর্ড',
-      calendar: 'ক্যালেন্ডার',
       dayTrained: '{{day}}, ওয়ার্কআউট হয়েছে',
     },
 

@@ -739,6 +739,9 @@ export const ta = {
     },
     today: {
       title: 'இன்று',
+      add: 'உணவு அல்லது வொர்க்அவுட்டைச் சேர்',
+      startWorkout: 'வொர்க்அவுட்டைத் தொடங்கு',
+      searchFood: 'உணவைத் தேடு',
       backToTodayA11y: 'இன்றைய நாளுக்குத் திரும்பு',
       kcalLeft: 'மீதி KCAL',
       kcalOver: 'அதிக KCAL',
@@ -803,7 +806,15 @@ export const ta = {
         under: 'இலக்கிற்குள்',
         over: 'இலக்கைத் தாண்டி',
         missed: 'பதிவு இல்லை',
+        workout_one: 'வொர்க்அவுட்',
+        workout_other: 'வொர்க்அவுட்',
       },
+      foodStreak: 'உணவுத் தொடர்ச்சி',
+      workoutStreak: 'வொர்க்அவுட் தொடர்ச்சி',
+      days_one: '{{count}} நாள்',
+      days_other: '{{count}} நாட்கள்',
+      weeks_one: '{{count}} வாரம்',
+      weeks_other: '{{count}} வாரங்கள்',
     },
 
     selector: {
@@ -2194,11 +2205,6 @@ export const ta = {
       mobility: { name: 'நெகிழ்வு', description: 'உருட்டல், நீட்டல், மெதுவான அசைவு.' },
     },
 
-    calendar: {
-      showList: 'பட்டியலைக் காட்டு',
-      dayEmpty: 'இந்த நாளில் வொர்க்அவுட் இல்லை',
-    },
-
     history: {
       title: 'வரலாறு',
       emptyTitle: 'இன்னும் வொர்க்அவுட் இல்லை',
@@ -2487,7 +2493,6 @@ export const ta = {
       split: 'தசைப் பங்கீடு',
       splitRange: 'கடந்த 30 நாட்கள்',
       records: 'தனிப்பட்ட சாதனைகள்',
-      calendar: 'நாட்காட்டி',
       dayTrained: '{{day}}, வொர்க்அவுட் செய்தீர்கள்',
     },
 

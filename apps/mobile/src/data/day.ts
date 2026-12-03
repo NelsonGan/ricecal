@@ -563,12 +563,17 @@ export function useStreak(): {
   current: number
   best: number
   isPending: boolean
+  /**
+   * Held for the network, with nothing cached: pending, and staying so until
+   * the phone is back online, so a placeholder would wait for ever.
+   */
+  isPaused: boolean
   /** The read failed, so `current` is a zero that means nothing. */
   isError: boolean
 } {
   const userId = useUserId()
 
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isPaused, isError } = useQuery({
     queryKey: keys.streak(userId),
     queryFn: async () => {
       const rows = unwrap(await supabase.rpc('logging_streak'))
@@ -587,6 +592,7 @@ export function useStreak(): {
     current: data?.current ?? 0,
     best: data?.best ?? 0,
     isPending,
+    isPaused,
     isError: isError && !data,
   }
 }

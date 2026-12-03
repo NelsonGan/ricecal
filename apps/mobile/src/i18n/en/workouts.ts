@@ -107,12 +107,6 @@ export const workouts = {
     mobility: { name: 'Mobility', description: 'Roll, stretch and flow.' },
   },
 
-  /** The tab's calendar view. Its other toggle label is `logging:calendar.showMonth`. */
-  calendar: {
-    showList: 'Show the list',
-    dayEmpty: 'No workouts this day',
-  },
-
   history: {
     title: 'History',
     emptyTitle: 'No workouts yet',
@@ -417,8 +411,10 @@ export const workouts = {
     split: 'Muscle split',
     splitRange: 'Last 30 days',
     records: 'Personal records',
-    calendar: 'Calendar',
-    /** A calendar day's screen-reader label when it had a workout. */
+    /**
+     * A day's screen-reader label on Today's month calendar when it had a
+     * workout. `day` is that day's own label, its food verdict included.
+     */
     dayTrained: '{{day}}, workout logged',
   },
 
