@@ -6265,10 +6265,11 @@ workout deleted in Health lingers here until it is deleted on its own page. A
 failed reconcile does not stop the upsert, and any rows it changed count as a
 change to the workouts. It is reported (`health_reconcile`) unless the request
 never arrived (status 0 with Expo's "fetch failed"), was sent with a token
-that had just expired (401, "JWT expired"), or was sent with the anon key while
-a lapsed session refreshed (401, `42501`; a signed-in user refused is a 403):
-the client's fetch already reports a host that stays unreachable, the next sync
-sends a token, and none of these is news.
+that had just expired (401, "JWT expired"), or went with the anon key because
+the session's refresh did not land (401, `42501`; a signed-in user refused is a
+403): the client's fetch already reports a host that stays unreachable, the
+next sync sends a fresh token, and a phone with no session is refused on every
+request, which belongs to the sign-in rather than to this tidy-up.
 
 Weigh-ins have a second witness: `sync_weight_readings` answers with how many
 readings changed a row, and any at all counts as changed. The same reading can

@@ -288,11 +288,12 @@ function tokenExpired(status: number, error: { message?: string }): boolean {
 }
 
 /**
- * A request that carried the anon key instead of a signed-in token, which a
- * phone can send while a lapsed session is still refreshing. PostgREST answers
- * a refused anon caller 401 and a refused signed-in one 403, so only the 403
- * says anything about the function's grants. Every other request from that
- * moment is refused the same way, and the next sync sends a token.
+ * A request that carried the anon key instead of a signed-in token: supabase-js
+ * sends it when the session's refresh did not land, or the session is gone.
+ * PostgREST answers a refused anon caller 401 and a refused signed-in one 403,
+ * so only the 403 says anything about this function. Every other request from
+ * that phone is refused the same way, so the state belongs to the sign-in (the
+ * Supabase logs show it), not to the workout tidy-up.
  */
 function sentWithoutToken(status: number, error: { code?: string }): boolean {
   return status === 401 && error.code === '42501'
