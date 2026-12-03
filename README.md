@@ -9513,7 +9513,7 @@ integration does not send negative refund revenue.
 | RevenueCat → Meta Ads (Conversions API): trial start, subscription purchase, trial conversion, renewal, lifetime purchase | Not forwarded | Not sent; Meta receives `StartTrial`, `Subscribe` and `fb_mobile_purchase` | Ad measurement only, gross price and currency; only for customers with `$fbAnonId`. Not a ledger. See [Meta app events](#meta-app-events) |
 | Meta SDK automatic install and launch | Not forwarded | Not sent; Meta receives `MOBILE_APP_INSTALL`, `fb_mobile_activate_app` | No revenue. Meta's automatic in-app purchase logging is off, so RevenueCat is Meta's one purchase producer |
 | TikTok SDK automatic install and launch, and `Identify` | Not forwarded | Not sent; TikTok receives `InstallApp`, `LaunchAPP`, `Identify` | No revenue. One `Identify` per launch with the SHA-256 of the Supabase uuid. See [TikTok app events](#tiktok-app-events) |
-| TikTok SDK in-app purchase events (`src/data/purchases.ts` → `reportTikTokPurchase`) | Not forwarded | Not sent; TikTok receives `StartTrial` (free trial, no value), `Subscribe` + `Purchase` (paid subscription), `Purchase` (lifetime) | Ad measurement only: the store's price and currency for the package bought (the intro price for a paid intro), event ID = store transaction ID. Sent once, when `purchasePackage` resolves; restores and sandbox purchases never (sandbox only from a debug-mode dev build). Trial or paid from the bought product's own entitlement entry. The SDK's own automatic purchase tracking is held off locally. Not a ledger |
+| TikTok SDK in-app purchase events (`src/data/purchases.ts` → `reportTikTokPurchase`) | Not forwarded | Not sent; TikTok receives `StartTrial` (free trial, no value), `Subscribe` + `Purchase` (paid subscription), `Purchase` (lifetime) | Ad measurement only: the store's price and currency for the package bought (the intro price for a paid intro), event ID = store transaction ID. Sent once, when `purchasePackage` resolves; restores and sandbox purchases never (sandbox only from a debug-mode dev build). Trial or paid, and sandbox, from the bought product's own RevenueCat record; nothing when there is none. The SDK's own automatic purchase tracking is held off locally. Not a ledger |
 | RevenueCat webhook → ad-conversions Worker → TikTok Events API: trial conversion | Not forwarded | Not sent; TikTok receives `Subscribe` + `Purchase` | Only `RENEWAL` with `is_trial_conversion`, gross price in the purchased currency, `event_id` = RevenueCat event id; only for customers with `tiktok_app_id`, never sandbox (unless a test code is set) or EEA/UK/CH store countries. Inert until TikTok enables Events API app events for the ad account |
 
 Each RevenueCat event also updates the `rc_subscription_status` person property
@@ -9861,11 +9861,13 @@ and mapping, so both apps report alike.
   it never holds up the paywall. `toTikTokPurchase` reads the `pro`
   entitlement's period after the purchase and the package bought:
   - a started free trial → `StartTrial`, with `content_id` and `contents` but
-    no value, since nothing was charged. Trial or paid comes from the
-    entitlement entry for the product just bought (Play's `product:base-plan`
-    matched on `product`), not from `pro`'s period, so someone in a monthly
-    trial who buys yearly sends `Subscribe` + `Purchase`, not a second
-    `StartTrial`;
+    no value, since nothing was charged. Trial or paid, and sandbox or not,
+    come from the bought product's own record (its latest entry in
+    `subscriptionsByProductIdentifier`, Play's `product:base-plan` matched on
+    `product`; lifetime from its entitlement), never from `pro` as a whole, so
+    someone in a monthly trial who buys yearly sends `Subscribe` + `Purchase`,
+    not a second `StartTrial`. When RevenueCat's answer has no record for the
+    product, nothing is reported;
   - a paid subscription → `Subscribe` and `Purchase`, with `value` and
     `currency` (the store price; a paid intro period's own price);
   - lifetime Pro → `Purchase`, likewise.

@@ -83,9 +83,8 @@ export async function purchasePlan(plan: Plan): Promise<void> {
     // the sale (README: TikTok app events). A restore never reaches this line,
     // and neither does a cancelled sheet (it throws). Not awaited: ad
     // measurement must not hold up the paywall.
-    void reportTikTokPurchase(
-      toTikTokPurchase(target, customerInfo, transaction?.transactionIdentifier),
-    )
+    const tiktok = toTikTokPurchase(target, customerInfo, transaction?.transactionIdentifier)
+    if (tiktok) void reportTikTokPurchase(tiktok)
   })
   // Nothing is written here. The webhook updates `subscriptions`, and the app
   // reads it — one source of truth for what the user is entitled to.
@@ -106,58 +105,66 @@ type PurchasedPackage = {
 /** The slice of RevenueCat's `CustomerInfo` TikTok's purchase events read. */
 type PurchasedCustomerInfo = {
   entitlements: {
-    all?: Record<string, PurchasedEntitlement | undefined>
-    active: Record<string, PurchasedEntitlement | undefined>
+    all?: Record<string, { productIdentifier: string; isSandbox: boolean } | undefined>
   }
+  subscriptionsByProductIdentifier?: Record<
+    string,
+    { periodType: string; isSandbox: boolean; purchaseDate: string } | undefined
+  >
 }
 
-type PurchasedEntitlement = {
-  productIdentifier: string
-  periodType: string
-  isSandbox: boolean
+/** A store product ID without its Play base plan (`pro_yearly:yearly` → `pro_yearly`). */
+function baseProductId(id: string): string {
+  return id.split(':')[0]
 }
 
 /**
- * What TikTok's purchase events need from the package just bought. Trial or
- * paid comes from the entitlement entry for this product, not from whatever
- * `pro` says: someone in a monthly trial who buys yearly is paying, and must
- * not send a second `StartTrial`. Play reports subscriptions as
- * `product:base-plan`, the entitlement as `product`. Exported for tests.
+ * What TikTok's purchase events need from the package just bought, or null
+ * when RevenueCat's answer does not describe that product (then nothing is
+ * reported). Trial or paid, and sandbox or not, come from the bought product's
+ * own record, never from `pro` as a whole: someone in a monthly trial who buys
+ * yearly is paying, and must not send a second `StartTrial`. Exported for
+ * tests.
  */
 export function toTikTokPurchase(
   pkg: PurchasedPackage,
   info: PurchasedCustomerInfo,
   transactionId: string | null | undefined,
-): TikTokPurchase {
+): TikTokPurchase | null {
   const { product } = pkg
-  const storeId = product.identifier.split(':')[0]
-  const entries = [
-    ...Object.values(info.entitlements.active ?? {}),
-    ...Object.values(info.entitlements.all ?? {}),
-  ].filter((entry): entry is PurchasedEntitlement => Boolean(entry))
-  const own = entries.find((entry) => entry.productIdentifier.split(':')[0] === storeId)
-  const period = own?.periodType?.toUpperCase() ?? null
-  const kind: TikTokPurchase['kind'] =
-    period === 'TRIAL'
-      ? 'trial'
-      : pkg.packageType === 'LIFETIME' || product.productCategory === 'NON_SUBSCRIPTION'
-        ? 'lifetime'
-        : 'subscription'
+  const productId = baseProductId(product.identifier)
+  const lifetime = pkg.packageType === 'LIFETIME' || product.productCategory === 'NON_SUBSCRIPTION'
+  let period: string
+  let sandbox: boolean
+  if (lifetime) {
+    const entitlement = Object.values(info.entitlements.all ?? {}).find(
+      (entry) => entry && baseProductId(entry.productIdentifier) === productId,
+    )
+    if (!entitlement) return null
+    period = 'NORMAL'
+    sandbox = entitlement.isSandbox
+  } else {
+    // The latest record for this product (Play keys may carry the base plan).
+    const subscription = Object.entries(info.subscriptionsByProductIdentifier ?? {})
+      .filter(([key, value]) => value && baseProductId(key) === productId)
+      .map(([, value]) => value as NonNullable<typeof value>)
+      .sort((a, b) => Date.parse(b.purchaseDate) - Date.parse(a.purchaseDate))[0]
+    if (!subscription) return null
+    period = String(subscription.periodType).toUpperCase()
+    sandbox = subscription.isSandbox
+  }
   // A paid introductory period charges its own price, not the regular one.
   const price =
     period === 'INTRO' && typeof product.introPrice?.price === 'number'
       ? product.introPrice.price
       : product.price
-  // Sandbox is per store environment, so any entitlement answers it when this
-  // product has none yet.
-  const sandbox = (own ?? info.entitlements.active[PRO_ENTITLEMENT])?.isSandbox === true
   return {
-    kind,
+    kind: period === 'TRIAL' ? 'trial' : lifetime ? 'lifetime' : 'subscription',
     productId: product.identifier,
     price: typeof price === 'number' ? price : null,
     currency: product.currencyCode || null,
     transactionId: transactionId || null,
-    sandbox,
+    sandbox: sandbox === true,
   }
 }
 
