@@ -9531,10 +9531,10 @@ from Money2Time, which has run it since 1.9.1.
 - **Meta app.** `RiceCal` (app ID `1630451268851565`) on developers.facebook.com,
   in the `RiceCal` business portfolio (`1168453825764086`), with the iOS bundle ID
   and App Store ID, and the Android package and `MainActivity`. The Android
-  settings' "Install Referrer Decryption Key" stays empty on purpose: it is a
-  key Meta issues for a third-party attribution service (Branch, Adjust,
-  AppsFlyer), which RiceCal does not use, and Meta's own SDK reads the Play
-  install referrer without it. The Money2Time ad account is an authorized ad account, and the
+  settings' "Install Referrer Decryption Key" is one Meta generates for a
+  third-party attribution service (Branch, Adjust, AppsFlyer) to read Meta's
+  referrer data; RiceCal uses none, so it goes nowhere, and Meta's own SDK
+  reads the Play install referrer without it. The Money2Time ad account is an authorized ad account, and the
   `RiceCal` Page is the app's Page. The app is Live. The client token in
   `app.json` is a public client key, like the PostHog token; the app secret is
   never used.
