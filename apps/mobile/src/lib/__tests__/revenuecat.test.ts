@@ -14,6 +14,7 @@ import {
   syncPurchaserAnalytics,
   withPurchaser,
 } from '../revenuecat'
+import { getTikTokAttribution } from '../tiktok-app-events'
 
 /**
  * The purchase SDK's identity lifecycle, the half of the paywall that lives
@@ -50,6 +51,10 @@ jest.mock('../env', () => {
 /** What `$fbAnonId` should be, per case; the real decision has its own suite. */
 jest.mock('../meta-app-events', () => ({ getMetaAttribution: jest.fn(async () => null) }))
 const metaAttribution = getMetaAttribution as jest.MockedFunction<typeof getMetaAttribution>
+
+/** What `tiktok_app_id` should be, per case; the real decision has its own suite. */
+jest.mock('../tiktok-app-events', () => ({ getTikTokAttribution: jest.fn(async () => null) }))
+const tiktokAttribution = getTikTokAttribution as jest.MockedFunction<typeof getTikTokAttribution>
 
 let calls: string[] = []
 
@@ -113,6 +118,7 @@ beforeEach(() => {
   activeEntitlements = {}
   listeners = []
   metaAttribution.mockResolvedValue(null)
+  tiktokAttribution.mockResolvedValue(null)
   setPurchasesForTest(fakeSdk())
 })
 
@@ -387,6 +393,64 @@ describe('production revenue linking', () => {
       expect(attempts).toBe(2)
     })
   })
+
+  describe("TikTok's marker", () => {
+    const os = Platform.OS
+    const sent = (request: jest.Mock, call: number) =>
+      JSON.parse(request.mock.calls[call][1].body).attributes
+    afterEach(() => {
+      Platform.OS = os
+    })
+
+    it('goes up with the revenue identifiers for the account TikTok identified', async () => {
+      tiktokAttribution.mockResolvedValue({ kind: 'set', tiktokAppId: '7715056534060859393' })
+      const request = jest.fn().mockResolvedValue({ status: 200 })
+      global.fetch = request
+      await identifyPurchaser('user-1', traits(null))
+      expect(tiktokAttribution).toHaveBeenCalledWith('user-1')
+      expect(sent(request, 0)).toMatchObject({
+        tiktok_app_id: { value: '7715056534060859393' },
+        $posthogUserId: { value: 'user-1' },
+      })
+      // The IP and IDFV help the relay's match on iOS, collected once.
+      await syncPurchaserAnalytics()
+      expect(calls.filter((c) => c === 'collectDeviceIdentifiers')).toHaveLength(1)
+      expect(request).toHaveBeenCalledTimes(1)
+    })
+
+    it('collects iOS device identifiers once for Meta and TikTok together', async () => {
+      metaAttribution.mockResolvedValue({ kind: 'set', id: 'XZ-anon' })
+      tiktokAttribution.mockResolvedValue({ kind: 'set', tiktokAppId: '7715056534060859393' })
+      global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+      await identifyPurchaser('user-1', traits(null))
+      await syncPurchaserAnalytics()
+      expect(calls.filter((c) => c === 'collectDeviceIdentifiers')).toHaveLength(1)
+      expect(sent(global.fetch as jest.Mock, 0)).toMatchObject({
+        $fbAnonId: { value: 'XZ-anon' },
+        tiktok_app_id: { value: '7715056534060859393' },
+      })
+    })
+
+    it('never collects device identifiers on Android', async () => {
+      Platform.OS = 'android'
+      tiktokAttribution.mockResolvedValue({ kind: 'set', tiktokAppId: '7715056634166247476' })
+      global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+      await identifyPurchaser('user-1', traits(null))
+      expect(calls).not.toContain('collectDeviceIdentifiers')
+      expect(sent(global.fetch as jest.Mock, 0).tiktok_app_id.value).toBe('7715056634166247476')
+    })
+
+    it('deletes the marker in a region that needs consent, and leaves it alone otherwise', async () => {
+      tiktokAttribution.mockResolvedValue({ kind: 'clear' })
+      global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+      await identifyPurchaser('user-1', traits(null))
+      expect(sent(global.fetch as jest.Mock, 0).tiktok_app_id).toMatchObject({ value: null })
+
+      tiktokAttribution.mockResolvedValue(null)
+      await identifyPurchaser('user-2', traits(null))
+      expect(sent(global.fetch as jest.Mock, 1)).not.toHaveProperty('tiktok_app_id')
+    })
+  })
 })
 
 describe('a development bundle', () => {
@@ -394,6 +458,7 @@ describe('a development bundle', () => {
   afterEach(() => {
     global.fetch = originalFetch
     env.EXPO_PUBLIC_META_APP_EVENTS_DEV = undefined
+    env.EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV = undefined
   })
 
   it('sends RevenueCat nothing by default', async () => {
@@ -410,6 +475,15 @@ describe('a development bundle', () => {
     await identifyPurchaser('user-1', traits(null))
     const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)
     expect(Object.keys(body.attributes)).toEqual(['$fbAnonId'])
+  })
+
+  it("sends only TikTok's marker when asked to, to verify ad measurement", async () => {
+    env.EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV = '1'
+    tiktokAttribution.mockResolvedValue({ kind: 'set', tiktokAppId: '7715056534060859393' })
+    global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+    await identifyPurchaser('user-1', traits(null))
+    const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)
+    expect(Object.keys(body.attributes)).toEqual(['tiktok_app_id'])
   })
 })
 

@@ -4,6 +4,7 @@ import { revenueAnalyticsLink } from './analytics/revenue'
 import { env, isConfigured } from './env'
 import { getMetaAttribution } from './meta-app-events'
 import { deliverRevenueAttributes } from './revenuecat-attributes'
+import { getTikTokAttribution } from './tiktok-app-events'
 
 /**
  * The RevenueCat SDK's lifecycle: configure it, tell it who is signed in, and
@@ -159,7 +160,7 @@ let lifecycle: Promise<void> = Promise.resolve()
 let purchaser: { userId: string; traits: PurchaserTraits } | null = null
 let identifiedUserId: string | null = null
 let lastDelivery: string | null = null
-/** The account and Meta ID the iOS device identifiers were last collected for. */
+/** The account and ad markers the iOS device identifiers were last collected for. */
 let deviceIdentifiersFor: string | null = null
 
 function inOrder(work: () => Promise<void>): Promise<void> {
@@ -249,28 +250,32 @@ export function forgetPurchaser(): Promise<void> {
 
 /**
  * Ad measurement may run in a development bundle only when asked to
- * (`EXPO_PUBLIC_META_APP_EVENTS_DEV=1`), to verify it on a dev client. Product
- * analytics never does.
+ * (`EXPO_PUBLIC_META_APP_EVENTS_DEV=1` or `EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV=1`),
+ * to verify it on a dev client. Product analytics never does.
  */
-const metaInDevelopment = () => __DEV__ && env.EXPO_PUBLIC_META_APP_EVENTS_DEV === '1'
+const adMeasurementInDevelopment = () =>
+  __DEV__ &&
+  (env.EXPO_PUBLIC_META_APP_EVENTS_DEV === '1' || env.EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV === '1')
 
 /** Analytics is best-effort; a stalled native bridge must not hold checkout forever. */
 async function syncAnalyticsAttributes(userId: string, traits: PurchaserTraits, sdk: PurchasesSdk) {
   const analytics = !__DEV__ && env.EXPO_PUBLIC_ANALYTICS_ENABLED !== 'false'
-  if (!analytics && !metaInDevelopment()) return
+  if (!analytics && !adMeasurementInDevelopment()) return
   const target = purchaser
   if (!target || target.userId !== userId) return
   let finished = false
   let timer: ReturnType<typeof setTimeout> | undefined
   const current = () => !finished && purchaser === target && identifiedUserId === userId
   const sync = async () => {
-    // Side by side: the Meta lookup is bounded at a second and a half of the
-    // five this has, and never throws, so checkout waits on it at most that.
-    const [link, meta] = await Promise.all([
+    // Side by side: the Meta and TikTok lookups are each bounded at a second
+    // and a half of the five this has, and never throw, so checkout waits on
+    // them at most that.
+    const [link, meta, tiktok] = await Promise.all([
       analytics && ga4CollectionEnabled(__DEV__, env.EXPO_PUBLIC_GA4_ENABLED)
         ? revenueAnalyticsLink(userId).catch(() => null)
         : null,
       getMetaAttribution(),
+      getTikTokAttribution(userId),
     ])
     if (!current()) return
     const values: Record<string, string | null> = {}
@@ -292,22 +297,30 @@ async function syncAnalyticsAttributes(userId: string, traits: PurchaserTraits, 
     // where Meta app events started and deleted (null) where the region needs
     // consent (README: Meta app events). Only through this upload, never the
     // SDK's setter: the attribute is write-once, and the SDK's own batch would
-    // fail on it. On iOS the IP and IDFV improve Meta's match; Android skips
-    // the call, which would also collect the Android ID. Fired, not awaited, so
-    // ad measurement can never hold up the revenue identifiers above.
-    if (meta) {
-      values.$fbAnonId = meta.kind === 'set' ? meta.id : null
-      const device = meta.kind === 'set' ? `${userId}:${meta.id}` : null
-      if (device && Platform.OS === 'ios' && deviceIdentifiersFor !== device) {
-        deviceIdentifiersFor = device
-        void Promise.resolve()
-          .then(() => sdk.collectDeviceIdentifiers?.())
-          .catch(() => {
-            // Try again on the next sync (foreground, checkout) rather than
-            // going without the IP and IDFV for the rest of this launch.
-            if (deviceIdentifiersFor === device) deviceIdentifiersFor = null
-          })
-      }
+    // fail on it.
+    if (meta) values.$fbAnonId = meta.kind === 'set' ? meta.id : null
+    // The ad-conversions Worker relays a trial converting to paid to TikTok's
+    // Events API only for a customer with `tiktok_app_id`, set where TikTok app
+    // events started and identified this account, deleted where the region
+    // needs consent (README: TikTok app events).
+    if (tiktok) values.tiktok_app_id = tiktok.kind === 'set' ? tiktok.tiktokAppId : null
+    // On iOS the IP and IDFV improve both networks' match; Android skips the
+    // call, which would also collect the Android ID. Fired, not awaited, so ad
+    // measurement can never hold up the revenue identifiers above.
+    const markers = [
+      meta?.kind === 'set' ? meta.id : null,
+      tiktok?.kind === 'set' ? tiktok.tiktokAppId : null,
+    ]
+    const device = markers.some(Boolean) ? JSON.stringify([userId, ...markers]) : null
+    if (device && Platform.OS === 'ios' && deviceIdentifiersFor !== device) {
+      deviceIdentifiersFor = device
+      void Promise.resolve()
+        .then(() => sdk.collectDeviceIdentifiers?.())
+        .catch(() => {
+          // Try again on the next sync (foreground, checkout) rather than
+          // going without the IP and IDFV for the rest of this launch.
+          if (deviceIdentifiersFor === device) deviceIdentifiersFor = null
+        })
     }
     if (!current() || !Object.keys(values).length) return
     const signature = JSON.stringify([userId, values])

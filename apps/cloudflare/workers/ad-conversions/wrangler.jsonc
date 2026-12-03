@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ricecal-ad-conversions",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "observability": { "enabled": true },
+  // RevenueCat webhook → TikTok Events API (README: TikTok app events). A
+  // route on our own domain, like the places Worker's: `ad-conversions` needs a
+  // proxied AAAA to the discard prefix `100::`, made once by hand; the route
+  // answers before an origin is ever chosen.
+  "routes": [{ "pattern": "ad-conversions.ricecal.app/*", "zone_name": "ricecal.app" }],
+  "workers_dev": false,
+  // Explicit, because it defaults to `workers_dev` and preview URLs are where
+  // `versions upload --preview-alias` serves a version uploaded by hand.
+  "preview_urls": true,
+  "vars": {
+    // Each store app's TikTok App ID (TikTok Events Manager, the app data
+    // source; ad account 7715057548025675828), the Events API's
+    // event_source_id. The app has the same IDs in
+    // apps/mobile/src/lib/tiktok-config.ts.
+    "TIKTOK_IOS_APP_ID": "7715056534060859393",
+    "TIKTOK_ANDROID_APP_ID": "7715056634166247476",
+    // A TikTok test event code (Events Manager → the app → Test events). Set
+    // it only while testing: sandbox purchases are then sent as test events,
+    // and without it they are never sent. Production purchases never carry it.
+    "TIKTOK_TEST_EVENT_CODE": ""
+  }
+  // Secrets, set with `wrangler secret put <NAME>` and never committed:
+  //   REVENUECAT_WEBHOOK_AUTH  the exact Authorization header value set in
+  //                            RevenueCat → Integrations → Webhooks
+  //   TIKTOK_ACCESS_TOKEN      the Events API access token TikTok Events
+  //                            Manager generates for the app data sources. If
+  //                            TikTok issues one per app, set
+  //                            TIKTOK_IOS_ACCESS_TOKEN and
+  //                            TIKTOK_ANDROID_ACCESS_TOKEN instead.
+  // Without them every webhook answers 503 and RevenueCat retries; nothing
+  // reaches TikTok.
+}

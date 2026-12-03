@@ -16,6 +16,9 @@ const raw = {
   EXPO_PUBLIC_ANALYTICS_ENABLED: process.env.EXPO_PUBLIC_ANALYTICS_ENABLED,
   EXPO_PUBLIC_POSTHOG_DEV: process.env.EXPO_PUBLIC_POSTHOG_DEV,
   EXPO_PUBLIC_META_APP_EVENTS_DEV: process.env.EXPO_PUBLIC_META_APP_EVENTS_DEV,
+  EXPO_PUBLIC_TIKTOK_IOS_APP_SECRET: process.env.EXPO_PUBLIC_TIKTOK_IOS_APP_SECRET,
+  EXPO_PUBLIC_TIKTOK_ANDROID_APP_SECRET: process.env.EXPO_PUBLIC_TIKTOK_ANDROID_APP_SECRET,
+  EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV: process.env.EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV,
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   EXPO_PUBLIC_TURNSTILE_SITE_KEY: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY,
@@ -36,6 +39,8 @@ export const PLACEHOLDER = 'REPLACE_ME'
 type Check<T extends string | undefined> = (value: string | undefined) => value is T
 const text: Check<string> = (value): value is string =>
   typeof value === 'string' && value.length > 0
+/** Any string, empty included: for a key whose absence only switches a feature off. */
+const anyText: Check<string> = (value): value is string => typeof value === 'string'
 const optional =
   <T extends string>(check: Check<T>): Check<T | undefined> =>
   (value): value is T | undefined =>
@@ -99,6 +104,22 @@ const schema = {
    * nothing.
    */
   EXPO_PUBLIC_META_APP_EVENTS_DEV: optional(oneOf('1')),
+  /**
+   * Each platform's TikTok App Secret (README: TikTok app events), which the
+   * TikTok SDK signs its requests with. EAS environment variables in
+   * `production` (visibility Sensitive: an `EXPO_PUBLIC_` value is inlined into
+   * the bundle, so it cannot be Secret), `.env.local` locally. Optional and may
+   * be empty: without one, that platform never starts the TikTok SDK.
+   */
+  EXPO_PUBLIC_TIKTOK_IOS_APP_SECRET: optional(anyText),
+  EXPO_PUBLIC_TIKTOK_ANDROID_APP_SECRET: optional(anyText),
+  /**
+   * `1` makes a development build start TikTok app events in the SDK's debug
+   * mode (TikTok files the events as test events) and send `tiktok_app_id` to
+   * RevenueCat, to verify ad measurement on a dev client. Unset, development
+   * sends TikTok nothing.
+   */
+  EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV: optional(oneOf('1')),
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: text,
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: text,
   /**

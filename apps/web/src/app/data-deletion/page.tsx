@@ -144,7 +144,7 @@ const SECTIONS: LegalSection[] = [
           "Product analytics events, error reports and session recordings made before deletion. The account email is removed from the linked analytics profile, but the pseudonymous history is kept for up to 14 months. Events and error reports contain no diary content; a session recording can show what was on screen while it was recorded.",
           "Records we are legally required to keep, such as transaction records for tax. These hold no diary content.",
           "Anything Apple or Google holds about your purchase. That is theirs and is subject to their own policies.",
-          "Ad measurement data already sent to Meta (installs, launches, trials and purchases, with no diary content). Meta keeps it under its own terms; see the Privacy Policy.",
+          "Ad measurement data already sent to Meta or TikTok (installs, launches, trials and purchases, with no diary content). Each keeps it under its own terms; see the Privacy Policy.",
         ],
       },
     ],

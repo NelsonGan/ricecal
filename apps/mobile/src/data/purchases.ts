@@ -8,6 +8,7 @@ import {
   PurchasesUnavailable,
   withPurchaser,
 } from '@/lib/revenuecat'
+import { reportTikTokPurchase, type TikTokPurchase } from '@/lib/tiktok-app-events'
 import type { Plan } from './types'
 
 /**
@@ -49,6 +50,23 @@ export function isUserCancelled(error: unknown): boolean {
   return (error as { userCancelled?: boolean })?.userCancelled === true
 }
 
+type PurchasesModule = typeof import('react-native-purchases')['default']
+
+const importPurchases = async (): Promise<PurchasesModule> =>
+  (await import('react-native-purchases')).default
+
+let loadPurchases = importPurchases
+
+/**
+ * Hand the purchase calls below a stand-in SDK. The only way there is one: jest
+ * keeps the dynamic import a real one, and the VM refuses it without
+ * `--experimental-vm-modules` (the same reason `setPurchasesForTest` exists in
+ * `lib/revenuecat.ts`).
+ */
+export function setPurchasesSdkForTest(fake: PurchasesModule | null): void {
+  loadPurchases = fake ? async () => fake : importPurchases
+}
+
 /**
  * Starts a purchase. Imported lazily so the module is not loaded on a build whose
  * key is a placeholder: `react-native-purchases` throws on first use when it has
@@ -56,7 +74,7 @@ export function isUserCancelled(error: unknown): boolean {
  */
 export async function purchasePlan(plan: Plan): Promise<void> {
   if (!(await ensurePurchasesConfigured())) throw new PurchasesUnavailable()
-  const Purchases = (await import('react-native-purchases')).default
+  const Purchases = await loadPurchases()
   await withPurchaser(async () => {
     const offerings = await Purchases.getOfferings()
     const current = offerings.current
@@ -76,10 +94,112 @@ export async function purchasePlan(plan: Plan): Promise<void> {
           : (current.monthly ?? byLookupKey('$rc_monthly'))
     if (!target) throw new Error('That plan is not available')
 
-    await Purchases.purchasePackage(target)
+    const { customerInfo, transaction } = await Purchases.purchasePackage(target)
+
+    // TikTok's StartTrial / Subscribe / Purchase, from the app at the moment of
+    // the sale (README: TikTok app events). A restore never reaches this line,
+    // and neither does a cancelled sheet (it throws).
+    reportPurchaseToTikTok(target, customerInfo, transaction?.transactionIdentifier)
   })
   // Nothing is written here. The webhook updates `subscriptions`, and the app
   // reads it — one source of truth for what the user is entitled to.
+}
+
+/**
+ * Hands a completed purchase to TikTok app events. Never throws and is not
+ * awaited: the customer has been charged by now, so nothing about ad
+ * measurement, not even reading the store's answer, may turn the purchase into
+ * a failure or hold up the paywall.
+ */
+function reportPurchaseToTikTok(
+  pkg: PurchasedPackage,
+  info: PurchasedCustomerInfo,
+  transactionId: string | null | undefined,
+): void {
+  try {
+    const purchase = toTikTokPurchase(pkg, info, transactionId)
+    if (purchase) void reportTikTokPurchase(purchase).catch(() => {})
+  } catch {
+    // An answer shaped unlike the SDK's types: TikTok hears nothing.
+  }
+}
+
+/** The slice of a RevenueCat package TikTok's purchase events read. */
+type PurchasedPackage = {
+  packageType: string
+  product: {
+    identifier: string
+    price: number
+    currencyCode: string
+    productCategory?: string | null
+    introPrice?: { price: number } | null
+  }
+}
+
+/** The slice of RevenueCat's `CustomerInfo` TikTok's purchase events read. */
+type PurchasedCustomerInfo = {
+  entitlements: {
+    all?: Record<string, { productIdentifier: string; isSandbox: boolean } | undefined>
+  }
+  subscriptionsByProductIdentifier?: Record<
+    string,
+    { periodType: string; isSandbox: boolean; purchaseDate: string } | undefined
+  >
+}
+
+/** A store product ID without its Play base plan (`pro_yearly:yearly` → `pro_yearly`). */
+function baseProductId(id: string): string {
+  return id.split(':')[0]
+}
+
+/**
+ * What TikTok's purchase events need from the package just bought, or null
+ * when RevenueCat's answer does not describe that product (then nothing is
+ * reported). Trial or paid, and sandbox or not, come from the bought product's
+ * own record, never from `pro` as a whole: someone in a monthly trial who buys
+ * yearly is paying, and must not send a second `StartTrial`. Exported for
+ * tests.
+ */
+export function toTikTokPurchase(
+  pkg: PurchasedPackage,
+  info: PurchasedCustomerInfo,
+  transactionId: string | null | undefined,
+): TikTokPurchase | null {
+  const { product } = pkg
+  const productId = baseProductId(product.identifier)
+  const lifetime = pkg.packageType === 'LIFETIME' || product.productCategory === 'NON_SUBSCRIPTION'
+  let period: string
+  let sandbox: boolean
+  if (lifetime) {
+    const entitlement = Object.values(info.entitlements.all ?? {}).find(
+      (entry) => entry && baseProductId(entry.productIdentifier) === productId,
+    )
+    if (!entitlement) return null
+    period = 'NORMAL'
+    sandbox = entitlement.isSandbox
+  } else {
+    // The latest record for this product (Play keys may carry the base plan).
+    const subscription = Object.entries(info.subscriptionsByProductIdentifier ?? {})
+      .filter(([key, value]) => value && baseProductId(key) === productId)
+      .map(([, value]) => value as NonNullable<typeof value>)
+      .sort((a, b) => Date.parse(b.purchaseDate) - Date.parse(a.purchaseDate))[0]
+    if (!subscription) return null
+    period = String(subscription.periodType).toUpperCase()
+    sandbox = subscription.isSandbox
+  }
+  // A paid introductory period charges its own price, not the regular one.
+  const price =
+    period === 'INTRO' && typeof product.introPrice?.price === 'number'
+      ? product.introPrice.price
+      : product.price
+  return {
+    kind: period === 'TRIAL' ? 'trial' : lifetime ? 'lifetime' : 'subscription',
+    productId: product.identifier,
+    price: typeof price === 'number' ? price : null,
+    currency: product.currencyCode || null,
+    transactionId: transactionId || null,
+    sandbox: sandbox === true,
+  }
 }
 
 /**
@@ -209,7 +329,7 @@ export function hasFreeTrial(
 export async function fetchPlanPrices(): Promise<PlanPrices> {
   if (!(await ensurePurchasesConfigured())) throw new PurchasesUnavailable()
 
-  const Purchases = (await import('react-native-purchases')).default
+  const Purchases = await loadPurchases()
   const current = (await Purchases.getOfferings()).current
   if (!current) throw new Error('No offering is live')
 
@@ -289,7 +409,7 @@ export async function fetchPlanPrices(): Promise<PlanPrices> {
  */
 export async function restorePurchases(): Promise<boolean> {
   if (!(await ensurePurchasesConfigured())) throw new PurchasesUnavailable()
-  const Purchases = (await import('react-native-purchases')).default
+  const Purchases = await loadPurchases()
   const info = await withPurchaser(() => Purchases.restorePurchases())
   return Boolean(info?.entitlements?.active?.[PRO_ENTITLEMENT])
 }

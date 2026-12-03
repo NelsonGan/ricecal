@@ -93,6 +93,18 @@ importers:
         specifier: ~5.8.0
         version: 5.8.3
 
+  apps/cloudflare/workers/ad-conversions:
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^4.20250109.0
+        version: 4.20260702.1
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+      wrangler:
+        specifier: ^4.40.0
+        version: 4.152.0(@cloudflare/workers-types@4.20260702.1)(@types/node@26.1.2)
+
   apps/cloudflare/workers/catalogue:
     devDependencies:
       '@cloudflare/workers-types':
