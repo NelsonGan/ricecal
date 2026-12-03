@@ -59,7 +59,9 @@ describe('FabMenu', () => {
 
   it('stays open while the window keeps its size', async () => {
     await openMenu()
-    await act(async () => Dimensions.set({ window: { ...initial }, screen: { ...initial } }))
+    // A text size change re-renders the menu with the same width and height.
+    const larger = { ...initial, fontScale: initial.fontScale + 0.5 }
+    await act(async () => Dimensions.set({ window: larger, screen: larger }))
     expect(screen.getByLabelText('Log food')).toBeTruthy()
   })
 })
