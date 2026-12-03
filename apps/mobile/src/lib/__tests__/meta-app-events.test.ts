@@ -1,12 +1,15 @@
 import { Platform } from 'react-native'
 
 jest.mock('@modules/meta-app-events', () => ({ getMetaAppEventsModule: jest.fn() }))
-jest.mock('expo-localization', () => ({ getLocales: jest.fn(() => [{ regionCode: 'MY' }]) }))
+jest.mock('expo-localization', () => ({
+  getLocales: jest.fn(() => [{ regionCode: 'MY' }]),
+  getCalendars: jest.fn(() => [{ timeZone: 'Asia/Kuala_Lumpur' }]),
+}))
 jest.mock('@react-native-firebase/app', () => ({
   getUtils: jest.fn(() => ({ isRunningInTestLab: false })),
 }))
 
-import { decideMetaAppEvents, META_CONSENT_REGIONS } from '../meta-app-events'
+import { decideMetaAppEvents, isConsentTimeZone, META_CONSENT_REGIONS } from '../meta-app-events'
 
 type Api = typeof import('../meta-app-events')
 
@@ -16,20 +19,21 @@ const base = {
   devOverride: false,
   appVariant: 'production',
   runningInTestLab: false,
-  regionCode: 'MY',
+  regionCodes: ['MY'] as (string | null)[],
+  timeZone: 'Asia/Kuala_Lumpur' as string | null,
 }
 
 describe('decideMetaAppEvents', () => {
   it('starts a store build in the campaign markets, without debug logging', () => {
     expect(decideMetaAppEvents(base)).toEqual({ start: true, debug: false })
-    expect(decideMetaAppEvents({ ...base, platform: 'android', regionCode: 'SG' })).toEqual({
+    expect(decideMetaAppEvents({ ...base, platform: 'android', regionCodes: ['SG'] })).toEqual({
       start: true,
       debug: false,
     })
   })
 
   it('starts when the region is unknown', () => {
-    expect(decideMetaAppEvents({ ...base, regionCode: null })).toEqual({
+    expect(decideMetaAppEvents({ ...base, regionCodes: [null] })).toEqual({
       start: true,
       debug: false,
     })
@@ -74,10 +78,38 @@ describe('decideMetaAppEvents', () => {
 
   it('skips regions where ad measurement needs consent, in any case', () => {
     for (const region of ['DE', 'fr', 'GB', 'CH', 'NO', 'IE', 'RE', 'AX', 'IC', 'JE', 'GI']) {
-      expect(decideMetaAppEvents({ ...base, regionCode: region })).toEqual({
+      expect(decideMetaAppEvents({ ...base, regionCodes: [region] })).toEqual({
         start: false,
         reason: 'consent_region',
       })
+    }
+  })
+
+  it('skips when any one country signal is a consent region', () => {
+    expect(decideMetaAppEvents({ ...base, regionCodes: ['US', 'DE'] })).toEqual({
+      start: false,
+      reason: 'consent_region',
+    })
+    expect(decideMetaAppEvents({ ...base, regionCodes: ['MY', 'SG', null] })).toEqual({
+      start: true,
+      debug: false,
+    })
+  })
+
+  it('skips a device whose time zone is in a consent region', () => {
+    for (const timeZone of [
+      'Europe/Berlin',
+      'Europe/London',
+      'Atlantic/Canary',
+      'Indian/Reunion',
+    ]) {
+      expect(decideMetaAppEvents({ ...base, regionCodes: ['US'], timeZone })).toEqual({
+        start: false,
+        reason: 'consent_region',
+      })
+    }
+    for (const timeZone of ['Asia/Kuala_Lumpur', 'Asia/Singapore', 'America/New_York', null]) {
+      expect(isConsentTimeZone(timeZone)).toBe(false)
     }
   })
 
@@ -179,6 +211,51 @@ describe('startMetaAppEvents', () => {
     } finally {
       Platform.OS = os
     }
+  })
+
+  it('reads an Android phone by its SIM and network, not its language', () => {
+    const os = Platform.OS
+    Platform.OS = 'android'
+    const localization = jest.requireMock('expo-localization')
+    try {
+      // "English (United Kingdom)" on a Malaysian SIM in Kuala Lumpur is measured.
+      localization.getLocales.mockReturnValueOnce([{ regionCode: 'GB' }])
+      const malaysian = nativeModule({ getCountryHints: jest.fn(() => ['MY', 'MY']) })
+      asRelease(() => load(malaysian).startMetaAppEvents())
+      expect(malaysian.start).toHaveBeenCalledTimes(1)
+
+      // "English (United States)" on a German SIM is not.
+      localization.getLocales.mockReturnValueOnce([{ regionCode: 'US' }])
+      const german = nativeModule({ getCountryHints: jest.fn(() => ['DE', 'DE']) })
+      asRelease(() => load(german).startMetaAppEvents())
+      expect(german.start).not.toHaveBeenCalled()
+      expect(german.disable).toHaveBeenCalledTimes(1)
+
+      // No SIM, or an older build: the locale is all there is.
+      localization.getLocales.mockReturnValueOnce([{ regionCode: 'FR' }])
+      const noSim = nativeModule({ getCountryHints: jest.fn(() => []) })
+      asRelease(() => load(noSim).startMetaAppEvents())
+      expect(noSim.start).not.toHaveBeenCalled()
+
+      const broken = nativeModule({
+        getCountryHints: jest.fn(() => {
+          throw new Error('no telephony')
+        }),
+      })
+      asRelease(() => load(broken).startMetaAppEvents())
+      expect(broken.start).toHaveBeenCalledTimes(1)
+    } finally {
+      Platform.OS = os
+    }
+  })
+
+  it('stays off when the time zone is European, whatever the region says', () => {
+    const localization = jest.requireMock('expo-localization')
+    localization.getCalendars.mockReturnValueOnce([{ timeZone: 'Europe/Paris' }])
+    const native = nativeModule()
+    asRelease(() => load(native).startMetaAppEvents())
+    expect(native.start).not.toHaveBeenCalled()
+    expect(native.disable).toHaveBeenCalledTimes(1)
   })
 
   it('swallows a native failure', async () => {

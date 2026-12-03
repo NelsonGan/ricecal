@@ -1,6 +1,8 @@
 package expo.modules.metaappevents
 
 import android.app.Application
+import android.content.Context
+import android.telephony.TelephonyManager
 import com.facebook.FacebookSdk
 import com.facebook.LoggingBehavior
 import com.facebook.appevents.AppEventsLogger
@@ -19,10 +21,30 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * advertising-ID collection off; the AD_ID permission stays blocked.
  */
 class MetaAppEventsModule : Module() {
-  private var started = false
+  companion object {
+    // Per process, not per module instance: a JavaScript reload makes a new
+    // instance, and a second start() would report this launch's resume again.
+    @Volatile private var started = false
+  }
 
   override fun definition() = ModuleDefinition {
     Name("MetaAppEvents")
+
+    // The SIM's and the mobile network's countries, uppercase, for the
+    // consent-region check. The locale's country is only the language's
+    // ("English (United Kingdom)" in Malaysia), so it cannot tell where the
+    // phone is. Needs no permission. Empty without a SIM or on a failure.
+    Function("getCountryHints") {
+      try {
+        val telephony =
+          appContext.reactContext?.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        listOfNotNull(telephony?.simCountryIso, telephony?.networkCountryIso)
+          .map { it.trim().uppercase() }
+          .filter { it.isNotEmpty() }
+      } catch (_: Throwable) {
+        emptyList<String>()
+      }
+    }
 
     AsyncFunction("start") { debug: Boolean ->
       if (started) return@AsyncFunction true

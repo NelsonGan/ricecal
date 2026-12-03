@@ -264,8 +264,8 @@ async function syncAnalyticsAttributes(userId: string, traits: PurchaserTraits, 
   let timer: ReturnType<typeof setTimeout> | undefined
   const current = () => !finished && purchaser === target && identifiedUserId === userId
   const sync = async () => {
-    // Side by side: the Meta lookup is bounded at three seconds of the five
-    // this has, and never throws.
+    // Side by side: the Meta lookup is bounded at a second and a half of the
+    // five this has, and never throws, so checkout waits on it at most that.
     const [link, meta] = await Promise.all([
       analytics && ga4CollectionEnabled(__DEV__, env.EXPO_PUBLIC_GA4_ENABLED)
         ? revenueAnalyticsLink(userId).catch(() => null)
@@ -302,7 +302,11 @@ async function syncAnalyticsAttributes(userId: string, traits: PurchaserTraits, 
         deviceIdentifiersFor = device
         void Promise.resolve()
           .then(() => sdk.collectDeviceIdentifiers?.())
-          .catch(() => {})
+          .catch(() => {
+            // Try again on the next sync (foreground, checkout) rather than
+            // going without the IP and IDFV for the rest of this launch.
+            if (deviceIdentifiersFor === device) deviceIdentifiersFor = null
+          })
       }
     }
     if (!current() || !Object.keys(values).length) return

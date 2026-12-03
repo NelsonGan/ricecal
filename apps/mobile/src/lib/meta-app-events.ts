@@ -1,6 +1,6 @@
-import { getMetaAppEventsModule } from '@modules/meta-app-events'
+import { getMetaAppEventsModule, type MetaAppEventsNativeModule } from '@modules/meta-app-events'
 import Constants from 'expo-constants'
-import { getLocales } from 'expo-localization'
+import { getCalendars, getLocales } from 'expo-localization'
 import { Platform } from 'react-native'
 import { env } from './env'
 
@@ -87,6 +87,36 @@ export const META_CONSENT_REGIONS: ReadonlySet<string> = new Set([
   'GI',
 ])
 
+/**
+ * Time zones outside `Europe/` that belong to a consent region: the EU's
+ * outermost regions, the Atlantic islands, Iceland, the Faroes and Svalbard.
+ */
+const CONSENT_TIME_ZONES: ReadonlySet<string> = new Set([
+  'Africa/Ceuta',
+  'America/Cayenne',
+  'America/Guadeloupe',
+  'America/Marigot',
+  'America/Martinique',
+  'Arctic/Longyearbyen',
+  'Atlantic/Azores',
+  'Atlantic/Canary',
+  'Atlantic/Faroe',
+  'Atlantic/Madeira',
+  'Atlantic/Reykjavik',
+  'Indian/Mayotte',
+  'Indian/Reunion',
+])
+
+/**
+ * Whether the device's time zone puts it in a consent region. Every `Europe/`
+ * zone counts, which also skips Russia, Ukraine, Turkey and the western
+ * Balkans: they are not campaign markets, and over-skipping is the safe side.
+ */
+export function isConsentTimeZone(timeZone: string | null | undefined): boolean {
+  if (!timeZone) return false
+  return timeZone.startsWith('Europe/') || CONSENT_TIME_ZONES.has(timeZone)
+}
+
 export type MetaAppEventsDecision =
   | { start: true; debug: boolean }
   | {
@@ -101,7 +131,10 @@ export function decideMetaAppEvents(input: {
   /** `production` for a store build; anything else is internal. */
   appVariant: string
   runningInTestLab: boolean
-  regionCode: string | null | undefined
+  /** Every country the device reports: its region setting, SIM or network. */
+  regionCodes: readonly (string | null | undefined)[]
+  /** The device's IANA time zone, which follows where the phone is. */
+  timeZone: string | null | undefined
 }): MetaAppEventsDecision {
   if (input.platform !== 'ios' && input.platform !== 'android') {
     return { start: false, reason: 'platform' }
@@ -111,7 +144,10 @@ export function decideMetaAppEvents(input: {
     return { start: false, reason: 'preview' }
   }
   if (input.runningInTestLab) return { start: false, reason: 'test_lab' }
-  if (META_CONSENT_REGIONS.has((input.regionCode ?? '').toUpperCase())) {
+  const consentRegion = input.regionCodes.some((code) =>
+    META_CONSENT_REGIONS.has((code ?? '').toUpperCase()),
+  )
+  if (consentRegion || isConsentTimeZone(input.timeZone)) {
     return { start: false, reason: 'consent_region' }
   }
   return { start: true, debug: input.isDevelopment }
@@ -148,6 +184,33 @@ function isRunningInTestLab(): boolean {
   }
 }
 
+/**
+ * The countries the device reports. On iOS the region is its own setting
+ * (Settings > General > Language & Region), so it is used as is. On Android
+ * the locale's country is only the language's: "English (United Kingdom)" is
+ * common in Malaysia and would wrongly read as the UK, while a German on
+ * "English (United States)" would read as the US. So Android uses the SIM's
+ * and the network's countries, and the locale only when it has neither.
+ */
+function deviceCountries(native: MetaAppEventsNativeModule): (string | null | undefined)[] {
+  const locale = getLocales()[0]?.regionCode
+  if (Platform.OS !== 'android') return [locale]
+  try {
+    const hints = native.getCountryHints?.() ?? []
+    return hints.length > 0 ? hints : [locale]
+  } catch {
+    return [locale]
+  }
+}
+
+function deviceTimeZone(): string | null {
+  try {
+    return getCalendars()[0]?.timeZone ?? null
+  } catch {
+    return null
+  }
+}
+
 let started = false
 /** Resolves true once the SDK started on this launch; null when it was not asked to. */
 let startResult: Promise<boolean> | null = null
@@ -168,7 +231,8 @@ export function startMetaAppEvents(): void {
       devOverride: env.EXPO_PUBLIC_META_APP_EVENTS_DEV === '1',
       appVariant: isDevelopment ? 'development' : releaseVariant(),
       runningInTestLab: isRunningInTestLab(),
-      regionCode: getLocales()[0]?.regionCode,
+      regionCodes: deviceCountries(native),
+      timeZone: deviceTimeZone(),
     })
     if (decision.start) {
       startResult = Promise.resolve(native.start(decision.debug)).then(
@@ -188,7 +252,7 @@ export function startMetaAppEvents(): void {
  * Bounds the whole lookup, so a stalled SDK never holds up the RevenueCat
  * attributes upload, which has five seconds for everything it sends.
  */
-export const META_ID_TIMEOUT_MS = 3_000
+export const META_ID_TIMEOUT_MS = 1_500
 
 function withTimeout<T>(promise: Promise<T>, fallback: T): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined

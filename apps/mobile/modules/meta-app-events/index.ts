@@ -13,6 +13,11 @@ export type MetaAppEventsNativeModule = {
   disable(): Promise<void>
   /** Meta's anonymous install ID (RevenueCat's `$fbAnonId`), or null before `start()`. */
   getAnonymousId?(): Promise<string | null>
+  /**
+   * Android only: the SIM's and mobile network's countries (uppercase ISO), for
+   * the consent-region check. Synchronous. Missing on iOS and in older builds.
+   */
+  getCountryHints?(): string[]
 }
 
 export function getMetaAppEventsModule(): MetaAppEventsNativeModule | null {

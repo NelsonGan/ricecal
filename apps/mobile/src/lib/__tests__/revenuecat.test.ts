@@ -367,6 +367,25 @@ describe('production revenue linking', () => {
       })
       expect(confirm).toHaveBeenCalledTimes(1)
     })
+
+    it('tries the device identifiers again after a failure', async () => {
+      metaAttribution.mockResolvedValue({ kind: 'set', id: 'XZ-anon' })
+      let attempts = 0
+      setPurchasesForTest({
+        ...fakeSdk(),
+        collectDeviceIdentifiers: () => {
+          attempts += 1
+          return attempts === 1 ? Promise.reject(new Error('native')) : Promise.resolve()
+        },
+      })
+      global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+      await identifyPurchaser('user-1', traits(null))
+      await settle()
+      await syncPurchaserAnalytics()
+      await settle()
+      await syncPurchaserAnalytics()
+      expect(attempts).toBe(2)
+    })
   })
 })
 

@@ -9564,15 +9564,23 @@ from Money2Time, which has run it since 1.9.1.
   - the device is a Google Play pre-launch test device (Firebase Test Lab,
     read from `@react-native-firebase/app`; a failed check counts as a real
     device);
-  - the device region is in the EEA, the UK or Switzerland, where ad
-    measurement needs consent the app does not ask for. The list also has the
-    places a device reports under their own region code while the GDPR or an
-    equivalent law applies: the EU's outermost regions and Åland (including
-    CLDR's `IC` and `EA`), the Crown Dependencies and Gibraltar.
+  - the device is in the EEA, the UK or Switzerland, where ad measurement
+    needs consent the app does not ask for. Any one signal is enough: on iOS
+    the region setting, on Android the SIM's or the mobile network's country
+    (the locale only when there is neither, because an Android locale's
+    country is the language's: "English (United Kingdom)" is common in
+    Malaysia, and a German may run "English (United States)"), and on both the
+    time zone (every `Europe/` zone, which also skips Russia, Ukraine and
+    Turkey, plus the outermost regions' and Atlantic islands' zones). The
+    country list also has the places a device reports under their own code
+    while the GDPR or an equivalent law applies: the EU's outermost regions
+    and Åland (including CLDR's `IC` and `EA`), the Crown Dependencies and
+    Gibraltar.
 
   Neither platform's SDK loads on its own, so a launch that does not start sends
-  Meta nothing, and a device whose region moves into the list stops sending
-  from that launch. On Android the startup provider is removed: with it the SDK
+  Meta nothing, and a device that moves into a consent region stops sending
+  from that launch. The Android module's started flag is per process, so a
+  JavaScript reload cannot start it twice and report the launch again. On Android the startup provider is removed: with it the SDK
   would load and fetch its settings from Meta at every launch, and after one
   start it would remember its switches and send launches before JavaScript
   decides. On iOS the SDK initializes only in `start()`; a launch that does not
@@ -9612,8 +9620,12 @@ from Money2Time, which has run it since 1.9.1.
   - It sends only for customers with a `$fbAnonId`. `getMetaAttribution()`
     decides it each launch: where Meta app events started it is the module's
     `getAnonymousId()`; in the EEA, UK and Switzerland it is deleted (`null`),
-    so somebody who moved there stops reaching Meta from that launch; in
-    development, preview and Play pre-launch builds it is left alone.
+    so somebody who moved there stops reaching Meta from their next signed-in
+    launch there; in development, preview and Play pre-launch builds it is left
+    alone. The deletion needs that launch: renewals RevenueCat reports from its
+    servers before it (someone who moved and never opens the app) still reach
+    Meta, and `$ip` and `$idfv` already collected stay on the customer. The
+    privacy policy says exactly this much.
   - `src/lib/revenuecat.ts` sends it only in the explicit attributes request
     (`deliverRevenueAttributes`), never through the SDK's `setFBAnonymousID`.
     RevenueCat makes `$fbAnonId` write-once: while it exists, sending it again,
@@ -9621,15 +9633,19 @@ from Money2Time, which has run it since 1.9.1.
     request's other attributes still save. The app sends it on each launch
     (what was delivered is kept in memory), so it counts that answer as
     delivered; any other error retries. A reinstall gets a new Meta ID, and
-    RevenueCat keeps the first one. Deleting with `null` works.
+    RevenueCat keeps the first one, so purchases after a reinstall are matched
+    to the first install's ID; a known limitation, as in Money2Time. Deleting
+    with `null` works.
   - On iOS, `collectDeviceIdentifiers` adds the IP and IDFV for Meta's match
     (and a zeroed `$idfa`, which RevenueCat treats as missing). Android skips
     it, because there it also collects the Android ID; Meta matches Android on
     `anon_id`. The IP and IDFV ride on the SDK's own attribute sync, so the
     first event after an install can reach Meta without them.
-  - The Meta lookup is bounded at 3 s inside the upload's 5 s budget and never
+  - The Meta lookup is bounded at 1.5 s inside the upload's 5 s budget and never
     throws, and the device-identifier call is not awaited, so a stalled Meta SDK
-    cannot hold up `$posthogUserId`, `$firebaseAppInstanceId` or a purchase.
+    cannot hold up `$posthogUserId`, `$firebaseAppInstanceId` or a purchase for
+    more than that. A failed device-identifier call is tried again on the next
+    sync.
   - In a development bundle the upload runs only with
     `EXPO_PUBLIC_META_APP_EVENTS_DEV=1`, and then carries `$fbAnonId` alone: no
     product analytics identifiers leave a development build.
