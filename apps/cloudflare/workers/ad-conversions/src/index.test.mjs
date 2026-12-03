@@ -70,6 +70,10 @@ test('asks RevenueCat to retry without a token, or when TikTok may take it later
   assert.equal(noToken.status, 503)
   const limited = tiktok({ code: 40100 })
   assert.equal((await handleRequest(post(webhook()), ENV, limited.fetcher)).status, 502)
+  // Partial success: one of the two events failed, so the whole webhook is
+  // resent and TikTok drops the copy of the other by event_id.
+  const partial = tiktok({ code: 20001, message: 'partial success' })
+  assert.equal((await handleRequest(post(webhook()), ENV, partial.fetcher)).status, 502)
   const down = async () => new Response('bad gateway', { status: 502 })
   assert.equal((await handleRequest(post(webhook()), ENV, down)).status, 502)
 })

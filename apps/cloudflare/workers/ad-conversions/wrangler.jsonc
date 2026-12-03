@@ -17,7 +17,7 @@
     // Each store app's TikTok App ID (TikTok Events Manager, the app data
     // source; ad account 7715057548025675828), the Events API's
     // event_source_id. The app has the same IDs in
-    // apps/mobile/src/lib/tiktok-app-events.ts.
+    // apps/mobile/src/lib/tiktok-config.ts.
     "TIKTOK_IOS_APP_ID": "7715056534060859393",
     "TIKTOK_ANDROID_APP_ID": "7715056634166247476",
     // A TikTok test event code (Events Manager → the app → Test events). Set

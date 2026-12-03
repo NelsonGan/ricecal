@@ -183,22 +183,29 @@ export function accessTokenFor(platform: 'ios' | 'android', env: TikTokEnv): str
 
 export type SendResult =
   | { ok: true }
-  | { ok: false; retry: boolean; status: number; code: number | null }
-
-/** TikTok's "too many requests" code. */
-const RATE_LIMITED = 40100
+  | { ok: false; status: number; code: number | null; retryable: boolean }
 
 /**
- * Whether a refusal may pass if RevenueCat sends the webhook again: no answer,
- * a server error (HTTP 5xx or a 5xxxx code), a rate limit, or an answer that
- * was not TikTok's JSON. Anything else (a bad token, a missing permission such
- * as the Events API allowlist, a rejected field) fails the same way every
- * time, so a retry would only spend RevenueCat's five attempts.
+ * TikTok answers worth delivering again later, from its API return codes
+ * (business-api.tiktok.com/portal/docs?id=1737172488964097): 20001 partly
+ * succeeded (a resend is deduplicated by event_id); 40016, 40100, 40132 and
+ * 40133 are rate limits. 5xxxx (service errors) and 6xxxx (maintenance) are
+ * retried by range. The same list as Money2Time's relay.
+ */
+export const TIKTOK_RETRY_CODES: ReadonlySet<number> = new Set([20001, 40016, 40100, 40132, 40133])
+
+/**
+ * Whether RevenueCat should deliver the webhook again: yes for no answer (a
+ * network error or timeout), an HTTP 5xx or 429, a code above, or a 5xxxx or
+ * 6xxxx server code; no for any other 4xxxx code (a bad request, token or
+ * permission, such as a missing Events API allowlist), which would fail the
+ * same way on all five retries.
  */
 export function isRetryable(status: number, code: number | null): boolean {
   if (status === 0 || status >= 500 || status === 429) return true
+  // No code: an unreadable 200 is a glitch worth retrying; a bare 4xx is not.
   if (code === null) return status === 200
-  return code === RATE_LIMITED || code >= 50000
+  return TIKTOK_RETRY_CODES.has(code) || code >= 50000
 }
 
 const SEND_TIMEOUT_MS = 10_000
@@ -230,8 +237,13 @@ export async function sendTikTokEvents(
     }
     // TikTok answers HTTP 200 with a non-zero code for errors.
     if (response.status === 200 && code === 0) return { ok: true }
-    return { ok: false, retry: isRetryable(response.status, code), status: response.status, code }
+    return {
+      ok: false,
+      status: response.status,
+      code,
+      retryable: isRetryable(response.status, code),
+    }
   } catch {
-    return { ok: false, retry: true, status: 0, code: null }
+    return { ok: false, status: 0, code: null, retryable: true }
   }
 }

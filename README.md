@@ -9789,8 +9789,11 @@ trials and purchases our TikTok ads bring in, so a campaign shows a real cost
 per install and per trial, and an App promotion campaign can optimise for them.
 Like Meta's, it is ad measurement, not an analytics provider: no custom event,
 property or diary data goes to TikTok. It ships in 1.4.3; older builds send
-TikTok nothing. Ported from Money2Time (its PR #832), with the same event names
-and mapping, so both apps report alike.
+TikTok nothing. Ported from Money2Time (its PR #832): the event names, the
+purchase-to-event mapping, the relay's event and retry rules and the
+purchase-tracking guard follow it, so both apps report alike. The start rule is
+RiceCal's own, shared with Meta (`src/lib/ad-measurement.ts`), which also reads
+the SIM, network and time zone.
 
 - **TikTok side.** Ad account (advertiser) `7715057548025675828` in Business
   Center `7715057462168190996`, shared with Money2Time. Events Manager has one
@@ -9798,7 +9801,7 @@ and mapping, so both apps report alike.
   - iOS: App Store ID `6795558595`, TikTok App ID `7715056534060859393`;
   - Android: `com.nelsongan.ricecal`, TikTok App ID `7715056634166247476`.
 - **Configuration.** The TikTok App IDs are public and checked in
-  (`TIKTOK_APPS` in `src/lib/tiktok-app-events.ts`). Each app's **App Secret**,
+  (`TIKTOK_APPS` in `src/lib/tiktok-config.ts`). Each app's **App Secret**,
   which the SDK signs its requests with, comes from the build's environment, so
   it stays out of the repository:
   - `EXPO_PUBLIC_TIKTOK_IOS_APP_SECRET` and
@@ -9908,11 +9911,15 @@ and mapping, so both apps report alike.
     `TIKTOK_IOS_ACCESS_TOKEN`, `TIKTOK_ANDROID_ACCESS_TOKEN`). Without the
     first, every request answers 503; without a token, 503 too, and RevenueCat
     retries for about 2.5 hours.
-  - **TikTok's answer.** No answer, an HTTP 5xx or 429, a `5xxxx` code or the
-    rate-limit code `40100` answer 502, so RevenueCat retries. Any other
-    refusal (a bad token, no permission such as the missing allowlist, a
-    rejected field) fails the same way every time, so it answers 200 with
-    `error: upstream_rejected` and TikTok's code, and is logged as `rejected`.
+  - **TikTok's answer.** No answer, an HTTP 5xx or 429, a partial success
+    (`20001`: one of the two events failed), a rate limit (`40016`, `40100`,
+    `40132`, `40133`) or a `5xxxx`/`6xxxx` server code answer 502, so
+    RevenueCat retries; TikTok drops the copies of what did arrive by
+    `event_id` (`TIKTOK_RETRY_CODES` in `src/tiktok.ts`, Money2Time's list).
+    Any other refusal (a bad token, no permission such as the missing
+    allowlist, a rejected field) fails the same way every time, so it answers
+    200 with `error: upstream_rejected` and TikTok's code, and is logged with
+    the outcome `upstream_rejected`.
   - **Limits.** TikTok's Events API for app events is allowlist-only: until
     TikTok enables it for the ad account, TikTok refuses the Worker's requests
     and trial conversions are not counted. Everything else works without it.

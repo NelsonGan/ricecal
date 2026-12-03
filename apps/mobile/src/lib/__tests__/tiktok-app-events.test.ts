@@ -9,7 +9,8 @@ jest.mock('@react-native-firebase/app', () => ({
 }))
 
 import { env as sharedEnv } from '../env'
-import { getTikTokAppConfig, TIKTOK_APPS, tiktokEventsForPurchase } from '../tiktok-app-events'
+import { tiktokEventsForPurchase } from '../tiktok-app-events'
+import { getTikTokAppConfig, TIKTOK_APPS } from '../tiktok-config'
 
 type Api = typeof import('../tiktok-app-events')
 type Env = typeof sharedEnv

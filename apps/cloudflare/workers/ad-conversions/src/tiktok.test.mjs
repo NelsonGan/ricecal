@@ -142,25 +142,30 @@ test("posts the Events API body and reads TikTok's code", async () => {
     'token',
     async () => new Response(JSON.stringify({ code: 40001, message: 'no permission' })),
   )
-  assert.deepEqual(refused, { ok: false, retry: false, status: 200, code: 40001 })
+  assert.deepEqual(refused, { ok: false, status: 200, code: 40001, retryable: false })
   const offline = await sendTikTokEvents(result, 'token', async () => {
     throw new Error('offline')
   })
-  assert.deepEqual(offline, { ok: false, retry: true, status: 0, code: null })
+  assert.deepEqual(offline, { ok: false, status: 0, code: null, retryable: true })
 })
 
 test('retries only what may pass next time', () => {
-  // No answer, server errors, rate limits, and an answer that was not TikTok's.
+  // No answer, server errors and an answer that was not TikTok's.
   assert.equal(isRetryable(0, null), true)
   assert.equal(isRetryable(503, null), true)
   assert.equal(isRetryable(429, null), true)
-  assert.equal(isRetryable(200, 40100), true)
-  assert.equal(isRetryable(200, 50002), true)
   assert.equal(isRetryable(200, null), true)
+  // Partial success (one of Subscribe and Purchase failed): resent, and TikTok
+  // drops the copy of the one that arrived by event_id.
+  assert.equal(isRetryable(200, 20001), true)
+  // Rate limits, service errors and maintenance.
+  for (const code of [40016, 40100, 40132, 40133, 50000, 50002, 60001]) {
+    assert.equal(isRetryable(200, code), true, String(code))
+  }
   // Permanent: a bad token, no permission (the Events API allowlist), bad input.
-  assert.equal(isRetryable(200, 40001), false)
-  assert.equal(isRetryable(200, 40105), false)
-  assert.equal(isRetryable(200, 40002), false)
+  for (const code of [40001, 40002, 40105, 40118]) {
+    assert.equal(isRetryable(200, code), false, String(code))
+  }
   assert.equal(isRetryable(401, null), false)
   assert.equal(isRetryable(400, 40002), false)
 })

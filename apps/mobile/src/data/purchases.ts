@@ -50,6 +50,23 @@ export function isUserCancelled(error: unknown): boolean {
   return (error as { userCancelled?: boolean })?.userCancelled === true
 }
 
+type PurchasesModule = typeof import('react-native-purchases')['default']
+
+const importPurchases = async (): Promise<PurchasesModule> =>
+  (await import('react-native-purchases')).default
+
+let loadPurchases = importPurchases
+
+/**
+ * Hand the purchase calls below a stand-in SDK. The only way there is one: jest
+ * keeps the dynamic import a real one, and the VM refuses it without
+ * `--experimental-vm-modules` (the same reason `setPurchasesForTest` exists in
+ * `lib/revenuecat.ts`).
+ */
+export function setPurchasesSdkForTest(fake: PurchasesModule | null): void {
+  loadPurchases = fake ? async () => fake : importPurchases
+}
+
 /**
  * Starts a purchase. Imported lazily so the module is not loaded on a build whose
  * key is a placeholder: `react-native-purchases` throws on first use when it has
@@ -57,7 +74,7 @@ export function isUserCancelled(error: unknown): boolean {
  */
 export async function purchasePlan(plan: Plan): Promise<void> {
   if (!(await ensurePurchasesConfigured())) throw new PurchasesUnavailable()
-  const Purchases = (await import('react-native-purchases')).default
+  const Purchases = await loadPurchases()
   await withPurchaser(async () => {
     const offerings = await Purchases.getOfferings()
     const current = offerings.current
@@ -81,13 +98,30 @@ export async function purchasePlan(plan: Plan): Promise<void> {
 
     // TikTok's StartTrial / Subscribe / Purchase, from the app at the moment of
     // the sale (README: TikTok app events). A restore never reaches this line,
-    // and neither does a cancelled sheet (it throws). Not awaited: ad
-    // measurement must not hold up the paywall.
-    const tiktok = toTikTokPurchase(target, customerInfo, transaction?.transactionIdentifier)
-    if (tiktok) void reportTikTokPurchase(tiktok)
+    // and neither does a cancelled sheet (it throws).
+    reportPurchaseToTikTok(target, customerInfo, transaction?.transactionIdentifier)
   })
   // Nothing is written here. The webhook updates `subscriptions`, and the app
   // reads it — one source of truth for what the user is entitled to.
+}
+
+/**
+ * Hands a completed purchase to TikTok app events. Never throws and is not
+ * awaited: the customer has been charged by now, so nothing about ad
+ * measurement, not even reading the store's answer, may turn the purchase into
+ * a failure or hold up the paywall.
+ */
+function reportPurchaseToTikTok(
+  pkg: PurchasedPackage,
+  info: PurchasedCustomerInfo,
+  transactionId: string | null | undefined,
+): void {
+  try {
+    const purchase = toTikTokPurchase(pkg, info, transactionId)
+    if (purchase) void reportTikTokPurchase(purchase).catch(() => {})
+  } catch {
+    // An answer shaped unlike the SDK's types: TikTok hears nothing.
+  }
 }
 
 /** The slice of a RevenueCat package TikTok's purchase events read. */
@@ -295,7 +329,7 @@ export function hasFreeTrial(
 export async function fetchPlanPrices(): Promise<PlanPrices> {
   if (!(await ensurePurchasesConfigured())) throw new PurchasesUnavailable()
 
-  const Purchases = (await import('react-native-purchases')).default
+  const Purchases = await loadPurchases()
   const current = (await Purchases.getOfferings()).current
   if (!current) throw new Error('No offering is live')
 
@@ -375,7 +409,7 @@ export async function fetchPlanPrices(): Promise<PlanPrices> {
  */
 export async function restorePurchases(): Promise<boolean> {
   if (!(await ensurePurchasesConfigured())) throw new PurchasesUnavailable()
-  const Purchases = (await import('react-native-purchases')).default
+  const Purchases = await loadPurchases()
   const info = await withPurchaser(() => Purchases.restorePurchases())
   return Boolean(info?.entitlements?.active?.[PRO_ENTITLEMENT])
 }
