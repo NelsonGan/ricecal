@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { type ReactNode, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -48,6 +48,13 @@ export function useStartWorkoutSheet() {
       }),
     )
 
+  // A list that could not be fetched is not an empty one: "No routines yet"
+  // over routines that simply did not load reads as lost routines.
+  const unavailable =
+    !routines.data && (routines.isPaused || routines.isError)
+      ? NOT_LOADED[routines.isPaused ? 'offline' : 'unreachable']
+      : null
+
   const sheet = (
     <>
       <Sheet
@@ -81,16 +88,8 @@ export function useStartWorkoutSheet() {
             </View>
           ) : (
             <Note
-              icon={
-                !routines.data && (routines.isPaused || routines.isError)
-                  ? NOT_LOADED[routines.isPaused ? 'offline' : 'unreachable'].icon
-                  : { set: 'system', name: 'guide-book' }
-              }
-              text={
-                !routines.data && (routines.isPaused || routines.isError)
-                  ? t(NOT_LOADED[routines.isPaused ? 'offline' : 'unreachable'].title)
-                  : t('workouts:routines.emptyTitle')
-              }
+              icon={unavailable ? unavailable.icon : { set: 'system', name: 'guide-book' }}
+              text={unavailable ? t(unavailable.title) : t('workouts:routines.emptyTitle')}
             />
           )}
         </View>
@@ -161,7 +160,7 @@ function Row({
 }
 
 /** No routines to list, or none that could be fetched: one quiet line. */
-function Note({ icon, text }: { icon: IconRef; text: string }): ReactNode {
+function Note({ icon, text }: { icon: IconRef; text: string }) {
   return (
     <View className="flex-row items-center gap-3 py-2">
       <View className="w-11 items-center">
