@@ -1,6 +1,6 @@
 {
   "name": "@ricecal/mobile",
-  "version": "1.4.3",
+  "version": "1.4.2",
   "main": "expo-router/entry",
   "private": true,
   "scripts": {

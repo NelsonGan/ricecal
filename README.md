@@ -9788,8 +9788,9 @@ TikTok's SDK lets TikTok Ads Manager count the installs, app launches, free
 trials and purchases our TikTok ads bring in, so a campaign shows a real cost
 per install and per trial, and an App promotion campaign can optimise for them.
 Like Meta's, it is ad measurement, not an analytics provider: no custom event,
-property or diary data goes to TikTok. It ships in 1.4.3; older builds send
-TikTok nothing. Ported from Money2Time (its PR #832): the event names, the
+property or diary data goes to TikTok. It ships in 1.4.2 (the version in
+preparation when it landed, so 1.4.2 build 349 in TestFlight predates it);
+earlier builds send TikTok nothing. Ported from Money2Time (its PR #832): the event names, the
 purchase-to-event mapping, the relay's event and retry rules and the
 purchase-tracking guard follow it, so both apps report alike. The start rule is
 RiceCal's own, shared with Meta (`src/lib/ad-measurement.ts`), which also reads
