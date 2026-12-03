@@ -4909,18 +4909,19 @@ joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
 
 **The two streaks ride in the title row while the month is open**
-(`CalendarStreaks`), as two pills where the day view has its food streak pill
-alone: days in a row with food logged, and weeks in a row with a workout, from
-`logging_streak()` and `workout_overview()`. A day for food and a week for
-training, because those are the rhythms each is kept on: a daily training
-streak would break on every rest day. They were two tiles over the grid, the
-largest thing above it; the title row's empty right side holds them for free.
-The pills are tighter than a `Badge` so both fit beside the view buttons and the
-title with their units, since a bare "14" by a dumbbell read as a count of
-workouts; a long date title shrinks to make room. Neither pill draws a zero
-while its request is out, and each shows a lone `—` when it is held offline
-with nothing cached. The week streak is the server's, so a workout still in the
-outbox has its badge on the grid before it moves the pill.
+(`CalendarStreaks`), as one white pill where the day view has its food streak
+pill alone: a flame and the days in a row with food logged, a hairline, then a
+dumbbell and the weeks in a row with a workout, from `logging_streak()` and
+`workout_overview()`. A day for food and a week for training, because those are
+the rhythms each is kept on: a daily training streak would break on every rest
+day. The pill is the height of the view buttons opposite it and sits on the same
+slab, so the row reads as two matching ends. Two tiles over the grid were the
+largest thing above it, and two coloured pills with their units written out
+crowded the title; the drawings carry the unit on sight, and the screen reader
+is told "Food streak: 15 days, Workout streak: 14 weeks". Neither figure draws
+a zero while its request is out, and each shows a lone `—` when it is held
+offline with nothing cached. The week streak is the server's, so a workout
+still in the outbox has its badge on the grid before it moves the pill.
 
 **A trained day carries a dumbbell badge** on its plate's lower corner, from
 `useWorkoutDates` plus the workouts still in this phone's outbox, so one
@@ -4931,17 +4932,19 @@ this one, and so was a green dumbbell: the yellow one is the app's drawing for
 a workout everywhere else. A day's button says "workout logged" after its
 verdict.
 
-**Under the grid, one card counts the month** in four columns, which are the
-key as well: days under goal, over it and not logged, each count under a cell
-in miniature, then workouts under the dumbbell (every workout, so two on one
-day are two). A key that only decoded the colours wrapped into two ragged lines
-beside the add button and said nothing a reader wanted; counts are worth
-reading, and they explain the outlines on the way. The counts come from the
-same `markFor` the cells are drawn with, so they cannot disagree with the grid,
-and they wait for both halves to answer, for the reason the verdicts wait. The
-card stops short of the add button's column: a month short enough not to
-scroll leaves the page at rest with the button over the card's last count, and
-that is the screen as first seen.
+**Under the grid, one flat strip counts the month** in four columns, which are
+the key as well: days under goal, over it and not logged, each count beside a
+cell outline in miniature, then workouts beside the dumbbell (every workout, so
+two on one day are two). A key that only decoded the colours wrapped into two
+ragged lines beside the add button and said nothing a reader wanted; counts are
+worth reading, and they explain the outlines on the way. It is the track's grey
+with no slab, a caption to the grid: a raised white card beside the raised add
+button read as a second control. The counts come from the same `markFor` the
+cells are drawn with, so they cannot disagree with the grid, and they wait for
+both halves to answer, for the reason the verdicts wait. The strip stops short
+of the add button's column: a month short enough not to scroll leaves the page
+at rest with the button over the strip's last count, and that is the screen as
+first seen.
 
 **It reaches back a year, as the strip and the diary do**, so trained days
 older than that are no longer on any month: the Workouts page's own calendar

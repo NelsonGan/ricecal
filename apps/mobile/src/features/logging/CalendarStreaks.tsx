@@ -2,7 +2,9 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useStreak, useWorkoutOverview } from '@/data'
-import { Badge, cn, Icon, type IconProps, Skeleton, Text } from '@/ui'
+import { radius, slab } from '@/theme/tokens'
+import { useTheme } from '@/theme/useTheme'
+import { cn, Icon, type IconProps, Skeleton, Squish, Text } from '@/ui'
 
 /**
  * The two streaks over the month: days in a row with food logged, and weeks in
@@ -10,10 +12,11 @@ import { Badge, cn, Icon, type IconProps, Skeleton, Text } from '@/ui'
  * open, where the day view has its food streak pill alone, and the calendar
  * under them is the evidence for both.
  *
- * Two pills rather than the pair of tiles they were, which were the largest
- * thing above the grid. Tighter than a `Badge` (less padding, a smaller
- * drawing) so both fit beside the view buttons and the title with their units:
- * a bare "14" by a dumbbell read as a count of workouts.
+ * One white pill on a slab, the height of the view buttons opposite it, so the
+ * row reads as two matching ends. It replaced two coloured pills with their
+ * units written out, which crowded the title; the flame and the dumbbell carry
+ * the unit on sight, and the screen reader, which has neither, is told "Food
+ * streak: 15 days, Workout streak: 14 weeks".
  *
  * A day for food and a week for training, because those are the rhythms each
  * is kept on: nobody trains every day, and a daily training streak would break
@@ -21,39 +24,47 @@ import { Badge, cn, Icon, type IconProps, Skeleton, Text } from '@/ui'
  */
 export function CalendarStreaks({ className }: { className?: string }) {
   const { t } = useTranslation(['logging'])
+  const { isDark } = useTheme()
   const food = useStreak()
   const overview = useWorkoutOverview()
 
+  // Nothing until a count is known, and a symbol when it cannot be: "0" is a
+  // sentence about the user, and the wrong one on every account that has a
+  // streak.
+  const days =
+    food.isError || (food.isPending && food.isPaused) ? '—' : food.isPending ? null : food.current
+  const weeks = overview.data
+    ? overview.data.weekStreak
+    : overview.isPending && !overview.isPaused
+      ? null
+      : '—'
+
+  const said = (label: string, value: number | string | null, unit: 'days' | 'weeks') =>
+    `${label}: ${typeof value === 'number' ? t(`logging:calendar.${unit}`, { count: value }) : '—'}`
+
   return (
-    <View className={cn('flex-row gap-1.5', className)}>
-      <StreakPill
-        tone="kaya"
-        icon={{ set: 'body', name: 'flame-burn' }}
-        label={t('logging:calendar.foodStreak')}
-        // Nothing until the count is known, and a symbol when it cannot be:
-        // "0 days" is a sentence about the user, and the wrong one on every
-        // account that has a streak.
-        value={
-          food.isError || (food.isPending && food.isPaused)
-            ? '—'
-            : food.isPending
-              ? null
-              : t('logging:calendar.days', { count: food.current })
-        }
-      />
-      <StreakPill
-        tone="pandan"
-        icon={{ set: 'body', name: 'dumbbell' }}
-        label={t('logging:calendar.workoutStreak')}
-        value={
-          overview.data
-            ? t('logging:calendar.weeks', { count: overview.data.weekStreak })
-            : overview.isPending && !overview.isPaused
-              ? null
-              : '—'
-        }
-      />
-    </View>
+    <Squish
+      // A card's rule rather than a button's: in dark mode the slab under a
+      // surface reads as a smudge, so the outline carries the edge instead.
+      depth={isDark ? 0 : slab.sm}
+      radius={radius.full}
+      containerClassName={className}
+      slabClassName="bg-line"
+      className={cn(
+        'h-[38px] flex-row items-center gap-2.5 bg-surface px-3',
+        isDark && 'border border-line',
+      )}
+      accessible
+      accessibilityLabel={`${said(t('logging:calendar.foodStreak'), days, 'days')}, ${said(
+        t('logging:calendar.workoutStreak'),
+        weeks,
+        'weeks',
+      )}`}
+    >
+      <Streak icon={{ set: 'body', name: 'flame-burn' }} value={days} />
+      <View className="h-4 w-px bg-line-strong" />
+      <Streak icon={{ set: 'body', name: 'dumbbell' }} value={weeks} />
+    </Squish>
   )
 }
 
@@ -64,38 +75,19 @@ type IconChoice = IconProps extends infer T
     : never
   : never
 
-const inks = { kaya: 'text-kaya-ink', pandan: 'text-pandan-ink' } as const
-
-/**
- * One streak: its drawing and its figure, the name said rather than drawn. The
- * icon and the tone tell the two apart on sight, and the screen reader, which
- * has neither, gets "Food streak: 15 days".
- */
-function StreakPill({
-  tone,
-  icon,
-  label,
-  value,
-}: {
-  tone: keyof typeof inks
-  icon: IconChoice
-  label: string
-  /** Null while it loads. */
-  value: string | null
-}) {
-  // A pill-sized placeholder, so the row does not grow a line when it lands.
-  if (value === null) return <Skeleton width={84} height={38} className="rounded-full" />
+/** One streak: its drawing and its figure. Null while it loads. */
+function Streak({ icon, value }: { icon: IconChoice; value: number | string | null }) {
   return (
-    <Badge
-      tone={tone}
-      className="gap-1 px-2.5"
-      accessible
-      accessibilityLabel={`${label}: ${value}`}
-    >
-      <Icon {...icon} size={16} />
-      <Text variant="caption" className={inks[tone]} numberOfLines={1}>
-        {value}
-      </Text>
-    </Badge>
+    <View className="flex-row items-center gap-1">
+      <Icon {...icon} size={18} />
+      {value === null ? (
+        // The figure's own size, so the pill does not change width when it lands.
+        <Skeleton width={16} height={16} className="rounded-[4px]" />
+      ) : (
+        <Text variant="button" className="text-[17px] text-heading" maxFontSizeMultiplier={1.3}>
+          {value}
+        </Text>
+      )}
+    </View>
   )
 }

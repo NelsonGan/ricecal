@@ -17,7 +17,7 @@ import {
 import { datePattern } from '@/lib/dates'
 import { useThemeColors } from '@/theme/useTheme'
 import type { DateStripMark } from '@/ui'
-import { Card, cn, Icon, IconButton, Skeleton, Tappable, Text } from '@/ui'
+import { cn, Icon, IconButton, Skeleton, Tappable, Text } from '@/ui'
 import { MealPhoto } from '../shared/MealPhoto'
 import { monthEnd, monthWeeks, stepMonth, weekdayColumns } from './month'
 import { markFor } from './week'
@@ -420,47 +420,52 @@ export function MonthCalendar({
       {/* Kept out of the add button's column (its 54pt and a gap). A month
           short enough not to scroll leaves the page at rest with the button
           floating over the card's last column, and that is the screen as
-          first seen. */}
-      <Card flush className="mr-[66px]" contentClassName="flex-row px-1 py-3">
-        {LEGEND.map((kind, index) => {
+          first seen.
+
+          A flat strip in the track's grey rather than a white card: it is a
+          caption to the grid, and a raised card beside the raised add button
+          read as a second control. */}
+      <View className="mr-[66px] min-h-[54px] flex-row items-center rounded-[20px] bg-track px-1 py-2">
+        {LEGEND.map((kind) => {
           const count = counts?.[kind]
           const word = t(`logging:calendar.legend.${kind}`, { count: count ?? 0 })
           return (
             <View
               key={kind}
-              className={cn(
-                'min-w-0 flex-1 items-center gap-1 px-0.5',
-                index > 0 && 'border-line border-l',
-              )}
+              className="min-w-0 flex-1 items-center gap-0.5 px-0.5"
               accessible
               accessibilityLabel={count === undefined ? word : `${count} ${word}`}
             >
-              <View className="h-6 items-center justify-center">
+              <View className="flex-row items-center gap-1.5">
                 {kind === 'workout' ? (
-                  <Icon set="body" name="dumbbell" size={24} />
+                  <Icon set="body" name="dumbbell" size={18} />
                 ) : (
                   <View
                     className={cn(
-                      'h-5 w-5 rounded-[6px] border-2',
+                      'h-4 w-4 rounded-[5px] border-2',
                       // Dotted in a stronger line: a cell's dash, shrunk to
-                      // 20pt, drew a broken ring rather than a dashed square.
+                      // 16pt, drew a broken ring rather than a dashed square.
                       kind === 'missed'
                         ? 'border-line-strong border-dotted'
-                        : cn('bg-track', outlines[kind]),
+                        : cn('bg-surface', outlines[kind]),
                     )}
                   />
                 )}
+                <Text
+                  variant="button"
+                  className="text-[17px] text-heading"
+                  maxFontSizeMultiplier={1.3}
+                >
+                  {count ?? ' '}
+                </Text>
               </View>
-              <Text variant="numeric" maxFontSizeMultiplier={1.3}>
-                {count ?? ' '}
-              </Text>
               <Text variant="micro" className="text-center text-muted" numberOfLines={2}>
                 {word}
               </Text>
             </View>
           )
         })}
-      </Card>
+      </View>
     </View>
   )
 }
