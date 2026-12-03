@@ -193,6 +193,23 @@ describe('a reconcile that fails', () => {
     expect(reporter).not.toHaveBeenCalled()
   })
 
+  // A signed-in phone whose token lapsed can send a sync with the anon key while
+  // the refresh is still out, and every table and function refuses it the same
+  // way. PostgREST answers 401 for that, and 403 when a signed-in user is
+  // refused, so only the 403 says anything about the function.
+  it('sent with no signed-in token is not reported', async () => {
+    failWith({
+      error: {
+        message: 'permission denied for function reconcile_activity_sessions',
+        code: '42501',
+      },
+      status: 401,
+    })
+    await sync([run()])
+    expect(supabase.from).toHaveBeenCalledWith('activity_sessions')
+    expect(reporter).not.toHaveBeenCalled()
+  })
+
   it('with any other refusal of the token is still reported', async () => {
     for (const [code, message] of [
       ['PGRST301', 'JWT could not be decoded'],
