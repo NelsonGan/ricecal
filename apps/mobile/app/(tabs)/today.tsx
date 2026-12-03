@@ -50,14 +50,13 @@ import { EntryList, MacroBars, ScreenTitle } from '@/features/shared'
 import { useTutorialOffer } from '@/features/tutorial'
 import {
   ActivityCard,
-  defaultWorkoutName,
   openLogger,
   removeWorkoutFromHealth,
   useAskedDelete,
   useDayWorkouts,
   useHasActiveWorkout,
   useQueuedWorkoutSheet,
-  useWorkoutStarter,
+  useStartWorkoutSheet,
   WorkoutItem,
 } from '@/features/workouts'
 import { datePattern } from '@/lib/dates'
@@ -1030,15 +1029,17 @@ function openRowCount() {
  * The add button, and what it adds: food first, because that is what this
  * screen is for and what it is pressed for nearly every time, then a workout,
  * which used to be three taps away behind the activity card and the Workouts
- * page. A running workout is resumed rather than replaced. Above those, the
- * dish search for a meal with no photo, and an activity done away from the
- * phone, each otherwise one card or one screen further in. An activity lands on
- * the day being looked at, as one from the activity card does.
+ * page. It asks which one first, the user's routines above an empty workout,
+ * since a blank logger meant adding every exercise again. A running workout is
+ * resumed rather than replaced. Above those, the dish search for a meal with no
+ * photo, and an activity done away from the phone, each otherwise one card or
+ * one screen further in. An activity lands on the day being looked at, as one
+ * from the activity card does.
  */
 function AddButton({ openRows }: { openRows: OpenRows }) {
   const { t } = useTranslation(['activity', 'common', 'logging', 'workouts'])
   const router = useRouter()
-  const starter = useWorkoutStarter()
+  const starter = useStartWorkoutSheet()
   const { selectedDate } = useSelectedDate()
   const open = useSyncExternalStore(openRows.subscribe, openRows.read) > 0
   if (open) return null
@@ -1065,7 +1066,7 @@ function AddButton({ openRows }: { openRows: OpenRows }) {
                 key: 'workout',
                 label: t('logging:today.startWorkout'),
                 icon: { set: 'body', name: 'dumbbell' },
-                onPress: () => starter.start({ name: defaultWorkoutName(t), source: 'today' }),
+                onPress: starter.open,
               },
           {
             key: 'search',
@@ -1082,7 +1083,7 @@ function AddButton({ openRows }: { openRows: OpenRows }) {
           },
         ]}
       />
-      {starter.dialog}
+      {starter.sheet}
     </>
   )
 }

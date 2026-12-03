@@ -135,14 +135,7 @@ export function RoutineCard({
   const { t } = useTranslation(['workouts', 'common'])
   const first = routine.exercises[0]
   const library = useExerciseLibrary()
-  const last = routine.lastUsedAt ? parseISO(routine.lastUsedAt) : null
-  // The year only when it is not this one, as a diary date would.
-  const date = last
-    ? format(
-        last,
-        datePattern(last.getFullYear() === new Date().getFullYear() ? 'dayMonth' : 'dayMonthYear'),
-      )
-    : null
+  const date = lastDoneDate(routine)
   const when = date ? t('workouts:routines.lastDone', { date }) : t('workouts:routines.never')
   // Names as saved: they stay English in every language (see the catalogue),
   // so a plain comma joins them everywhere.
@@ -185,6 +178,64 @@ export function RoutineCard({
           {exercises}
         </Text>
       ) : null}
+    </Card>
+  )
+}
+
+/** When a routine was last done, "28 Nov", or null for one never done. */
+function lastDoneDate(routine: Pick<Routine, 'lastUsedAt'>): string | null {
+  const last = routine.lastUsedAt ? parseISO(routine.lastUsedAt) : null
+  if (!last) return null
+  // The year only when it is not this one, as a diary date would.
+  return format(
+    last,
+    datePattern(last.getFullYear() === new Date().getFullYear() ? 'dayMonth' : 'dayMonthYear'),
+  )
+}
+
+/**
+ * A routine to start from Today's "Start workout" sheet. `RoutineCard` without
+ * its Start button: the sheet exists to start one, so the whole card does, and
+ * opening the routine instead is the Workouts page's job.
+ */
+export function RoutinePickCard({ routine, onPress }: { routine: Routine; onPress: () => void }) {
+  const { t } = useTranslation(['workouts'])
+  const first = routine.exercises[0]
+  const library = useExerciseLibrary()
+  const date = lastDoneDate(routine)
+  const when = date ? t('workouts:routines.lastDone', { date }) : t('workouts:routines.never')
+  const exercises = routine.exercises.map((exercise) => exercise.exercise_name).join(', ')
+
+  return (
+    <Card
+      flush
+      contentClassName="flex-row items-center gap-3 p-3"
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[routine.name, exercises, when].filter(Boolean).join(', ')}
+      accessibilityHint={t('workouts:start.routine')}
+    >
+      <ExerciseArt
+        exerciseId={first?.exercise_id ?? ''}
+        category={first ? library.byId(first.exercise_id)?.category : undefined}
+        size={52}
+      />
+      <View className="min-w-0 flex-1 gap-1">
+        <Text variant="label" numberOfLines={1}>
+          {routine.name}
+        </Text>
+        {exercises ? (
+          <Text variant="meta" numberOfLines={1}>
+            {exercises}
+          </Text>
+        ) : null}
+        {date ? (
+          <View className="flex-row">
+            <Metric icon={<Icon set="system" name="calendar" size={16} />} text={date} />
+          </View>
+        ) : null}
+      </View>
+      <RowChevron />
     </Card>
   )
 }
