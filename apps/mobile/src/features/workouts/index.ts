@@ -67,6 +67,7 @@ export { plansToRoutine, routinePlans, templateRoutine, toPlans } from './routin
 export { type RoutineUpdate, routineChanges, updatedRoutine } from './routineUpdate'
 export { SessionExercises, SessionFigures } from './SessionBody'
 export { DiscardDialog, type FinishParams, StaleWorkoutDialog } from './StaleWorkoutDialog'
+export { useStartWorkoutSheet } from './StartWorkoutSheet'
 export { asCategory, asEquipment } from './search'
 export { workoutShareText } from './shareText'
 export { defaultWorkoutName, discardWorkout, useWorkoutStarter } from './start'
