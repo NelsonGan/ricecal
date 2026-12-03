@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import ObjectiveC
 import TikTokBusinessSDK
 import UIKit
 
@@ -50,6 +51,12 @@ enum TikTokAppEventsState {
       completion(TikTokBusiness.isInitialized())
       return
     }
+    // Without the guard the SDK may report purchases on its own, so it does not
+    // start at all.
+    guard PurchaseTrackingGuard.install(logging: options.debug) else {
+      completion(false)
+      return
+    }
     guard !options.appId.isEmpty, !options.tiktokAppId.isEmpty, !options.appSecret.isEmpty,
       let config = TikTokConfig(
         accessToken: options.appSecret, appId: options.appId, tiktokAppId: options.tiktokAppId)
@@ -58,9 +65,10 @@ enum TikTokAppEventsState {
       return
     }
     // The app reports trials and purchases itself (`trackEvent`), so the SDK's
-    // own StoreKit purchase events would count each one twice. The SDK sends
-    // this choice with its config request (`auto_iap_track_config: 2`), and
-    // TikTok's answer (`auto_track_Payment_enable`) is what it obeys.
+    // own StoreKit purchase events would count each one twice. This only tells
+    // TikTok (`auto_iap_track_config: 2`); the SDK obeys TikTok's answer, and
+    // treats a failed config fetch as "on". `PurchaseTrackingGuard` is what
+    // keeps it off.
     config.disablePaymentTracking()
     // No day-two retention event, and no enhanced data postback, which watches
     // screens and taps.
@@ -97,6 +105,51 @@ enum TikTokAppEventsState {
     let event = TikTokBaseEvent(eventName: name, properties: properties, eventId: eventId)
     TikTokBusiness.trackTTEvent(event)
     TikTokBusiness.explicitlyFlush()
+    return true
+  }
+}
+
+/**
+ Keeps the SDK's automatic purchase tracking off whatever TikTok's config says.
+ SDK 1.7.2 decides it in `-[TikTokBusiness getGlobalConfig:]` from the fetched
+ `auto_track_Payment_enable`, which defaults to YES when the 2 s config request
+ fails, and then calls `-startStoreKitObserve`, which reports every StoreKit
+ transaction (renewals and restores included) as `Purchase` with no event ID.
+ That method, and the two observers it starts, are replaced with no-ops before
+ the SDK initializes. Returns false, so the SDK is never started, if the SDK's
+ own entry point is missing (a version that renamed it).
+ */
+enum PurchaseTrackingGuard {
+  private static var installed = false
+  private static var logging = false
+
+  static func install(logging: Bool) -> Bool {
+    self.logging = logging
+    if installed { return true }
+    guard
+      let method = class_getInstanceMethod(
+        TikTokBusiness.self, NSSelectorFromString("startStoreKitObserve"))
+    else { return false }
+    let blocked: @convention(block) (AnyObject) -> Void = { _ in
+      if PurchaseTrackingGuard.logging {
+        NSLog("[TikTokAppEvents] Blocked the TikTok SDK's automatic purchase tracking")
+      }
+    }
+    method_setImplementation(method, imp_implementationWithBlock(blocked))
+    // The observers themselves, should anything else start them: StoreKit 1
+    // (`TikTokPaymentObserver`) and StoreKit 2 (`TikTokStoreKitObserver`).
+    let noop: @convention(block) (AnyObject) -> Void = { _ in }
+    for (className, selector) in [
+      ("TikTokPaymentObserver", "startObservingTransactions"),
+      ("TikTokStoreKitObserver", "start"),
+    ] {
+      if let cls = NSClassFromString(className),
+        let classMethod = class_getClassMethod(cls, NSSelectorFromString(selector))
+      {
+        method_setImplementation(classMethod, imp_implementationWithBlock(noop))
+      }
+    }
+    installed = true
     return true
   }
 }

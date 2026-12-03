@@ -181,7 +181,25 @@ export function accessTokenFor(platform: 'ios' | 'android', env: TikTokEnv): str
   return own?.trim() || env.TIKTOK_ACCESS_TOKEN?.trim() || null
 }
 
-export type SendResult = { ok: true } | { ok: false; status: number; code: number | null }
+export type SendResult =
+  | { ok: true }
+  | { ok: false; retry: boolean; status: number; code: number | null }
+
+/** TikTok's "too many requests" code. */
+const RATE_LIMITED = 40100
+
+/**
+ * Whether a refusal may pass if RevenueCat sends the webhook again: no answer,
+ * a server error (HTTP 5xx or a 5xxxx code), a rate limit, or an answer that
+ * was not TikTok's JSON. Anything else (a bad token, a missing permission such
+ * as the Events API allowlist, a rejected field) fails the same way every
+ * time, so a retry would only spend RevenueCat's five attempts.
+ */
+export function isRetryable(status: number, code: number | null): boolean {
+  if (status === 0 || status >= 500 || status === 429) return true
+  if (code === null) return status === 200
+  return code === RATE_LIMITED || code >= 50000
+}
 
 const SEND_TIMEOUT_MS = 10_000
 
@@ -212,8 +230,8 @@ export async function sendTikTokEvents(
     }
     // TikTok answers HTTP 200 with a non-zero code for errors.
     if (response.status === 200 && code === 0) return { ok: true }
-    return { ok: false, status: response.status, code }
+    return { ok: false, retry: isRetryable(response.status, code), status: response.status, code }
   } catch {
-    return { ok: false, status: 0, code: null }
+    return { ok: false, retry: true, status: 0, code: null }
   }
 }

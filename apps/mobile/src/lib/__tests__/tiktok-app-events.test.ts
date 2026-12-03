@@ -205,6 +205,7 @@ describe('tiktokEventsForPurchase', () => {
     price: 119.9,
     currency: 'myr',
     transactionId: 'GPA.1',
+    sandbox: false,
   }
 
   it('starts a trial without a value, since nothing was charged', () => {
@@ -250,6 +251,7 @@ describe('reportTikTokPurchase', () => {
     price: 119.9,
     currency: 'MYR',
     transactionId: 'GPA.1',
+    sandbox: false,
   }
 
   it('sends each event with the transaction as its ID once the SDK started', async () => {
@@ -273,5 +275,42 @@ describe('reportTikTokPurchase', () => {
     const throwing = load(nativeModule({ trackEvent: jest.fn(() => Promise.reject(new Error())) }))
     asRelease(() => throwing.startTikTokAppEvents())
     await expect(throwing.reportTikTokPurchase(purchase)).resolves.toEqual([])
+  })
+
+  it('never reports a sandbox purchase from a store build', async () => {
+    const native = nativeModule()
+    const api = load(native)
+    asRelease(() => api.startTikTokAppEvents())
+    await expect(api.reportTikTokPurchase({ ...purchase, sandbox: true })).resolves.toEqual([])
+    expect(native.trackEvent).not.toHaveBeenCalled()
+  })
+
+  it('reports a sandbox purchase in debug mode, where TikTok files it as a test event', async () => {
+    tiktokEnv.EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV = '1'
+    const native = nativeModule()
+    const api = load(native)
+    api.startTikTokAppEvents()
+    await expect(api.reportTikTokPurchase({ ...purchase, sandbox: true })).resolves.toEqual([
+      'Subscribe',
+      'Purchase',
+    ])
+  })
+
+  it('stops waiting on a start that timed out once', async () => {
+    jest.useFakeTimers()
+    try {
+      const native = nativeModule({ start: jest.fn(() => new Promise<boolean>(() => {})) })
+      const api = load(native)
+      asRelease(() => api.startTikTokAppEvents())
+      const first = api.reportTikTokPurchase(purchase)
+      await jest.advanceTimersByTimeAsync(api.TIKTOK_TIMEOUT_MS)
+      await expect(first).resolves.toEqual([])
+      // Answered at once, with no second wait.
+      await expect(api.reportTikTokPurchase(purchase)).resolves.toEqual([])
+      await expect(api.getTikTokAttribution('user-1')).resolves.toBeNull()
+      expect(native.trackEvent).not.toHaveBeenCalled()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 })

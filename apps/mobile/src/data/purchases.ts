@@ -83,9 +83,8 @@ export async function purchasePlan(plan: Plan): Promise<void> {
     // the sale (README: TikTok app events). A restore never reaches this line,
     // and neither does a cancelled sheet (it throws). Not awaited: ad
     // measurement must not hold up the paywall.
-    const periodType = customerInfo.entitlements.active[PRO_ENTITLEMENT]?.periodType ?? null
     void reportTikTokPurchase(
-      toTikTokPurchase(target, periodType, transaction?.transactionIdentifier),
+      toTikTokPurchase(target, customerInfo, transaction?.transactionIdentifier),
     )
   })
   // Nothing is written here. The webhook updates `subscriptions`, and the app
@@ -104,18 +103,40 @@ type PurchasedPackage = {
   }
 }
 
+/** The slice of RevenueCat's `CustomerInfo` TikTok's purchase events read. */
+type PurchasedCustomerInfo = {
+  entitlements: {
+    all?: Record<string, PurchasedEntitlement | undefined>
+    active: Record<string, PurchasedEntitlement | undefined>
+  }
+}
+
+type PurchasedEntitlement = {
+  productIdentifier: string
+  periodType: string
+  isSandbox: boolean
+}
+
 /**
- * What TikTok's purchase events need from the package just bought.
- * `periodType` is the `pro` entitlement's after the purchase, as RevenueCat
- * spells it (`TRIAL`, `INTRO`, `NORMAL`); exported for tests.
+ * What TikTok's purchase events need from the package just bought. Trial or
+ * paid comes from the entitlement entry for this product, not from whatever
+ * `pro` says: someone in a monthly trial who buys yearly is paying, and must
+ * not send a second `StartTrial`. Play reports subscriptions as
+ * `product:base-plan`, the entitlement as `product`. Exported for tests.
  */
 export function toTikTokPurchase(
   pkg: PurchasedPackage,
-  periodType: string | null,
+  info: PurchasedCustomerInfo,
   transactionId: string | null | undefined,
 ): TikTokPurchase {
   const { product } = pkg
-  const period = periodType?.toUpperCase() ?? null
+  const storeId = product.identifier.split(':')[0]
+  const entries = [
+    ...Object.values(info.entitlements.active ?? {}),
+    ...Object.values(info.entitlements.all ?? {}),
+  ].filter((entry): entry is PurchasedEntitlement => Boolean(entry))
+  const own = entries.find((entry) => entry.productIdentifier.split(':')[0] === storeId)
+  const period = own?.periodType?.toUpperCase() ?? null
   const kind: TikTokPurchase['kind'] =
     period === 'TRIAL'
       ? 'trial'
@@ -127,12 +148,16 @@ export function toTikTokPurchase(
     period === 'INTRO' && typeof product.introPrice?.price === 'number'
       ? product.introPrice.price
       : product.price
+  // Sandbox is per store environment, so any entitlement answers it when this
+  // product has none yet.
+  const sandbox = (own ?? info.entitlements.active[PRO_ENTITLEMENT])?.isSandbox === true
   return {
     kind,
     productId: product.identifier,
     price: typeof price === 'number' ? price : null,
     currency: product.currencyCode || null,
     transactionId: transactionId || null,
+    sandbox,
   }
 }
 

@@ -58,24 +58,58 @@ describe('toTikTokPurchase', () => {
       introPrice: { price: 0 },
     },
   }
+  const entry = (productIdentifier: string, periodType: string, isSandbox = false) => ({
+    productIdentifier,
+    periodType,
+    isSandbox,
+  })
+  const info = (...entries: ReturnType<typeof entry>[]) => ({
+    entitlements: {
+      active: entries[0] ? { pro: entries[0] } : {},
+      all: Object.fromEntries(entries.map((e, i) => [`e${i}`, e])),
+    },
+  })
 
-  it('reads a started trial as a trial, whatever the plan costs', () => {
-    expect(toTikTokPurchase(yearly, 'TRIAL', 'GPA.1')).toEqual({
+  it("reads a started trial as a trial, from this product's own entry", () => {
+    expect(toTikTokPurchase(yearly, info(entry('ricecal_pro_yearly', 'TRIAL')), 'GPA.1')).toEqual({
       kind: 'trial',
       productId: 'ricecal_pro_yearly',
       price: 119.9,
       currency: 'MYR',
       transactionId: 'GPA.1',
+      sandbox: false,
     })
   })
 
+  it('matches a Play subscription to its entitlement without the base plan', () => {
+    const play = { ...yearly, product: { ...yearly.product, identifier: 'ricecal_pro:yearly' } }
+    expect(toTikTokPurchase(play, info(entry('ricecal_pro', 'TRIAL')), 'GPA.1').kind).toBe('trial')
+  })
+
+  it('does not read a yearly bought mid-trial as a second trial', () => {
+    // `pro` still shows the monthly trial; the yearly entry is paid.
+    const midTrial = info(
+      entry('ricecal_pro_monthly', 'TRIAL'),
+      entry('ricecal_pro_yearly', 'NORMAL'),
+    )
+    expect(toTikTokPurchase(yearly, midTrial, '2000003').kind).toBe('subscription')
+    // And an entry for some other product never makes this one a trial.
+    expect(toTikTokPurchase(yearly, info(entry('ricecal_pro_monthly', 'TRIAL')), 'x').kind).toBe(
+      'subscription',
+    )
+  })
+
   it('reads a paid plan as a subscription, at the price charged', () => {
-    expect(toTikTokPurchase(yearly, 'NORMAL', '2000001')).toMatchObject({
+    expect(
+      toTikTokPurchase(yearly, info(entry('ricecal_pro_yearly', 'NORMAL')), '2000001'),
+    ).toMatchObject({
       kind: 'subscription',
       price: 119.9,
     })
     const intro = { ...yearly, product: { ...yearly.product, introPrice: { price: 59.9 } } }
-    expect(toTikTokPurchase(intro, 'INTRO', '2000002')).toMatchObject({
+    expect(
+      toTikTokPurchase(intro, info(entry('ricecal_pro_yearly', 'INTRO')), '2000002'),
+    ).toMatchObject({
       kind: 'subscription',
       price: 59.9,
     })
@@ -86,7 +120,7 @@ describe('toTikTokPurchase', () => {
       packageType: 'LIFETIME',
       product: { identifier: 'ricecal_pro_lifetime', price: 299, currencyCode: 'MYR' },
     }
-    expect(toTikTokPurchase(lifetime, null, undefined)).toMatchObject({
+    expect(toTikTokPurchase(lifetime, info(), undefined)).toMatchObject({
       kind: 'lifetime',
       transactionId: null,
     })
@@ -94,7 +128,18 @@ describe('toTikTokPurchase', () => {
       packageType: 'CUSTOM',
       product: { ...lifetime.product, productCategory: 'NON_SUBSCRIPTION' },
     }
-    expect(toTikTokPurchase(custom, 'NORMAL', 'x').kind).toBe('lifetime')
+    expect(toTikTokPurchase(custom, info(entry('ricecal_pro_lifetime', 'NORMAL')), 'x').kind).toBe(
+      'lifetime',
+    )
+  })
+
+  it('marks a sandbox purchase, from this entry or any other', () => {
+    expect(
+      toTikTokPurchase(yearly, info(entry('ricecal_pro_yearly', 'TRIAL', true)), 'x').sandbox,
+    ).toBe(true)
+    expect(
+      toTikTokPurchase(yearly, info(entry('ricecal_pro_monthly', 'NORMAL', true)), 'x').sandbox,
+    ).toBe(true)
   })
 })
 

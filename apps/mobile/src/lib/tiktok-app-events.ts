@@ -76,6 +76,8 @@ let started = false
 let startResult: Promise<boolean> | null = null
 /** The TikTok App ID this launch started with. */
 let startedTikTokAppId: string | null = null
+/** This launch started in TikTok's debug mode, so every event is a test event. */
+let startedInDebug = false
 /** This launch did not start because the device region needs consent. */
 let consentRegionLaunch = false
 
@@ -94,6 +96,7 @@ export function startTikTokAppEvents(): void {
     const config = getTikTokAppConfig(Platform.OS)
     if (!config) return
     startedTikTokAppId = config.tiktokAppId
+    startedInDebug = decision.debug
     startResult = Promise.resolve(native.start({ ...config, debug: decision.debug })).then(
       (ok) => ok === true,
       () => false,
@@ -108,6 +111,19 @@ export function startTikTokAppEvents(): void {
  * attributes upload, which has five seconds for everything it sends.
  */
 export const TIKTOK_TIMEOUT_MS = 1_500
+
+/**
+ * Whether the SDK started on this launch. A start that has not answered within
+ * `TIKTOK_TIMEOUT_MS` counts as not started for the rest of the launch, so a
+ * stalled SDK costs one wait, not one per sync or purchase.
+ */
+async function sdkStarted(): Promise<boolean> {
+  const pending = startResult
+  if (!pending) return false
+  const ok = await withTimeout(pending, false)
+  if (!ok && startResult === pending) startResult = Promise.resolve(false)
+  return ok
+}
 
 function withTimeout<T>(promise: Promise<T>, fallback: T): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined
@@ -132,9 +148,7 @@ export type TikTokAttribution = { kind: 'set'; tiktokAppId: string } | { kind: '
 export async function getTikTokAttribution(appUserId: string): Promise<TikTokAttribution> {
   if (consentRegionLaunch) return { kind: 'clear' }
   try {
-    if (!startResult || !startedTikTokAppId || !(await withTimeout(startResult, false))) {
-      return null
-    }
+    if (!startedTikTokAppId || !(await sdkStarted())) return null
     const native = getTikTokAppEventsModule()
     if (typeof native?.identify !== 'function') return null
     const identified = await withTimeout(Promise.resolve(native.identify(appUserId)), false)
@@ -154,6 +168,12 @@ export type TikTokPurchase = {
   currency: string | null
   /** The store transaction, as the event's ID; null when the store gave none. */
   transactionId: string | null
+  /**
+   * A sandbox purchase: TestFlight, App Review, a Play license tester. Never
+   * reported, except from a build in TikTok's debug mode, whose events TikTok
+   * files as test events.
+   */
+  sandbox: boolean
 }
 
 export type TikTokStandardEventName = 'StartTrial' | 'Subscribe' | 'Purchase'
@@ -212,7 +232,8 @@ export async function reportTikTokPurchase(
   purchase: TikTokPurchase,
 ): Promise<TikTokStandardEventName[]> {
   try {
-    if (!startResult || !(await withTimeout(startResult, false))) return []
+    if (purchase.sandbox && !startedInDebug) return []
+    if (!(await sdkStarted())) return []
     const native = getTikTokAppEventsModule()
     if (typeof native?.trackEvent !== 'function') return []
     const sent: TikTokStandardEventName[] = []

@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ENV, webhook } from './fixtures.mjs'
 import { parseWebhook } from './revenuecat.ts'
-import { accessTokenFor, buildTikTokEvents, sendTikTokEvents, sha256Hex } from './tiktok.ts'
+import {
+  accessTokenFor,
+  buildTikTokEvents,
+  isRetryable,
+  sendTikTokEvents,
+  sha256Hex,
+} from './tiktok.ts'
 
 const plan = (overrides, attributes, env = ENV) =>
   buildTikTokEvents(parseWebhook(webhook(overrides, attributes)), env)
@@ -136,9 +142,25 @@ test("posts the Events API body and reads TikTok's code", async () => {
     'token',
     async () => new Response(JSON.stringify({ code: 40001, message: 'no permission' })),
   )
-  assert.deepEqual(refused, { ok: false, status: 200, code: 40001 })
+  assert.deepEqual(refused, { ok: false, retry: false, status: 200, code: 40001 })
   const offline = await sendTikTokEvents(result, 'token', async () => {
     throw new Error('offline')
   })
-  assert.deepEqual(offline, { ok: false, status: 0, code: null })
+  assert.deepEqual(offline, { ok: false, retry: true, status: 0, code: null })
+})
+
+test('retries only what may pass next time', () => {
+  // No answer, server errors, rate limits, and an answer that was not TikTok's.
+  assert.equal(isRetryable(0, null), true)
+  assert.equal(isRetryable(503, null), true)
+  assert.equal(isRetryable(429, null), true)
+  assert.equal(isRetryable(200, 40100), true)
+  assert.equal(isRetryable(200, 50002), true)
+  assert.equal(isRetryable(200, null), true)
+  // Permanent: a bad token, no permission (the Events API allowlist), bad input.
+  assert.equal(isRetryable(200, 40001), false)
+  assert.equal(isRetryable(200, 40105), false)
+  assert.equal(isRetryable(200, 40002), false)
+  assert.equal(isRetryable(401, null), false)
+  assert.equal(isRetryable(400, 40002), false)
 })

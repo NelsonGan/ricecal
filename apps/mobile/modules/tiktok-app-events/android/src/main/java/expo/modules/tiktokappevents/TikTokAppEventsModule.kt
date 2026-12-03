@@ -3,6 +3,9 @@ package expo.modules.tiktokappevents
 import android.app.Application
 import com.tiktok.TikTokBusinessSdk
 import com.tiktok.appevents.base.TTBaseEvent
+import com.tiktok.iap.TTInAppPurchaseWrapper
+import com.tiktok.iap.billing.GPBillVersions
+import com.tiktok.iap.billing.client.IBillingProxy
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
@@ -48,8 +51,10 @@ class TikTokAppEventsModule : Module() {
         return@AsyncFunction
       }
       val application = appContext.reactContext?.applicationContext as? Application
+      // Without the guard the SDK may report purchases on its own, so it does
+      // not start at all.
       if (application == null || options.appId.isEmpty() || options.tiktokAppId.isEmpty() ||
-        options.appSecret.isEmpty()
+        options.appSecret.isEmpty() || !PurchaseTrackingGuard.install(options.debug)
       ) {
         promise.resolve(false)
         return@AsyncFunction
@@ -60,9 +65,9 @@ class TikTokAppEventsModule : Module() {
         .disableAdvertiserIDCollection()
         // The app reports trials and purchases itself (`trackEvent`), so the
         // SDK's own Play Billing purchase events would count each one twice.
-        // The SDK sends this choice with its config request
-        // (`auto_iap_track_config: 2`), and TikTok's answer
-        // (`auto_track_Payment_enable`) is what it obeys.
+        // This only tells TikTok (`auto_iap_track_config: 2`); the SDK obeys
+        // TikTok's answer, and stays "on" when the config fetch fails.
+        // `PurchaseTrackingGuard` is what keeps it off.
         .disableAutoIapTrack()
         // No day-two retention event, and no enhanced data postback, which
         // watches screens and taps.
@@ -79,6 +84,13 @@ class TikTokAppEventsModule : Module() {
         object : TikTokBusinessSdk.TTInitCallback {
           override fun success() {
             initialized = true
+            if (options.debug) {
+              android.util.Log.d(
+                "TikTokAppEvents",
+                "purchase tracking guard holds=${PurchaseTrackingGuard.holds()} " +
+                  "autoTrackPaymentEnable=${TTInAppPurchaseWrapper.autoTrackPaymentEnable}",
+              )
+            }
             promise.resolve(true)
           }
 
@@ -121,5 +133,57 @@ class TikTokAppEventsModule : Module() {
     }
     is List<*> -> JSONArray().apply { value.forEach { put(toJson(it)) } }
     else -> value
+  }
+}
+
+/**
+ * Keeps the SDK's automatic purchase tracking off whatever TikTok's config says.
+ * SDK 1.7.1 starts `TTInAppPurchaseWrapper.autoTrackPaymentEnable` at true and
+ * only a successful config fetch can turn it off; while on, it queries Play
+ * Billing's purchase history on every pause and reports what it finds. Every
+ * such query goes through the wrapper's billing proxy, so the proxy is
+ * replaced with one that does nothing (the SDK's consumer rules keep
+ * `com.tiktok.**` unobfuscated, so the field keeps its name in release builds),
+ * and the switches are set off too. Returns false, so the SDK is never
+ * started, if the proxy cannot be replaced (a version that renamed it).
+ */
+private object PurchaseTrackingGuard {
+  @Volatile private var installed = false
+  @Volatile var logging = false
+
+  private object NoBillingProxy : IBillingProxy {
+    override fun getVersion(): GPBillVersions.GPBillingVer = GPBillVersions.GPBillingVer.NONE
+    override fun init() = blocked("init")
+    override fun queryPurchaseHistory() = blocked("queryPurchaseHistory")
+
+    private fun blocked(call: String) {
+      if (logging) android.util.Log.d("TikTokAppEvents", "Blocked the SDK's purchase tracking ($call)")
+    }
+  }
+
+  fun install(logging: Boolean): Boolean {
+    this.logging = logging
+    if (installed) return true
+    return try {
+      val proxy = TTInAppPurchaseWrapper::class.java.getDeclaredField("sBillingProxy")
+      proxy.isAccessible = true
+      proxy.set(null, NoBillingProxy)
+      TTInAppPurchaseWrapper.autoTrackPaymentEnable = false
+      TTInAppPurchaseWrapper.autoTrackPaymentHistory = false
+      TTInAppPurchaseWrapper.autoTrackPaymentTypes.clear()
+      installed = true
+      true
+    } catch (_: Throwable) {
+      false
+    }
+  }
+
+  /** For the debug log: whether the SDK's purchase queries still reach nothing. */
+  fun holds(): Boolean = try {
+    val proxy = TTInAppPurchaseWrapper::class.java.getDeclaredField("sBillingProxy")
+    proxy.isAccessible = true
+    proxy.get(null) === NoBillingProxy
+  } catch (_: Throwable) {
+    false
   }
 }

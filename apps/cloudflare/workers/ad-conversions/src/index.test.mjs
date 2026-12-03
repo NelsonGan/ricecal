@@ -64,13 +64,27 @@ test('answers 200 to what it skips, so RevenueCat does not retry it', async () =
   assert.equal(calls.length, 0)
 })
 
-test('asks RevenueCat to retry without a token or when TikTok refuses', async () => {
+test('asks RevenueCat to retry without a token, or when TikTok may take it later', async () => {
   const { fetcher } = tiktok()
   const noToken = await handleRequest(post(webhook()), { ...ENV, TIKTOK_ACCESS_TOKEN: '' }, fetcher)
   assert.equal(noToken.status, 503)
-  const refused = tiktok({ code: 40001 })
-  const failed = await handleRequest(post(webhook()), ENV, refused.fetcher)
-  assert.equal(failed.status, 502)
+  const limited = tiktok({ code: 40100 })
+  assert.equal((await handleRequest(post(webhook()), ENV, limited.fetcher)).status, 502)
+  const down = async () => new Response('bad gateway', { status: 502 })
+  assert.equal((await handleRequest(post(webhook()), ENV, down)).status, 502)
+})
+
+test('answers 200 to a permanent refusal, so RevenueCat stops retrying it', async () => {
+  // 40001: a permission error, as for an ad account without the allowlist.
+  const refused = tiktok({ code: 40001, message: 'no permission' })
+  const response = await handleRequest(post(webhook()), ENV, refused.fetcher)
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), {
+    ok: false,
+    sent: 0,
+    error: 'upstream_rejected',
+    code: 40001,
+  })
 })
 
 test('rejects bodies that are not RevenueCat events', async () => {
