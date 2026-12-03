@@ -77,6 +77,16 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
     action?.()
   }, [])
 
+  // The rows are placed from where the button stood in the window it was
+  // measured in. Folding an iPhone Duo or turning an iPad resizes that window
+  // under them, and they were drawn off the new screen over a scrim only a
+  // blind tap dismissed, so a resize closes the menu instead.
+  const measuredIn = useRef({ width: window.width, height: window.height })
+  useEffect(() => {
+    const { width, height } = measuredIn.current
+    if (open && (width !== window.width || height !== window.height)) setAt(null)
+  }, [open, window.width, window.height])
+
   // Android's modal has no `onDismiss`; the window is gone a frame after
   // `visible` goes false.
   useEffect(() => {
@@ -92,7 +102,12 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
       <View ref={anchor} collapsable={false} className={className}>
         <NavAction
           label={label}
-          onPress={() => anchor.current?.measureInWindow((x, y, w, h) => setAt({ x, y, w, h }))}
+          onPress={() =>
+            anchor.current?.measureInWindow((x, y, w, h) => {
+              measuredIn.current = { width: window.width, height: window.height }
+              setAt({ x, y, w, h })
+            })
+          }
         />
       </View>
 
