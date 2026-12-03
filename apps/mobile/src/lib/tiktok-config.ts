@@ -47,4 +47,3 @@ export function getTikTokAppConfig(platform: string): TikTokAppConfig | null {
   }
   return null
 }
-
