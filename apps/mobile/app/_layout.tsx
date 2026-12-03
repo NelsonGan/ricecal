@@ -35,6 +35,7 @@ import { startMetaAppEvents } from '@/lib/meta-app-events'
 import { initOnlineManager } from '@/lib/online'
 import { persistOptions, queryClient } from '@/lib/query'
 import { initErrorTracking, initServices } from '@/lib/startup'
+import { startTikTokAppEvents } from '@/lib/tiktok-app-events'
 import { fontMap } from '@/theme/fonts'
 import { storedThemePreference, storeThemePreference } from '@/theme/preference'
 import { ThemeProvider } from '@/theme/ThemeProvider'
@@ -48,9 +49,11 @@ initOnlineManager()
 // screen mounts is captured rather than lost before `initServices` runs.
 initErrorTracking()
 
-// Meta's install and app-launch events for ad measurement, before the first
-// screen; `lib/meta-app-events` decides whether this launch may send them.
+// Meta's and TikTok's install and app-launch events for ad measurement, before
+// the first screen; `lib/ad-measurement` decides whether this launch may send
+// them.
 startMetaAppEvents()
+startTikTokAppEvents()
 
 // Hold the splash until the typefaces are in memory. Without it the first frame
 // paints in the system font and visibly reflows when Baloo 2 arrives, which is

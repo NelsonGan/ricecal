@@ -8,6 +8,7 @@ import {
   PurchasesUnavailable,
   withPurchaser,
 } from '@/lib/revenuecat'
+import { reportTikTokPurchase, type TikTokPurchase } from '@/lib/tiktok-app-events'
 import type { Plan } from './types'
 
 /**
@@ -76,10 +77,63 @@ export async function purchasePlan(plan: Plan): Promise<void> {
           : (current.monthly ?? byLookupKey('$rc_monthly'))
     if (!target) throw new Error('That plan is not available')
 
-    await Purchases.purchasePackage(target)
+    const { customerInfo, transaction } = await Purchases.purchasePackage(target)
+
+    // TikTok's StartTrial / Subscribe / Purchase, from the app at the moment of
+    // the sale (README: TikTok app events). A restore never reaches this line,
+    // and neither does a cancelled sheet (it throws). Not awaited: ad
+    // measurement must not hold up the paywall.
+    const periodType = customerInfo.entitlements.active[PRO_ENTITLEMENT]?.periodType ?? null
+    void reportTikTokPurchase(
+      toTikTokPurchase(target, periodType, transaction?.transactionIdentifier),
+    )
   })
   // Nothing is written here. The webhook updates `subscriptions`, and the app
   // reads it — one source of truth for what the user is entitled to.
+}
+
+/** The slice of a RevenueCat package TikTok's purchase events read. */
+type PurchasedPackage = {
+  packageType: string
+  product: {
+    identifier: string
+    price: number
+    currencyCode: string
+    productCategory?: string | null
+    introPrice?: { price: number } | null
+  }
+}
+
+/**
+ * What TikTok's purchase events need from the package just bought.
+ * `periodType` is the `pro` entitlement's after the purchase, as RevenueCat
+ * spells it (`TRIAL`, `INTRO`, `NORMAL`); exported for tests.
+ */
+export function toTikTokPurchase(
+  pkg: PurchasedPackage,
+  periodType: string | null,
+  transactionId: string | null | undefined,
+): TikTokPurchase {
+  const { product } = pkg
+  const period = periodType?.toUpperCase() ?? null
+  const kind: TikTokPurchase['kind'] =
+    period === 'TRIAL'
+      ? 'trial'
+      : pkg.packageType === 'LIFETIME' || product.productCategory === 'NON_SUBSCRIPTION'
+        ? 'lifetime'
+        : 'subscription'
+  // A paid introductory period charges its own price, not the regular one.
+  const price =
+    period === 'INTRO' && typeof product.introPrice?.price === 'number'
+      ? product.introPrice.price
+      : product.price
+  return {
+    kind,
+    productId: product.identifier,
+    price: typeof price === 'number' ? price : null,
+    currency: product.currencyCode || null,
+    transactionId: transactionId || null,
+  }
 }
 
 /**

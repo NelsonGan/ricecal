@@ -76,7 +76,7 @@ src/data/        every read and write, as react-query hooks
 src/features/    screens' building blocks, grouped by feature
 src/lib/         helpers that are not UI: health stores, analytics, nutrition
 src/ui/          the design system, which knows nothing about food
-modules/         local Expo modules: widgets, watch, share, meta-app-events
+modules/         local Expo modules: widgets, watch, share, meta-app-events, tiktok-app-events
 src/theme/       colour roles and the palette swap
 src/i18n/en/     all user-facing copy, and the shape every locale must meet
 src/i18n/*.ts    one file per translated locale
@@ -8720,11 +8720,14 @@ replay, feature flags and AI observability. GA4 also records the Firebase SDK's
 own lifecycle events, such as first open, session start and app update. Those
 are kept separate from RiceCal's namespaced custom events.
 
-Meta is not a third analytics provider. [Meta app events](#meta-app-events)
+Meta and TikTok are not analytics providers. [Meta app events](#meta-app-events)
 sends Meta only its SDK's automatic install and app-launch events, and
 RevenueCat sends it trials and purchases, so Ads Manager can count what our
-Facebook and Instagram ads bring in. No custom event, property or diary data in
-this section goes to Meta.
+Facebook and Instagram ads bring in. [TikTok app events](#tiktok-app-events)
+sends TikTok its SDK's install and launch events, a hashed account id, and
+TikTok's standard `StartTrial`, `Subscribe` and `Purchase` from the app when a
+purchase succeeds; the ad-conversions Worker adds a trial turning paid. No
+custom event, property or diary data in this section goes to either.
 
 ```
 client.ts      the seam. No native imports, so anything may track.
@@ -8796,6 +8799,8 @@ registration, ad storage, ad user data and ad personalisation signals are
 disabled. iOS builds the Analytics pod without AdSupport. PostHog collects no
 advertising identifier. Meta's SDK registers for SKAdNetwork itself and never
 reads an advertising identifier either; see [Meta app events](#meta-app-events).
+TikTok's turns advertising-ID collection off on Android, and on iOS reads an IDFA
+that is all zeros without ATT; see [TikTok app events](#tiktok-app-events).
 
 The live GA4 property keeps event and user data for 14 months, reports in MYR,
 has Google Signals off, and disallows ads personalisation in every region. Its 45
@@ -8810,10 +8815,11 @@ property.
 The public privacy policy (`apps/web`, `/privacy`) names PostHog and Google Analytics,
 session replay and the AI request records, and states the 14-month retention
 period (30 days for recordings). It also has an Ad measurement section for
-Meta. The App Store privacy label and Google Play's Data safety form must cover
-the same linked identifiers, product interactions, diagnostics and crash data;
-session replay adds screen content to diagnostics, and Meta adds the answers
-listed under [Meta app events](#meta-app-events).
+Meta and TikTok. The App Store privacy label and Google Play's Data safety form
+must cover the same linked identifiers, product interactions, diagnostics and
+crash data; session replay adds screen content to diagnostics, and Meta and
+TikTok add the answers listed under [Meta app events](#meta-app-events) and
+[TikTok app events](#tiktok-app-events).
 
 GA4 custom events are the PostHog display name converted to lowercase snake case
 under the `ricecal_` namespace. Booleans become 1 or 0, unsupported values are
@@ -9506,6 +9512,9 @@ integration does not send negative refund revenue.
 | RevenueCat paywall UI and web funnel events | Disabled | No separate app custom producer | Custom RiceCal paywalls already own intent; additional funnel purchase events would overlap |
 | RevenueCat → Meta Ads (Conversions API): trial start, subscription purchase, trial conversion, renewal, lifetime purchase | Not forwarded | Not sent; Meta receives `StartTrial`, `Subscribe` and `fb_mobile_purchase` | Ad measurement only, gross price and currency; only for customers with `$fbAnonId`. Not a ledger. See [Meta app events](#meta-app-events) |
 | Meta SDK automatic install and launch | Not forwarded | Not sent; Meta receives `MOBILE_APP_INSTALL`, `fb_mobile_activate_app` | No revenue. Meta's automatic in-app purchase logging is off, so RevenueCat is Meta's one purchase producer |
+| TikTok SDK automatic install and launch, and `Identify` | Not forwarded | Not sent; TikTok receives `InstallApp`, `LaunchAPP`, `Identify` | No revenue. One `Identify` per launch with the SHA-256 of the Supabase uuid. See [TikTok app events](#tiktok-app-events) |
+| TikTok SDK in-app purchase events (`src/data/purchases.ts` → `reportTikTokPurchase`) | Not forwarded | Not sent; TikTok receives `StartTrial` (free trial, no value), `Subscribe` + `Purchase` (paid subscription), `Purchase` (lifetime) | Ad measurement only: the store's price and currency for the package bought (the intro price for a paid intro), event ID = store transaction ID. Sent once, when `purchasePackage` resolves; restores never. The SDK's own automatic purchase tracking is off. Not a ledger |
+| RevenueCat webhook → ad-conversions Worker → TikTok Events API: trial conversion | Not forwarded | Not sent; TikTok receives `Subscribe` + `Purchase` | Only `RENEWAL` with `is_trial_conversion`, gross price in the purchased currency, `event_id` = RevenueCat event id; only for customers with `tiktok_app_id`, never sandbox (unless a test code is set) or EEA/UK/CH store countries. Inert until TikTok enables Events API app events for the ad account |
 
 Each RevenueCat event also updates the `rc_subscription_status` person property
 (`active`, `trial`, `cancelled`, `grace_period`, `expired`, `paused`); events
@@ -9523,6 +9532,7 @@ revenue owner.
 | Account email | Person `email` | RevenueCat `$email`; excluded from GA4 | `identifyUser` / `identifyPurchaser`; support lookup only. Unset on account deletion |
 | Firebase installation ID | Not used | RevenueCat `$firebaseAppInstanceId` | Native Firebase `getAppInstanceId`; never a UUID, email, fabricated value or Firebase app ID |
 | PostHog account ID | Same Supabase UUID | RevenueCat `$posthogUserId` | Identified production account, uploaded with the other analytics attributes through RevenueCat's attributes endpoint (the SDK has no setter) |
+| TikTok marker | Not used | RevenueCat custom attribute `tiktok_app_id`; not sent to GA4 | `getTikTokAttribution` in `src/lib/tiktok-app-events.ts`, uploaded in the same attributes request. The TikTok App ID, set where TikTok app events started and identified the account (the SDK sends `Identify` with the SHA-256 of the uuid), deleted (`null`) in a consent region, left alone in development, preview, Play pre-launch and builds without the App Secret. The ad-conversions Worker relays only for customers with it. On iOS it also triggers `collectDeviceIdentifiers` (`$ip`, `$idfv`), once per launch together with Meta's |
 | Meta anonymous install ID | Not used | RevenueCat `$fbAnonId`; not sent to GA4 | `getMetaAttribution` in `src/lib/meta-app-events.ts`, uploaded in the same attributes request, never through the SDK setter. Set where Meta app events started, deleted (`null`) in a consent region, left alone in development, preview and Play pre-launch. Write-once in RevenueCat: a resend answers 400 with code 8215 for that key, counted as delivered. On iOS `collectDeviceIdentifiers` adds `$ip` and `$idfv`; never on Android |
 | `onboarded` | Person boolean | GA4 user-property string | Onboarding success, then profile sync; whether an onboarding timestamp exists. Profile deduplication includes account UUID |
 | `onboarded_at` | Person timestamp string | GA4 user-property string | Onboarding success/profile sync; undefined values are omitted, not cleared within the same account. Firebase clears the previous account's value at a switch |
@@ -9574,6 +9584,8 @@ Verified 2026-10-12; credentials remain in the dashboards and local ignored file
 | Backend entitlement webhook | Existing Supabase `revenuecat` function preserved; sandbox entitlements follow `REVENUECAT_SANDBOX_SUBSCRIBERS` policy independently of analytics sandbox exclusion |
 | Meta app | `RiceCal` (app ID `1630451268851565`) in business portfolio `RiceCal` (`1168453825764086`). Automatic in-app purchase logging off on both platforms; see [Meta app events](#meta-app-events) |
 | RevenueCat → Meta Ads | Conversions API to dataset `RiceCal App` (`2130055047647256`); "Send events when ATT consent is not authorized" on; default event names; gross revenue; funnel events off; token stored only in RevenueCat |
+| TikTok app data sources | Ad account `7715057548025675828` (shared with Money2Time). iOS: App Store ID `6795558595`, TikTok App ID `7715056534060859393`; Android: `com.nelsongan.ricecal`, TikTok App ID `7715056634166247476`. App Secrets in EAS `production` as `EXPO_PUBLIC_TIKTOK_IOS_APP_SECRET` and `EXPO_PUBLIC_TIKTOK_ANDROID_APP_SECRET` (Sensitive); see [TikTok app events](#tiktok-app-events) |
+| RevenueCat → ad-conversions Worker | Pending: a RevenueCat webhook to `https://ad-conversions.ricecal.app/revenuecat` with the Authorization header the Worker's `REVENUECAT_WEBHOOK_AUTH` holds. Useful only once TikTok enables Events API app events (allowlist) |
 
 The native rename rules affect incoming client events, not RevenueCat's Measurement
 Protocol `purchase` events. Historical revenue is not backfilled by enabling an
@@ -9623,7 +9635,8 @@ from Money2Time, which has run it since 1.9.1.
   AD_ID and Privacy Sandbox permissions that `facebook-core`'s manifest adds.
 - **When it starts.** `startMetaAppEvents()` (`src/lib/meta-app-events.ts`) runs
   once at the root layout's module scope, right after `initErrorTracking()`. It
-  starts the SDK unless:
+  starts the SDK unless (the rule lives in `src/lib/ad-measurement.ts`, shared
+  with [TikTok app events](#tiktok-app-events)):
   - the bundle is a development one (set `EXPO_PUBLIC_META_APP_EVENTS_DEV=1` to
     send from one, with the SDK's request logging on);
   - the build is any release build other than the store's (`preview`, any
@@ -9769,6 +9782,171 @@ from Money2Time, which has run it since 1.9.1.
   ricecal.app/download goes through the website and the store, so Meta cannot
   match its installs.
 
+### TikTok app events
+
+TikTok's SDK lets TikTok Ads Manager count the installs, app launches, free
+trials and purchases our TikTok ads bring in, so a campaign shows a real cost
+per install and per trial, and an App promotion campaign can optimise for them.
+Like Meta's, it is ad measurement, not an analytics provider: no custom event,
+property or diary data goes to TikTok. It ships in 1.4.3; older builds send
+TikTok nothing. Ported from Money2Time (its PR #832), with the same event names
+and mapping, so both apps report alike.
+
+- **TikTok side.** Ad account (advertiser) `7715057548025675828` in Business
+  Center `7715057462168190996`, shared with Money2Time. Events Manager has one
+  app data source per store app, connected with "TikTok SDK":
+  - iOS: App Store ID `6795558595`, TikTok App ID `7715056534060859393`;
+  - Android: `com.nelsongan.ricecal`, TikTok App ID `7715056634166247476`.
+- **Configuration.** The TikTok App IDs are public and checked in
+  (`TIKTOK_APPS` in `src/lib/tiktok-app-events.ts`). Each app's **App Secret**,
+  which the SDK signs its requests with, comes from the build's environment, so
+  it stays out of the repository:
+  - `EXPO_PUBLIC_TIKTOK_IOS_APP_SECRET` and
+    `EXPO_PUBLIC_TIKTOK_ANDROID_APP_SECRET`, as EAS environment variables in
+    `production` (visibility Sensitive: an `EXPO_PUBLIC_` value is inlined into
+    the bundle, so it cannot be Secret; set 2026-12-03), and in `.env.local` for
+    a local build. Their values are in `~/.ricecal-secrets/tiktok.env` on the
+    Mac mini.
+  - A platform without its App Secret (unset, empty or `REPLACE_ME`) never
+    starts the SDK, and the app runs as before. Store builds read the variables
+    when they are built.
+- **SDK.** A local Expo module, `apps/mobile/modules/tiktok-app-events`, wraps
+  TikTok's open-source App Events SDK: `TikTokBusinessSDK` 1.7.2 on iOS
+  (CocoaPods, built from source; it links AdSupport and weak-links
+  AppTrackingTransparency) and `tiktok-business-android-sdk` 1.7.1 on Android
+  (JitPack only, so the module adds `https://jitpack.io` to its repositories),
+  plus the Play Install Referrer library, which the SDK reads but declares
+  compile-only. There is no config plugin: the IDs reach the SDK from
+  JavaScript, and the SDK has no startup provider or Info.plist keys. The AD_ID
+  permission its Android manifest adds is already blocked in `app.json`.
+- **What it starts.** `start()` initializes the SDK with automatic install
+  (`InstallApp`) and launch (`LaunchAPP`) events on; day-two retention and
+  enhanced data postback (screen and tap monitoring) off; automatic in-app
+  purchase tracking off (`disablePaymentTracking` on iOS, `disableAutoIapTrack`
+  on Android), because the app reports purchases itself; advertising-ID
+  collection off on Android; SKAdNetwork support on (the SDK's default).
+- **Purchase tracking is TikTok's call.** Both SDKs only report the "off"
+  choice to TikTok (`auto_iap_track_config: 2` in their config request), then
+  obey the `auto_track_Payment_enable` TikTok answers with. Check it after any
+  change in Events Manager: if TikTok answered `true`, its SDK's own purchase
+  events would double the app's.
+- **When it starts.** `startTikTokAppEvents()` runs once at the root layout's
+  module scope, right after `startMetaAppEvents()`, under the same rule
+  (`src/lib/ad-measurement.ts`): not in development bundles (unless
+  `EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV=1`, which also turns on the SDK's debug
+  mode, so TikTok files the events as test events), preview builds, Play
+  pre-launch devices, or where the device's region, SIM, network or time zone
+  is in the EEA, the UK or Switzerland (the list under Meta app events). The
+  SDK does nothing before `start()`: a launch that does not start sends TikTok
+  nothing.
+- **Identify.** When a signed-in account's RevenueCat attributes sync
+  (`syncAnalyticsAttributes` in `src/lib/revenuecat.ts`: launch, foreground,
+  checkout), `getTikTokAttribution()` calls `identify()` with the Supabase uuid,
+  the RevenueCat app user ID. The SDK sends one `Identify` event with its
+  SHA-256 as `external_id`, and later events carry it too. Another account on
+  the same phone logs the SDK out first.
+- **Trials and purchases from the app.** `purchasePlan` (`src/data/purchases.ts`)
+  calls `reportTikTokPurchase` when `purchasePackage` resolves, not awaited, so
+  it never holds up the paywall. `toTikTokPurchase` reads the `pro`
+  entitlement's period after the purchase and the package bought:
+  - a started free trial (`TRIAL`) → `StartTrial`, with `content_id` and
+    `contents` but no value, since nothing was charged;
+  - a paid subscription → `Subscribe` and `Purchase`, with `value` and
+    `currency` (the store price; a paid intro period's own price);
+  - lifetime Pro → `Purchase`, likewise.
+
+  Each event's ID is the store transaction ID, and the SDK flushes at once.
+  Restores and cancelled sheets never reach this line. The amounts are gross,
+  in the store's currency, and only for ad measurement: RevenueCat stays the
+  revenue owner.
+- **Trial conversions: the ad-conversions Worker.** The app cannot see a free
+  trial turning paid a week later, usually with the app closed, so
+  `apps/cloudflare/workers/ad-conversions` (`ricecal-ad-conversions`, at
+  `ad-conversions.ricecal.app`) receives RevenueCat's webhook at `POST
+  /revenuecat` and sends TikTok's Events API `Subscribe` and `Purchase` for
+  `RENEWAL` events with `is_trial_conversion`, with the price in the purchased
+  currency (USD if missing) and RevenueCat's event id as `event_id`, so a
+  retried webhook counts once. Everything else (trial starts, first purchases,
+  lifetime, renewals, refunds, cancellations) is skipped with a 200: the app
+  already sent the first three, and the rest are not an ad's doing.
+  - It relays only customers whose `tiktok_app_id` attribute is set, which
+    `syncAnalyticsAttributes` sets to the TikTok App ID where TikTok app events
+    started and identified the account, deletes (`null`) in a consent region,
+    and leaves alone in development, preview, Play pre-launch and builds
+    without the App Secret. The store country is checked again against a copy
+    of the consent list (`src/consent-regions.ts`; `ad-measurement.test.ts`
+    keeps the two equal), and family sharing is skipped.
+  - **Matching.** `external_id` is the SHA-256 of the same uuid the SDK
+    identified. On iOS it adds `$idfv` and `$ip` from RevenueCat (collected by
+    `collectDeviceIdentifiers` where Meta or TikTok runs) and `att_status:
+    NOT_DETERMINED`. On Android the match rests on `external_id`.
+  - **Sandbox.** Sandbox events are sent only while `TIKTOK_TEST_EVENT_CODE` is
+    set, and then as test events.
+  - **Secrets.** `REVENUECAT_WEBHOOK_AUTH` (the exact Authorization header set
+    in RevenueCat) and `TIKTOK_ACCESS_TOKEN` (or per platform
+    `TIKTOK_IOS_ACCESS_TOKEN`, `TIKTOK_ANDROID_ACCESS_TOKEN`). Without the
+    first, every request answers 503; without a token, 503 too, and RevenueCat
+    retries for about 2.5 hours. TikTok refusing answers 502 for the same retry.
+  - **Limits.** TikTok's Events API for app events is allowlist-only: until
+    TikTok enables it for the ad account, TikTok refuses the Worker's requests
+    and trial conversions are not counted. Everything else works without it.
+    A merge deploys the Worker (`cloudflare.yml`), inert until its secrets,
+    DNS record and the RevenueCat webhook exist.
+- **iOS and ATT.** The app never asks for App Tracking Transparency, and SDK
+  1.7 never shows the prompt itself. It reads the IDFA on every request, which
+  iOS returns as zeros without ATT, and sends `att_status: NOT_DETERMINED`.
+  TikTok attributes iOS installs from its ads through SKAdNetwork (aggregated
+  and delayed by Apple); the SDK updates the conversion value from `Purchase`'s
+  `value` and `currency`.
+- **What TikTok receives.** From the SDK: `InstallApp`, `LaunchAPP`, `Identify`,
+  `StartTrial`, `Subscribe` and `Purchase`, plus the SDK's own config,
+  monitoring and crash-report requests (to `analytics.us.tiktok.com`). With
+  them come the SDK's anonymous install ID, the hashed uuid, the app version,
+  device information (model, OS version, locale, screen size, local network
+  address, web user agent), the IDFV on iOS, and the Play install referrer and
+  installer package on Android; for purchases, the product ID, price, currency
+  and transaction ID. TikTok sees the public IP address of each request. From
+  the Worker: the trial conversion with the hashed uuid, price, currency,
+  product and order ID, and on iOS the IDFV and IP. Nothing a user typed or
+  logged, no advertising ID.
+- **Privacy statements.** The website's privacy policy (`/privacy`: the short
+  version, Purchases, What we collect, the legal bases, Ad measurement, Who
+  else touches it and retention) and the Data Deletion page describe this
+  beside Meta. The store answers it implies are Meta's with TikTok added as a
+  recipient:
+  - App Store privacy: Identifiers → Device ID (the SDK's anonymous ID and the
+    IDFV) and **User ID** (the hashed uuid), Usage Data → Product Interaction
+    and Advertising Data, Purchases → Purchase History, and Location → Coarse
+    Location (TikTok derives it from the IP), for Developer's Advertising or
+    Marketing and Third-Party Advertising. The hashed uuid is an assigned user
+    ID that ties purchases to the install, so the cautious answer is "linked to
+    the user" for these. "Used to track": no, because ATT is never granted. If
+    App Review questions joining the IDFV and a hashed ID with TikTok's data,
+    remove `EXPO_PUBLIC_TIKTOK_IOS_APP_SECRET` from EAS (iOS then sends TikTok
+    nothing from the next build) and clear the Worker's `TIKTOK_IOS_APP_ID`.
+  - Google Play Data safety: Device or other IDs, User IDs, App activity → App
+    interactions, and Financial info → Purchase history, collected and shared
+    with TikTok for Advertising or marketing and Analytics, not processed
+    ephemerally, required, encrypted in transit. The Advertising ID declaration
+    stays "No".
+- **Verification.** Put the App Secrets and `EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV=1`
+  in `.env.local`, build a dev client with `simlock-build` (the module is
+  native), start Metro with `simlock-metro`, and launch. The SDK logs
+  verbosely: on iOS `[TikTokBusinessSDK]` lines in the simulator log
+  (`xcrun simctl --set ~/.simlock/devices/ios spawn "$(simlock-udid <id>)" log show --last 5m --predicate 'process == "RiceCal"'`),
+  on Android the `TTSDK`/`TikTok` tags in `adb logcat` (with
+  `ANDROID_ADB_SERVER_PORT=5038`). Check the config answer's
+  `auto_track_Payment_enable`, an `InstallApp` on a fresh install, one
+  `LaunchAPP` per launch, the `Identify` after sign-in, and `StartTrial` or
+  `Subscribe` + `Purchase` after a purchase (with no store on a simulator, call
+  `reportTikTokPurchase` from the debugger). Debug-mode events appear in Events
+  Manager → the app → Test events. The Worker's suite runs with
+  `pnpm --filter @ricecal/ad-conversions-worker test`.
+- **Campaigns.** Installs are attributed to TikTok App promotion campaigns
+  whose destination is the store app. A campaign that links to
+  ricecal.app/download goes through the website, so TikTok cannot match its
+  installs to the SDK.
+
 ### Live PostHog dashboards
 
 | Dashboard | Insight | Verified configuration |
@@ -9793,10 +9971,12 @@ covers install detection and the once-a-day claim; `posthog.test.ts` covers the
 person-property diff, the event backstop and replay sampling; `providers.test.ts`
 and `analytics.test.ts` cover identity ordering, account switches and the queue;
 `functions/_shared/posthog.test.ts` covers the AI event shape and that no content
-leaves; `meta-app-events.test.ts`, `revenuecat.test.ts`,
-`revenuecat-attributes.test.ts` and `__tests__/plugins/withMetaAppEvents.test.ts`
-cover when Meta app events start, `$fbAnonId` delivery and the native
-configuration. `pnpm check` runs them; the edge functions run under `deno test`.
+leaves; `ad-measurement.test.ts`, `meta-app-events.test.ts`,
+`tiktok-app-events.test.ts`, `revenuecat.test.ts`, `revenuecat-attributes.test.ts`,
+`purchases.test.ts` and `__tests__/plugins/withMetaAppEvents.test.ts` cover when
+ad measurement starts, `$fbAnonId` and `tiktok_app_id` delivery, TikTok's
+purchase events and the Meta native configuration; the ad-conversions Worker's
+own `node --test` suite covers the relay. `pnpm check` runs them; the edge functions run under `deno test`.
 
 On a device, set `EXPO_PUBLIC_POSTHOG_DEV=1`, restart Metro with `--clear`, and
 check PostHog's Activity view (filter `app_variant = development`) for

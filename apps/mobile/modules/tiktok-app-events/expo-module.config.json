@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["TikTokAppEventsModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.tiktokappevents.TikTokAppEventsModule"]
+  }
+}

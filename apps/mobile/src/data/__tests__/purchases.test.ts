@@ -4,6 +4,7 @@ import {
   hasFreeTrial,
   isUserCancelled,
   purchasesAvailable,
+  toTikTokPurchase,
   yearlySavingPercent,
 } from '../purchases'
 
@@ -43,6 +44,57 @@ describe('yearlySavingPercent', () => {
 
   it('does not divide by a zero monthly price', () => {
     expect(yearlySavingPercent(0, 29.9)).toBeUndefined()
+  })
+})
+
+describe('toTikTokPurchase', () => {
+  const yearly = {
+    packageType: 'ANNUAL',
+    product: {
+      identifier: 'ricecal_pro_yearly',
+      price: 119.9,
+      currencyCode: 'MYR',
+      productCategory: 'SUBSCRIPTION',
+      introPrice: { price: 0 },
+    },
+  }
+
+  it('reads a started trial as a trial, whatever the plan costs', () => {
+    expect(toTikTokPurchase(yearly, 'TRIAL', 'GPA.1')).toEqual({
+      kind: 'trial',
+      productId: 'ricecal_pro_yearly',
+      price: 119.9,
+      currency: 'MYR',
+      transactionId: 'GPA.1',
+    })
+  })
+
+  it('reads a paid plan as a subscription, at the price charged', () => {
+    expect(toTikTokPurchase(yearly, 'NORMAL', '2000001')).toMatchObject({
+      kind: 'subscription',
+      price: 119.9,
+    })
+    const intro = { ...yearly, product: { ...yearly.product, introPrice: { price: 59.9 } } }
+    expect(toTikTokPurchase(intro, 'INTRO', '2000002')).toMatchObject({
+      kind: 'subscription',
+      price: 59.9,
+    })
+  })
+
+  it('reads lifetime Pro by its package or its product', () => {
+    const lifetime = {
+      packageType: 'LIFETIME',
+      product: { identifier: 'ricecal_pro_lifetime', price: 299, currencyCode: 'MYR' },
+    }
+    expect(toTikTokPurchase(lifetime, null, undefined)).toMatchObject({
+      kind: 'lifetime',
+      transactionId: null,
+    })
+    const custom = {
+      packageType: 'CUSTOM',
+      product: { ...lifetime.product, productCategory: 'NON_SUBSCRIPTION' },
+    }
+    expect(toTikTokPurchase(custom, 'NORMAL', 'x').kind).toBe('lifetime')
   })
 })
 

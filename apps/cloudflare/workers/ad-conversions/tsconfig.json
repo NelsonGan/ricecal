@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2022"],
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    // Imports carry their `.ts` extension so Node runs this source directly in
+    // the tests, and the app's jest suite can read `consent-regions.ts`.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src/**/*.ts"]
+}
