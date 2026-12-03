@@ -9530,10 +9530,11 @@ from Money2Time, which has run it since 1.9.1.
 
 - **Meta app.** `RiceCal` (app ID `1630451268851565`) on developers.facebook.com,
   in the `RiceCal` business portfolio (`1168453825764086`), with the iOS bundle ID
-  and App Store ID, and the Android package and `MainActivity`. The Play Install
-  Referrer decryption key is not set yet; Play Console holds it, and adding it
-  to the app's Android settings lets Meta read the referrer of installs from
-  its ads. The Money2Time ad account is an authorized ad account, and the
+  and App Store ID, and the Android package and `MainActivity`. The Android
+  settings' "Install Referrer Decryption Key" stays empty on purpose: it is a
+  key Meta issues for a third-party attribution service (Branch, Adjust,
+  AppsFlyer), which RiceCal does not use, and Meta's own SDK reads the Play
+  install referrer without it. The Money2Time ad account is an authorized ad account, and the
   `RiceCal` Page is the app's Page. The app is Live. The client token in
   `app.json` is a public client key, like the PostHog token; the app secret is
   never used.
@@ -9650,19 +9651,22 @@ from Money2Time, which has run it since 1.9.1.
 - **Privacy statements.** The website's privacy policy (`/privacy`: Ad
   measurement, plus the short version, Purchases, What we collect, How we use
   it, the legal bases, Who else touches it and retention) and the Data Deletion
-  page describe this. The store answers it implies:
-  - App Store privacy: Identifiers → Device ID (the SDK's `anon_id`), Usage
-    Data → Product Interaction (launches) and Advertising Data (which ad led to
-    the install), and Purchases → Purchase History, for Developer's Advertising
-    or Marketing and Third-Party Advertising. "Used to track": no, because ATT is
-    never granted, so Meta limits the events to AEM and SKAdNetwork. Meta
-    derives an approximate location from the IP address, so Location → Coarse
-    Location for the same purposes is the cautious answer.
-  - Google Play Data safety: Device or other IDs, App activity → App
-    interactions, and Financial info → Purchase history, collected and shared
-    with Meta for Advertising or marketing and Analytics, required, encrypted in
-    transit. The Advertising ID declaration stays "No": the AD_ID permission is
-    blocked.
+  page describe this. Both store declarations were updated to match on
+  2026-12-03:
+  - App Store privacy (set with `asc web privacy apply`, then published): Device
+    ID and Product Interaction gain Developer's Advertising or Marketing and
+    Third-Party Advertising; Purchase History is added, linked, for App
+    Functionality, Analytics and both advertising purposes; Advertising Data
+    (which ad led to the install) and Coarse Location (Meta derives it from the
+    IP address) are added, not linked, for both advertising purposes. "Used to
+    track": no, because ATT is never granted, so Meta limits the events to AEM
+    and SKAdNetwork.
+  - Google Play Data safety (exported to CSV, edited, imported, sent for
+    review): Device or other IDs and App activity → App interactions become
+    collected and shared, with Advertising or marketing added; Financial info →
+    Purchase history is added, collected and shared, required, for App
+    functionality, Analytics and Advertising or marketing. The Advertising ID
+    declaration stays "No": the AD_ID permission is blocked.
 - **Verification.** Set `EXPO_PUBLIC_META_APP_EVENTS_DEV=1` in `.env.local`,
   restart Metro with `--clear` and launch the app. The SDK logs every request:
   on iOS, `FBSDKLog:` lines in the simulator log
