@@ -3,7 +3,7 @@
     "name": "RiceCal",
     "slug": "ricecal",
     "scheme": "ricecal",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "orientation": "portrait",
     "platforms": ["ios", "android"],
     "icon": "./assets/icon.png",
@@ -51,6 +51,9 @@
       "blockedPermissions": [
         "com.google.android.gms.permission.AD_ID",
         "android.permission.ACCESS_ADSERVICES_AD_ID",
+        "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+        "android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE",
+        "android.permission.ACCESS_ADSERVICES_TOPICS",
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -126,6 +129,14 @@
       ],
       "./plugins/withFirebaseConfigure",
       "./plugins/withTrustedVersionLists",
+      [
+        "./plugins/withMetaAppEvents",
+        {
+          "appId": "1630451268851565",
+          "clientToken": "7444f55c57fb5a75ac6a7b8b24d9c367",
+          "displayName": "RiceCal"
+        }
+      ],
       [
         "@kingstinct/react-native-healthkit",
         {

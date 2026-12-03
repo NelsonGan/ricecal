@@ -31,6 +31,7 @@ import { LanguageSync } from '@/features/settings'
 import { WidgetSync } from '@/features/widgets'
 import { WatchSignOut } from '@/features/workouts'
 import { currentLanguage, scriptFor } from '@/i18n'
+import { startMetaAppEvents } from '@/lib/meta-app-events'
 import { initOnlineManager } from '@/lib/online'
 import { persistOptions, queryClient } from '@/lib/query'
 import { initErrorTracking, initServices } from '@/lib/startup'
@@ -46,6 +47,10 @@ initOnlineManager()
 // PostHog before anything renders, so an exception thrown while the first
 // screen mounts is captured rather than lost before `initServices` runs.
 initErrorTracking()
+
+// Meta's install and app-launch events for ad measurement, before the first
+// screen; `lib/meta-app-events` decides whether this launch may send them.
+startMetaAppEvents()
 
 // Hold the splash until the typefaces are in memory. Without it the first frame
 // paints in the system font and visibly reflows when Baloo 2 arrives, which is

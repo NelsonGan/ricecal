@@ -76,6 +76,7 @@ src/data/        every read and write, as react-query hooks
 src/features/    screens' building blocks, grouped by feature
 src/lib/         helpers that are not UI: health stores, analytics, nutrition
 src/ui/          the design system, which knows nothing about food
+modules/         local Expo modules: widgets, watch, share, meta-app-events
 src/theme/       colour roles and the palette swap
 src/i18n/en/     all user-facing copy, and the shape every locale must meet
 src/i18n/*.ts    one file per translated locale
@@ -8716,6 +8717,12 @@ replay, feature flags and AI observability. GA4 also records the Firebase SDK's
 own lifecycle events, such as first open, session start and app update. Those
 are kept separate from RiceCal's namespaced custom events.
 
+Meta is not a third analytics provider. [Meta app events](#meta-app-events)
+sends Meta only its SDK's automatic install and app-launch events, and
+RevenueCat sends it trials and purchases, so Ads Manager can count what our
+Facebook and Instagram ads bring in. No custom event, property or diary data in
+this section goes to Meta.
+
 ```
 client.ts      the seam. No native imports, so anything may track.
 events.ts      the plan, as a type. A typo does not compile.
@@ -8784,7 +8791,8 @@ not count renders as decisions. The app instance id and Supabase user id are
 enough for these reports. IDFA, IDFV, Android Advertising ID, SSAID, SKAdNetwork
 registration, ad storage, ad user data and ad personalisation signals are
 disabled. iOS builds the Analytics pod without AdSupport. PostHog collects no
-advertising identifier.
+advertising identifier. Meta's SDK registers for SKAdNetwork itself and never
+reads an advertising identifier either; see [Meta app events](#meta-app-events).
 
 The live GA4 property keeps event and user data for 14 months, reports in MYR,
 has Google Signals off, and disallows ads personalisation in every region. Its 45
@@ -8798,9 +8806,11 @@ property.
 
 The public privacy policy (`apps/web`, `/privacy`) names PostHog and Google Analytics,
 session replay and the AI request records, and states the 14-month retention
-period (30 days for recordings). The App Store privacy label and Google Play's
-Data safety form must cover the same linked identifiers, product interactions,
-diagnostics and crash data; session replay adds screen content to diagnostics.
+period (30 days for recordings). It also has an Ad measurement section for
+Meta. The App Store privacy label and Google Play's Data safety form must cover
+the same linked identifiers, product interactions, diagnostics and crash data;
+session replay adds screen content to diagnostics, and Meta adds the answers
+listed under [Meta app events](#meta-app-events).
 
 GA4 custom events are the PostHog display name converted to lowercase snake case
 under the `ricecal_` namespace. Booleans become 1 or 0, unsupported values are
@@ -9491,6 +9501,8 @@ integration does not send negative refund revenue.
 | Firebase native purchase / App Store lifecycle | Not forwarded | `in_app_purchase`, `app_store_*` | Legacy fallback only; conditional rules rename linked native revenue to `ricecal_store_revenue_observed` |
 | Separate GA4 Google Play import | Not forwarded | Disabled | Removed 2026-10-02 to avoid a second purchase/renewal feed |
 | RevenueCat paywall UI and web funnel events | Disabled | No separate app custom producer | Custom RiceCal paywalls already own intent; additional funnel purchase events would overlap |
+| RevenueCat → Meta Ads (Conversions API): trial start, subscription purchase, trial conversion, renewal, lifetime purchase | Not forwarded | Not sent; Meta receives `StartTrial`, `Subscribe` and `fb_mobile_purchase` | Ad measurement only, gross price and currency; only for customers with `$fbAnonId`. Not a ledger. See [Meta app events](#meta-app-events) |
+| Meta SDK automatic install and launch | Not forwarded | Not sent; Meta receives `MOBILE_APP_INSTALL`, `fb_mobile_activate_app` | No revenue. Meta's automatic in-app purchase logging is off, so RevenueCat is Meta's one purchase producer |
 
 Each RevenueCat event also updates the `rc_subscription_status` person property
 (`active`, `trial`, `cancelled`, `grace_period`, `expired`, `paused`); events
@@ -9508,6 +9520,7 @@ revenue owner.
 | Account email | Person `email` | RevenueCat `$email`; excluded from GA4 | `identifyUser` / `identifyPurchaser`; support lookup only. Unset on account deletion |
 | Firebase installation ID | Not used | RevenueCat `$firebaseAppInstanceId` | Native Firebase `getAppInstanceId`; never a UUID, email, fabricated value or Firebase app ID |
 | PostHog account ID | Same Supabase UUID | RevenueCat `$posthogUserId` | Identified production account, uploaded with the other analytics attributes through RevenueCat's attributes endpoint (the SDK has no setter) |
+| Meta anonymous install ID | Not used | RevenueCat `$fbAnonId`; not sent to GA4 | `getMetaAttribution` in `src/lib/meta-app-events.ts`, uploaded in the same attributes request, never through the SDK setter. Set where Meta app events started, deleted (`null`) in a consent region, left alone in development, preview and Play pre-launch. Write-once in RevenueCat: a resend answers 400 with code 8215 for that key, counted as delivered. On iOS `collectDeviceIdentifiers` adds `$ip` and `$idfv`; never on Android |
 | `onboarded` | Person boolean | GA4 user-property string | Onboarding success, then profile sync; whether an onboarding timestamp exists. Profile deduplication includes account UUID |
 | `onboarded_at` | Person timestamp string | GA4 user-property string | Onboarding success/profile sync; undefined values are omitted, not cleared within the same account. Firebase clears the previous account's value at a switch |
 | `plan_direction` | Person `lose`, `gain`, `maintain` | GA4 user-property string | Onboarding success only; inferred locally from weights with a 0.5 kg neutral band. Not refreshed when goals/weight change later |
@@ -9556,6 +9569,8 @@ Verified 2026-10-12; credentials remain in the dashboards and local ignored file
 | EAS environment | `production`: `POSTHOG_CLI_API_KEY` (sensitive) and `POSTHOG_CLI_PROJECT_ID`. `EXPO_PUBLIC_MIXPANEL_TOKEN`, `EXPO_PUBLIC_SENTRY_DSN` and `SENTRY_AUTH_TOKEN` are deleted from every environment once this migration is on `main` (code before it requires them) |
 | Dev / preview builds | Product analytics disabled by `EXPO_PUBLIC_ANALYTICS_ENABLED=false`; GA4 additionally disabled by its existing flag. Preview builds keep PostHog error tracking, tagged `app_variant: preview` |
 | Backend entitlement webhook | Existing Supabase `revenuecat` function preserved; sandbox entitlements follow `REVENUECAT_SANDBOX_SUBSCRIBERS` policy independently of analytics sandbox exclusion |
+| Meta app | `RiceCal` (app ID `1630451268851565`) in business portfolio `RiceCal` (`1168453825764086`). Automatic in-app purchase logging off on both platforms; see [Meta app events](#meta-app-events) |
+| RevenueCat → Meta Ads | Conversions API to dataset `RiceCal App` (`2130055047647256`); "Send events when ATT consent is not authorized" on; default event names; gross revenue; funnel events off; token stored only in RevenueCat |
 
 The native rename rules affect incoming client events, not RevenueCat's Measurement
 Protocol `purchase` events. Historical revenue is not backfilled by enabling an
@@ -9564,6 +9579,192 @@ integration. Keep RevenueCat as the financial source, and reconcile GA4
 rules may need an hour to propagate.
 [Google's event modification behavior](https://support.google.com/analytics/answer/10085872?hl=en),
 [Play import behavior](https://support.google.com/analytics/answer/11548051?hl=en).
+
+### Meta app events
+
+Meta's SDK lets Ads Manager count the installs and app launches our Facebook and
+Instagram ads bring in, so a campaign shows a real cost per install and an App
+promotion campaign can optimise for installs. It is ad measurement, not a third
+analytics provider: the SDK sends only its own automatic install and app-launch
+events, and no custom event, property or diary data goes to Meta. Trials and
+purchases reach Meta from RevenueCat's servers (below), so Ads Manager can show
+what each ad earns. It ships in 1.4.2; older builds send Meta nothing, so
+installs and purchases reach Meta only from users on 1.4.2 or later. Ported
+from Money2Time, which has run it since 1.9.1.
+
+- **Meta app.** `RiceCal` (app ID `1630451268851565`) on developers.facebook.com,
+  in the `RiceCal` business portfolio (`1168453825764086`), with the iOS bundle ID
+  and App Store ID, and the Android package and `MainActivity`. The Android
+  settings' "Install Referrer Decryption Key" is one Meta generates for a
+  third-party attribution service (Branch, Adjust, AppsFlyer) to read Meta's
+  referrer data; RiceCal uses none, so it goes nowhere, and Meta's own SDK
+  reads the Play install referrer without it. The Money2Time ad account is an authorized ad account, and the
+  `RiceCal` Page is the app's Page. The app is Live. The client token in
+  `app.json` is a public client key, like the PostHog token; the app secret is
+  never used.
+- **SDK.** A local Expo module, `apps/mobile/modules/meta-app-events`, wraps
+  Meta's core SDK only (`FBSDKCoreKit` 19 on iOS, `facebook-core` 19 on Android),
+  so the app does not ship Facebook Login, Share or Gaming. That is why it is
+  not `react-native-fbsdk-next`, which pulls in all of them. In Money2Time it
+  added three dynamic frameworks on iOS (about 5 MB of arm64 code before
+  stripping) and a 1.1 MB library on Android before R8.
+- **Native configuration.** `plugins/withMetaAppEvents.js` writes the app ID and
+  client token with automatic logging and advertising-ID collection off on both
+  platforms. On Android it also turns off auto-init, automatic advanced matching
+  (which reads typed fields) and product-improvement logging, removes the SDK's
+  startup provider (`FacebookInitProvider`, so the SDK loads only when the
+  module's `start()` initializes it), and declares the Facebook app packages
+  (`com.facebook.katana`, `com.facebook.wakizashi`) in `<queries>`. The SDK
+  reads the Facebook app's attribution ID from them, which is how Meta matches
+  an Android install to an ad without the advertising ID. `app.json` blocks the
+  AD_ID and Privacy Sandbox permissions that `facebook-core`'s manifest adds.
+- **When it starts.** `startMetaAppEvents()` (`src/lib/meta-app-events.ts`) runs
+  once at the root layout's module scope, right after `initErrorTracking()`. It
+  starts the SDK unless:
+  - the bundle is a development one (set `EXPO_PUBLIC_META_APP_EVENTS_DEV=1` to
+    send from one, with the SDK's request logging on);
+  - the build is any release build other than the store's (`preview`, any
+    `APP_VARIANT` other than `production`), which only testers install;
+  - the device is a Google Play pre-launch test device (Firebase Test Lab,
+    read from `@react-native-firebase/app`; a failed check counts as a real
+    device);
+  - the device is in the EEA, the UK or Switzerland, where ad measurement
+    needs consent the app does not ask for. Any one signal is enough: on iOS
+    the region setting, on Android the SIM's or the mobile network's country
+    (the locale only when there is neither, because an Android locale's
+    country is the language's: "English (United Kingdom)" is common in
+    Malaysia, and a German may run "English (United States)"), and on both the
+    time zone (every `Europe/` zone, which also skips Russia, Ukraine and
+    Turkey, plus the outermost regions' and Atlantic islands' zones). The
+    country list also has the places a device reports under their own code
+    while the GDPR or an equivalent law applies: the EU's outermost regions
+    and Åland (including CLDR's `IC` and `EA`), the Crown Dependencies and
+    Gibraltar.
+
+  Neither platform's SDK loads on its own, so a launch that does not start sends
+  Meta nothing, and a device that moves into a consent region stops sending
+  from that launch. The Android module's started flag is per process, so a
+  JavaScript reload cannot start it twice and report the launch again. On Android the startup provider is removed: with it the SDK
+  would load and fetch its settings from Meta at every launch, and after one
+  start it would remember its switches and send launches before JavaScript
+  decides. On iOS the SDK initializes only in `start()`; a launch that does not
+  start still calls `disable()`, which turns off the automatic logging an
+  earlier start remembered. Never call `AppEventsLogger.activateApp` on Android
+  as well: the SDK calls it after its settings fetch, and both would send the
+  install twice. The decision uses the device's region setting, not its
+  location.
+- **iOS and ATT.** The app never asks for App Tracking Transparency (there is no
+  `NSUserTrackingUsageDescription`). FBSDK reads the ATT status itself, so every
+  event goes out with `advertiser_tracking_enabled = 0` and no IDFA. Meta then
+  measures iOS through SKAdNetwork (installs from App promotion campaigns,
+  aggregated and delayed by Apple) and Aggregated Event Measurement (in-app
+  events). The module passes opened URLs to the SDK, so AEM can read an ad's
+  deep-link parameters; a cold-launch URL is held until `start()`. It never
+  claims a URL, so expo-router still handles every `ricecal://` link.
+- **Android.** Meta matches installs through the Facebook app's attribution ID
+  and the Google Play install referrer. Without the advertising ID, a user who
+  has neither a logged-in Facebook app nor a click from one may not be
+  attributed.
+- **What Meta receives.** `MOBILE_APP_INSTALL` (first start on a device),
+  `fb_mobile_activate_app` (each launch and return to the foreground) and
+  `fb_mobile_deactivate_app` (time in app, Android), plus the SDK's own
+  housekeeping such as `fb_mobile_ate_status`. With each request come device
+  information (model, OS version, locale, time zone, screen size, carrier), the
+  IP address, and the SDK's own `anon_id`. Nothing the user typed or logged.
+- **Meta-side settings.** In the app's dataset in Events Manager, automatic
+  advanced matching and Event suggestions (codeless button events) are off. In
+  the app dashboard, automatic in-app purchase and subscription logging stay off
+  on both platforms: RevenueCat sends the purchases, and Meta's SDK and
+  RevenueCat share no event ID, so both on would count each purchase twice.
+- **RevenueCat Meta Ads (trials and purchases).** RevenueCat's Meta Ads
+  integration (Conversions API) sends Meta each trial start (`StartTrial`),
+  subscription purchase, trial conversion and renewal (`Subscribe`) and lifetime
+  purchase (`fb_mobile_purchase`) from its servers, using what the stores
+  report.
+  - It sends only for customers with a `$fbAnonId`. `getMetaAttribution()`
+    decides it each launch: where Meta app events started it is the module's
+    `getAnonymousId()`; in the EEA, UK and Switzerland it is deleted (`null`),
+    so somebody who moved there stops reaching Meta from their next signed-in
+    launch there; in development, preview and Play pre-launch builds it is left
+    alone. The deletion needs that launch: renewals RevenueCat reports from its
+    servers before it (someone who moved and never opens the app) still reach
+    Meta, and `$ip` and `$idfv` already collected stay on the customer. The
+    privacy policy says exactly this much.
+  - `src/lib/revenuecat.ts` sends it only in the explicit attributes request
+    (`deliverRevenueAttributes`), never through the SDK's `setFBAnonymousID`.
+    RevenueCat makes `$fbAnonId` write-once: while it exists, sending it again,
+    even with the same value, answers 400 with error 8215 for that key, and the
+    request's other attributes still save. The app sends it on each launch
+    (what was delivered is kept in memory), so it counts that answer as
+    delivered; any other error retries. A reinstall gets a new Meta ID, and
+    RevenueCat keeps the first one, so purchases after a reinstall are matched
+    to the first install's ID; a known limitation, as in Money2Time. Deleting
+    with `null` works.
+  - On iOS, `collectDeviceIdentifiers` adds the IP and IDFV for Meta's match
+    (and a zeroed `$idfa`, which RevenueCat treats as missing). Android skips
+    it, because there it also collects the Android ID; Meta matches Android on
+    `anon_id`. The IP and IDFV ride on the SDK's own attribute sync, so the
+    first event after an install can reach Meta without them.
+  - The Meta lookup is bounded at 1.5 s inside the upload's 5 s budget and never
+    throws, and the device-identifier call is not awaited, so a stalled Meta SDK
+    cannot hold up `$posthogUserId`, `$firebaseAppInstanceId` or a purchase for
+    more than that. A failed device-identifier call is tried again on the next
+    sync.
+  - In a development bundle the upload runs only with
+    `EXPO_PUBLIC_META_APP_EVENTS_DEV=1`, and then carries `$fbAnonId` alone: no
+    product analytics identifiers leave a development build.
+  - Meta side: dataset `RiceCal App` (`2130055047647256`) in the `RiceCal` business
+    portfolio, linked to the Meta app and shared with the ad account. Its
+    Conversions API token is stored only in RevenueCat.
+  - RevenueCat side: Integrations → Meta Ads, Conversions API with that dataset,
+    "Send events when ATT consent is not authorized" on (the app never asks for
+    ATT), default event names, gross revenue, no sandbox dataset. Meta receives
+    the event, price, currency and product, `anon_id`, the IP, the IDFV and a
+    hashed app user ID (`external_id`, the hashed Supabase UUID).
+  - Apple's ATT rules: RevenueCat marks these iOS events as sent without
+    tracking consent, and Meta then limits them to aggregated measurement, as
+    it does for its own SDK's events. Joining purchases with the IDFV, IP and a
+    hashed user ID for ad measurement is close to Apple's definition of
+    tracking, though. If App Review or a privacy audit questions it, turn off
+    "Send events when ATT consent is not authorized" (iOS purchases then stop
+    reaching Meta) rather than answer "used to track" without an ATT prompt.
+- **Privacy statements.** The website's privacy policy (`/privacy`: Ad
+  measurement, plus the short version, Purchases, What we collect, How we use
+  it, the legal bases, Who else touches it and retention) and the Data Deletion
+  page describe this. Both store declarations were updated to match on
+  2026-12-03:
+  - App Store privacy (set with `asc web privacy apply`, then published): Device
+    ID and Product Interaction gain Developer's Advertising or Marketing and
+    Third-Party Advertising; Purchase History is added, linked, for App
+    Functionality, Analytics and both advertising purposes; Advertising Data
+    (which ad led to the install) and Coarse Location (Meta derives it from the
+    IP address) are added, not linked, for both advertising purposes. "Used to
+    track": no, because ATT is never granted, so Meta limits the events to AEM
+    and SKAdNetwork.
+  - Google Play Data safety (exported to CSV, edited, imported, sent for
+    review): Device or other IDs and App activity → App interactions become
+    collected and shared, with Advertising or marketing added; Financial info →
+    Purchase history is added, collected and shared, required, for App
+    functionality, Analytics and Advertising or marketing. The Advertising ID
+    declaration stays "No": the AD_ID permission is blocked.
+- **Verification.** Set `EXPO_PUBLIC_META_APP_EVENTS_DEV=1` in `.env.local`,
+  restart Metro with `--clear` and launch the app. The SDK logs every request:
+  on iOS, `FBSDKLog:` lines in the simulator log
+  (`xcrun simctl --set ~/.simlock/devices/ios spawn "$(simlock-udid <id>)" log show --last 2m --predicate 'process == "RiceCal"'`);
+  on Android, the `FacebookSDK` tag in `adb logcat` (with
+  `ANDROID_ADB_SERVER_PORT=5038`). Check for `event: MOBILE_APP_INSTALL` on a
+  fresh install, one `fb_mobile_activate_app` per launch, `success = 1` from
+  `/activities`, and `advertiser_id_collection_enabled: 0`. Meta's App Ads
+  Helper (developers.facebook.com/tools/app-ads-helper, app `1630451268851565`)
+  shows "Last iOS Install" and "Last Android Install" within a minute. Events
+  Manager's Test events only shows a device it can tie to a Facebook account, so
+  a pool simulator does not appear there. Sign in and check the RevenueCat
+  customer for `$fbAnonId` (and `$ip`, `$idfv` on iOS). The module is native,
+  so a dev client needs `simlock-build` before any of this works.
+- **Campaigns.** Installs are attributed to Meta ads whose destination is the
+  app, meaning App promotion campaigns. A Traffic campaign that links to
+  ricecal.app/download goes through the website and the store, so Meta cannot
+  match its installs.
 
 ### Live PostHog dashboards
 
@@ -9589,7 +9790,10 @@ covers install detection and the once-a-day claim; `posthog.test.ts` covers the
 person-property diff, the event backstop and replay sampling; `providers.test.ts`
 and `analytics.test.ts` cover identity ordering, account switches and the queue;
 `functions/_shared/posthog.test.ts` covers the AI event shape and that no content
-leaves. `pnpm check` runs them; the edge functions run under `deno test`.
+leaves; `meta-app-events.test.ts`, `revenuecat.test.ts`,
+`revenuecat-attributes.test.ts` and `__tests__/plugins/withMetaAppEvents.test.ts`
+cover when Meta app events start, `$fbAnonId` delivery and the native
+configuration. `pnpm check` runs them; the edge functions run under `deno test`.
 
 On a device, set `EXPO_PUBLIC_POSTHOG_DEV=1`, restart Metro with `--clear`, and
 check PostHog's Activity view (filter `app_variant = development`) for

@@ -35,6 +35,7 @@ dist
 /apps/*/modules/*/android/build
 /apps/*/modules/*/android/.gradle
 /apps/*/modules/*/android/.cxx
+/apps/*/modules/*/ios/build
 
 # Build artifacts
 *.tsbuildinfo

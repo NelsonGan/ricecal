@@ -38,3 +38,46 @@ it('bounds even a transport that ignores abort', async () => {
   expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true)
   jest.useRealTimers()
 })
+
+const answer = (status: number, body: unknown) =>
+  jest.fn().mockResolvedValue({ status, json: async () => body })
+
+it('sends null to delete an attribute', async () => {
+  const request = jest.fn().mockResolvedValue({ status: 200 })
+  await deliverRevenueAttributes('key', 'user', { $fbAnonId: null }, request)
+  expect(JSON.parse(request.mock.calls[0][1].body).attributes.$fbAnonId.value).toBeNull()
+})
+
+it("counts RevenueCat's write-once refusal of $fbAnonId as delivered", async () => {
+  const request = answer(400, {
+    attribute_errors: [{ code: 8215, key_name: '$fbAnonId', message: 'already set' }],
+  })
+  expect(await deliverRevenueAttributes('key', 'user', { $fbAnonId: 'XZ' }, request)).toBe(true)
+})
+
+it.each([
+  ['another key', { attribute_errors: [{ code: 8215, key_name: '$posthogUserId' }] }],
+  ['another code', { attribute_errors: [{ code: 7263, key_name: '$fbAnonId' }] }],
+  [
+    'a second error beside it',
+    {
+      attribute_errors: [
+        { code: 8215, key_name: '$fbAnonId' },
+        { code: 7263, key_name: '$firebaseAppInstanceId' },
+      ],
+    },
+  ],
+  ['no attribute errors', { message: 'bad request' }],
+])('retries a 400 with %s', async (_, body) => {
+  expect(await deliverRevenueAttributes('key', 'user', {}, answer(400, body))).toBe(false)
+})
+
+it('retries a 400 whose body is not JSON', async () => {
+  const request = jest.fn().mockResolvedValue({
+    status: 400,
+    json: async () => {
+      throw new SyntaxError('not json')
+    },
+  })
+  expect(await deliverRevenueAttributes('key', 'user', {}, request)).toBe(false)
+})

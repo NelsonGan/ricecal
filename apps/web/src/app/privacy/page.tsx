@@ -40,6 +40,7 @@ const SECTIONS: LegalSection[] = [
           "A photo or a written description of a meal is sent to an AI provider so it can be identified. Your name, email and account identifier are not sent with it.",
           "Health and activity readings are only read if you connect Apple Health or Health Connect, and only to show your activity and extend your daily calorie budget.",
           "We never use your diary, your photos or your health data for advertising. We do not sell your personal data, and we do not share it with data brokers.",
+          "We advertise RiceCal on Facebook and Instagram. To count the installs and purchases those ads bring in, the app tells Meta when it is installed and opened, and RevenueCat tells Meta when you start a trial or buy. See Ad measurement.",
           "You can delete your account and everything in it from inside the app at any time, in Me then Account. See the Data Deletion page.",
         ],
       },
@@ -93,6 +94,7 @@ const SECTIONS: LegalSection[] = [
         kind: "ul",
         items: [
           "Your subscription or lifetime purchase status, which store it came from, and when it renews or expires. This mirror is written by RevenueCat from the store’s own reports.",
+          "On a phone where ad measurement runs, RevenueCat also receives the identifier Meta’s software creates in the app and, on iPhone, the app’s vendor identifier, so it can report trials and purchases to Meta as described under Ad measurement.",
           "We never see or store your card, bank details or billing address. Payment is taken by Apple or Google, not by us.",
         ],
       },
@@ -108,7 +110,7 @@ const SECTIONS: LegalSection[] = [
           "The website providers use pseudonymous browser identifiers to distinguish visits. The website does not send a RiceCal account identifier to either provider.",
           "If your browser sends a Do Not Track request, this website loads neither analytics provider and sends no analytics events.",
           "Counts of how many AI requests your account has made in the current month, which is how the fair-use ceiling is enforced.",
-          "The app blocks the advertising identifier on Android and carries no advertising SDK on either platform.",
+          "The app never asks to track you on iPhone, so it never gets your iPhone’s advertising identifier, and on Android the permission to read it is blocked. Its only advertising software is Meta’s ad measurement, described under Ad measurement.",
         ],
       },
       { kind: "h3", text: "What we do not collect" },
@@ -164,6 +166,10 @@ const SECTIONS: LegalSection[] = [
             "Your subscription status from RevenueCat",
           ],
           [
+            "Count the installs and purchases our Facebook and Instagram ads bring in",
+            "App installs and launches, trials and purchases, device details and an identifier Meta’s software creates",
+          ],
+          [
             "Keep the app working and fix what breaks",
             "Crash reports, error traces and product analytics",
           ],
@@ -197,6 +203,7 @@ const SECTIONS: LegalSection[] = [
           "Performance of a contract: running your account, storing your diary, and giving you the features you subscribed to.",
           "Consent: reading Apple Health or Health Connect, reading your location when Locations is on, sending notifications, and processing the health and body figures you give us, which are special category data. You can withdraw consent at any time in the app’s settings or in your device settings.",
           "Legitimate interests: keeping the app secure and working, understanding which features are used, enforcing fair-use limits on AI requests, and preventing abuse of the publishing feature.",
+          "The app does not start ad measurement on a phone that is set to, or connected in, the UK, a country in the European Economic Area, or Switzerland, so nothing it sends relies on a legal basis there.",
           "Legal obligation: keeping the records tax and consumer law require of us.",
         ],
       },
@@ -254,7 +261,36 @@ const SECTIONS: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "We do not sell your personal data. We share it only with the providers that make the app run, each under a contract that limits them to processing it on our instructions.",
+        text: "We advertise RiceCal on Facebook and Instagram. To count how many installs those ads bring in, the app on iPhone and Android includes Meta’s app events software, which tells Meta when the app is installed and opened. Meta also receives technical details about your phone, such as its model, operating system, language, time zone and IP address, and an identifier its software creates in the app. On Android it may also read the attribution identifier of the Facebook app on your phone and the Google Play install referrer, so Meta can tell whether the install followed one of our ads.",
+      },
+      {
+        kind: "p",
+        text: "When you start a free trial or buy RiceCal Pro, RevenueCat, which runs our subscriptions, also tells Meta about it: whether it was a trial, a subscription, a renewal or a one-time purchase, its price, currency and product, the identifier Meta’s software created in the app, your phone’s IP address and, on iPhone, the app’s vendor identifier, and a scrambled (hashed) form of your RiceCal account identifier. That is how Meta can tell whether the purchase followed one of our ads.",
+      },
+      {
+        kind: "ul",
+        items: [
+          "Meta never receives your diary, your photos, your body figures, your health readings, your name, your email address or anything you type.",
+          "The app never asks to track you on iPhone, so it never gets your iPhone’s advertising identifier (on Android the permission to read it is blocked), and on iPhone Meta measures only through Apple’s SKAdNetwork and Meta’s Aggregated Event Measurement, which report results in aggregate.",
+          "We do not use this data to show you ads, and we do not build advertising profiles.",
+          "The app does not start ad measurement on a phone whose region, time zone or mobile network is in the UK, a country in the European Economic Area, or Switzerland. If you open RiceCal there after ad measurement ran elsewhere, it asks RevenueCat to stop reporting your purchases to Meta; until you do, renewals of an existing subscription may still be reported.",
+          "Meta processes this data under its own terms and the Meta Privacy Policy.",
+        ],
+      },
+      {
+        href: "https://www.facebook.com/privacy/policy/",
+        kind: "link",
+        text: "Meta Privacy Policy",
+      },
+    ],
+    id: "ad-measurement",
+    title: "Ad measurement",
+  },
+  {
+    blocks: [
+      {
+        kind: "p",
+        text: "We do not sell your personal data. We share it only with the providers that make the app run, each under a contract that limits them to processing it on our instructions. Meta is the exception: it processes ad measurement data under its own terms, as described under Ad measurement.",
       },
       {
         kind: "table",
@@ -274,7 +310,11 @@ const SECTIONS: LegalSection[] = [
           ],
           [
             "RevenueCat",
-            "Subscription state, reported from the App Store and Google Play",
+            "Subscription state, reported from the App Store and Google Play. Where ad measurement runs, also the identifier Meta’s software creates, the IP address and the iPhone vendor identifier, which it passes to Meta with each trial and purchase",
+          ],
+          [
+            "Meta (Facebook and Instagram)",
+            "App installs and launches, trials and purchases with their price, device details such as model, operating system and IP address, an identifier Meta’s software creates, and a hashed account identifier",
           ],
           [
             "Apple and Google",
@@ -320,6 +360,7 @@ const SECTIONS: LegalSection[] = [
           "When you delete your account in the app, everything above is erased from the live systems the moment you confirm. A request sent to us by email instead is completed within 30 days.",
           "Encrypted backups may hold a copy for up to a further 30 days before they roll off.",
           "Crash reports, product analytics and AI request records are kept for up to 14 months, and session recordings for up to 30 days.",
+          "Meta keeps ad measurement data under its own terms. Deleting your account does not delete what was already sent to Meta.",
           "Records we must keep for tax or accounting are kept as long as the law requires, and hold no diary content.",
           "The catalogue backlog of unmatched dishes and barcodes is anonymous and is kept indefinitely.",
         ],

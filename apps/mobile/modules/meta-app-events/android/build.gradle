@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.metaappevents'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.metaappevents'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Core only: app events and install attribution. No Login, Share or Gaming.
+  implementation 'com.facebook.android:facebook-core:19.0.1'
+}
