@@ -2,6 +2,7 @@ import { Platform } from 'react-native'
 import { ga4CollectionEnabled } from './analytics/ga4'
 import { revenueAnalyticsLink } from './analytics/revenue'
 import { env, isConfigured } from './env'
+import { getMetaAttribution } from './meta-app-events'
 import { deliverRevenueAttributes } from './revenuecat-attributes'
 
 /**
@@ -30,6 +31,7 @@ type PurchasesSdk = {
   logOut(): Promise<unknown>
   setEmail(email: string | null): Promise<void>
   setFirebaseAppInstanceID?(id: string): Promise<void>
+  collectDeviceIdentifiers?(): Promise<void>
   getCustomerInfo(): Promise<StoreCustomerInfo>
   addCustomerInfoUpdateListener(listener: (info: StoreCustomerInfo) => void): void
   removeCustomerInfoUpdateListener(listener: (info: StoreCustomerInfo) => void): boolean
@@ -75,6 +77,7 @@ export function setPurchasesForTest(fake: PurchasesSdk | null): void {
   purchaser = null
   identifiedUserId = null
   lastDelivery = null
+  deviceIdentifiersFor = null
 }
 
 let configured: Promise<boolean> | null = null
@@ -156,6 +159,8 @@ let lifecycle: Promise<void> = Promise.resolve()
 let purchaser: { userId: string; traits: PurchaserTraits } | null = null
 let identifiedUserId: string | null = null
 let lastDelivery: string | null = null
+/** The account and Meta ID the iOS device identifiers were last collected for. */
+let deviceIdentifiersFor: string | null = null
 
 function inOrder(work: () => Promise<void>): Promise<void> {
   // `then(work, work)`, so a link that somehow rejects does not strand every
@@ -242,32 +247,63 @@ export function forgetPurchaser(): Promise<void> {
   })
 }
 
+/**
+ * Ad measurement may run in a development bundle only when asked to
+ * (`EXPO_PUBLIC_META_APP_EVENTS_DEV=1`), to verify it on a dev client. Product
+ * analytics never does.
+ */
+const metaInDevelopment = () => __DEV__ && env.EXPO_PUBLIC_META_APP_EVENTS_DEV === '1'
+
 /** Analytics is best-effort; a stalled native bridge must not hold checkout forever. */
 async function syncAnalyticsAttributes(userId: string, traits: PurchaserTraits, sdk: PurchasesSdk) {
-  if (__DEV__ || env.EXPO_PUBLIC_ANALYTICS_ENABLED === 'false') return
+  const analytics = !__DEV__ && env.EXPO_PUBLIC_ANALYTICS_ENABLED !== 'false'
+  if (!analytics && !metaInDevelopment()) return
   const target = purchaser
   if (!target || target.userId !== userId) return
   let finished = false
   let timer: ReturnType<typeof setTimeout> | undefined
   const current = () => !finished && purchaser === target && identifiedUserId === userId
   const sync = async () => {
-    const link = ga4CollectionEnabled(__DEV__, env.EXPO_PUBLIC_GA4_ENABLED)
-      ? await revenueAnalyticsLink(userId).catch(() => null)
-      : null
+    // Side by side: the Meta lookup is bounded at three seconds of the five
+    // this has, and never throws.
+    const [link, meta] = await Promise.all([
+      analytics && ga4CollectionEnabled(__DEV__, env.EXPO_PUBLIC_GA4_ENABLED)
+        ? revenueAnalyticsLink(userId).catch(() => null)
+        : null,
+      getMetaAttribution(),
+    ])
     if (!current()) return
-    const values: Record<string, string> = {}
+    const values: Record<string, string | null> = {}
     // The tie between the two platforms, passed in rather than assumed.
     // RevenueCat files the purchase events it forwards to PostHog under this
     // attribute, falling back to the app user id. Both are the Supabase uuid
     // today, which is what stops being true when one side changes. Null means
     // PostHog was told nothing, and the attribute is left alone rather than
     // pointed at a person PostHog has never heard of.
-    if (traits.posthogDistinctId) values.$posthogUserId = traits.posthogDistinctId
+    if (analytics && traits.posthogDistinctId) values.$posthogUserId = traits.posthogDistinctId
     if (link) {
       values.$firebaseAppInstanceId = link.appInstanceId
       // This setter caches locally. HTTP delivery below is the acknowledgement;
       // failure of the local cache must not prevent that independent delivery.
       await sdk.setFirebaseAppInstanceID?.(link.appInstanceId).catch(() => {})
+    }
+    // RevenueCat's Meta Ads integration sends trials and purchases to Meta's
+    // Conversions API only for a customer with `$fbAnonId`, which is set only
+    // where Meta app events started and deleted (null) where the region needs
+    // consent (README: Meta app events). Only through this upload, never the
+    // SDK's setter: the attribute is write-once, and the SDK's own batch would
+    // fail on it. On iOS the IP and IDFV improve Meta's match; Android skips
+    // the call, which would also collect the Android ID. Fired, not awaited, so
+    // ad measurement can never hold up the revenue identifiers above.
+    if (meta) {
+      values.$fbAnonId = meta.kind === 'set' ? meta.id : null
+      const device = meta.kind === 'set' ? `${userId}:${meta.id}` : null
+      if (device && Platform.OS === 'ios' && deviceIdentifiersFor !== device) {
+        deviceIdentifiersFor = device
+        void Promise.resolve()
+          .then(() => sdk.collectDeviceIdentifiers?.())
+          .catch(() => {})
+      }
     }
     if (!current() || !Object.keys(values).length) return
     const signature = JSON.stringify([userId, values])

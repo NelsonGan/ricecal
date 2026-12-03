@@ -15,6 +15,7 @@ const raw = {
   EXPO_PUBLIC_GA4_ENABLED: process.env.EXPO_PUBLIC_GA4_ENABLED,
   EXPO_PUBLIC_ANALYTICS_ENABLED: process.env.EXPO_PUBLIC_ANALYTICS_ENABLED,
   EXPO_PUBLIC_POSTHOG_DEV: process.env.EXPO_PUBLIC_POSTHOG_DEV,
+  EXPO_PUBLIC_META_APP_EVENTS_DEV: process.env.EXPO_PUBLIC_META_APP_EVENTS_DEV,
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   EXPO_PUBLIC_TURNSTILE_SITE_KEY: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY,
@@ -91,6 +92,13 @@ const schema = {
    * carry `app_variant: development`, which the project's test filter hides.
    */
   EXPO_PUBLIC_POSTHOG_DEV: optional(oneOf('1')),
+  /**
+   * `1` makes a development build start Meta app events with the SDK's request
+   * logging on, and send `$fbAnonId` to RevenueCat, to verify ad measurement on
+   * a dev client (README: Meta app events). Unset, development sends Meta
+   * nothing.
+   */
+  EXPO_PUBLIC_META_APP_EVENTS_DEV: optional(oneOf('1')),
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: text,
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: text,
   /**

@@ -1,4 +1,8 @@
+import { Platform } from 'react-native'
+
 import { registerRevenueAnalytics } from '../analytics/revenue'
+import { env } from '../env'
+import { getMetaAttribution } from '../meta-app-events'
 import {
   forgetPurchaser,
   identifyPurchaser,
@@ -43,6 +47,10 @@ jest.mock('../env', () => {
   }
 })
 
+/** What `$fbAnonId` should be, per case; the real decision has its own suite. */
+jest.mock('../meta-app-events', () => ({ getMetaAttribution: jest.fn(async () => null) }))
+const metaAttribution = getMetaAttribution as jest.MockedFunction<typeof getMetaAttribution>
+
 let calls: string[] = []
 
 /** Whether the native log in answers at once, or waits to be let go. */
@@ -77,6 +85,7 @@ function fakeSdk() {
     logOut: async () => void calls.push('logOut'),
     setEmail: async (email: string | null) => void calls.push(`setEmail:${email}`),
     setFirebaseAppInstanceID: async (id: string) => void calls.push(`firebase:${id}`),
+    collectDeviceIdentifiers: async () => void calls.push('collectDeviceIdentifiers'),
     getCustomerInfo: async () => {
       calls.push('getCustomerInfo')
       return customerInfo()
@@ -103,6 +112,7 @@ beforeEach(() => {
   releaseLogIn = null
   activeEntitlements = {}
   listeners = []
+  metaAttribution.mockResolvedValue(null)
   setPurchasesForTest(fakeSdk())
 })
 
@@ -273,6 +283,114 @@ describe('production revenue linking', () => {
     finish({ status: 200 })
     await Promise.all([login, logout])
     expect(confirm).not.toHaveBeenCalled()
+  })
+
+  describe("Meta's anonymous ID", () => {
+    const os = Platform.OS
+    const sent = (request: jest.Mock, call: number) =>
+      JSON.parse(request.mock.calls[call][1].body).attributes
+    afterEach(() => {
+      Platform.OS = os
+    })
+
+    it('goes up with the revenue identifiers, and collects iOS device identifiers once', async () => {
+      metaAttribution.mockResolvedValue({ kind: 'set', id: 'XZ-anon' })
+      const request = jest.fn().mockResolvedValue({ status: 200 })
+      global.fetch = request
+      await identifyPurchaser('user-1', traits(null))
+      expect(sent(request, 0)).toMatchObject({
+        $fbAnonId: { value: 'XZ-anon' },
+        $posthogUserId: { value: 'user-1' },
+      })
+      await syncPurchaserAnalytics()
+      expect(calls.filter((c) => c === 'collectDeviceIdentifiers')).toHaveLength(1)
+      // Nothing changed, so nothing is sent again this launch.
+      expect(request).toHaveBeenCalledTimes(1)
+    })
+
+    it('never collects device identifiers on Android, where that means the Android ID', async () => {
+      Platform.OS = 'android'
+      metaAttribution.mockResolvedValue({ kind: 'set', id: 'XZ-anon' })
+      global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+      await identifyPurchaser('user-1', traits(null))
+      expect(calls).not.toContain('collectDeviceIdentifiers')
+      expect(sent(global.fetch as jest.Mock, 0).$fbAnonId.value).toBe('XZ-anon')
+    })
+
+    it('deletes the ID in a region that needs consent', async () => {
+      metaAttribution.mockResolvedValue({ kind: 'clear' })
+      global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+      await identifyPurchaser('user-1', traits(null))
+      expect(sent(global.fetch as jest.Mock, 0).$fbAnonId).toMatchObject({ value: null })
+      expect(calls).not.toContain('collectDeviceIdentifiers')
+    })
+
+    it('leaves the attribute alone when Meta app events did not start', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+      await identifyPurchaser('user-1', traits(null))
+      expect(sent(global.fetch as jest.Mock, 0)).not.toHaveProperty('$fbAnonId')
+    })
+
+    it('takes the write-once refusal as delivered, and sends a new ID again', async () => {
+      metaAttribution.mockResolvedValue({ kind: 'set', id: 'XZ-anon' })
+      const request = jest.fn().mockResolvedValue({
+        status: 400,
+        json: async () => ({ attribute_errors: [{ code: 8215, key_name: '$fbAnonId' }] }),
+      })
+      global.fetch = request
+      await identifyPurchaser('user-1', traits(null))
+      await syncPurchaserAnalytics()
+      expect(request).toHaveBeenCalledTimes(1)
+      metaAttribution.mockResolvedValue({ kind: 'clear' })
+      await syncPurchaserAnalytics()
+      expect(request).toHaveBeenCalledTimes(2)
+      expect(sent(request, 1).$fbAnonId.value).toBeNull()
+    })
+
+    it('does not let a failing device-identifier call hold up the revenue identifiers', async () => {
+      metaAttribution.mockResolvedValue({ kind: 'set', id: 'XZ-anon' })
+      const sdk = fakeSdk()
+      setPurchasesForTest({
+        ...sdk,
+        collectDeviceIdentifiers: () => Promise.reject(new Error('native')),
+      })
+      const confirm = jest.fn()
+      registerRevenueAnalytics({
+        link: async () => ({ appInstanceId: 'real-installation', confirm }),
+      })
+      global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+      await identifyPurchaser('user-1', traits(null))
+      expect(sent(global.fetch as jest.Mock, 0)).toMatchObject({
+        $firebaseAppInstanceId: { value: 'real-installation' },
+        $posthogUserId: { value: 'user-1' },
+        $fbAnonId: { value: 'XZ-anon' },
+      })
+      expect(confirm).toHaveBeenCalledTimes(1)
+    })
+  })
+})
+
+describe('a development bundle', () => {
+  const originalFetch = global.fetch
+  afterEach(() => {
+    global.fetch = originalFetch
+    env.EXPO_PUBLIC_META_APP_EVENTS_DEV = undefined
+  })
+
+  it('sends RevenueCat nothing by default', async () => {
+    metaAttribution.mockResolvedValue({ kind: 'set', id: 'XZ-anon' })
+    global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+    await identifyPurchaser('user-1', traits(null))
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it("sends only Meta's ID when asked to, to verify ad measurement", async () => {
+    env.EXPO_PUBLIC_META_APP_EVENTS_DEV = '1'
+    metaAttribution.mockResolvedValue({ kind: 'set', id: 'XZ-anon' })
+    global.fetch = jest.fn().mockResolvedValue({ status: 200 })
+    await identifyPurchaser('user-1', traits(null))
+    const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)
+    expect(Object.keys(body.attributes)).toEqual(['$fbAnonId'])
   })
 })
 
