@@ -9874,8 +9874,8 @@ and mapping, so both apps report alike.
   Restores and cancelled sheets never reach this line. Sandbox purchases
   (TestFlight, App Review, Play license testers; RevenueCat's `isSandbox`) are
   never reported, except from a build in TikTok's debug mode, whose events are
-  test events anyway. A start that has not answered within 1.5 s counts as
-  "not started" for the rest of the launch, so a stalled SDK costs one wait. The amounts are gross,
+  test events anyway. Any TikTok call that does not answer within 1.5 s marks
+  the SDK stalled for the rest of the launch, so a stalled SDK costs one wait. The amounts are gross,
   in the store's currency, and only for ad measurement: RevenueCat stays the
   revenue owner.
 - **Trial conversions: the ad-conversions Worker.** The app cannot see a free

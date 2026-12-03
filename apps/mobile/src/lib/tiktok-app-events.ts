@@ -113,26 +113,34 @@ export function startTikTokAppEvents(): void {
 export const TIKTOK_TIMEOUT_MS = 1_500
 
 /**
- * Whether the SDK started on this launch. A start that has not answered within
- * `TIKTOK_TIMEOUT_MS` counts as not started for the rest of the launch, so a
- * stalled SDK costs one wait, not one per sync or purchase.
+ * A native call timed out once: the SDK counts as not started for the rest of
+ * the launch, so a stalled SDK costs one wait, not one per sync or purchase.
  */
-async function sdkStarted(): Promise<boolean> {
-  const pending = startResult
-  if (!pending) return false
-  const ok = await withTimeout(pending, false)
-  if (!ok && startResult === pending) startResult = Promise.resolve(false)
-  return ok
-}
+let stalled = false
 
+const TIMED_OUT = Symbol('timed out')
+
+/** The native call's answer, or `fallback` after a timeout, which marks the SDK stalled. */
 function withTimeout<T>(promise: Promise<T>, fallback: T): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined
   return Promise.race([
     promise,
-    new Promise<T>((resolve) => {
-      timeout = setTimeout(() => resolve(fallback), TIKTOK_TIMEOUT_MS)
+    new Promise<typeof TIMED_OUT>((resolve) => {
+      timeout = setTimeout(() => resolve(TIMED_OUT), TIKTOK_TIMEOUT_MS)
     }),
-  ]).finally(() => clearTimeout(timeout))
+  ])
+    .then((value) => {
+      if (value !== TIMED_OUT) return value as T
+      stalled = true
+      return fallback
+    })
+    .finally(() => clearTimeout(timeout))
+}
+
+/** Whether the SDK started on this launch; false at once after any timeout. */
+async function sdkStarted(): Promise<boolean> {
+  if (!startResult || stalled) return false
+  return withTimeout(startResult, false)
 }
 
 /**
@@ -243,6 +251,7 @@ export async function reportTikTokPurchase(
         false,
       )
       if (ok === true) sent.push(event.name)
+      if (stalled) break
     }
     return sent
   } catch {

@@ -137,16 +137,17 @@ enum PurchaseTrackingGuard {
     }
     method_setImplementation(method, imp_implementationWithBlock(blocked))
     // The observers themselves, should anything else start them: StoreKit 1
-    // (`TikTokPaymentObserver`) and StoreKit 2 (`TikTokStoreKitObserver`).
+    // (`TikTokPaymentObserver`, a class method that calls an instance one) and
+    // StoreKit 2 (`TikTokStoreKitObserver`).
     let noop: @convention(block) (AnyObject) -> Void = { _ in }
     for (className, selector) in [
       ("TikTokPaymentObserver", "startObservingTransactions"),
       ("TikTokStoreKitObserver", "start"),
     ] {
-      if let cls = NSClassFromString(className),
-        let classMethod = class_getClassMethod(cls, NSSelectorFromString(selector))
-      {
-        method_setImplementation(classMethod, imp_implementationWithBlock(noop))
+      guard let cls = NSClassFromString(className) else { continue }
+      let sel = NSSelectorFromString(selector)
+      for method in [class_getClassMethod(cls, sel), class_getInstanceMethod(cls, sel)] {
+        if let method { method_setImplementation(method, imp_implementationWithBlock(noop)) }
       }
     }
     installed = true
