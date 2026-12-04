@@ -5,838 +5,282 @@
 // fallback icon instead.
 
 export const EXERCISE_ART: Readonly<Record<string, number>> = {
-  get 'ab-wheel'() {
-    return require('../../../assets/exercises/ab-wheel.webp')
-  },
-  get aerobics() {
-    return require('../../../assets/exercises/aerobics.webp')
-  },
-  get 'air-bike'() {
-    return require('../../../assets/exercises/air-bike.webp')
-  },
-  get 'arnold-press'() {
-    return require('../../../assets/exercises/arnold-press.webp')
-  },
-  get 'around-the-world'() {
-    return require('../../../assets/exercises/around-the-world.webp')
-  },
-  get 'assisted-chest-dip'() {
-    return require('../../../assets/exercises/assisted-chest-dip.webp')
-  },
-  get 'assisted-chin-up'() {
-    return require('../../../assets/exercises/assisted-chin-up.webp')
-  },
-  get 'assisted-dip'() {
-    return require('../../../assets/exercises/assisted-dip.webp')
-  },
-  get 'assisted-pull-up'() {
-    return require('../../../assets/exercises/assisted-pull-up.webp')
-  },
-  get 'back-extension'() {
-    return require('../../../assets/exercises/back-extension.webp')
-  },
-  get 'band-assisted-pull-up'() {
-    return require('../../../assets/exercises/band-assisted-pull-up.webp')
-  },
-  get 'band-chest-fly'() {
-    return require('../../../assets/exercises/band-chest-fly.webp')
-  },
-  get 'band-chest-press'() {
-    return require('../../../assets/exercises/band-chest-press.webp')
-  },
-  get 'band-deadlift'() {
-    return require('../../../assets/exercises/band-deadlift.webp')
-  },
-  get 'band-front-raise'() {
-    return require('../../../assets/exercises/band-front-raise.webp')
-  },
-  get 'band-hammer-curl'() {
-    return require('../../../assets/exercises/band-hammer-curl.webp')
-  },
-  get 'band-kneeling-pulldown'() {
-    return require('../../../assets/exercises/band-kneeling-pulldown.webp')
-  },
-  get 'band-lateral-raise'() {
-    return require('../../../assets/exercises/band-lateral-raise.webp')
-  },
-  get 'band-pull-apart'() {
-    return require('../../../assets/exercises/band-pull-apart.webp')
-  },
-  get 'band-reverse-curl'() {
-    return require('../../../assets/exercises/band-reverse-curl.webp')
-  },
-  get 'band-row'() {
-    return require('../../../assets/exercises/band-row.webp')
-  },
-  get 'band-side-bend'() {
-    return require('../../../assets/exercises/band-side-bend.webp')
-  },
-  get 'band-squat'() {
-    return require('../../../assets/exercises/band-squat.webp')
-  },
-  get 'band-squat-row'() {
-    return require('../../../assets/exercises/band-squat-row.webp')
-  },
-  get 'band-straight-leg-deadlift'() {
-    return require('../../../assets/exercises/band-straight-leg-deadlift.webp')
-  },
-  get 'band-underhand-pulldown'() {
-    return require('../../../assets/exercises/band-underhand-pulldown.webp')
-  },
-  get 'banded-lateral-walk'() {
-    return require('../../../assets/exercises/banded-lateral-walk.webp')
-  },
-  get 'banded-push-up'() {
-    return require('../../../assets/exercises/banded-push-up.webp')
-  },
-  get 'barbell-bench-press'() {
-    return require('../../../assets/exercises/barbell-bench-press.webp')
-  },
-  get 'barbell-calf-raise'() {
-    return require('../../../assets/exercises/barbell-calf-raise.webp')
-  },
-  get 'barbell-curl'() {
-    return require('../../../assets/exercises/barbell-curl.webp')
-  },
-  get 'barbell-front-raise'() {
-    return require('../../../assets/exercises/barbell-front-raise.webp')
-  },
-  get 'barbell-hack-squat'() {
-    return require('../../../assets/exercises/barbell-hack-squat.webp')
-  },
-  get 'barbell-lunge'() {
-    return require('../../../assets/exercises/barbell-lunge.webp')
-  },
-  get 'barbell-row'() {
-    return require('../../../assets/exercises/barbell-row.webp')
-  },
-  get 'barbell-shrug'() {
-    return require('../../../assets/exercises/barbell-shrug.webp')
-  },
-  get 'barbell-squat'() {
-    return require('../../../assets/exercises/barbell-squat.webp')
-  },
-  get 'barbell-triceps-extension'() {
-    return require('../../../assets/exercises/barbell-triceps-extension.webp')
-  },
-  get 'battle-ropes'() {
-    return require('../../../assets/exercises/battle-ropes.webp')
-  },
-  get 'bear-crawl'() {
-    return require('../../../assets/exercises/bear-crawl.webp')
-  },
-  get 'bench-dip'() {
-    return require('../../../assets/exercises/bench-dip.webp')
-  },
-  get 'bicycle-crunch'() {
-    return require('../../../assets/exercises/bicycle-crunch.webp')
-  },
-  get 'bird-dog'() {
-    return require('../../../assets/exercises/bird-dog.webp')
-  },
-  get 'bodyweight-calf-raise'() {
-    return require('../../../assets/exercises/bodyweight-calf-raise.webp')
-  },
-  get 'bodyweight-hip-thrust'() {
-    return require('../../../assets/exercises/bodyweight-hip-thrust.webp')
-  },
-  get 'bodyweight-squat'() {
-    return require('../../../assets/exercises/bodyweight-squat.webp')
-  },
-  get 'box-jump'() {
-    return require('../../../assets/exercises/box-jump.webp')
-  },
-  get 'box-squat'() {
-    return require('../../../assets/exercises/box-squat.webp')
-  },
-  get 'bulgarian-split-squat'() {
-    return require('../../../assets/exercises/bulgarian-split-squat.webp')
-  },
-  get burpee() {
-    return require('../../../assets/exercises/burpee.webp')
-  },
-  get 'cable-bench-press'() {
-    return require('../../../assets/exercises/cable-bench-press.webp')
-  },
-  get 'cable-crossover'() {
-    return require('../../../assets/exercises/cable-crossover.webp')
-  },
-  get 'cable-crunch'() {
-    return require('../../../assets/exercises/cable-crunch.webp')
-  },
-  get 'cable-curl'() {
-    return require('../../../assets/exercises/cable-curl.webp')
-  },
-  get 'cable-front-raise'() {
-    return require('../../../assets/exercises/cable-front-raise.webp')
-  },
-  get 'cable-hammer-curl'() {
-    return require('../../../assets/exercises/cable-hammer-curl.webp')
-  },
-  get 'cable-incline-press'() {
-    return require('../../../assets/exercises/cable-incline-press.webp')
-  },
-  get 'cable-kickback'() {
-    return require('../../../assets/exercises/cable-kickback.webp')
-  },
-  get 'cable-lateral-raise'() {
-    return require('../../../assets/exercises/cable-lateral-raise.webp')
-  },
-  get 'cable-overhead-extension'() {
-    return require('../../../assets/exercises/cable-overhead-extension.webp')
-  },
-  get 'cable-overhead-press'() {
-    return require('../../../assets/exercises/cable-overhead-press.webp')
-  },
-  get 'cable-pull-through'() {
-    return require('../../../assets/exercises/cable-pull-through.webp')
-  },
-  get 'cable-reverse-fly'() {
-    return require('../../../assets/exercises/cable-reverse-fly.webp')
-  },
-  get 'cable-side-bend'() {
-    return require('../../../assets/exercises/cable-side-bend.webp')
-  },
-  get 'cable-triceps-kickback'() {
-    return require('../../../assets/exercises/cable-triceps-kickback.webp')
-  },
-  get 'cable-twist'() {
-    return require('../../../assets/exercises/cable-twist.webp')
-  },
-  get 'cable-upright-row'() {
-    return require('../../../assets/exercises/cable-upright-row.webp')
-  },
-  get 'calf-press'() {
-    return require('../../../assets/exercises/calf-press.webp')
-  },
-  get 'captains-chair-knee-raise'() {
-    return require('../../../assets/exercises/captains-chair-knee-raise.webp')
-  },
-  get 'chest-dip'() {
-    return require('../../../assets/exercises/chest-dip.webp')
-  },
-  get 'chest-supported-row'() {
-    return require('../../../assets/exercises/chest-supported-row.webp')
-  },
-  get 'chin-up'() {
-    return require('../../../assets/exercises/chin-up.webp')
-  },
-  get clean() {
-    return require('../../../assets/exercises/clean.webp')
-  },
-  get 'clean-and-jerk'() {
-    return require('../../../assets/exercises/clean-and-jerk.webp')
-  },
-  get 'close-grip-bench-press'() {
-    return require('../../../assets/exercises/close-grip-bench-press.webp')
-  },
-  get 'close-grip-pulldown'() {
-    return require('../../../assets/exercises/close-grip-pulldown.webp')
-  },
-  get 'concentration-curl'() {
-    return require('../../../assets/exercises/concentration-curl.webp')
-  },
-  get 'cross-body-crunch'() {
-    return require('../../../assets/exercises/cross-body-crunch.webp')
-  },
-  get crunch() {
-    return require('../../../assets/exercises/crunch.webp')
-  },
-  get cycling() {
-    return require('../../../assets/exercises/cycling.webp')
-  },
-  get dance() {
-    return require('../../../assets/exercises/dance.webp')
-  },
-  get 'dead-bug'() {
-    return require('../../../assets/exercises/dead-bug.webp')
-  },
-  get deadlift() {
-    return require('../../../assets/exercises/deadlift.webp')
-  },
-  get 'deadlift-high-pull'() {
-    return require('../../../assets/exercises/deadlift-high-pull.webp')
-  },
-  get 'decline-bench-press'() {
-    return require('../../../assets/exercises/decline-bench-press.webp')
-  },
-  get 'decline-crunch'() {
-    return require('../../../assets/exercises/decline-crunch.webp')
-  },
-  get 'decline-dumbbell-press'() {
-    return require('../../../assets/exercises/decline-dumbbell-press.webp')
-  },
-  get 'decline-push-up'() {
-    return require('../../../assets/exercises/decline-push-up.webp')
-  },
-  get 'deficit-deadlift'() {
-    return require('../../../assets/exercises/deficit-deadlift.webp')
-  },
-  get 'diamond-push-up'() {
-    return require('../../../assets/exercises/diamond-push-up.webp')
-  },
-  get 'dumbbell-bench-press'() {
-    return require('../../../assets/exercises/dumbbell-bench-press.webp')
-  },
-  get 'dumbbell-bent-over-row'() {
-    return require('../../../assets/exercises/dumbbell-bent-over-row.webp')
-  },
-  get 'dumbbell-calf-raise'() {
-    return require('../../../assets/exercises/dumbbell-calf-raise.webp')
-  },
-  get 'dumbbell-curl'() {
-    return require('../../../assets/exercises/dumbbell-curl.webp')
-  },
-  get 'dumbbell-deadlift'() {
-    return require('../../../assets/exercises/dumbbell-deadlift.webp')
-  },
-  get 'dumbbell-fly'() {
-    return require('../../../assets/exercises/dumbbell-fly.webp')
-  },
-  get 'dumbbell-lunge'() {
-    return require('../../../assets/exercises/dumbbell-lunge.webp')
-  },
-  get 'dumbbell-preacher-curl'() {
-    return require('../../../assets/exercises/dumbbell-preacher-curl.webp')
-  },
-  get 'dumbbell-pullover'() {
-    return require('../../../assets/exercises/dumbbell-pullover.webp')
-  },
-  get 'dumbbell-reverse-curl'() {
-    return require('../../../assets/exercises/dumbbell-reverse-curl.webp')
-  },
-  get 'dumbbell-romanian-deadlift'() {
-    return require('../../../assets/exercises/dumbbell-romanian-deadlift.webp')
-  },
-  get 'dumbbell-row'() {
-    return require('../../../assets/exercises/dumbbell-row.webp')
-  },
-  get 'dumbbell-shoulder-press'() {
-    return require('../../../assets/exercises/dumbbell-shoulder-press.webp')
-  },
-  get 'dumbbell-shrug'() {
-    return require('../../../assets/exercises/dumbbell-shrug.webp')
-  },
-  get 'dumbbell-side-bend'() {
-    return require('../../../assets/exercises/dumbbell-side-bend.webp')
-  },
-  get 'dumbbell-skullcrusher'() {
-    return require('../../../assets/exercises/dumbbell-skullcrusher.webp')
-  },
-  get 'dumbbell-squat'() {
-    return require('../../../assets/exercises/dumbbell-squat.webp')
-  },
-  get 'dumbbell-stiff-leg-deadlift'() {
-    return require('../../../assets/exercises/dumbbell-stiff-leg-deadlift.webp')
-  },
-  get 'dumbbell-upright-row'() {
-    return require('../../../assets/exercises/dumbbell-upright-row.webp')
-  },
-  get elliptical() {
-    return require('../../../assets/exercises/elliptical.webp')
-  },
-  get 'ez-bar-curl'() {
-    return require('../../../assets/exercises/ez-bar-curl.webp')
-  },
-  get 'face-pull'() {
-    return require('../../../assets/exercises/face-pull.webp')
-  },
-  get 'farmers-walk'() {
-    return require('../../../assets/exercises/farmers-walk.webp')
-  },
-  get 'flat-knee-raise'() {
-    return require('../../../assets/exercises/flat-knee-raise.webp')
-  },
-  get 'floor-press'() {
-    return require('../../../assets/exercises/floor-press.webp')
-  },
-  get 'flutter-kicks'() {
-    return require('../../../assets/exercises/flutter-kicks.webp')
-  },
-  get 'foam-rolling'() {
-    return require('../../../assets/exercises/foam-rolling.webp')
-  },
-  get 'front-raise'() {
-    return require('../../../assets/exercises/front-raise.webp')
-  },
-  get 'front-squat'() {
-    return require('../../../assets/exercises/front-squat.webp')
-  },
-  get 'glute-bridge'() {
-    return require('../../../assets/exercises/glute-bridge.webp')
-  },
-  get 'glute-ham-raise'() {
-    return require('../../../assets/exercises/glute-ham-raise.webp')
-  },
-  get 'goblet-squat'() {
-    return require('../../../assets/exercises/goblet-squat.webp')
-  },
-  get 'good-morning'() {
-    return require('../../../assets/exercises/good-morning.webp')
-  },
-  get 'hack-squat'() {
-    return require('../../../assets/exercises/hack-squat.webp')
-  },
-  get 'hammer-curl'() {
-    return require('../../../assets/exercises/hammer-curl.webp')
-  },
-  get 'handstand-push-up'() {
-    return require('../../../assets/exercises/handstand-push-up.webp')
-  },
-  get 'hang-clean'() {
-    return require('../../../assets/exercises/hang-clean.webp')
-  },
-  get 'hang-snatch'() {
-    return require('../../../assets/exercises/hang-snatch.webp')
-  },
-  get 'hanging-knee-raise'() {
-    return require('../../../assets/exercises/hanging-knee-raise.webp')
-  },
-  get 'hanging-leg-raise'() {
-    return require('../../../assets/exercises/hanging-leg-raise.webp')
-  },
-  get 'high-knees'() {
-    return require('../../../assets/exercises/high-knees.webp')
-  },
-  get hiit() {
-    return require('../../../assets/exercises/hiit.webp')
-  },
-  get hiking() {
-    return require('../../../assets/exercises/hiking.webp')
-  },
-  get 'hip-abduction'() {
-    return require('../../../assets/exercises/hip-abduction.webp')
-  },
-  get 'hip-adduction'() {
-    return require('../../../assets/exercises/hip-adduction.webp')
-  },
-  get 'hip-thrust'() {
-    return require('../../../assets/exercises/hip-thrust.webp')
-  },
-  get 'hollow-hold'() {
-    return require('../../../assets/exercises/hollow-hold.webp')
-  },
-  get 'incline-bench-press'() {
-    return require('../../../assets/exercises/incline-bench-press.webp')
-  },
-  get 'incline-dumbbell-curl'() {
-    return require('../../../assets/exercises/incline-dumbbell-curl.webp')
-  },
-  get 'incline-dumbbell-fly'() {
-    return require('../../../assets/exercises/incline-dumbbell-fly.webp')
-  },
-  get 'incline-dumbbell-press'() {
-    return require('../../../assets/exercises/incline-dumbbell-press.webp')
-  },
-  get 'incline-machine-press'() {
-    return require('../../../assets/exercises/incline-machine-press.webp')
-  },
-  get 'incline-push-up'() {
-    return require('../../../assets/exercises/incline-push-up.webp')
-  },
-  get 'inverted-row'() {
-    return require('../../../assets/exercises/inverted-row.webp')
-  },
-  get 'iso-lateral-chest-press'() {
-    return require('../../../assets/exercises/iso-lateral-chest-press.webp')
-  },
-  get 'iso-lateral-row'() {
-    return require('../../../assets/exercises/iso-lateral-row.webp')
-  },
-  get 'jackknife-sit-up'() {
-    return require('../../../assets/exercises/jackknife-sit-up.webp')
-  },
-  get 'jump-rope'() {
-    return require('../../../assets/exercises/jump-rope.webp')
-  },
-  get 'jump-shrug'() {
-    return require('../../../assets/exercises/jump-shrug.webp')
-  },
-  get 'jump-squat'() {
-    return require('../../../assets/exercises/jump-squat.webp')
-  },
-  get 'jumping-jacks'() {
-    return require('../../../assets/exercises/jumping-jacks.webp')
-  },
-  get 'kettlebell-goblet-squat'() {
-    return require('../../../assets/exercises/kettlebell-goblet-squat.webp')
-  },
-  get 'kettlebell-swing'() {
-    return require('../../../assets/exercises/kettlebell-swing.webp')
-  },
-  get 'kettlebell-thruster'() {
-    return require('../../../assets/exercises/kettlebell-thruster.webp')
-  },
-  get 'kipping-pull-up'() {
-    return require('../../../assets/exercises/kipping-pull-up.webp')
-  },
-  get 'knee-push-up'() {
-    return require('../../../assets/exercises/knee-push-up.webp')
-  },
-  get 'knees-to-elbows'() {
-    return require('../../../assets/exercises/knees-to-elbows.webp')
-  },
-  get 'landmine-press'() {
-    return require('../../../assets/exercises/landmine-press.webp')
-  },
-  get 'lat-pulldown'() {
-    return require('../../../assets/exercises/lat-pulldown.webp')
-  },
-  get 'lateral-box-jump'() {
-    return require('../../../assets/exercises/lateral-box-jump.webp')
-  },
-  get 'lateral-raise'() {
-    return require('../../../assets/exercises/lateral-raise.webp')
-  },
-  get 'leg-extension'() {
-    return require('../../../assets/exercises/leg-extension.webp')
-  },
-  get 'leg-press'() {
-    return require('../../../assets/exercises/leg-press.webp')
-  },
-  get 'low-cable-fly'() {
-    return require('../../../assets/exercises/low-cable-fly.webp')
-  },
-  get lunge() {
-    return require('../../../assets/exercises/lunge.webp')
-  },
-  get 'lying-leg-curl'() {
-    return require('../../../assets/exercises/lying-leg-curl.webp')
-  },
-  get 'lying-leg-raise'() {
-    return require('../../../assets/exercises/lying-leg-raise.webp')
-  },
-  get 'machine-back-extension'() {
-    return require('../../../assets/exercises/machine-back-extension.webp')
-  },
-  get 'machine-chest-press'() {
-    return require('../../../assets/exercises/machine-chest-press.webp')
-  },
-  get 'machine-crunch'() {
-    return require('../../../assets/exercises/machine-crunch.webp')
-  },
-  get 'machine-curl'() {
-    return require('../../../assets/exercises/machine-curl.webp')
-  },
-  get 'machine-glute-kickback'() {
-    return require('../../../assets/exercises/machine-glute-kickback.webp')
-  },
-  get 'machine-lat-pulldown'() {
-    return require('../../../assets/exercises/machine-lat-pulldown.webp')
-  },
-  get 'machine-lateral-raise'() {
-    return require('../../../assets/exercises/machine-lateral-raise.webp')
-  },
-  get 'machine-preacher-curl'() {
-    return require('../../../assets/exercises/machine-preacher-curl.webp')
-  },
-  get 'machine-pullover'() {
-    return require('../../../assets/exercises/machine-pullover.webp')
-  },
-  get 'machine-row'() {
-    return require('../../../assets/exercises/machine-row.webp')
-  },
-  get 'machine-shoulder-press'() {
-    return require('../../../assets/exercises/machine-shoulder-press.webp')
-  },
-  get 'machine-shrug'() {
-    return require('../../../assets/exercises/machine-shrug.webp')
-  },
-  get 'machine-squat'() {
-    return require('../../../assets/exercises/machine-squat.webp')
-  },
-  get 'machine-triceps-extension'() {
-    return require('../../../assets/exercises/machine-triceps-extension.webp')
-  },
-  get 'medicine-ball-slam'() {
-    return require('../../../assets/exercises/medicine-ball-slam.webp')
-  },
-  get 'mountain-climber'() {
-    return require('../../../assets/exercises/mountain-climber.webp')
-  },
-  get 'muscle-up'() {
-    return require('../../../assets/exercises/muscle-up.webp')
-  },
-  get 'nordic-curl'() {
-    return require('../../../assets/exercises/nordic-curl.webp')
-  },
-  get 'oblique-crunch'() {
-    return require('../../../assets/exercises/oblique-crunch.webp')
-  },
-  get 'overhead-press'() {
-    return require('../../../assets/exercises/overhead-press.webp')
-  },
-  get 'overhead-squat'() {
-    return require('../../../assets/exercises/overhead-squat.webp')
-  },
-  get 'overhead-triceps-extension'() {
-    return require('../../../assets/exercises/overhead-triceps-extension.webp')
-  },
-  get 'pallof-press'() {
-    return require('../../../assets/exercises/pallof-press.webp')
-  },
-  get 'pec-deck'() {
-    return require('../../../assets/exercises/pec-deck.webp')
-  },
-  get 'pendlay-row'() {
-    return require('../../../assets/exercises/pendlay-row.webp')
-  },
-  get 'pike-push-up'() {
-    return require('../../../assets/exercises/pike-push-up.webp')
-  },
-  get pilates() {
-    return require('../../../assets/exercises/pilates.webp')
-  },
-  get 'pistol-squat'() {
-    return require('../../../assets/exercises/pistol-squat.webp')
-  },
-  get plank() {
-    return require('../../../assets/exercises/plank.webp')
-  },
-  get 'plate-front-raise'() {
-    return require('../../../assets/exercises/plate-front-raise.webp')
-  },
-  get 'power-clean'() {
-    return require('../../../assets/exercises/power-clean.webp')
-  },
-  get 'power-snatch'() {
-    return require('../../../assets/exercises/power-snatch.webp')
-  },
-  get 'preacher-curl'() {
-    return require('../../../assets/exercises/preacher-curl.webp')
-  },
-  get 'press-under'() {
-    return require('../../../assets/exercises/press-under.webp')
-  },
-  get 'pull-up'() {
-    return require('../../../assets/exercises/pull-up.webp')
-  },
-  get 'push-press'() {
-    return require('../../../assets/exercises/push-press.webp')
-  },
-  get 'push-up'() {
-    return require('../../../assets/exercises/push-up.webp')
-  },
-  get 'rack-pull'() {
-    return require('../../../assets/exercises/rack-pull.webp')
-  },
-  get 'rear-delt-fly'() {
-    return require('../../../assets/exercises/rear-delt-fly.webp')
-  },
-  get 'reverse-concentration-curl'() {
-    return require('../../../assets/exercises/reverse-concentration-curl.webp')
-  },
-  get 'reverse-crunch'() {
-    return require('../../../assets/exercises/reverse-crunch.webp')
-  },
-  get 'reverse-curl'() {
-    return require('../../../assets/exercises/reverse-curl.webp')
-  },
-  get 'reverse-pec-deck'() {
-    return require('../../../assets/exercises/reverse-pec-deck.webp')
-  },
-  get 'reverse-plank'() {
-    return require('../../../assets/exercises/reverse-plank.webp')
-  },
-  get 'romanian-deadlift'() {
-    return require('../../../assets/exercises/romanian-deadlift.webp')
-  },
-  get 'rowing-machine'() {
-    return require('../../../assets/exercises/rowing-machine.webp')
-  },
-  get running() {
-    return require('../../../assets/exercises/running.webp')
-  },
-  get 'russian-twist'() {
-    return require('../../../assets/exercises/russian-twist.webp')
-  },
-  get 'seated-barbell-press'() {
-    return require('../../../assets/exercises/seated-barbell-press.webp')
-  },
-  get 'seated-cable-row'() {
-    return require('../../../assets/exercises/seated-cable-row.webp')
-  },
-  get 'seated-calf-raise'() {
-    return require('../../../assets/exercises/seated-calf-raise.webp')
-  },
-  get 'seated-leg-curl'() {
-    return require('../../../assets/exercises/seated-leg-curl.webp')
-  },
-  get 'side-plank'() {
-    return require('../../../assets/exercises/side-plank.webp')
-  },
-  get 'single-arm-pulldown'() {
-    return require('../../../assets/exercises/single-arm-pulldown.webp')
-  },
-  get 'single-leg-bridge'() {
-    return require('../../../assets/exercises/single-leg-bridge.webp')
-  },
-  get 'sit-up'() {
-    return require('../../../assets/exercises/sit-up.webp')
-  },
-  get 'skull-crusher'() {
-    return require('../../../assets/exercises/skull-crusher.webp')
-  },
-  get 'sled-push'() {
-    return require('../../../assets/exercises/sled-push.webp')
-  },
-  get 'smith-bench-press'() {
-    return require('../../../assets/exercises/smith-bench-press.webp')
-  },
-  get 'smith-calf-raise'() {
-    return require('../../../assets/exercises/smith-calf-raise.webp')
-  },
-  get 'smith-deadlift'() {
-    return require('../../../assets/exercises/smith-deadlift.webp')
-  },
-  get 'smith-decline-press'() {
-    return require('../../../assets/exercises/smith-decline-press.webp')
-  },
-  get 'smith-incline-press'() {
-    return require('../../../assets/exercises/smith-incline-press.webp')
-  },
-  get 'smith-overhead-press'() {
-    return require('../../../assets/exercises/smith-overhead-press.webp')
-  },
-  get 'smith-shrug'() {
-    return require('../../../assets/exercises/smith-shrug.webp')
-  },
-  get 'smith-squat'() {
-    return require('../../../assets/exercises/smith-squat.webp')
-  },
-  get snatch() {
-    return require('../../../assets/exercises/snatch.webp')
-  },
-  get 'snatch-pull'() {
-    return require('../../../assets/exercises/snatch-pull.webp')
-  },
-  get 'split-jerk'() {
-    return require('../../../assets/exercises/split-jerk.webp')
-  },
-  get 'stability-ball-crunch'() {
-    return require('../../../assets/exercises/stability-ball-crunch.webp')
-  },
-  get 'stair-climber'() {
-    return require('../../../assets/exercises/stair-climber.webp')
-  },
-  get 'standing-calf-raise'() {
-    return require('../../../assets/exercises/standing-calf-raise.webp')
-  },
-  get 'standing-dumbbell-press'() {
-    return require('../../../assets/exercises/standing-dumbbell-press.webp')
-  },
-  get 'stationary-bike'() {
-    return require('../../../assets/exercises/stationary-bike.webp')
-  },
-  get 'step-up'() {
-    return require('../../../assets/exercises/step-up.webp')
-  },
-  get 'stiff-leg-deadlift'() {
-    return require('../../../assets/exercises/stiff-leg-deadlift.webp')
-  },
-  get 'straight-arm-pulldown'() {
-    return require('../../../assets/exercises/straight-arm-pulldown.webp')
-  },
-  get stretching() {
-    return require('../../../assets/exercises/stretching.webp')
-  },
-  get 'sumo-deadlift'() {
-    return require('../../../assets/exercises/sumo-deadlift.webp')
-  },
-  get 'sumo-high-pull'() {
-    return require('../../../assets/exercises/sumo-high-pull.webp')
-  },
-  get superman() {
-    return require('../../../assets/exercises/superman.webp')
-  },
-  get swimming() {
-    return require('../../../assets/exercises/swimming.webp')
-  },
-  get 't-bar-row'() {
-    return require('../../../assets/exercises/t-bar-row.webp')
-  },
-  get 'tai-chi'() {
-    return require('../../../assets/exercises/tai-chi.webp')
-  },
-  get thruster() {
-    return require('../../../assets/exercises/thruster.webp')
-  },
-  get 'toes-to-bar'() {
-    return require('../../../assets/exercises/toes-to-bar.webp')
-  },
-  get 'torso-rotation'() {
-    return require('../../../assets/exercises/torso-rotation.webp')
-  },
-  get 'trap-bar-deadlift'() {
-    return require('../../../assets/exercises/trap-bar-deadlift.webp')
-  },
-  get treadmill() {
-    return require('../../../assets/exercises/treadmill.webp')
-  },
-  get 'triceps-dip'() {
-    return require('../../../assets/exercises/triceps-dip.webp')
-  },
-  get 'triceps-kickback'() {
-    return require('../../../assets/exercises/triceps-kickback.webp')
-  },
-  get 'triceps-pushdown'() {
-    return require('../../../assets/exercises/triceps-pushdown.webp')
-  },
-  get 'triceps-rope-pushdown'() {
-    return require('../../../assets/exercises/triceps-rope-pushdown.webp')
-  },
-  get 'turkish-get-up'() {
-    return require('../../../assets/exercises/turkish-get-up.webp')
-  },
-  get 'underhand-barbell-row'() {
-    return require('../../../assets/exercises/underhand-barbell-row.webp')
-  },
-  get 'underhand-pulldown'() {
-    return require('../../../assets/exercises/underhand-pulldown.webp')
-  },
-  get 'upright-row'() {
-    return require('../../../assets/exercises/upright-row.webp')
-  },
-  get 'v-up'() {
-    return require('../../../assets/exercises/v-up.webp')
-  },
-  get walking() {
-    return require('../../../assets/exercises/walking.webp')
-  },
-  get 'walking-lunge'() {
-    return require('../../../assets/exercises/walking-lunge.webp')
-  },
-  get 'wall-ball'() {
-    return require('../../../assets/exercises/wall-ball.webp')
-  },
-  get 'wall-sit'() {
-    return require('../../../assets/exercises/wall-sit.webp')
-  },
-  get 'wide-grip-bench-press'() {
-    return require('../../../assets/exercises/wide-grip-bench-press.webp')
-  },
-  get 'wide-grip-cable-row'() {
-    return require('../../../assets/exercises/wide-grip-cable-row.webp')
-  },
-  get 'wide-grip-pulldown'() {
-    return require('../../../assets/exercises/wide-grip-pulldown.webp')
-  },
-  get 'wide-pull-up'() {
-    return require('../../../assets/exercises/wide-pull-up.webp')
-  },
-  get 'wrist-curl'() {
-    return require('../../../assets/exercises/wrist-curl.webp')
-  },
-  get 'wrist-roller'() {
-    return require('../../../assets/exercises/wrist-roller.webp')
-  },
-  get yoga() {
-    return require('../../../assets/exercises/yoga.webp')
-  },
-  get 'zercher-squat'() {
-    return require('../../../assets/exercises/zercher-squat.webp')
-  },
-  get zumba() {
-    return require('../../../assets/exercises/zumba.webp')
-  },
+  'ab-wheel': require('../../../assets/exercises/ab-wheel.webp'),
+  aerobics: require('../../../assets/exercises/aerobics.webp'),
+  'air-bike': require('../../../assets/exercises/air-bike.webp'),
+  'arnold-press': require('../../../assets/exercises/arnold-press.webp'),
+  'around-the-world': require('../../../assets/exercises/around-the-world.webp'),
+  'assisted-chest-dip': require('../../../assets/exercises/assisted-chest-dip.webp'),
+  'assisted-chin-up': require('../../../assets/exercises/assisted-chin-up.webp'),
+  'assisted-dip': require('../../../assets/exercises/assisted-dip.webp'),
+  'assisted-pull-up': require('../../../assets/exercises/assisted-pull-up.webp'),
+  'back-extension': require('../../../assets/exercises/back-extension.webp'),
+  'band-assisted-pull-up': require('../../../assets/exercises/band-assisted-pull-up.webp'),
+  'band-chest-fly': require('../../../assets/exercises/band-chest-fly.webp'),
+  'band-chest-press': require('../../../assets/exercises/band-chest-press.webp'),
+  'band-deadlift': require('../../../assets/exercises/band-deadlift.webp'),
+  'band-front-raise': require('../../../assets/exercises/band-front-raise.webp'),
+  'band-hammer-curl': require('../../../assets/exercises/band-hammer-curl.webp'),
+  'band-kneeling-pulldown': require('../../../assets/exercises/band-kneeling-pulldown.webp'),
+  'band-lateral-raise': require('../../../assets/exercises/band-lateral-raise.webp'),
+  'band-pull-apart': require('../../../assets/exercises/band-pull-apart.webp'),
+  'band-reverse-curl': require('../../../assets/exercises/band-reverse-curl.webp'),
+  'band-row': require('../../../assets/exercises/band-row.webp'),
+  'band-side-bend': require('../../../assets/exercises/band-side-bend.webp'),
+  'band-squat': require('../../../assets/exercises/band-squat.webp'),
+  'band-squat-row': require('../../../assets/exercises/band-squat-row.webp'),
+  'band-straight-leg-deadlift': require('../../../assets/exercises/band-straight-leg-deadlift.webp'),
+  'band-underhand-pulldown': require('../../../assets/exercises/band-underhand-pulldown.webp'),
+  'banded-lateral-walk': require('../../../assets/exercises/banded-lateral-walk.webp'),
+  'banded-push-up': require('../../../assets/exercises/banded-push-up.webp'),
+  'barbell-bench-press': require('../../../assets/exercises/barbell-bench-press.webp'),
+  'barbell-calf-raise': require('../../../assets/exercises/barbell-calf-raise.webp'),
+  'barbell-curl': require('../../../assets/exercises/barbell-curl.webp'),
+  'barbell-front-raise': require('../../../assets/exercises/barbell-front-raise.webp'),
+  'barbell-hack-squat': require('../../../assets/exercises/barbell-hack-squat.webp'),
+  'barbell-lunge': require('../../../assets/exercises/barbell-lunge.webp'),
+  'barbell-row': require('../../../assets/exercises/barbell-row.webp'),
+  'barbell-shrug': require('../../../assets/exercises/barbell-shrug.webp'),
+  'barbell-squat': require('../../../assets/exercises/barbell-squat.webp'),
+  'barbell-triceps-extension': require('../../../assets/exercises/barbell-triceps-extension.webp'),
+  'battle-ropes': require('../../../assets/exercises/battle-ropes.webp'),
+  'bear-crawl': require('../../../assets/exercises/bear-crawl.webp'),
+  'bench-dip': require('../../../assets/exercises/bench-dip.webp'),
+  'bicycle-crunch': require('../../../assets/exercises/bicycle-crunch.webp'),
+  'bird-dog': require('../../../assets/exercises/bird-dog.webp'),
+  'bodyweight-calf-raise': require('../../../assets/exercises/bodyweight-calf-raise.webp'),
+  'bodyweight-hip-thrust': require('../../../assets/exercises/bodyweight-hip-thrust.webp'),
+  'bodyweight-squat': require('../../../assets/exercises/bodyweight-squat.webp'),
+  'box-jump': require('../../../assets/exercises/box-jump.webp'),
+  'box-squat': require('../../../assets/exercises/box-squat.webp'),
+  'bulgarian-split-squat': require('../../../assets/exercises/bulgarian-split-squat.webp'),
+  burpee: require('../../../assets/exercises/burpee.webp'),
+  'cable-bench-press': require('../../../assets/exercises/cable-bench-press.webp'),
+  'cable-crossover': require('../../../assets/exercises/cable-crossover.webp'),
+  'cable-crunch': require('../../../assets/exercises/cable-crunch.webp'),
+  'cable-curl': require('../../../assets/exercises/cable-curl.webp'),
+  'cable-front-raise': require('../../../assets/exercises/cable-front-raise.webp'),
+  'cable-hammer-curl': require('../../../assets/exercises/cable-hammer-curl.webp'),
+  'cable-incline-press': require('../../../assets/exercises/cable-incline-press.webp'),
+  'cable-kickback': require('../../../assets/exercises/cable-kickback.webp'),
+  'cable-lateral-raise': require('../../../assets/exercises/cable-lateral-raise.webp'),
+  'cable-overhead-extension': require('../../../assets/exercises/cable-overhead-extension.webp'),
+  'cable-overhead-press': require('../../../assets/exercises/cable-overhead-press.webp'),
+  'cable-pull-through': require('../../../assets/exercises/cable-pull-through.webp'),
+  'cable-reverse-fly': require('../../../assets/exercises/cable-reverse-fly.webp'),
+  'cable-side-bend': require('../../../assets/exercises/cable-side-bend.webp'),
+  'cable-triceps-kickback': require('../../../assets/exercises/cable-triceps-kickback.webp'),
+  'cable-twist': require('../../../assets/exercises/cable-twist.webp'),
+  'cable-upright-row': require('../../../assets/exercises/cable-upright-row.webp'),
+  'calf-press': require('../../../assets/exercises/calf-press.webp'),
+  'captains-chair-knee-raise': require('../../../assets/exercises/captains-chair-knee-raise.webp'),
+  'chest-dip': require('../../../assets/exercises/chest-dip.webp'),
+  'chest-supported-row': require('../../../assets/exercises/chest-supported-row.webp'),
+  'chin-up': require('../../../assets/exercises/chin-up.webp'),
+  clean: require('../../../assets/exercises/clean.webp'),
+  'clean-and-jerk': require('../../../assets/exercises/clean-and-jerk.webp'),
+  'close-grip-bench-press': require('../../../assets/exercises/close-grip-bench-press.webp'),
+  'close-grip-pulldown': require('../../../assets/exercises/close-grip-pulldown.webp'),
+  'concentration-curl': require('../../../assets/exercises/concentration-curl.webp'),
+  'cross-body-crunch': require('../../../assets/exercises/cross-body-crunch.webp'),
+  crunch: require('../../../assets/exercises/crunch.webp'),
+  cycling: require('../../../assets/exercises/cycling.webp'),
+  dance: require('../../../assets/exercises/dance.webp'),
+  'dead-bug': require('../../../assets/exercises/dead-bug.webp'),
+  deadlift: require('../../../assets/exercises/deadlift.webp'),
+  'deadlift-high-pull': require('../../../assets/exercises/deadlift-high-pull.webp'),
+  'decline-bench-press': require('../../../assets/exercises/decline-bench-press.webp'),
+  'decline-crunch': require('../../../assets/exercises/decline-crunch.webp'),
+  'decline-dumbbell-press': require('../../../assets/exercises/decline-dumbbell-press.webp'),
+  'decline-push-up': require('../../../assets/exercises/decline-push-up.webp'),
+  'deficit-deadlift': require('../../../assets/exercises/deficit-deadlift.webp'),
+  'diamond-push-up': require('../../../assets/exercises/diamond-push-up.webp'),
+  'dumbbell-bench-press': require('../../../assets/exercises/dumbbell-bench-press.webp'),
+  'dumbbell-bent-over-row': require('../../../assets/exercises/dumbbell-bent-over-row.webp'),
+  'dumbbell-calf-raise': require('../../../assets/exercises/dumbbell-calf-raise.webp'),
+  'dumbbell-curl': require('../../../assets/exercises/dumbbell-curl.webp'),
+  'dumbbell-deadlift': require('../../../assets/exercises/dumbbell-deadlift.webp'),
+  'dumbbell-fly': require('../../../assets/exercises/dumbbell-fly.webp'),
+  'dumbbell-lunge': require('../../../assets/exercises/dumbbell-lunge.webp'),
+  'dumbbell-preacher-curl': require('../../../assets/exercises/dumbbell-preacher-curl.webp'),
+  'dumbbell-pullover': require('../../../assets/exercises/dumbbell-pullover.webp'),
+  'dumbbell-reverse-curl': require('../../../assets/exercises/dumbbell-reverse-curl.webp'),
+  'dumbbell-romanian-deadlift': require('../../../assets/exercises/dumbbell-romanian-deadlift.webp'),
+  'dumbbell-row': require('../../../assets/exercises/dumbbell-row.webp'),
+  'dumbbell-shoulder-press': require('../../../assets/exercises/dumbbell-shoulder-press.webp'),
+  'dumbbell-shrug': require('../../../assets/exercises/dumbbell-shrug.webp'),
+  'dumbbell-side-bend': require('../../../assets/exercises/dumbbell-side-bend.webp'),
+  'dumbbell-skullcrusher': require('../../../assets/exercises/dumbbell-skullcrusher.webp'),
+  'dumbbell-squat': require('../../../assets/exercises/dumbbell-squat.webp'),
+  'dumbbell-stiff-leg-deadlift': require('../../../assets/exercises/dumbbell-stiff-leg-deadlift.webp'),
+  'dumbbell-upright-row': require('../../../assets/exercises/dumbbell-upright-row.webp'),
+  elliptical: require('../../../assets/exercises/elliptical.webp'),
+  'ez-bar-curl': require('../../../assets/exercises/ez-bar-curl.webp'),
+  'face-pull': require('../../../assets/exercises/face-pull.webp'),
+  'farmers-walk': require('../../../assets/exercises/farmers-walk.webp'),
+  'flat-knee-raise': require('../../../assets/exercises/flat-knee-raise.webp'),
+  'floor-press': require('../../../assets/exercises/floor-press.webp'),
+  'flutter-kicks': require('../../../assets/exercises/flutter-kicks.webp'),
+  'foam-rolling': require('../../../assets/exercises/foam-rolling.webp'),
+  'front-raise': require('../../../assets/exercises/front-raise.webp'),
+  'front-squat': require('../../../assets/exercises/front-squat.webp'),
+  'glute-bridge': require('../../../assets/exercises/glute-bridge.webp'),
+  'glute-ham-raise': require('../../../assets/exercises/glute-ham-raise.webp'),
+  'goblet-squat': require('../../../assets/exercises/goblet-squat.webp'),
+  'good-morning': require('../../../assets/exercises/good-morning.webp'),
+  'hack-squat': require('../../../assets/exercises/hack-squat.webp'),
+  'hammer-curl': require('../../../assets/exercises/hammer-curl.webp'),
+  'handstand-push-up': require('../../../assets/exercises/handstand-push-up.webp'),
+  'hang-clean': require('../../../assets/exercises/hang-clean.webp'),
+  'hang-snatch': require('../../../assets/exercises/hang-snatch.webp'),
+  'hanging-knee-raise': require('../../../assets/exercises/hanging-knee-raise.webp'),
+  'hanging-leg-raise': require('../../../assets/exercises/hanging-leg-raise.webp'),
+  'high-knees': require('../../../assets/exercises/high-knees.webp'),
+  hiit: require('../../../assets/exercises/hiit.webp'),
+  hiking: require('../../../assets/exercises/hiking.webp'),
+  'hip-abduction': require('../../../assets/exercises/hip-abduction.webp'),
+  'hip-adduction': require('../../../assets/exercises/hip-adduction.webp'),
+  'hip-thrust': require('../../../assets/exercises/hip-thrust.webp'),
+  'hollow-hold': require('../../../assets/exercises/hollow-hold.webp'),
+  'incline-bench-press': require('../../../assets/exercises/incline-bench-press.webp'),
+  'incline-dumbbell-curl': require('../../../assets/exercises/incline-dumbbell-curl.webp'),
+  'incline-dumbbell-fly': require('../../../assets/exercises/incline-dumbbell-fly.webp'),
+  'incline-dumbbell-press': require('../../../assets/exercises/incline-dumbbell-press.webp'),
+  'incline-machine-press': require('../../../assets/exercises/incline-machine-press.webp'),
+  'incline-push-up': require('../../../assets/exercises/incline-push-up.webp'),
+  'inverted-row': require('../../../assets/exercises/inverted-row.webp'),
+  'iso-lateral-chest-press': require('../../../assets/exercises/iso-lateral-chest-press.webp'),
+  'iso-lateral-row': require('../../../assets/exercises/iso-lateral-row.webp'),
+  'jackknife-sit-up': require('../../../assets/exercises/jackknife-sit-up.webp'),
+  'jump-rope': require('../../../assets/exercises/jump-rope.webp'),
+  'jump-shrug': require('../../../assets/exercises/jump-shrug.webp'),
+  'jump-squat': require('../../../assets/exercises/jump-squat.webp'),
+  'jumping-jacks': require('../../../assets/exercises/jumping-jacks.webp'),
+  'kettlebell-goblet-squat': require('../../../assets/exercises/kettlebell-goblet-squat.webp'),
+  'kettlebell-swing': require('../../../assets/exercises/kettlebell-swing.webp'),
+  'kettlebell-thruster': require('../../../assets/exercises/kettlebell-thruster.webp'),
+  'kipping-pull-up': require('../../../assets/exercises/kipping-pull-up.webp'),
+  'knee-push-up': require('../../../assets/exercises/knee-push-up.webp'),
+  'knees-to-elbows': require('../../../assets/exercises/knees-to-elbows.webp'),
+  'landmine-press': require('../../../assets/exercises/landmine-press.webp'),
+  'lat-pulldown': require('../../../assets/exercises/lat-pulldown.webp'),
+  'lateral-box-jump': require('../../../assets/exercises/lateral-box-jump.webp'),
+  'lateral-raise': require('../../../assets/exercises/lateral-raise.webp'),
+  'leg-extension': require('../../../assets/exercises/leg-extension.webp'),
+  'leg-press': require('../../../assets/exercises/leg-press.webp'),
+  'low-cable-fly': require('../../../assets/exercises/low-cable-fly.webp'),
+  lunge: require('../../../assets/exercises/lunge.webp'),
+  'lying-leg-curl': require('../../../assets/exercises/lying-leg-curl.webp'),
+  'lying-leg-raise': require('../../../assets/exercises/lying-leg-raise.webp'),
+  'machine-back-extension': require('../../../assets/exercises/machine-back-extension.webp'),
+  'machine-chest-press': require('../../../assets/exercises/machine-chest-press.webp'),
+  'machine-crunch': require('../../../assets/exercises/machine-crunch.webp'),
+  'machine-curl': require('../../../assets/exercises/machine-curl.webp'),
+  'machine-glute-kickback': require('../../../assets/exercises/machine-glute-kickback.webp'),
+  'machine-lat-pulldown': require('../../../assets/exercises/machine-lat-pulldown.webp'),
+  'machine-lateral-raise': require('../../../assets/exercises/machine-lateral-raise.webp'),
+  'machine-preacher-curl': require('../../../assets/exercises/machine-preacher-curl.webp'),
+  'machine-pullover': require('../../../assets/exercises/machine-pullover.webp'),
+  'machine-row': require('../../../assets/exercises/machine-row.webp'),
+  'machine-shoulder-press': require('../../../assets/exercises/machine-shoulder-press.webp'),
+  'machine-shrug': require('../../../assets/exercises/machine-shrug.webp'),
+  'machine-squat': require('../../../assets/exercises/machine-squat.webp'),
+  'machine-triceps-extension': require('../../../assets/exercises/machine-triceps-extension.webp'),
+  'medicine-ball-slam': require('../../../assets/exercises/medicine-ball-slam.webp'),
+  'mountain-climber': require('../../../assets/exercises/mountain-climber.webp'),
+  'muscle-up': require('../../../assets/exercises/muscle-up.webp'),
+  'nordic-curl': require('../../../assets/exercises/nordic-curl.webp'),
+  'oblique-crunch': require('../../../assets/exercises/oblique-crunch.webp'),
+  'overhead-press': require('../../../assets/exercises/overhead-press.webp'),
+  'overhead-squat': require('../../../assets/exercises/overhead-squat.webp'),
+  'overhead-triceps-extension': require('../../../assets/exercises/overhead-triceps-extension.webp'),
+  'pallof-press': require('../../../assets/exercises/pallof-press.webp'),
+  'pec-deck': require('../../../assets/exercises/pec-deck.webp'),
+  'pendlay-row': require('../../../assets/exercises/pendlay-row.webp'),
+  'pike-push-up': require('../../../assets/exercises/pike-push-up.webp'),
+  pilates: require('../../../assets/exercises/pilates.webp'),
+  'pistol-squat': require('../../../assets/exercises/pistol-squat.webp'),
+  plank: require('../../../assets/exercises/plank.webp'),
+  'plate-front-raise': require('../../../assets/exercises/plate-front-raise.webp'),
+  'power-clean': require('../../../assets/exercises/power-clean.webp'),
+  'power-snatch': require('../../../assets/exercises/power-snatch.webp'),
+  'preacher-curl': require('../../../assets/exercises/preacher-curl.webp'),
+  'press-under': require('../../../assets/exercises/press-under.webp'),
+  'pull-up': require('../../../assets/exercises/pull-up.webp'),
+  'push-press': require('../../../assets/exercises/push-press.webp'),
+  'push-up': require('../../../assets/exercises/push-up.webp'),
+  'rack-pull': require('../../../assets/exercises/rack-pull.webp'),
+  'rear-delt-fly': require('../../../assets/exercises/rear-delt-fly.webp'),
+  'reverse-concentration-curl': require('../../../assets/exercises/reverse-concentration-curl.webp'),
+  'reverse-crunch': require('../../../assets/exercises/reverse-crunch.webp'),
+  'reverse-curl': require('../../../assets/exercises/reverse-curl.webp'),
+  'reverse-pec-deck': require('../../../assets/exercises/reverse-pec-deck.webp'),
+  'reverse-plank': require('../../../assets/exercises/reverse-plank.webp'),
+  'romanian-deadlift': require('../../../assets/exercises/romanian-deadlift.webp'),
+  'rowing-machine': require('../../../assets/exercises/rowing-machine.webp'),
+  running: require('../../../assets/exercises/running.webp'),
+  'russian-twist': require('../../../assets/exercises/russian-twist.webp'),
+  'seated-barbell-press': require('../../../assets/exercises/seated-barbell-press.webp'),
+  'seated-cable-row': require('../../../assets/exercises/seated-cable-row.webp'),
+  'seated-calf-raise': require('../../../assets/exercises/seated-calf-raise.webp'),
+  'seated-leg-curl': require('../../../assets/exercises/seated-leg-curl.webp'),
+  'side-plank': require('../../../assets/exercises/side-plank.webp'),
+  'single-arm-pulldown': require('../../../assets/exercises/single-arm-pulldown.webp'),
+  'single-leg-bridge': require('../../../assets/exercises/single-leg-bridge.webp'),
+  'sit-up': require('../../../assets/exercises/sit-up.webp'),
+  'skull-crusher': require('../../../assets/exercises/skull-crusher.webp'),
+  'sled-push': require('../../../assets/exercises/sled-push.webp'),
+  'smith-bench-press': require('../../../assets/exercises/smith-bench-press.webp'),
+  'smith-calf-raise': require('../../../assets/exercises/smith-calf-raise.webp'),
+  'smith-deadlift': require('../../../assets/exercises/smith-deadlift.webp'),
+  'smith-decline-press': require('../../../assets/exercises/smith-decline-press.webp'),
+  'smith-incline-press': require('../../../assets/exercises/smith-incline-press.webp'),
+  'smith-overhead-press': require('../../../assets/exercises/smith-overhead-press.webp'),
+  'smith-shrug': require('../../../assets/exercises/smith-shrug.webp'),
+  'smith-squat': require('../../../assets/exercises/smith-squat.webp'),
+  snatch: require('../../../assets/exercises/snatch.webp'),
+  'snatch-pull': require('../../../assets/exercises/snatch-pull.webp'),
+  'split-jerk': require('../../../assets/exercises/split-jerk.webp'),
+  'stability-ball-crunch': require('../../../assets/exercises/stability-ball-crunch.webp'),
+  'stair-climber': require('../../../assets/exercises/stair-climber.webp'),
+  'standing-calf-raise': require('../../../assets/exercises/standing-calf-raise.webp'),
+  'standing-dumbbell-press': require('../../../assets/exercises/standing-dumbbell-press.webp'),
+  'stationary-bike': require('../../../assets/exercises/stationary-bike.webp'),
+  'step-up': require('../../../assets/exercises/step-up.webp'),
+  'stiff-leg-deadlift': require('../../../assets/exercises/stiff-leg-deadlift.webp'),
+  'straight-arm-pulldown': require('../../../assets/exercises/straight-arm-pulldown.webp'),
+  stretching: require('../../../assets/exercises/stretching.webp'),
+  'sumo-deadlift': require('../../../assets/exercises/sumo-deadlift.webp'),
+  'sumo-high-pull': require('../../../assets/exercises/sumo-high-pull.webp'),
+  superman: require('../../../assets/exercises/superman.webp'),
+  swimming: require('../../../assets/exercises/swimming.webp'),
+  't-bar-row': require('../../../assets/exercises/t-bar-row.webp'),
+  'tai-chi': require('../../../assets/exercises/tai-chi.webp'),
+  thruster: require('../../../assets/exercises/thruster.webp'),
+  'toes-to-bar': require('../../../assets/exercises/toes-to-bar.webp'),
+  'torso-rotation': require('../../../assets/exercises/torso-rotation.webp'),
+  'trap-bar-deadlift': require('../../../assets/exercises/trap-bar-deadlift.webp'),
+  treadmill: require('../../../assets/exercises/treadmill.webp'),
+  'triceps-dip': require('../../../assets/exercises/triceps-dip.webp'),
+  'triceps-kickback': require('../../../assets/exercises/triceps-kickback.webp'),
+  'triceps-pushdown': require('../../../assets/exercises/triceps-pushdown.webp'),
+  'triceps-rope-pushdown': require('../../../assets/exercises/triceps-rope-pushdown.webp'),
+  'turkish-get-up': require('../../../assets/exercises/turkish-get-up.webp'),
+  'underhand-barbell-row': require('../../../assets/exercises/underhand-barbell-row.webp'),
+  'underhand-pulldown': require('../../../assets/exercises/underhand-pulldown.webp'),
+  'upright-row': require('../../../assets/exercises/upright-row.webp'),
+  'v-up': require('../../../assets/exercises/v-up.webp'),
+  walking: require('../../../assets/exercises/walking.webp'),
+  'walking-lunge': require('../../../assets/exercises/walking-lunge.webp'),
+  'wall-ball': require('../../../assets/exercises/wall-ball.webp'),
+  'wall-sit': require('../../../assets/exercises/wall-sit.webp'),
+  'wide-grip-bench-press': require('../../../assets/exercises/wide-grip-bench-press.webp'),
+  'wide-grip-cable-row': require('../../../assets/exercises/wide-grip-cable-row.webp'),
+  'wide-grip-pulldown': require('../../../assets/exercises/wide-grip-pulldown.webp'),
+  'wide-pull-up': require('../../../assets/exercises/wide-pull-up.webp'),
+  'wrist-curl': require('../../../assets/exercises/wrist-curl.webp'),
+  'wrist-roller': require('../../../assets/exercises/wrist-roller.webp'),
+  yoga: require('../../../assets/exercises/yoga.webp'),
+  'zercher-squat': require('../../../assets/exercises/zercher-squat.webp'),
+  zumba: require('../../../assets/exercises/zumba.webp'),
 }

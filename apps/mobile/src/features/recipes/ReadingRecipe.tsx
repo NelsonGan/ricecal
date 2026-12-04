@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Animated, View } from 'react-native'
+import { View } from 'react-native'
 import Reanimated, {
   Easing as ReanimatedEasing,
   useAnimatedStyle,
@@ -51,7 +51,7 @@ export function ReadingRecipe({ source }: ReadingRecipeProps) {
     t('new.readingPortions'),
     t('new.readingSteps'),
   ]
-  const { label, width } = useWorkingStatus(phrases, {
+  const { label, barStyle } = useWorkingStatus(phrases, {
     phraseMs: PHRASE_MS,
     fillMs: FILL_MS,
     from: '8%',
@@ -78,8 +78,11 @@ export function ReadingRecipe({ source }: ReadingRecipeProps) {
         </Shimmer>
 
         <View className="h-2.5 w-full overflow-hidden rounded-full bg-track">
-          <Animated.View
-            style={{ width, height: '100%', backgroundColor: colors.pandan, borderRadius: 999 }}
+          <Reanimated.View
+            style={[
+              { height: '100%', backgroundColor: colors.pandan, borderRadius: 999 },
+              barStyle,
+            ]}
           />
         </View>
 

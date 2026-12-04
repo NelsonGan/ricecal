@@ -922,7 +922,7 @@ describe('what ships with the catalogue', () => {
     const registry = readFileSync(resolve(__dirname, '../exerciseArt.generated.ts'), 'utf8')
     const missing = EXERCISES.filter(
       (exercise) =>
-        !registry.includes(`get '${exercise.id}'()`) && !registry.includes(`get ${exercise.id}()`),
+        !registry.includes(`'${exercise.id}':`) && !registry.includes(`  ${exercise.id}:`),
     )
     expect(missing.map((exercise) => exercise.id)).toEqual([])
   })

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Animated, View } from 'react-native'
+import { View } from 'react-native'
+import Reanimated from 'react-native-reanimated'
 
 import type { DayLog, Entry } from '@/data'
 import { storedImageSource, useMealPhotoUrl, useRefiningEntries } from '@/data'
@@ -409,7 +410,7 @@ function AnalysingRow({
               t('logging:today.scanningPortion'),
               t('logging:today.scanningCount'),
             ]
-  const { label, width } = useWorkingStatus(phrases, {
+  const { label, barStyle } = useWorkingStatus(phrases, {
     phraseMs: PHRASE_MS,
     fillMs: FILL_MS,
     from: '6%',
@@ -463,13 +464,11 @@ function AnalysingRow({
             be a progress indicator that is certainly wrong. */}
         {mode === 'resumed' ? null : (
           <View className="h-[6px] overflow-hidden rounded-full bg-track">
-            <Animated.View
-              style={{
-                width,
-                height: '100%',
-                borderRadius: 999,
-                backgroundColor: colors.pandan,
-              }}
+            <Reanimated.View
+              style={[
+                { height: '100%', borderRadius: 999, backgroundColor: colors.pandan },
+                barStyle,
+              ]}
             />
           </View>
         )}

@@ -73,11 +73,7 @@ export default function RootLayout() {
     if (fontsLoaded || fontError) SplashScreen.hideAsync()
   }, [fontsLoaded, fontError])
 
-  // Only what draws waits for the typefaces. The providers mount at once, so
-  // the saved queries are restored and the session is read from the keychain
-  // while the fonts register, rather than after: a launch did these three one
-  // after another, behind a splash that was up for all of it anyway.
-  const typeReady = fontsLoaded || Boolean(fontError)
+  if (!fontsLoaded && !fontError) return null
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -174,12 +170,8 @@ export default function RootLayout() {
                             or on the diary, so it cannot belong to any of
                             them. Silent until `lib/rating` decides an
                             account has earned the question. */}
-                              {typeReady ? (
-                                <>
-                                  <RatePromptSheet />
-                                  <RootStack />
-                                </>
-                              ) : null}
+                              <RatePromptSheet />
+                              <RootStack />
                             </ToastScope>
                           </RefiningProvider>
                         </PendingSnapProvider>
