@@ -28,6 +28,9 @@ select ok(
   'the functions can read and upsert it'
 );
 
+-- Whatever an earlier fetch left behind, so the test does not depend on it.
+delete from public.hosted_prompt_cache where name = 'analyse-photo';
+
 set local role service_role;
 insert into public.hosted_prompt_cache (name, version, template)
 values ('analyse-photo', 1, 'first');
