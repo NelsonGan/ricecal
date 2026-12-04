@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { queryClient } from '@/lib/query'
 import { supabase } from '@/lib/supabase'
 import { lookupPacket } from './barcodes'
 import { catalogueGet } from './catalogue'
 import { unwrap } from './client'
 import { keys } from './keys'
-import { ENTRY_COLUMNS, type EntryRow, type FoodStats, toEntry, toFood } from './mappers'
+import { ENTRY_COLUMNS, type EntryRow, toEntry, toFood } from './mappers'
 import { useUserId } from './session'
 import { packetCode } from './snapshot'
 import type { Entry, Food, FoodDetailsRow } from './types'
@@ -15,29 +16,6 @@ import type { Entry, Food, FoodDetailsRow } from './types'
  * on purpose: `toFood` still reads what `food_details` used to return, and that
  * has survived two moves.
  */
-
-/**
- * How often this user has logged each of the given dishes. Fetched alongside a
- * result set rather than joined into it: `user_food_stats` is per-user and
- * `food_details` is shared, so a join would be a view nothing can cache.
- */
-async function statsFor(userId: string, foodIds: string[]): Promise<Map<string, FoodStats>> {
-  if (foodIds.length === 0) return new Map()
-
-  const rows = unwrap(
-    await supabase
-      .from('user_food_stats')
-      .select('food_id, times_logged')
-      .eq('user_id', userId)
-      .in('food_id', foodIds),
-  )
-
-  return new Map(
-    rows.flatMap((row) =>
-      row.food_id ? [[row.food_id, { timesLogged: row.times_logged ?? 0 }] as const] : [],
-    ),
-  )
-}
 
 /**
  * Search, by name. Ranked rather than a substring match, because `ilike '%kopi%'`
@@ -62,12 +40,11 @@ export function useFoodSearch(query: string) {
         limit: 50,
       })
 
-      const stats = await statsFor(
-        userId,
-        rows.flatMap((row) => (row.id ? [row.id] : [])),
-      )
-
-      return rows.map((row) => toFood(row, row.id ? stats.get(row.id) : undefined))
+      // Only the catalogue. This used to wait for a second request, to
+      // `user_food_stats`, for how often the user had logged each result, and
+      // nothing on any screen read the answer: one sequential round trip per
+      // pause in typing, and the most frequent read some accounts made.
+      return rows.map((row) => toFood(row))
     },
     // Each pause in typing is a key of its own, so one search leaves a result
     // set behind for every prefix on the way to it. Kept while the sheet is
@@ -76,6 +53,27 @@ export function useFoodSearch(query: string) {
     // see `shouldPersistQuery`.
     gcTime: 5 * 60_000,
   })
+}
+
+/**
+ * How long a catalogue dish is taken as current. Rows change only when the
+ * catalogue is imported or corrected, which is days apart, so the default
+ * thirty seconds meant reopening a dish, or an entry to edit it, asked the
+ * Worker again for a row it had just sent.
+ */
+const CATALOGUE_FOOD_STALE_MS = 24 * 60 * 60_000
+
+/**
+ * A search result that was picked, handed to the page it opens.
+ *
+ * `/search` builds each result with the same `foodDetails` as `/food`, so the
+ * row in hand is the one the detail page would ask for. Without this, every
+ * pick waited on a second request and drew a skeleton for it. Only the picked
+ * one: seeding all fifty results of every pause in typing would persist them.
+ */
+export function rememberPickedFood(food: Food) {
+  if (packetCode(food.id)) return
+  queryClient.setQueryData(keys.food(food.id), food)
 }
 
 /**
@@ -107,7 +105,7 @@ export function useFood(id: string | undefined) {
     //
     // Spread rather than a ternary with the default in the other arm, which is
     // how a restated default stops following `lib/query.ts`.
-    ...(code ? { retry: 1 } : {}),
+    ...(code ? { retry: 1 } : { staleTime: CATALOGUE_FOOD_STALE_MS }),
   })
 }
 
@@ -185,6 +183,49 @@ export function useRecentFoods() {
       )
 
       return foldToDishes(rows.map(toEntry), KEPT)
+    },
+  })
+}
+
+/**
+ * The newest whole-dish entry of one catalogue food: the portion a new log of it
+ * opens on (`rememberedPortion`). Null when this account has never logged it.
+ *
+ * One row, where the food page used to load `useRecentFoods`, two hundred rows
+ * and about 150 KB, for this answer alone, and to wait on its refetch after
+ * every meal before settling the portion. It also finds a dish older than the
+ * sixty that list keeps.
+ *
+ * Filed under `recentFoods`, so every write that invalidates that list
+ * invalidates this too. Disabled for a packet, whose id is not a uuid and is
+ * never a diary row's `food_id`.
+ */
+export function useLastPortion(foodId: string | undefined) {
+  const userId = useUserId()
+  const enabled = Boolean(foodId) && !packetCode(foodId)
+
+  return useQuery({
+    queryKey: [...keys.recentFoods(userId), 'portion', foodId ?? ''] as const,
+    enabled,
+    queryFn: async () => {
+      const rows = unwrap(
+        await supabase
+          .from('food_log_details')
+          .select('food_id, serving_id, quantity, ingredient_count')
+          .eq('user_id', userId)
+          .eq('food_id', foodId ?? '')
+          .eq('ingredient_count', 0)
+          .order('logged_at', { ascending: false })
+          .limit(1),
+      )
+      const row = rows[0]
+      if (!row?.food_id) return null
+      return {
+        foodId: row.food_id,
+        servingId: row.serving_id ?? undefined,
+        quantity: Number(row.quantity ?? 1),
+        ingredientCount: row.ingredient_count ?? 0,
+      }
     },
   })
 }

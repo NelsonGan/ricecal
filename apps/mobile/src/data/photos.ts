@@ -117,6 +117,17 @@ const MAX_EDGE: Record<AssetKind, number> = {
 export const CHAT_PHOTO_MAX_BYTES = 1024 * 1024
 
 /**
+ * Every kind's ceiling, mirroring `MAX_UPLOAD_BYTES` the same way. The upload
+ * URL is asked for while the photo is still being encoded, so the request
+ * declares the ceiling and the app checks the real size itself before the PUT.
+ */
+const UPLOAD_MAX_BYTES: Record<AssetKind, number> = {
+  meal: 10 * 1024 * 1024,
+  avatar: 5 * 1024 * 1024,
+  chat: CHAT_PHOTO_MAX_BYTES,
+}
+
+/**
  * A second, smaller encode for the rare chat photo still over the ceiling at
  * the first: a busy, noisy scene at 1600 pixels can run past a megabyte.
  */
@@ -268,16 +279,29 @@ export function resolveStoredImage(key: string, shareSlug?: string): Promise<str
  * enforces that it sits inside the caller's own folder.
  */
 async function uploadImage(kind: AssetKind, localUri: string): Promise<string> {
+  const sign = (size: number) =>
+    onceMoreIfLost(
+      () => photos({ action: 'upload', kind, contentType: 'image/jpeg', size }),
+      (error) => (error as { name?: unknown } | null)?.name === 'FunctionsFetchError',
+    )
+  // A meal's or an avatar's URL is asked for while the photo encodes rather
+  // than after: the size the function checks is only declared, never signed,
+  // so the ceiling is declared and the real size is checked below. In turn,
+  // every scan waited on the encode and then on a function round trip (238 ms
+  // median in production) before its PUT could start. A chat photo still
+  // encodes first, since it may need a second, smaller encode to fit at all.
+  const early = kind === 'chat' ? null : sign(UPLOAD_MAX_BYTES[kind])
+  // Awaited below; this only keeps a signature nobody waits for (an encode
+  // that threw) from being reported as unhandled.
+  early?.catch(() => {})
+
   let { image, bytes } = await encode(localUri, MAX_EDGE[kind], PHOTO_COMPRESS)
   if (kind === 'chat' && bytes.length > CHAT_PHOTO_MAX_BYTES) {
     ;({ image, bytes } = await encode(localUri, CHAT_RETRY.maxEdge, CHAT_RETRY.compress))
-    if (bytes.length > CHAT_PHOTO_MAX_BYTES) throw new PhotoTooLarge()
   }
+  if (bytes.length > UPLOAD_MAX_BYTES[kind]) throw new PhotoTooLarge()
 
-  const { key, url } = await onceMoreIfLost(
-    () => photos({ action: 'upload', kind, contentType: 'image/jpeg', size: bytes.length }),
-    (error) => (error as { name?: unknown } | null)?.name === 'FunctionsFetchError',
-  )
+  const { key, url } = await (early ?? sign(bytes.length))
   if (!key || !url) throw new Error('storage did not return an upload URL')
 
   // The content type is part of what was signed, so it has to be sent and it has

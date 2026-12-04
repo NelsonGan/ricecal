@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState } from 'react-native'
 
-import { useSession, useStoreEntitlement } from '@/data'
+import { useIdentity, useStoreEntitlement } from '@/data'
 import { datePattern } from '@/lib/dates'
 import { onNotificationPermissionGranted } from '@/lib/notificationPermission'
 import { bookTrialReminder } from '@/lib/notifications'
@@ -24,7 +24,7 @@ import { reminderLeadDays, trialReminderAt, trialToRemind } from './trial'
  */
 export function useTrialReminderSync(): void {
   const { t } = useTranslation('paywall')
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { data: store } = useStoreEntitlement()
   const [checks, setChecks] = useState(0)
 

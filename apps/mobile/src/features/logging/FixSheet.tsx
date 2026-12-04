@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, type TextInputInstance, View } from 'react-native'
 
@@ -7,13 +7,11 @@ import { Button, Chip, Icon, Sheet, Text, TextField } from '@/ui'
 export type FixSheetProps = {
   visible: boolean
   onClose: () => void
-  /** The correction being written. Shared with the chips, which fill it in. */
-  value: string
-  onChangeText: (value: string) => void
   placeholder: string
   /** Offered under the field. What people most often vary about this dish. */
   suggestions?: readonly string[]
-  onSubmit: () => void
+  /** The correction as written, trimmed. */
+  onSubmit: (instruction: string) => void
   /** The correction is on its way to the server. Blocks a second send. */
   submitting?: boolean
 }
@@ -34,8 +32,6 @@ export type FixSheetProps = {
 export function FixSheet({
   visible,
   onClose,
-  value,
-  onChangeText,
   placeholder,
   suggestions,
   onSubmit,
@@ -43,7 +39,12 @@ export function FixSheet({
 }: FixSheetProps) {
   const { t } = useTranslation(['logging', 'common'])
   const field = useRef<TextInputInstance>(null)
+  // The draft lives here, not on the screen that opens the sheet: held by the
+  // food page, every keystroke re-rendered the whole page under the sheet.
+  // Shared with the chips, which fill it in, and kept while the sheet is closed.
+  const [value, onChangeText] = useState('')
   const ready = Boolean(value.trim()) && !submitting
+  const submit = () => onSubmit(value.trim())
 
   return (
     <Sheet
@@ -80,7 +81,7 @@ export function FixSheet({
         onChangeText={onChangeText}
         placeholder={placeholder}
         returnKeyType="send"
-        onSubmitEditing={ready ? onSubmit : undefined}
+        onSubmitEditing={ready ? submit : undefined}
         accessibilityLabel={t('logging:detail.fixTitle')}
       />
 
@@ -111,7 +112,7 @@ export function FixSheet({
 
       {/* The same words as the button that opened this, deliberately: the sheet
           is that button's second half, not a new question. */}
-      <Button fullWidth loading={submitting} disabled={!ready} onPress={onSubmit}>
+      <Button fullWidth loading={submitting} disabled={!ready} onPress={submit}>
         {t('logging:detail.fixAction')}
       </Button>
     </Sheet>

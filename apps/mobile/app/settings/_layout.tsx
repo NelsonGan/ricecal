@@ -1,6 +1,6 @@
 import { Redirect, Stack } from 'expo-router'
 
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 
 /**
  * The settings pages, behind a session.
@@ -19,10 +19,10 @@ import { useSession } from '@/data'
  * push.
  */
 export default function SettingsLayout() {
-  const { session, loading } = useSession()
+  const { userId, loading } = useIdentity()
 
   if (loading) return null
-  if (!session) return <Redirect href="/welcome" />
+  if (!userId) return <Redirect href="/welcome" />
 
   return <Stack screenOptions={{ headerShown: false }} />
 }

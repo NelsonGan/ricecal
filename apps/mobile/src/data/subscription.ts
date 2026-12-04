@@ -8,10 +8,10 @@ import {
   type StoreEntitlement,
 } from '@/lib/revenuecat'
 import { supabase } from '@/lib/supabase'
-import { unwrapMaybe, unwrapOne } from './client'
+import { OWN_WRITES_STALE_MS, unwrapMaybe, unwrapOne } from './client'
 import { keys } from './keys'
 import { fetchPlanPrices } from './purchases'
-import { useSession, useUserId } from './session'
+import { useIdentity, useUserId } from './session'
 
 /**
  * The subscription, as RevenueCat last reported it. Read-only in every sense:
@@ -26,7 +26,7 @@ export function useSubscription() {
   // `useEntitlement` through `EntitlementSync` at the root of the app, above
   // every session guard. A query with no account to ask about is disabled rather
   // than absent, which react-query reports as "not loading, no data".
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   return useQuery({
     queryKey: keys.subscription(userId ?? ''),
@@ -39,6 +39,12 @@ export function useSubscription() {
           .eq('user_id', userId as string)
           .maybeSingle(),
       ),
+    // Five minutes, like the rows this phone writes. Everything that changes it
+    // tells the app first: a purchase, a restore and the store's own listener
+    // (`useEntitlementSync`) all invalidate it, and a row that disagrees with
+    // the store is healed. At thirty seconds it was refetched on nearly every
+    // return to the app to learn nothing.
+    staleTime: OWN_WRITES_STALE_MS,
   })
 }
 
@@ -145,7 +151,7 @@ export function useEntitlement(): Entitlement {
  * `retry: false`, because the common failure is a build with no RevenueCat in it.
  */
 export function useStoreEntitlement() {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   return useQuery({
     queryKey: keys.storeEntitlement(userId ?? ''),
@@ -175,7 +181,7 @@ export function useStoreEntitlement() {
  */
 export function useEntitlementSync(): void {
   const queryClient = useQueryClient()
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   useEffect(() => {
     if (!userId) return
@@ -304,7 +310,7 @@ export type ScanExperiment = {
 export function useScanExperiment() {
   // `useSession` rather than `useUserId`: the paywall's plan table reads this,
   // and a screen that can be reached signed out must not throw for it.
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   return useQuery({
     queryKey: keys.scanExperiment(userId ?? ''),
@@ -329,7 +335,7 @@ export function useScanExperiment() {
  * constant.
  */
 export function useFreeDailyScans(): number | null {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { data } = useScanExperiment()
   if (!userId) return FREE_DAILY_SCANS
   return data?.freeDailyScans ?? null
@@ -373,7 +379,7 @@ export function useAwaitEntitlement(): () => Promise<boolean> {
   // during render. A route restored cold, such as a deep link or a Fast Refresh,
   // mounts before the keychain read finishes, and the paywall came up as a red
   // error screen. Nothing here needs the id until the callback runs.
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   return useCallback(async () => {
     // Nobody to check. Only reachable if a purchase somehow settled before the

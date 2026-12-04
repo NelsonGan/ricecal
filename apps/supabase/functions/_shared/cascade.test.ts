@@ -12,6 +12,7 @@ import {
   clampQuantity,
   componentCandidates,
   dishIcon,
+  inBatches,
   isMeasuredServing,
   measuredQuantity,
   oneArticleGrams,
@@ -753,4 +754,21 @@ Deno.test('writeIngredients keeps the breakdown when one weight is out of range'
   eq(deleted, false, 'breakdown deleted')
   eq(written.length, 5, 'parts written')
   eq(inserted[0]?.map((r) => r.grams).join(','), '150,,,,12.3', 'stored weights')
+})
+
+Deno.test('inBatches keeps the order and never runs more than the limit at once', async () => {
+  let running = 0
+  let most = 0
+  const started: number[] = []
+  const results = inBatches([30, 5, 20, 1, 10], 3, async (ms) => {
+    started.push(ms)
+    running++
+    most = Math.max(most, running)
+    await new Promise((resolve) => setTimeout(resolve, ms))
+    running--
+    return ms * 2
+  })
+  eq((await Promise.all(results)).join(), '60,10,40,2,20', 'results in order')
+  eq(most, 3, 'most running at once')
+  eq(started.join(), '30,5,20,1,10', 'started in order')
 })

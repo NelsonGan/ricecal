@@ -10,6 +10,7 @@ let mockTrialCount: string | undefined = '3'
 
 jest.mock('@/data', () => ({
   useSession: () => ({ session: {}, loading: false }),
+  useIdentity: () => ({ userId: 'me', loading: false }),
   useStoreEntitlement: () => ({ data: null }),
 }))
 

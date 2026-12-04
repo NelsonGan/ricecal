@@ -21,7 +21,7 @@ import {
   SelectedDateProvider,
   SessionProvider,
   SnapQueue,
-  useSession,
+  useIdentity,
 } from '@/data'
 import { LoginLinkHandler, SessionEndedNotice } from '@/features/auth'
 import { OnboardingDraftProvider } from '@/features/onboarding'
@@ -261,7 +261,7 @@ function NumpadScope({ children }: { children: ReactNode }) {
  * all either side needs.
  */
 function OnboardingDraftScope({ children }: { children: ReactNode }) {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   return <OnboardingDraftProvider userId={userId}>{children}</OnboardingDraftProvider>
 }

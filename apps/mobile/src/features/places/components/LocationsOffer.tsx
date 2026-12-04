@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useProfile, useSession } from '@/data'
+import { useIdentity, useProfile } from '@/data'
 import { announcementHasTheFloor } from '@/features/news/useAnnouncementOffer'
 import { track } from '@/lib/analytics'
 import { floorTaken, holdFloor } from '@/lib/floor'
@@ -38,7 +38,7 @@ const DELAY_MS = 2500
  */
 export function LocationsOffer() {
   const { t } = useTranslation('places')
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const focused = useIsFocused()
   const due = useLocationsOfferDue(userId ?? '')
   const { data: profile } = useProfile()

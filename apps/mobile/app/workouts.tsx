@@ -6,9 +6,9 @@ import {
   type IconRef,
   summaryFromDocument,
   useCurrentWeight,
+  useIdentity,
   useOutbox,
   useRoutines,
-  useSession,
   useSettings,
   useWorkoutOverview,
   useWorkouts,
@@ -43,7 +43,7 @@ export default function WorkoutsScreen() {
   const { t } = useTranslation(['workouts', 'common'])
   const router = useRouter()
   const back = useBack('/today')
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { data: settings } = useSettings()
   const unit = unitFor(settings?.units)
   const overview = useWorkoutOverview()

@@ -4,6 +4,7 @@ import type { MealTime, Settings } from '@/data/types'
 import { announceGroupChatPush } from './groupChatPushes'
 import { parseTime } from './meal-times'
 import { notificationsAllowed } from './notificationPermission'
+import { queryClient } from './query'
 
 // Here so every existing caller keeps importing them from one place. They live
 // apart so a screen that only asks (the welcome after a trial) does not install
@@ -134,6 +135,14 @@ Notifications.setNotificationHandler({
     // A chat message, heard while the app is open: the board's count catches up.
     if (kind === 'group' && data?.chat === true && typeof data.groupId === 'string') {
       announceGroupChatPush(data.groupId)
+    }
+    // An invite, heard while the app is open: the tab's count asks now rather
+    // than at its next five-minute poll.
+    if (kind === 'group' && data?.invite === true) {
+      void queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'groups' && query.queryKey[2] === 'group_invite_count',
+      })
     }
 
     return {

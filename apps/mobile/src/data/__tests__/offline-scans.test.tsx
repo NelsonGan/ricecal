@@ -46,6 +46,7 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
 jest.mock('../session', () => ({
   useUserId: () => 'eater',
   useSession: () => mockSession(),
+  useIdentity: () => mockSession(),
 }))
 jest.mock('@/lib/analytics', () => ({
   track: (...args: unknown[]) => mockTrack(...args),

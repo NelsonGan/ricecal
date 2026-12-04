@@ -1,7 +1,7 @@
 import { Redirect, Stack, useGlobalSearchParams, usePathname } from 'expo-router'
 import { View } from 'react-native'
 
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 import { holdPendingImport } from '@/features/recipes/pendingImport'
 import { Spinner } from '@/ui'
 
@@ -22,7 +22,7 @@ import { Spinner } from '@/ui'
  * this, being a tab, and the tabs have a guard of their own.
  */
 export default function RecipeLayout() {
-  const { session, loading } = useSession()
+  const { userId, loading } = useIdentity()
   const pathname = usePathname()
   const { url: rawUrl } = useGlobalSearchParams<{ url?: string | string[] }>()
   const url = Array.isArray(rawUrl) ? rawUrl[0] : rawUrl
@@ -37,7 +37,7 @@ export default function RecipeLayout() {
 
   // A link opened by somebody with no account at all. The welcome screen is
   // where they belong; the recipe is behind it.
-  if (!session) {
+  if (!userId) {
     // A video shared to the app before signing in is imported once the user
     // is, rather than lost at the welcome screen. See `pendingImport`.
     if (pathname === '/recipe/import' && typeof url === 'string') holdPendingImport(url)

@@ -17,6 +17,7 @@ jest.mock('@tanstack/react-query', () => ({
 jest.mock('@/data', () => ({
   useProfile: () => ({ data: mockState.profile }),
   useSession: () => ({ userId: 'me' }),
+  useIdentity: () => ({ userId: 'me' }),
 }))
 jest.mock('@/data/profile', () => ({ fetchProfile: jest.fn() }))
 jest.mock('@/data/keys', () => ({ keys: { profile: (id: string) => ['profile', id] } }))

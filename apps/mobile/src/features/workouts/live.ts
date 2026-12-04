@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 import { whenWorkoutPromptShown } from '@/lib/notifications'
 import { loggerIsOpen } from './loggerOpen'
 import type { Action, LiveWorkout } from './model'
@@ -21,7 +21,7 @@ import {
  * ends without throwing.
  */
 export function useLiveWorkout() {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const workout = useActiveWorkout(userId)
 
   const dispatch = useCallback(

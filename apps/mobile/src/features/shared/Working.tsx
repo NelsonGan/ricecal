@@ -1,5 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { Animated, Easing } from 'react-native'
+import { type ReactNode, useEffect, useState } from 'react'
 import Reanimated, {
   Easing as ReanimatedEasing,
   useAnimatedStyle,
@@ -17,8 +16,10 @@ import Reanimated, {
  * under it cycles through the stages every `phraseMs`. Whatever shows it is
  * replaced wholesale when the answer lands, so the bar never has to finish.
  *
- * `width` is an `Animated` interpolation: width in percent is a layout property,
- * so the native driver cannot animate it.
+ * `barStyle` animates the bar's width on the UI thread. It was an `Animated`
+ * interpolation without the native driver, which cannot animate a layout
+ * property, so every frame of a 45 second scan was a JS-thread tick and a
+ * layout commit: work on the thread a user scrolling Today is waiting on.
  */
 export function useWorkingStatus(
   phrases: readonly string[],
@@ -30,23 +31,22 @@ export function useWorkingStatus(
     return () => clearInterval(id)
   }, [phraseMs])
 
-  const progress = useRef(new Animated.Value(0)).current
+  const progress = useSharedValue(0)
   useEffect(() => {
-    Animated.timing(progress, {
-      toValue: 1,
+    progress.value = withTiming(1, {
       duration: fillMs,
       // Quadratic out, the shape every real download bar has. Cubic spent its
       // first second covering a third of the bar and then crawled, which reads
       // as a stall.
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: false,
-    }).start()
+      easing: ReanimatedEasing.out(ReanimatedEasing.quad),
+    })
   }, [progress, fillMs])
+  const start = Number.parseFloat(from)
+  const barStyle = useAnimatedStyle(() => ({
+    width: `${start + (92 - start) * progress.value}%`,
+  }))
 
-  return {
-    label: phrases[phrase % phrases.length],
-    width: progress.interpolate({ inputRange: [0, 1], outputRange: [from, '92%'] }),
-  }
+  return { label: phrases[phrase % phrases.length], barStyle }
 }
 
 /**

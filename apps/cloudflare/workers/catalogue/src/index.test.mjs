@@ -80,3 +80,69 @@ test('/product still refuses a barcode that is not one', async () => {
     assert.equal(env.DB.bound.length, 0)
   }
 })
+
+/** An edge cache that keeps what it is given, as `caches.default` does. */
+function fakeEdgeCache() {
+  const stored = new Map()
+  return {
+    stored,
+    match: async (request) => stored.get(request.url)?.clone(),
+    put: async (request, response) => void stored.set(request.url, response),
+  }
+}
+
+/** A D1 stand-in that finds nothing, counting the batches it is asked for. */
+function emptyDb() {
+  const db = {
+    batches: 0,
+    prepare: () => ({ bind: () => ({}) }),
+    batch: async (statements) => {
+      db.batches++
+      return statements.map(() => ({ results: [] }))
+    },
+  }
+  return db
+}
+
+test('/search answers a repeat from the edge cache, and asks D1 when told no-cache', async () => {
+  const realCaches = globalThis.caches
+  const edge = fakeEdgeCache()
+  globalThis.caches = { default: edge }
+  try {
+    const env = { CATALOGUE_TOKEN: 'service-secret', DB: emptyDb() }
+    const pending = []
+    const ctx = { waitUntil: (work) => void pending.push(work) }
+    const ask = (q, headers = {}) =>
+      worker.fetch(
+        new Request(`https://catalogue.test/search?q=${encodeURIComponent(q)}&limit=5`, {
+          headers: { authorization: `Bearer ${env.CATALOGUE_TOKEN}`, ...headers },
+        }),
+        env,
+        ctx,
+      )
+
+    const first = await ask('nasi lemak')
+    assert.deepEqual(await first.json(), { ok: true, foods: [] })
+    await Promise.all(pending)
+    assert.equal(env.DB.batches, 1)
+    assert.equal(edge.stored.size, 1)
+
+    const repeat = await ask('nasi lemak')
+    assert.deepEqual(await repeat.json(), { ok: true, foods: [] })
+    assert.equal(env.DB.batches, 1, 'a repeat is answered from the cache')
+
+    await ask('Nasi  Lemak ')
+    assert.equal(env.DB.batches, 1, 'the same words, capitalized and spaced, share the entry')
+
+    await ask(' ? ')
+    assert.equal(env.DB.batches, 1, 'a query of punctuation never reaches D1')
+
+    await ask('nasi lemak', { 'cache-control': 'no-cache' })
+    assert.equal(env.DB.batches, 2, 'no-cache reads D1')
+
+    await ask('nasi')
+    assert.equal(env.DB.batches, 3, 'another query is its own key')
+  } finally {
+    globalThis.caches = realCaches
+  }
+})

@@ -19,6 +19,7 @@ const mockState = {
 }
 jest.mock('@/data', () => ({
   useSession: () => ({ userId: mockState.userId }),
+  useIdentity: () => ({ userId: mockState.userId }),
   useEntitlement: () => mockState,
   useProfile: () => ({ data: { seen_announcements: [], target_weight_kg: 60 } }),
   useStreak: () => ({

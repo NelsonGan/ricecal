@@ -20,6 +20,7 @@ jest.mock('@/lib/analytics', () => ({
 }))
 jest.mock('@/data', () => ({
   useSession: () => ({ session: {}, loading: false }),
+  useIdentity: () => ({ userId: mockUserId, loading: false }),
   useUserId: () => mockUserId,
   useLogFood: () => jest.fn(),
   useSnapFood: () => jest.fn(),

@@ -94,6 +94,36 @@ describe('avatar uploads', () => {
   })
 
   /**
+   * The function only checks a declared size, so the URL is asked for while
+   * the photo encodes, declaring the ceiling, and the real size is the app's
+   * to check: a scan used to wait on the encode, then on this round trip.
+   */
+  it('asks for the URL while the photo is still encoding, declaring the ceiling', async () => {
+    let finishEncode: (value: unknown) => void = () => {}
+    saveAsync.mockReturnValueOnce(new Promise((resolve) => (finishEncode = resolve)))
+    const upload = uploadAvatar('file:///portrait.jpg')
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('photos', {
+      body: { action: 'upload', kind: 'avatar', contentType: 'image/jpeg', size: 5 * 1024 * 1024 },
+    })
+    expect(global.fetch).not.toHaveBeenCalled()
+    finishEncode({ uri: 'file:///small.jpg', width: 128, height: 256, base64: 'AQID' })
+    await expect(upload).resolves.toBe(KEY)
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses an encode over the ceiling before anything is put', async () => {
+    saveAsync.mockResolvedValueOnce({
+      uri: 'file:///huge.jpg',
+      width: 256,
+      height: 256,
+      base64: 'A'.repeat(((5 * 1024 * 1024 + 3) / 3) * 4),
+    })
+    await expect(uploadAvatar('file:///huge.jpg')).rejects.toBeInstanceOf(PhotoTooLarge)
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  /**
    * Base64 pads a short last group with `=`. Counting the padding off after
    * stripping it cut a photo's last byte or two, which is a JPEG's end marker,
    * on iOS; Android's trailing newline hid the padding and so the bug.

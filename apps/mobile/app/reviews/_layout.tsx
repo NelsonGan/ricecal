@@ -1,6 +1,6 @@
 import { Redirect, Stack } from 'expo-router'
 
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 
 /**
  * The reviews, behind a session.
@@ -15,10 +15,10 @@ import { useSession } from '@/data'
  * this guard.
  */
 export default function ReviewsLayout() {
-  const { session, loading } = useSession()
+  const { userId, loading } = useIdentity()
 
   if (loading) return null
-  if (!session) return <Redirect href="/sign-in" />
+  if (!userId) return <Redirect href="/sign-in" />
 
   return (
     /* Both push, and one of them used to present. A review was a

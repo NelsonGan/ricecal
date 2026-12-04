@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { useEffect, useRef } from 'react'
 
-import { useEntitlement, useProfile, useSession, useStreak, useWeighIns } from '@/data'
+import { useEntitlement, useIdentity, useProfile, useStreak, useWeighIns } from '@/data'
 import { openPaywall, proFeatureTitle, STREAK_MILESTONE_DAYS } from '@/data/refusals'
 import { announcementHasTheFloor } from '@/features/news/useAnnouncementOffer'
 import { tutorialOffered } from '@/features/tutorial'
@@ -51,7 +51,7 @@ const DELAY_MS = 1400
  */
 export function useProNudge(): void {
   const toast = useToast()
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { entitled, loading, unknown } = useEntitlement()
   // Booleans rather than the profile, so a refetch does not restart the delay.
   const { data: profile } = useProfile()

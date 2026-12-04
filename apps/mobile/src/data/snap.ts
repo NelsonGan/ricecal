@@ -22,7 +22,7 @@ import { usePendingSnaps } from './pending-snaps'
 import { lostUpload, uploadMealPhoto } from './photos'
 import { keepQueuedPhoto, queuedPhotoUri } from './queued-photos'
 import { announceRefusal, refusalFrom, ScanLimitError } from './refusals'
-import { useSession, useUserId } from './session'
+import { useIdentity, useUserId } from './session'
 import type { EntryLocation } from './types'
 
 export type SnapInput = {
@@ -60,9 +60,11 @@ export type DescribeInput = {
 }
 
 /**
- * How long a scan waits on the automatic tag once its photo is up (README:
- * Meal locations). The fix starts at the shutter and the upload gives it a
- * head start; past this the scan goes untagged rather than waiting on the GPS.
+ * How long a scan waits on the automatic tag, counted from when the scan starts
+ * (README: Meal locations). The fix starts at the shutter and has the upload to
+ * land in; past this the scan goes untagged rather than waiting on the GPS. It
+ * was counted from the end of the upload, so a phone indoors with no fix sent
+ * every scan up to three seconds after its photo was already up.
  */
 const LOCATION_WAIT_MS = 3000
 /** A typed meal has no upload to hide the wait behind, so it takes only a fix already at hand. */
@@ -306,6 +308,8 @@ function useSendScan() {
         // The phone says it is offline: nothing would arrive, so nothing is
         // sent, and the meal waits for the connection instead of failing.
         if (!onlineManager.isOnline()) throw new NotSent(await settledWhere())
+        // The location's window opens beside the upload, not after it.
+        if (photoUri) void settledWhere()
         let path: string | undefined
         if (photoUri) {
           try {
@@ -538,7 +542,7 @@ const QUEUE_RETRY_MS = 30_000
 export function SnapQueue() {
   // Mounted at the root, where nobody may be signed in: the sending half needs
   // an account, and only exists while there is one.
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   return userId ? createElement(SignedInSnapQueue) : null
 }
 

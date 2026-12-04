@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router/react-navigation'
 import { cssInterop } from 'nativewind'
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 import {
@@ -159,7 +160,7 @@ export type ScreenProps = Omit<ScrollViewProps, 'contentContainerStyle'> & {
    * (Today hides it behind a swiped-open row): tied to the button, "Removed"
    * appeared, then jumped up as the deleted row closed and the host came back.
    */
-  toastsAboveFloating?: boolean
+  toastsAboveFloating?: boolean | 'whileFocused'
   /** Drop the 20pt screen gutter, for content that bleeds to the edge. */
   flush?: boolean
   /**
@@ -696,7 +697,9 @@ export function Screen({
           {asideFrame ? null : footerBlock}
         </View>
 
-        {toastsAboveFloating ? (
+        {toastsAboveFloating === 'whileFocused' ? (
+          <ToastHostWhileFocused offset={FLOATING_CLEARANCE + navInset - insets.bottom} />
+        ) : toastsAboveFloating ? (
           // The provider already clears the safe area, so it comes off here.
           // Outside the inset box above, like every other toast outlet: a toast
           // places itself against the window. See `overlayInsets`.
@@ -705,4 +708,13 @@ export function Screen({
       </NumpadHost>
     </KeyboardShell>
   )
+}
+
+/**
+ * The toast host of a tab screen, held only while the tab is in front. Asked
+ * here rather than by the screen, so a page pushed over Today re-renders this
+ * and not the whole diary under it.
+ */
+function ToastHostWhileFocused({ offset }: { offset: number }) {
+  return useIsFocused() ? <ToastHost offset={offset} /> : null
 }

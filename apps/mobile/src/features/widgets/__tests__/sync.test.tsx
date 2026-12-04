@@ -38,6 +38,7 @@ jest.mock('@/data', () => ({
   useDayLog: () => ({ entries: [], waterMl: 250 }),
   useSelectedDate: () => ({ todayKey: '2026-09-16' }),
   useSession: () => mockSession.current,
+  useIdentity: () => mockSession.current,
   useSettings: () => ({
     data: { activity_extends_budget: true },
     isPending: false,

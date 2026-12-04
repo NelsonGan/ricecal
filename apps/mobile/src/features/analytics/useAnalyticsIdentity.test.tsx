@@ -12,6 +12,7 @@ const mockAccount = {
 
 jest.mock('@/data', () => ({
   useSession: () => ({ userId: mockAccount.userId }),
+  useIdentity: () => ({ userId: mockAccount.userId }),
   useProfile: () => ({ data: mockAccount.profile }),
   useMealTimes: () => ({ data: mockAccount.reminders }),
   useEntitlement: () => mockAccount.entitlement,

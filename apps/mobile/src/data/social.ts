@@ -490,13 +490,31 @@ export function useSeeNotifications(newest: string | undefined, unseen: boolean)
     return () => clearTimeout(retry)
   }, [newest, due, online, viewer, client, attempt])
 }
-export function useSocialEntry(entryId: string) {
+/**
+ * Whether one diary entry is on the feed (`postId`), and with `withEntry` the
+ * entry's own card fields for the composer.
+ *
+ * The food page wants only the post, and used to read the entry row as well on
+ * every open. Both stay under the `entry` read, so every write that refreshes
+ * one refreshes the other.
+ */
+export function useSocialEntry(entryId: string, { withEntry = true } = {}) {
   const viewer = useUserId()
   return useQuery({
-    queryKey: keys.socialRead(viewer, 'entry', { entryId }),
+    queryKey: keys.socialRead(
+      viewer,
+      'entry',
+      withEntry ? { entryId } : { entryId, postOnly: true },
+    ),
     enabled: Boolean(entryId),
     ...MEMORY_OPTIONS,
     queryFn: async ({ signal }) => {
+      if (!withEntry) {
+        return {
+          entry: null,
+          postId: await rpc('social_entry_post', { p_entry_id: entryId }, signal),
+        }
+      }
       const entry = supabase
         .from('food_log_details')
         .select('id,food_name,photo_path,icon_set,icon_name,kcal,carbs_g,protein_g,fat_g')

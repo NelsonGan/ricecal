@@ -47,6 +47,11 @@ jest.mock('../Board', () => {
 })
 jest.mock('../InviteSheet', () => ({ InviteSheet: () => null }))
 jest.mock('@/data', () => ({ useUserId: () => 'me' }))
+const mockRefetchQueries = jest.fn(async () => {})
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQueryClient: () => ({ refetchQueries: mockRefetchQueries }),
+}))
 jest.mock('expo-router', () => ({
   useFocusEffect: (callback: () => void) => {
     mockFocusCallbacks.push(callback)
@@ -303,4 +308,18 @@ it('moves a tapped group to the front and rewinds the strip when returning to So
   expect(tabNames()).toEqual(['Family Table', 'Test Two', 'Makan Buddies', 'Gym Crew'])
   expect(scrollTo).toHaveBeenCalledWith({ x: 0, animated: false })
   scrollTo.mockRestore()
+})
+
+it('asks for the list on coming back only when stale, without cancelling a fetch in flight', async () => {
+  mockRefetchQueries.mockClear()
+  await render(social())
+  await act(() => {
+    for (const callback of mockFocusCallbacks) callback()
+  })
+  expect(mockRefetchQueries).toHaveBeenCalledWith(
+    expect.objectContaining({ exact: true, stale: true }),
+    { cancelRefetch: false },
+  )
+  // Never the list's own `refetch`, which cancelled the mount fetch and sent it again.
+  expect(mockRefetch).not.toHaveBeenCalled()
 })

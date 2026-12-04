@@ -19,6 +19,7 @@ jest.mock('@/data', () => ({
   useProfile: () => ({ data: mockProfile }),
   useSeeAnnouncement: () => ({ mutate: mockSee }),
   useSession: () => ({ userId: 'me' }),
+  useIdentity: () => ({ userId: 'me' }),
 }))
 jest.mock('@/lib/places', () => ({
   useLocationsPreference: () => mockLocations,

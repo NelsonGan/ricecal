@@ -1,6 +1,6 @@
 import { Redirect, Stack } from 'expo-router'
 
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 
 /**
  * The workout screens, behind a session, for the reason `activity/_layout.tsx`
@@ -22,10 +22,10 @@ import { useSession } from '@/data'
  * the same two there whenever the logger is the screen showing.
  */
 export default function WorkoutLayout() {
-  const { session, loading } = useSession()
+  const { userId, loading } = useIdentity()
 
   if (loading) return null
-  if (!session) return <Redirect href="/sign-in" />
+  if (!userId) return <Redirect href="/sign-in" />
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

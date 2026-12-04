@@ -1,7 +1,7 @@
 import { useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useEntitlement, useProfile, useSession } from '@/data'
+import { useEntitlement, useIdentity, useProfile } from '@/data'
 import { usePhotoRemovals } from '@/data/photoRemovals'
 import { announcementHasTheFloor } from '@/features/news/useAnnouncementOffer'
 import { tutorialOffered } from '@/features/tutorial'
@@ -45,7 +45,7 @@ export function usePhotoRemovalNotice(): void {
   const router = useRouter()
   const toast = useToast()
   const focused = useIsFocused()
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   // Read on the first render, before the tour can mark itself.
   const tourDone = userId ? tourAlreadyOffered(userId) : false
   // Nor over a news card, which is drawn over Today rather than pushed, so

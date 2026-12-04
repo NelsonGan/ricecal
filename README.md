@@ -234,6 +234,13 @@ off the diary's most frequent read and off the two hundred rows behind Past
 foods (184 KB to 154 KB). The view itself still answers every column, for the
 apps already in a store.
 
+**Who is signed in comes from `useUserId` or `useIdentity`, not `useSession`.**
+A token refresh hands `SessionProvider` a new session object every hour and on
+most returns to the app, and everything reading `useSession` re-renders with
+it. `useIdentity` (`userId`, `loading`) and `useUserId` read a second context
+that changes only when the account does. `useSession` is for the few places
+that need the session itself.
+
 ### Edge functions own the model
 
 The client never talks to OpenRouter and never sees the key. It uploads a photo
@@ -423,7 +430,29 @@ the diary itself. One return to the app was 29 requests, and 16 after these:
   they refetch when the tab is shown. The feed cannot use it, because its
   reads are collected a minute after their last subscriber leaves, so
   `useSocialFeed` turns off its own refetch on focus while its tab is hidden
-  and the tab refetches a stale feed when it is shown.
+  and the tab refetches a stale feed when it is shown. Recipes is wrapped the
+  same way as Trends, and Social's group list (`useMyGroups({ shown })`) works
+  like the feed: a meal only marks it stale while Social is behind another
+  tab, and the tab asks again when shown.
+- **A page reads what it shows.** The food page used to load Past foods (200
+  diary rows, about 150 KB) to find the portion a dish was last logged at, and
+  waited on that refetch after every meal; it now asks for the one row
+  (`useLastPortion`), and nothing when editing. A picked search result is
+  handed to the page (`rememberPickedFood`) instead of being asked for again,
+  and a catalogue dish stays fresh for a day. Its feed post is asked for
+  without the entry row it already has. Today's movement sums the day's manual
+  sessions from the list it already shows rather than reading them twice.
+- **Counts the server pushes are not polled on every return.** The subscription
+  mirror is fresh for five minutes like the rows this phone writes (a purchase,
+  a restore and the store's listener invalidate it), and the groups badge for
+  as long as its own poll, with an invite push refreshing it at once.
+
+Measured on the local stack with the same script before and after (README
+timings are from a simulator, so read them as relative): opening a diary entry
+went from 8 requests and 191 KB to 4 and 5 KB, picking a search result from 5
+requests and 190 KB to 3 and 3 KB, a typed search from two requests per pause
+to one, and returning to the app with every tab visited from 15 requests and
+16 KB to 9 and 6 KB.
 
 The health sync is the other half, in [Syncing](#syncing): it invalidates by
 the part of a reading that changed.
@@ -510,9 +539,10 @@ The `auth` schema is **not** one of these. The diff tracks triggers on
 made the next diff emit `DROP TRIGGER` for it. It stays declarative, in
 `16_new_user.sql`.
 
-Twenty service-only tables (scan items and misses, groups and their chat,
+Twenty-one service-only tables (scan items and misses, groups and their chat,
 push tokens, recipe saves and imports, social counters and rate limits, job
-runs, the free-scan experiment's window, free scan overrides) have no
+runs, the free-scan experiment's window, free scan overrides, the functions'
+copy of the hosted prompts) have no
 client grant, no permissive policy and a restrictive `"Server only"` policy that
 denies every client row.
 `98_client_table_privileges.sql` also removes `TRUNCATE`, `REFERENCES`, `TRIGGER`
@@ -875,6 +905,20 @@ two bugs in one expression: no index can serve that, so every search
 full-scanned both tables, and `lower()` is not the folding the query went
 through, so "Chicken Rice (Nasi Ayam)" could not be reached by typing its own
 words.
+
+**Answers are kept at the edge for an hour.** `/search` is the same for every
+caller, so `cachedSearch` keeps each answer in the data centre's Cache API,
+keyed on the normalized query (all `search` reads) and the limit: the app's
+keystrokes ("n", "na", "nas") and the scan cascade's parts ("rice", "egg")
+share them, "Nasi Lemak " from a capitalizing keyboard shares "nasi lemak",
+and a hit skips both D1 batches. A query that normalizes to nothing answers
+empty without D1. A dish imported or aliased shows up within the hour.
+`pnpm foods:gate` sends `Cache-Control: no-cache` with the service token, which
+asks D1 itself, so it never grades an hour-old ranking; from an app token the
+header is ignored. The app no longer asks
+Postgres anything after a search either: it used to read `user_food_stats` for
+the fifty results, one more sequential round trip per pause in typing, for a
+count no screen showed.
 
 Before any of that, the query loses every U+2006 (`asTyped` in `text.ts`).
 iOS's Pinyin keyboard puts that space between the syllables of letters it is
@@ -2251,11 +2295,15 @@ Then, in order:
   on the entry. It used to write a shared catalogue row; a guess reused is still
   a guess.
 
-**A catalogue that does not answer costs two waits, not one per part.** Each
-search has four seconds (`_shared/catalogue.ts`), and the parts are searched in
+**A catalogue that does not answer costs one wait, not one per part.** Each
+search has four seconds (`_shared/catalogue.ts`). The parts were searched in
 turn, so a Worker that hung for 90 seconds on 2026-10-20 held one five-part plate
 for 25 seconds while every part timed out and was priced from the model anyway.
-Two failed searches in a row now pause searching for 30 seconds in that isolate;
+They are now searched three at a time (`inBatches`, `COMPONENT_SEARCHES_AT_ONCE`)
+and read back in the plate's order, which also saves a healthy five-part plate
+two round trips to Cloudflare; one at a time dates from when the catalogue was
+Postgres, where five at once contended for a small instance. Two failed
+searches in a row pause searching for 30 seconds in that isolate;
 any answer resets the count, so the occasional single slow search pauses
 nothing. A read whose connection broke (`TypeError`, back in milliseconds) is
 asked once more inside the same four seconds. A timeout is not, and a write is
@@ -5300,8 +5348,9 @@ where the phone is now, so it is never tagged. The tag never holds a meal up:
   when the fix lands (`.is('latitude', null)`, so a place picked by hand in
   the meantime is never overwritten).
 - A photographed or described meal starts the fix at the shutter and sends it
-  to `scan-meal` as `location`, waiting at most `LOCATION_WAIT_MS` (3 s) after
-  the upload; `writeEntry` puts it on every entry the photo becomes.
+  to `scan-meal` as `location`, waiting at most `LOCATION_WAIT_MS` (3 s) from
+  the start of the scan, so the wait overlaps the upload rather than following
+  it; `writeEntry` puts it on every entry the photo becomes.
 - One fix and its name serve every meal logged within 90 s
   (`src/lib/places/currentPlace.ts`), so three drinks in a row ask the GPS
   once.
@@ -7622,7 +7671,13 @@ so private, pending, reported and blocked cooking grants nothing.
 The client holds no credential. It asks for a signed URL and gets one that
 expires. Uploads still go phone → R2 directly, so only the signature is a round
 trip, and `data/photos.ts` batches the read signatures a screenful at a time
-because a list of plates would otherwise be a list of cold starts.
+because a list of plates would otherwise be a list of cold starts. A meal or
+avatar upload asks for its URL while the photo is still being encoded, since
+the size the function checks is declared rather than signed: it declares the
+kind's ceiling (`UPLOAD_MAX_BYTES`, mirroring `MAX_UPLOAD_BYTES`) and the app
+checks the encoded size itself before the PUT. In turn a scan waited on the
+encode and then on that round trip (238 ms median in production). A chat photo
+still encodes first, because it may need a second, smaller encode to fit.
 
 The signature is also the only part of a photograph that is ever fetched twice.
 The bytes are cached on the device under the key rather than under the URL, so
@@ -8857,7 +8912,7 @@ events, 815 weekly users, 338 installs) ×4.3.
 | Photo removal warnings (`Notification Opened` with `photo_removals`, and the `Paywall Shown` its list opens) | 1,000 | At most one push and one Today notice per free account per six days, only while photos are due; a tap is a fraction of those. The standing two-day offer's own paywalls (about 2,300 people a month at its October peak) were live in the Mixpanel week the decision events are measured from |
 | `Daily App Open` | 12,000 | One per active install per day (~400 daily installs) |
 | `First App Open` | 1,500 | ~340 installs a week |
-| Prompt fetches (`$llm_prompt_fetched`) | 25,000 at most | Logged by PostHog for each read of a hosted prompt. The functions fetch a prompt at most once per isolate per 30 minutes, and Supabase isolates are short-lived, so the ceiling is one per model call: the `$ai_generation` count below, less its retries |
+| Prompt fetches (`$llm_prompt_fetched`) | 25,000 at most | Logged by PostHog for each read of a hosted prompt. Since December 2026 an isolate takes a prompt from `hosted_prompt_cache` and asks PostHog only once the stored copy is 30 minutes old, so a fetch is about one per prompt per half hour of traffic (twelve prompts, under 18,000 a month even with traffic every half hour), down from nearly one per model call (4,323 a week before) |
 | `$identify` and `$set` | 4,000 | One identify per sign-in; person properties only when a value changes (persisted diff in `posthog.ts`) |
 | RevenueCat server events | 300 | ~60 lifecycle events a week |
 | Website (`$pageview` and five decisions) | 1,000 | ~120 events a week |
@@ -9435,15 +9490,26 @@ without a deploy.
 | `translate-recipe` | `translate_recipe` | `TRANSLATE_RECIPE_PROMPT`, `_shared/recipe-translation.ts` |
 
 - `_shared/prompts.ts` fetches each prompt with `POSTHOG_PROMPTS_API_KEY`
-  ([Function secrets](#function-secrets)) and caches it in the isolate for 30
-  minutes, so a label move reaches every call within that. With no key, no
-  answer within 3 seconds, an error, an empty prompt or an answer without a
-  version, the call sends the cached version if there is one and the code's
-  copy if not, and PostHog is not asked about that prompt again for a minute.
-  The generation records why in `prompt_fallback`.
-  PostHog being down costs one wait a minute per prompt and degrades a scan to
-  the prompt this deploy shipped with, never to a failure. Calls that start
-  together share one fetch.
+  ([Function secrets](#function-secrets)) and keeps it in the isolate's memory
+  and in `public.hosted_prompt_cache` (`schemas/99_hosted_prompt_cache.sql`),
+  which every isolate shares. Supabase recycles an isolate within minutes, so
+  memory alone was empty for about two calls in three (4,323 fetches for 6,287
+  generations in the week to 4 December 2026), and each of those first waited
+  on PostHog in the US: 0.8 to 1 s from Malaysia on a new connection, 2.5 s for
+  a scan's three prompts. A new isolate now reads the table once (a few
+  milliseconds, started by `scan-meal` and `scan-refine` before their own
+  checks so it overlaps them) and sends what it finds; a read that fails is
+  tried again a minute later rather than never. A copy older than 30 minutes still
+  goes out, and PostHog is asked behind it (`EdgeRuntime.waitUntil`), so a
+  label move reaches every call within 30 minutes and one more call. With
+  nothing stored and no key, no answer within 3 seconds, an error, an empty
+  prompt or an answer without a version, the call sends the code's copy, and
+  PostHog is not asked about that prompt again for a minute; a failed refresh
+  keeps the copy for a minute the same way. The generation records why in
+  `prompt_fallback`. PostHog being down degrades a scan to the last stored
+  version or the prompt this deploy shipped with, never to a failure. Calls
+  that start together share one fetch. The table is a copy: emptying it costs
+  one slow call per isolate, and PostHog's label stays the record.
 - The one variable is `{{icon_instruction}}`, the list of icon ids from
   `icons.ts`. It is generated from the icon files, so it is filled in by the
   code rather than kept as text in PostHog, where it would go stale the day an
@@ -10077,6 +10143,9 @@ exception goes to PostHog error tracking (`lib/errors.ts`).
 **Scan quality belongs to Postgres.** `food_scan_items` records what the model
 claimed and where it landed, and `food_scan_misses` is the catalogue-widening
 backlog. Product analytics measures behaviour; those two measure the pipeline.
+Both are written after the scan answers (`_shared/background.ts`), since
+nothing the app shows reads them; a failed insert is logged, as it was never
+checked before either.
 
 ### The one identifier that names a person
 
@@ -12729,6 +12798,13 @@ included, so they cannot come back through an autocomplete. Images the app draws
 size it draws them at: the welcome screen and the share cards loaded the
 1024 px app icon (870 KB) for at most 104 points, and now load the 416 px
 `assets/app-mark.png`, which `generate-app-icons.py` writes with the others.
+
+**Lazy image registries measured no faster.** `icons.generated.ts`,
+`exerciseArt.generated.ts` and the avatar layers put about 1,400 asset modules
+in front of the first frame, so turning each `require` into a getter looked
+like a launch win. In a Release build on the simulator (Hermes bytecode, nine
+launches each) the first frame of Today came no sooner, and the bundle grew by
+100 KB, one function per getter. They stay eager.
 
 To see what a bundle is made of, export it as plain JavaScript with its map
 (`npx expo export --platform ios --no-bytecode --source-maps`). The map has one

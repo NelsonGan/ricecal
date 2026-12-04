@@ -353,15 +353,17 @@ export function invalidateGroupBoards(
   userId: string,
   { lists = false }: { lists?: boolean } = {},
 ): void {
+  const listBehindAnotherScreen = (query: Query) =>
+    lists && query.queryKey[2] === 'my_groups' && behindAnotherScreen(query)
   queryClient.invalidateQueries({
     queryKey: keys.groups(userId),
-    predicate: chatBehindAnotherScreen,
+    predicate: (query) => chatBehindAnotherScreen(query) || listBehindAnotherScreen(query),
     refetchType: 'none',
   })
   queryClient.invalidateQueries({
     queryKey: keys.groups(userId),
     predicate: (query) =>
       (GROUP_LIVE_READS.has(String(query.queryKey[2])) && !chatBehindAnotherScreen(query)) ||
-      (lists && query.queryKey[2] === 'my_groups'),
+      (lists && query.queryKey[2] === 'my_groups' && !behindAnotherScreen(query)),
   })
 }

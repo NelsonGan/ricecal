@@ -16,6 +16,10 @@ const mockSession: { session: unknown; loading: boolean } = { session: null, loa
 
 jest.mock('@/data', () => ({
   useSession: () => mockSession,
+  useIdentity: () => ({
+    userId: mockSession.session ? 'me' : null,
+    loading: mockSession.loading,
+  }),
   useStoreEntitlement: () => ({ data: null }),
 }))
 jest.mock('expo-router', () => ({

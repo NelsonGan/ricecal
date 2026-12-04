@@ -1,6 +1,6 @@
 import { Redirect, Stack } from 'expo-router'
 
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 
 /**
  * The Activity detail screens, behind a session.
@@ -16,10 +16,10 @@ import { useSession } from '@/data'
  * every launch.
  */
 export default function ActivityLayout() {
-  const { session, loading } = useSession()
+  const { userId, loading } = useIdentity()
 
   if (loading) return null
-  if (!session) return <Redirect href="/sign-in" />
+  if (!userId) return <Redirect href="/sign-in" />
 
   return <Stack screenOptions={{ headerShown: false }} />
 }

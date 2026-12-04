@@ -48,7 +48,14 @@ export {
   useRemoveEntry,
   useUpdateEntry,
 } from './entries'
-export { foldToDishes, useFood, useFoodSearch, useRecentFoods } from './foods'
+export {
+  foldToDishes,
+  rememberPickedFood,
+  useFood,
+  useFoodSearch,
+  useLastPortion,
+  useRecentFoods,
+} from './foods'
 export { type GoalsInput, useSetTargets, useTargets } from './goals'
 export {
   type ConnectResult,
@@ -152,7 +159,7 @@ export {
   useUpdateIngredient,
 } from './scan'
 export { SelectedDateProvider, useSelectedDate } from './selected-date'
-export { SessionProvider, useSession, useUserId } from './session'
+export { SessionProvider, useIdentity, useSession, useUserId } from './session'
 export {
   focusOf,
   type TrackFocus,

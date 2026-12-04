@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useSession, useSettings, useUpdateSettings } from '@/data'
+import { useIdentity, useSettings, useUpdateSettings } from '@/data'
 import { currentLanguage, type Language } from '@/i18n'
 
 /**
@@ -19,7 +19,7 @@ import { currentLanguage, type Language } from '@/i18n'
  * `EntitlementSync` is one: a hook there would sit above `SessionProvider`.
  */
 export function LanguageSync() {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   // Split in two because `useSettings` reads `useUserId`, which throws without
   // a session rather than returning null. There is nothing to sync before

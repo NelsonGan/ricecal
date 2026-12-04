@@ -3,7 +3,7 @@ import { act } from '@testing-library/react-native'
 import { Text } from 'react-native'
 
 import { render, screen, waitFor } from '@/test-utils'
-import { SessionProvider, useSession } from '../session'
+import { SessionProvider, useIdentity, useSession, useUserId } from '../session'
 
 /**
  * What a launch does to the cache, and what it makes of a session it cannot
@@ -465,4 +465,40 @@ it('follows a change of account, and forgets on the way out', async () => {
   await waitFor(() => expect(mockForgetPurchaser).toHaveBeenCalled())
   // And PostHog stops filing this handset's events under the account that left.
   expect(mockResetIdentity).toHaveBeenCalled()
+})
+
+/**
+ * A token refresh hands the provider a new session object for the same account
+ * every hour and on most returns to the app. Read through `useUserId`, which
+ * nearly every hook does, it used to re-render every one of them.
+ */
+it('does not re-render id readers when only the token is refreshed', async () => {
+  const renders = { id: 0, session: 0 }
+  function IdReader() {
+    renders.id++
+    return <Text>{`id:${useUserId()}`}</Text>
+  }
+  function SessionReader() {
+    renders.session++
+    return <Text>{`token:${useSession().session?.access_token ?? 'none'}`}</Text>
+  }
+  function Guarded() {
+    return useIdentity().userId ? <IdReader /> : null
+  }
+  await render(
+    <QueryClientProvider client={primed()}>
+      <SessionProvider>
+        <Guarded />
+        <SessionReader />
+      </SessionProvider>
+    </QueryClientProvider>,
+  )
+  await waitFor(() => expect(screen.getByText('id:user-1')).toBeOnTheScreen())
+  const before = { ...renders }
+
+  await emit('TOKEN_REFRESHED', { ...sessionFor('user-1'), access_token: 'refreshed' })
+  await waitFor(() => expect(screen.getByText('token:refreshed')).toBeOnTheScreen())
+
+  expect(renders.session).toBeGreaterThan(before.session)
+  expect(renders.id).toBe(before.id)
 })

@@ -31,6 +31,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { signedIn } from '../_shared/auth.ts'
+import { writeBehind } from '../_shared/background.ts'
 import { gtin14 } from '../_shared/barcode.ts'
 import {
   describe,
@@ -64,6 +65,7 @@ import {
 import { readLocation } from '../_shared/location.ts'
 import { readLoggedAt } from '../_shared/logged-at.ts'
 import { readSessionId } from '../_shared/posthog.ts'
+import { warmPrompts } from '../_shared/prompts.ts'
 import { ownsKey, readObject } from '../_shared/r2.ts'
 
 type ScanRequest = {
@@ -118,6 +120,10 @@ type ScanRequest = {
 }
 
 Deno.serve(async (req: Request) => {
+  // A new isolate's one read of the stored prompts, under the sign-in check and
+  // the scan limit rather than after them. Once per isolate, so free to start
+  // before the caller is known.
+  warmPrompts()
   const caller = await signedIn(req)
   if (caller instanceof Response) return caller
   const { userId } = caller
@@ -164,14 +170,25 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: 'photo_path or text is required' }, 400)
   }
 
+  /** Read the photo out of the bucket, as base64 for the vision call. */
+  const fetchPhoto = async (path: string): Promise<string> => photoBase64(await readObject(path))
+  // The photo's read starts now and is waited on after the claim below, so the
+  // R2 round trip overlaps the two database ones instead of following them. A
+  // scan refused there has cost one object read, a fraction of a cent per
+  // million; the model, the part that costs money, is still never called.
+  const photoRead = photoPath && !mockActive() ? fetchPhoto(photoPath) : null
+  // Awaited inside the vision stage, whose catch reports a failed read; this
+  // only keeps a read nobody awaits (a refused scan) from being unhandled.
+  photoRead?.catch(() => {})
+
   const db = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   )
 
-  // May this account be here at all, and has it any scans left today? Before the
-  // photo is read and before the first model call, because both cost money and
-  // neither is refundable once spent.
+  // May this account be here at all, and has it any scans left today? Before
+  // the first model call, because it costs money and is not refundable once
+  // spent.
   //
   // The two inputs are not the same product. Photographing a plate is what the
   // app is for, and a free account gets two a day. Typing a meal costs the same
@@ -230,9 +247,6 @@ Deno.serve(async (req: Request) => {
   const wantDebug = (body as { debug?: boolean }).debug === true
   if (note) trace.push(`[vision] photo with a note: "${note}"`)
 
-  /** Read the photo out of the bucket, as base64 for the vision call. */
-  const fetchPhoto = async (path: string): Promise<string> => photoBase64(await readObject(path))
-
   try {
     // The first model call. A failure here ends the scan: there is no item to
     // resolve and nothing left to guess with.
@@ -241,7 +255,7 @@ Deno.serve(async (req: Request) => {
     // tray into per-side items is put back together by `foldMealItems`.
     let vision: Vision | null = null
     try {
-      const photoBase64 = photoPath && !mockActive() ? await fetchPhoto(photoPath) : null
+      const photoBase64 = photoRead ? await photoRead : null
       vision = foldMealItems(
         description
           ? await describeMeal(description, mock, meter)
@@ -274,19 +288,22 @@ Deno.serve(async (req: Request) => {
           location,
           loggedAt,
         })
-        await db.from('food_scan_items').insert({
-          user_id: userId,
-          scan_id: scanId,
-          item_index: 0,
-          scene: 'packaged',
-          specific_query: vision.label.name,
-          serving_hint: vision.label.serving,
-          resolved_tier: 1,
-          resolved_food_id: resolved.food.id,
-          catalogue_kcal: resolved.food.kcal,
-          quantity: resolved.quantity,
-          food_log_id: entry.id,
-        })
+        writeBehind(
+          'scan-meal',
+          db.from('food_scan_items').insert({
+            user_id: userId,
+            scan_id: scanId,
+            item_index: 0,
+            scene: 'packaged',
+            specific_query: vision.label.name,
+            serving_hint: vision.label.serving,
+            resolved_tier: 1,
+            resolved_food_id: resolved.food.id,
+            catalogue_kcal: resolved.food.kcal,
+            quantity: resolved.quantity,
+            food_log_id: entry.id,
+          }),
+        )
 
         // THE MISS, FILLED IN. `resolveByLabel` deliberately keeps a panel to
         // the meal that photographed it — a label read once is this diary's
@@ -386,23 +403,27 @@ Deno.serve(async (req: Request) => {
       // The eval row is still written, and it is the most interesting one in
       // the table: what the model saw, and no tier that could price it. This is
       // the catalogue-widening backlog, so losing it because the scan failed
-      // would lose exactly the scans worth looking at.
-      await db.from('food_scan_items').insert({
-        user_id: userId,
-        scan_id: scanId,
-        item_index: index,
-        described_text: description || note || null,
-        scene,
-        specific_query: item.specific_query,
-        generic_query: item.generic_query,
-        components: item.components,
-        serving_hint: item.serving_hint,
-        llm_kcal_low: Math.round(item.kcal_low),
-        llm_kcal_high: Math.round(item.kcal_high),
-        confidence: item.confidence,
-        resolved_tier: null,
-        food_log_id: null,
-      })
+      // would lose exactly the scans worth looking at. Behind the answer, as
+      // below.
+      writeBehind(
+        'scan-meal',
+        db.from('food_scan_items').insert({
+          user_id: userId,
+          scan_id: scanId,
+          item_index: index,
+          described_text: description || note || null,
+          scene,
+          specific_query: item.specific_query,
+          generic_query: item.generic_query,
+          components: item.components,
+          serving_hint: item.serving_hint,
+          llm_kcal_low: Math.round(item.kcal_low),
+          llm_kcal_high: Math.round(item.kcal_high),
+          confidence: item.confidence,
+          resolved_tier: null,
+          food_log_id: null,
+        }),
+      )
       trace.push(`[cascade] no tier could price "${item.name}"`)
       return json({
         ok: false,
@@ -437,28 +458,33 @@ Deno.serve(async (req: Request) => {
       written.push(entry)
 
       // The eval row: what the model claimed, what was accepted, which tier.
-      await db.from('food_scan_items').insert({
-        user_id: userId,
-        scan_id: scanId,
-        item_index: index,
-        // What the user typed, when they typed it. The model's queries below
-        // are its reading of this sentence, and "which phrasings does it read
-        // badly" is only answerable with both halves on the row.
-        described_text: description || note || null,
-        scene,
-        specific_query: item.specific_query,
-        generic_query: item.generic_query,
-        components: item.components,
-        serving_hint: item.serving_hint,
-        llm_kcal_low: Math.round(item.kcal_low),
-        llm_kcal_high: Math.round(item.kcal_high),
-        confidence: item.confidence,
-        resolved_tier: resolved.tier,
-        resolved_food_id: resolved.food.id,
-        catalogue_kcal: resolved.food.kcal,
-        quantity: resolved.quantity,
-        food_log_id: entry.id,
-      })
+      // Written behind the answer: nothing the app shows reads it, and a
+      // failed insert was never checked here anyway.
+      writeBehind(
+        'scan-meal',
+        db.from('food_scan_items').insert({
+          user_id: userId,
+          scan_id: scanId,
+          item_index: index,
+          // What the user typed, when they typed it. The model's queries below
+          // are its reading of this sentence, and "which phrasings does it read
+          // badly" is only answerable with both halves on the row.
+          described_text: description || note || null,
+          scene,
+          specific_query: item.specific_query,
+          generic_query: item.generic_query,
+          components: item.components,
+          serving_hint: item.serving_hint,
+          llm_kcal_low: Math.round(item.kcal_low),
+          llm_kcal_high: Math.round(item.kcal_high),
+          confidence: item.confidence,
+          resolved_tier: resolved.tier,
+          resolved_food_id: resolved.food.id,
+          catalogue_kcal: resolved.food.kcal,
+          quantity: resolved.quantity,
+          food_log_id: entry.id,
+        }),
+      )
     }
 
     return json({
