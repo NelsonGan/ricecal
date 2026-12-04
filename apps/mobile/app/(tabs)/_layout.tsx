@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   useHealthAutoSync,
   useHealthConnection,
+  useIdentity,
   useSession,
   useUserId,
   useWorkoutOutbox,
@@ -180,7 +181,7 @@ function WithRunningWorkout({
   navFootprint: number
   children: ReactNode
 }) {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const pathname = usePathname()
   const onTabs = useSegments()[0] === '(tabs)'
   const running = useHasActiveWorkout(userId) && onTabs

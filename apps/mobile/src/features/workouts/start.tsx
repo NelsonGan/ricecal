@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useSession } from '@/data/session'
+import { useIdentity } from '@/data/session'
 import { track, type WorkoutSource } from '@/lib/analytics'
 import { Dialog } from '@/ui'
 import { removeWorkoutFromHealth } from './health'
@@ -77,7 +77,7 @@ function begin(userId: string, input: StartInput): void {
 export function useWorkoutStarter() {
   const { t } = useTranslation(['workouts', 'common'])
   const router = useRouter()
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   // Whether one runs, not the workout itself: the screens that start one stay
   // mounted under the logger, and reading the document re-rendered each of
   // them on every keystroke in it.

@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Platform, Share, View } from 'react-native'
 
-import { fetchWorkoutExport, useSession, useSettings, useUpdateSettings } from '@/data'
+import { fetchWorkoutExport, useIdentity, useSettings, useUpdateSettings } from '@/data'
 import { dateKey } from '@/data/client'
 import { ToggleRow } from '@/features/shared'
 import {
@@ -79,7 +79,7 @@ export default function WorkoutSettingsScreen() {
     }
   }
   const [timeOpen, setTimeOpen] = useState(false)
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   // A file either way. iOS hands it to the share sheet, which can save, mail
   // or open it in Numbers. React Native's Share carries only text on Android,

@@ -12,6 +12,7 @@ let mockTourDone = true
 jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 jest.mock('@/data', () => ({
   useSession: () => ({ userId: mockUserId }),
+  useIdentity: () => ({ userId: mockUserId }),
   useProfile: () => ({ data: {} }),
   useStoreEntitlement: () => ({ data: mockStore }),
 }))

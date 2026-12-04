@@ -13,8 +13,8 @@ import {
   useAddQueuedWater,
   useDay,
   useDayLog,
+  useIdentity,
   useSelectedDate,
-  useSession,
   useSettings,
   useTargets,
   useWeighIns,
@@ -43,7 +43,7 @@ import { buildWidgetSnapshot } from './snapshot'
  * 3. Notice which widgets are on the home screen, since nothing announces it.
  */
 export function WidgetSync() {
-  const { userId, loading } = useSession()
+  const { userId, loading } = useIdentity()
 
   /**
    * How a widget tap addresses this build, told once. Signed out as well as in,
@@ -175,7 +175,7 @@ const settled = (isPending: boolean, isPaused: boolean) => !isPending || isPause
  * app is not running.
  */
 function useWidgetForeground() {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const owner = useRef(userId)
   owner.current = userId
   // The mutation's own function rather than the object around it. React Query

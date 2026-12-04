@@ -10,7 +10,7 @@ import {
   type ImportProgress,
   type ImportResult,
   ImportStopped,
-  useSession,
+  useIdentity,
   useSettings,
   useWorkoutImport,
 } from '@/data'
@@ -74,7 +74,7 @@ export default function WorkoutImportScreen() {
   // imports all the same.
   const { app: appId } = useLocalSearchParams<{ app?: string }>()
   const app = IMPORT_APPS.find((entry) => entry.id === appId)
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { data: settings } = useSettings()
   const runImport = useWorkoutImport()
   const [phase, setPhase] = useState<Phase>(() => {

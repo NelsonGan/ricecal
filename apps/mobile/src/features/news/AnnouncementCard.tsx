@@ -14,7 +14,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { useProfile, useSeeAnnouncement, useSession } from '@/data'
+import { useIdentity, useProfile, useSeeAnnouncement } from '@/data'
 import { track } from '@/lib/analytics'
 import { reportError } from '@/lib/errors'
 import {
@@ -155,7 +155,7 @@ export function AnnouncementCard({
   // What runs once the modal has gone: a screen to push, or the system's
   // location prompt, neither of which iOS presents over a modal on its way down.
   const queued = useRef<(() => void) | null>(null)
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const locations = useLocationsPreference(userId ?? '')
   // One answer per showing. A double tap, or the scrim tapped after the
   // button, lands before the parent has hidden the card and would count twice.

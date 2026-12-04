@@ -38,7 +38,10 @@ jest.mock('expo-router', () => ({
 }))
 
 // A workout is running, for the notices that open the logger.
-jest.mock('@/data/session', () => ({ useSession: () => ({ userId: 'u' }) }))
+jest.mock('@/data/session', () => ({
+  useSession: () => ({ userId: 'u' }),
+  useIdentity: () => ({ userId: 'u' }),
+}))
 jest.mock('@/features/workouts/store', () => ({ getActiveWorkout: () => ({ id: 'w' }) }))
 const mockLogger = { open: false }
 // `openLogger`'s own choice, without its guard against a second tap.

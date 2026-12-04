@@ -5,7 +5,10 @@ import { useTutorialOffer } from '../useTutorialOffer'
 const mockShow = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-jest.mock('@/data', () => ({ useSession: () => ({ userId: 'full-disk' }) }))
+jest.mock('@/data', () => ({
+  useSession: () => ({ userId: 'full-disk' }),
+  useIdentity: () => ({ userId: 'full-disk' }),
+}))
 jest.mock('@/ui', () => ({ useToast: () => ({ show: mockShow }) }))
 
 const mmkv = jest.requireMock('react-native-mmkv') as { __failWrites: (on: boolean) => void }

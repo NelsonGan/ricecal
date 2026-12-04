@@ -15,7 +15,7 @@ import {
   useExerciseBests,
   useExerciseHistory,
   useExerciseRepBests,
-  useSession,
+  useIdentity,
   useSettings,
 } from '@/data'
 import { TrendLine } from '@/features/progress'
@@ -126,7 +126,7 @@ function ExercisePage({ id }: { id: string }) {
   const starter = useWorkoutStarter()
   // Whether one runs, not the workout: this page stays mounted under the
   // logger, and reading the document re-rendered it on every keystroke.
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const running = useHasActiveWorkout(userId)
   // Opened from the logger, the exercise is usually already in it, and adding
   // it again would put a second card of it in the workout.

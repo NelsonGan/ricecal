@@ -159,7 +159,7 @@ export {
   useUpdateIngredient,
 } from './scan'
 export { SelectedDateProvider, useSelectedDate } from './selected-date'
-export { SessionProvider, useSession, useUserId } from './session'
+export { SessionProvider, useIdentity, useSession, useUserId } from './session'
 export {
   focusOf,
   type TrackFocus,

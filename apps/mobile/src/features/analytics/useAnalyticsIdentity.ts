@@ -3,10 +3,10 @@ import { useEffect, useRef } from 'react'
 import {
   fromDbActivity,
   useEntitlement,
+  useIdentity,
   useMealTimes,
   useProfile,
   useScanExperiment,
-  useSession,
 } from '@/data'
 import { setPersonProps, setSuperProps } from '@/lib/analytics'
 
@@ -27,7 +27,7 @@ import { setPersonProps, setSuperProps } from '@/lib/analytics'
  * analytics module underneath imports nothing at all.
  */
 export function useAnalyticsIdentity(): void {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { data: profile } = useProfile()
   const { data: mealTimes } = useMealTimes()
   const { entitled, loading, unknown } = useEntitlement()

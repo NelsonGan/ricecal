@@ -5300,8 +5300,9 @@ where the phone is now, so it is never tagged. The tag never holds a meal up:
   when the fix lands (`.is('latitude', null)`, so a place picked by hand in
   the meantime is never overwritten).
 - A photographed or described meal starts the fix at the shutter and sends it
-  to `scan-meal` as `location`, waiting at most `LOCATION_WAIT_MS` (3 s) after
-  the upload; `writeEntry` puts it on every entry the photo becomes.
+  to `scan-meal` as `location`, waiting at most `LOCATION_WAIT_MS` (3 s) from
+  the start of the scan, so the wait overlaps the upload rather than following
+  it; `writeEntry` puts it on every entry the photo becomes.
 - One fix and its name serve every meal logged within 90 s
   (`src/lib/places/currentPlace.ts`), so three drinks in a row ask the GPS
   once.

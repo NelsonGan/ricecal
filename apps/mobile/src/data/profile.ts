@@ -6,7 +6,7 @@ import { ageFrom } from '@/lib/nutrition'
 import { supabase } from '@/lib/supabase'
 import { OWN_WRITES_STALE_MS, today, unwrapMaybe, unwrapOne } from './client'
 import { keys } from './keys'
-import { useSession, useUserId } from './session'
+import { useIdentity, useUserId } from './session'
 import type { ActivityLevel, Profile, Sex, Units } from './types'
 import { fromDbActivity, toDbActivity } from './types'
 
@@ -23,7 +23,7 @@ export async function fetchProfile(userId: string) {
 }
 
 export function useProfile() {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   return useQuery({
     queryKey: keys.profile(userId ?? 'anonymous'),

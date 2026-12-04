@@ -21,9 +21,9 @@ import {
   requestHealthSync,
   useHeardTraces,
   useHeartRateOutbox,
+  useIdentity,
   useLastSets,
   useRoutines,
-  useSession,
   useSettings,
 } from '@/data'
 import { track } from '@/lib/analytics'
@@ -76,7 +76,7 @@ function useWatchSync(): void {
   const { t } = useTranslation(['workouts', 'activity', 'common'])
   const router = useRouter()
   const toast = useToast()
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const workout = useActiveWorkout(userId)
   const ended = useEndedWorkouts(userId)
   const heard = useHeardTraces(userId)
@@ -359,7 +359,7 @@ function watchLabels(
  * out, and a signed-out state makes the watch throw away a recording.
  */
 export function WatchSignOut(): null {
-  const { userId, loading } = useSession()
+  const { userId, loading } = useIdentity()
   useEffect(() => {
     if (loading || userId || !watchStatus().installed) return
     publishWatchState({

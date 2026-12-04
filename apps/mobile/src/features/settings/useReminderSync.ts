@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useMealTimes, useSession, useSettings } from '@/data'
+import { useIdentity, useMealTimes, useSettings } from '@/data'
 import { cancelReminders, rescheduleReminders } from '@/lib/notifications'
 
 /**
@@ -19,7 +19,7 @@ import { cancelReminders, rescheduleReminders } from '@/lib/notifications'
  */
 export function useReminderSync(): void {
   const { t } = useTranslation(['profile', 'common', 'workouts'])
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { data: settings } = useSettings()
   const { data: mealTimes } = useMealTimes()
 

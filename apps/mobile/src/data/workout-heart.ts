@@ -7,7 +7,7 @@ import { createJsonStore } from '@/lib/jsonStore'
 import { supabase } from '@/lib/supabase'
 import { TIMED_OUT, withDeadline } from './client'
 import { keys } from './keys'
-import { useSession } from './session'
+import { useIdentity } from './session'
 
 /**
  * A workout's heart rate, as the Apple Watch app recorded it.
@@ -152,7 +152,7 @@ let flushHeart: (() => void) | null = null
  * waiting for its workout. Mounted once, in the tabs layout.
  */
 export function useHeartRateOutbox(): void {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const queryClient = useQueryClient()
   const sending = useRef(false)
   const again = useRef(false)

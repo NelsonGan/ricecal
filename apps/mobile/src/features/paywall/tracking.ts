@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 import { isUserCancelled, PurchasesUnavailable } from '@/data/purchases'
 import { type AnalyticsPlan, type PaywallScreen, track } from '@/lib/analytics'
 import { markPaywallSeen } from './nudge'
@@ -31,7 +31,7 @@ import { markPaywallSeen } from './nudge'
  */
 export function useTrackPaywallShown(screen: Exclude<PaywallScreen, 'hard'>): void {
   const shown = useRef(false)
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   useEffect(() => {
     if (shown.current) return
@@ -50,7 +50,7 @@ export function useTrackPaywallShown(screen: Exclude<PaywallScreen, 'hard'>): vo
  * thing that knows which one.
  */
 export function useMarkPaywallSeen(): void {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   useEffect(() => {
     if (userId) markPaywallSeen(userId)

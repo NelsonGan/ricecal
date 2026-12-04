@@ -397,9 +397,8 @@ function FoodDetail() {
   const [deleteShared, setDeleteShared] = useState(true)
   const [checkingDelete, setCheckingDelete] = useState(false)
   const deleteCheck = useRef(false)
-  /** The fix-by-typing sheet, and the words in it. */
+  /** The fix-by-typing sheet. Its words are its own (`FixSheet`). */
   const [fixing, setFixing] = useState(false)
-  const [instruction, setInstruction] = useState('')
   const [sending, setSending] = useState(false)
   /**
    * Which entry the controls above were filled in from.
@@ -1235,8 +1234,7 @@ function FoodDetail() {
    * correction runs for several seconds while this screen would be describing
    * the entry's old identity, so it leaves and the row on Today shows the work.
    */
-  const sendFix = async () => {
-    const text = instruction.trim()
+  const sendFix = async (text: string) => {
     if (!existing || !text) return
     // Correcting by describing it is Pro: the entry already has numbers on it,
     // and every figure this would change is editable by hand on this screen for
@@ -1934,11 +1932,9 @@ function FoodDetail() {
             <FixSheet
               visible={fixing}
               onClose={() => setFixing(false)}
-              value={instruction}
-              onChangeText={setInstruction}
               placeholder={t('logging:detail.fixPlaceholder')}
               suggestions={fixSuggestions}
-              onSubmit={() => void sendFix()}
+              onSubmit={(text) => void sendFix(text)}
               submitting={sending}
             />
           ) : null}

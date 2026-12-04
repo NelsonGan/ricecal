@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 import { useToast } from '@/ui'
 import { markTutorialOffered, tutorialOffered } from './prompt'
 
@@ -32,7 +32,7 @@ export function useTutorialOffer(): void {
   const { t } = useTranslation(['onboarding', 'common'])
   const router = useRouter()
   const toast = useToast()
-  const { userId } = useSession()
+  const { userId } = useIdentity()
 
   /**
    * The pending timer, and whether the offer has already been made.

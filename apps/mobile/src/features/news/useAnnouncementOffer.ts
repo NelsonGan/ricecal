@@ -2,7 +2,7 @@ import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { useIsFocused } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { useProfile, useSession } from '@/data'
+import { useIdentity, useProfile } from '@/data'
 import { keys } from '@/data/keys'
 import { fetchProfile } from '@/data/profile'
 import { tutorialOffered } from '@/features/tutorial/prompt'
@@ -79,7 +79,7 @@ export function announcementHasTheFloor(
  */
 export function useAnnouncementOffer(): { announcement: Announcement | null; close: () => void } {
   const queryClient = useQueryClient()
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { data: profile } = useProfile()
   const focused = useIsFocused()
   const focusedNow = useRef(focused)

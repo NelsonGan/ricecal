@@ -3,7 +3,14 @@ import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { subDays } from 'date-fns/subDays'
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import {
@@ -19,10 +26,10 @@ import {
   useDeleteActivitySession,
   useDeleteWorkout,
   useHasLocatedEntries,
+  useIdentity,
   usePendingSnaps,
   useRemoveEntry,
   useSelectedDate,
-  useSession,
   useSettings,
   useStreak,
   useTargets,
@@ -130,7 +137,7 @@ let resumedThisLaunch = false
  */
 function ResumeWorkout() {
   const router = useRouter()
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const running = useHasActiveWorkout(userId)
   const { resume } = useLocalSearchParams<{ resume?: string }>()
   useEffect(() => {
@@ -183,7 +190,6 @@ function TodayContent() {
   ])
   const router = useRouter()
   const userId = useUserId()
-  const focused = useIsFocused()
   const toast = useToast()
   const fontScale = useFontScale()
   // The pane's width, which is the window's on every iPhone but iPhone Duo.
@@ -577,7 +583,8 @@ function TodayContent() {
   const floating = {
     floatingLeading: backToToday,
     floatingTrailing: addButton,
-    toastsAboveFloating: focused,
+    // Read by the screen, so a page pushed over Today does not re-render it.
+    toastsAboveFloating: 'whileFocused' as const,
   }
 
   /**
@@ -754,14 +761,13 @@ function TodayContent() {
                   /* The stats, or the avatar wearing the day (README: The avatar
                      on Today). The stats are exactly as they were; the avatar
                      is drawn over them at their height. */
-                  <SummarySwitcher
+                  <FocusedSummarySwitcher
                     userId={userId}
                     mood={avatarMood}
                     figure={Math.abs(left).toLocaleString()}
                     caption={over ? t('avatar:kcalOver') : t('avatar:kcalLeft')}
                     mealLanded={meal.landed}
                     onMealPlayed={meal.played}
-                    active={focused}
                     stats={
                       /* Tapping the summary swaps the ring from "what is left" to
                      "what of the allowance is used". Both readings answer a real
@@ -837,13 +843,12 @@ function TodayContent() {
                 {/* The GOAL is known before the day is (it falls back to two
                     litres, which is not a guess about this user), so the tank
                     keeps its size throughout and only the level waits. */}
-                <WaterCard
+                <FocusedWaterCard
                   className="grow"
                   date={selectedDate}
                   ml={day.waterMl}
                   goalMl={waterGoal}
                   loading={loading}
-                  paused={!focused}
                 />
                 <ActivityCard date={selectedDate} steps={activity?.steps} loading={loading} />
               </View>
@@ -863,12 +868,11 @@ function TodayContent() {
                 />
               </Card>
               <View className={columns ? 'flex-row items-start gap-3' : 'gap-3'}>
-                <WaterCard
+                <FocusedWaterCard
                   className={columns ? 'flex-1' : undefined}
                   date={selectedDate}
                   ml={day.waterMl}
                   goalMl={waterGoal}
-                  paused={!focused}
                 />
                 <ActivityCard
                   className={columns ? 'flex-1' : undefined}
@@ -1012,6 +1016,20 @@ type OpenRows = ReturnType<typeof openRowCount>
  * How many rows are swiped open. SwipeRow reports each row's open and shut
  * exactly once, so a count is enough to know whether any is.
  */
+/**
+ * Today's two animated cards, each asking for itself whether Today is in front.
+ * Asked once for the whole screen, every page pushed over Today and every
+ * return from one re-rendered the entire diary, while the new page was trying
+ * to mount.
+ */
+function FocusedWaterCard(props: Omit<ComponentProps<typeof WaterCard>, 'paused'>) {
+  return <WaterCard {...props} paused={!useIsFocused()} />
+}
+
+function FocusedSummarySwitcher(props: Omit<ComponentProps<typeof SummarySwitcher>, 'active'>) {
+  return <SummarySwitcher {...props} active={useIsFocused()} />
+}
+
 function openRowCount() {
   let count = 0
   const listeners = new Set<() => void>()

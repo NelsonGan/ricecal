@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, type RefObject, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type TextInputInstance, View } from 'react-native'
 
@@ -250,6 +250,10 @@ export function FoodSearchPanel({
   // rather than the `useDeferredValue` that was here before.
   const typed = asTyped(query)
   const debouncedQuery = useDebouncedValue(typed)
+  // Past foods filter on the phone, so they need no debounce, but each filter
+  // redraws up to sixty photo rows. Deferred, a keystroke draws the field first
+  // and the list after, in a render the next keystroke can interrupt.
+  const deferredTyped = useDeferredValue(typed)
 
   // The Worker ranks rather than only filtering: it fuses an exact name, an
   // exact alias, a full-text and a trigram match over ~48,000 rows, which is why
@@ -357,7 +361,7 @@ export function FoodSearchPanel({
       ) : null}
 
       {source === 'past' && onPickHistory ? (
-        <HistoryList query={typed} onPick={onPickHistory} />
+        <HistoryList query={deferredTyped} onPick={onPickHistory} />
       ) : source === 'mine' && onPickOwn && onOpenOwn ? (
         <OwnFoodList
           query={debouncedQuery}
@@ -622,7 +626,14 @@ function OwnFoodList({
  * meal somebody photographed is recognisable from six weeks away in a way its
  * name is not.
  */
-function HistoryList({ query, onPick }: { query: string; onPick: (entry: Entry) => void }) {
+// Memoised so a keystroke's urgent render skips it: its `query` is deferred.
+const HistoryList = memo(function HistoryList({
+  query,
+  onPick,
+}: {
+  query: string
+  onPick: (entry: Entry) => void
+}) {
   const { t } = useTranslation(['logging', 'common'])
   const { data, isPending, isPaused, isError } = useRecentFoods()
 
@@ -714,4 +725,4 @@ function HistoryList({ query, onPick }: { query: string; onPick: (entry: Entry) 
       ))}
     </>
   )
-}
+})

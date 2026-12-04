@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking, View } from 'react-native'
 
-import { useProfile, useSession, useStoreEntitlement } from '@/data'
+import { useIdentity, useProfile, useStoreEntitlement } from '@/data'
 import {
   announcementHasTheFloor,
   tourOfferedBeforeThisRun,
@@ -44,7 +44,7 @@ const DELAY_MS = 2500
  */
 export function TrialReminderOffer() {
   const { t } = useTranslation('paywall')
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const focused = useIsFocused()
   const { data: profile } = useProfile()
   const { data: store } = useStoreEntitlement()

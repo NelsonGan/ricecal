@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications'
 import { router, useNavigationContainerRef } from 'expo-router'
 import { useEffect } from 'react'
 
-import { useSession } from '@/data/session'
+import { useIdentity } from '@/data/session'
 import { isGroupsPageOnTop, setOpenGroup } from '@/features/groups/store'
 import { openLogger } from '@/features/workouts/loggerOpen'
 import { getActiveWorkout } from '@/features/workouts/store'
@@ -39,7 +39,7 @@ const isReport = (kind: unknown): kind is ReportKind => kind === 'weekly' || kin
  * hook living where the router already is.
  */
 export function useReportLinks(): void {
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   // Asked where the app is when a notification is tapped, rather than
   // subscribed to it: following every navigation would redraw the tab bar's
   // whole layout, which this hook lives in.

@@ -12,7 +12,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
-import { useSession, useStoreEntitlement } from '@/data'
+import { useIdentity, useStoreEntitlement } from '@/data'
 import { usePlanSummary } from '@/features/paywall'
 import { isTrialUnit, trialDurationText } from '@/features/paywall/trial'
 import { markTrialReminderOffered } from '@/features/paywall/trialReminderOffered'
@@ -82,7 +82,7 @@ function WelcomeToPro() {
    * so the system sheet does not cover the confirmation it follows.
    */
   const trial = state === 'trial'
-  const { userId } = useSession()
+  const { userId } = useIdentity()
   const { data: store } = useStoreEntitlement()
   const trialEndsAt = store?.trial ? store.expiresAt : null
   const asked = useRef(false)
