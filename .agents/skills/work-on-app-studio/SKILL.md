@@ -20,7 +20,7 @@ this skill.
 ```sh
 pnpm install                                          # once, at the root; pnpm only
 pnpm studio:dev                                       # http://localhost:3001
-pnpm --filter @ricecal/app-studio test                # 37 tests: copy, mappings, upload rules, captures
+pnpm --filter @ricecal/app-studio test                # copy, mappings, upload rules, captures
 pnpm --filter @ricecal/app-studio typecheck
 pnpm --filter @ricecal/app-studio check:screenshots   # every capture against capture.json
 pnpm check                                            # the whole repo, studio included
@@ -57,7 +57,7 @@ and it has no linter of its own. Stop the server when you are done
 ## Looking at it
 
 A new or restyled studio view starts from a generated mockup and is checked
-against it (`ui-mockups`). Store creatives and frames follow README *The App
+against it. Store creatives and frames follow README *The App
 Studio* → *Design* first.
 
 Open `http://localhost:3001` with the T3 preview tools, or take a headless
