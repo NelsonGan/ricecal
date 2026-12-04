@@ -282,19 +282,21 @@ Deno.serve(async (req: Request) => {
           location,
           loggedAt,
         })
-        await db.from('food_scan_items').insert({
-          user_id: userId,
-          scan_id: scanId,
-          item_index: 0,
-          scene: 'packaged',
-          specific_query: vision.label.name,
-          serving_hint: vision.label.serving,
-          resolved_tier: 1,
-          resolved_food_id: resolved.food.id,
-          catalogue_kcal: resolved.food.kcal,
-          quantity: resolved.quantity,
-          food_log_id: entry.id,
-        })
+        afterResponse(
+          db.from('food_scan_items').insert({
+            user_id: userId,
+            scan_id: scanId,
+            item_index: 0,
+            scene: 'packaged',
+            specific_query: vision.label.name,
+            serving_hint: vision.label.serving,
+            resolved_tier: 1,
+            resolved_food_id: resolved.food.id,
+            catalogue_kcal: resolved.food.kcal,
+            quantity: resolved.quantity,
+            food_log_id: entry.id,
+          }),
+        )
 
         // THE MISS, FILLED IN. `resolveByLabel` deliberately keeps a panel to
         // the meal that photographed it — a label read once is this diary's
@@ -394,23 +396,26 @@ Deno.serve(async (req: Request) => {
       // The eval row is still written, and it is the most interesting one in
       // the table: what the model saw, and no tier that could price it. This is
       // the catalogue-widening backlog, so losing it because the scan failed
-      // would lose exactly the scans worth looking at.
-      await db.from('food_scan_items').insert({
-        user_id: userId,
-        scan_id: scanId,
-        item_index: index,
-        described_text: description || note || null,
-        scene,
-        specific_query: item.specific_query,
-        generic_query: item.generic_query,
-        components: item.components,
-        serving_hint: item.serving_hint,
-        llm_kcal_low: Math.round(item.kcal_low),
-        llm_kcal_high: Math.round(item.kcal_high),
-        confidence: item.confidence,
-        resolved_tier: null,
-        food_log_id: null,
-      })
+      // would lose exactly the scans worth looking at. Behind the answer, as
+      // below.
+      afterResponse(
+        db.from('food_scan_items').insert({
+          user_id: userId,
+          scan_id: scanId,
+          item_index: index,
+          described_text: description || note || null,
+          scene,
+          specific_query: item.specific_query,
+          generic_query: item.generic_query,
+          components: item.components,
+          serving_hint: item.serving_hint,
+          llm_kcal_low: Math.round(item.kcal_low),
+          llm_kcal_high: Math.round(item.kcal_high),
+          confidence: item.confidence,
+          resolved_tier: null,
+          food_log_id: null,
+        }),
+      )
       trace.push(`[cascade] no tier could price "${item.name}"`)
       return json({
         ok: false,
@@ -445,28 +450,32 @@ Deno.serve(async (req: Request) => {
       written.push(entry)
 
       // The eval row: what the model claimed, what was accepted, which tier.
-      await db.from('food_scan_items').insert({
-        user_id: userId,
-        scan_id: scanId,
-        item_index: index,
-        // What the user typed, when they typed it. The model's queries below
-        // are its reading of this sentence, and "which phrasings does it read
-        // badly" is only answerable with both halves on the row.
-        described_text: description || note || null,
-        scene,
-        specific_query: item.specific_query,
-        generic_query: item.generic_query,
-        components: item.components,
-        serving_hint: item.serving_hint,
-        llm_kcal_low: Math.round(item.kcal_low),
-        llm_kcal_high: Math.round(item.kcal_high),
-        confidence: item.confidence,
-        resolved_tier: resolved.tier,
-        resolved_food_id: resolved.food.id,
-        catalogue_kcal: resolved.food.kcal,
-        quantity: resolved.quantity,
-        food_log_id: entry.id,
-      })
+      // Written behind the answer: nothing the app shows reads it, and a
+      // failed insert was never checked here anyway.
+      afterResponse(
+        db.from('food_scan_items').insert({
+          user_id: userId,
+          scan_id: scanId,
+          item_index: index,
+          // What the user typed, when they typed it. The model's queries below
+          // are its reading of this sentence, and "which phrasings does it read
+          // badly" is only answerable with both halves on the row.
+          described_text: description || note || null,
+          scene,
+          specific_query: item.specific_query,
+          generic_query: item.generic_query,
+          components: item.components,
+          serving_hint: item.serving_hint,
+          llm_kcal_low: Math.round(item.kcal_low),
+          llm_kcal_high: Math.round(item.kcal_high),
+          confidence: item.confidence,
+          resolved_tier: resolved.tier,
+          resolved_food_id: resolved.food.id,
+          catalogue_kcal: resolved.food.kcal,
+          quantity: resolved.quantity,
+          food_log_id: entry.id,
+        }),
+      )
     }
 
     return json({
@@ -489,3 +498,20 @@ Deno.serve(async (req: Request) => {
     })
   }
 })
+
+/**
+ * A write the answer does not depend on, finished after the response is sent
+ * (`EdgeRuntime.waitUntil`). A failure is logged rather than thrown, as an
+ * unchecked insert's always was.
+ */
+function afterResponse(work: PromiseLike<{ error: unknown }>) {
+  const settled = Promise.resolve(work).then(
+    ({ error }) => {
+      if (error) console.error('[scan-meal] eval row not written', error)
+    },
+    (error) => console.error('[scan-meal] eval row not written', error),
+  )
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+    .EdgeRuntime
+  runtime?.waitUntil?.(settled)
+}
