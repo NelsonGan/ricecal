@@ -1,0 +1,37 @@
+name: Repo rules
+
+# `scripts/repo-rules.test.mjs` on every pull request. `pnpm check` runs it
+# too, but deploy.yml skips pull requests that touch only the website or the
+# App Studio, and several rules are about those two. The test uses Node
+# built-ins only, so nothing is installed, and the checkout leaves out the
+# App Studio's captures (hundreds of MB). Cone mode keeps the files directly
+# in every listed directory's parents, such as apps/web/package.json.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .agents
+            .claude
+            scripts
+            apps/supabase/functions
+            apps/supabase/migrations
+            apps/web/src
+            apps/app-studio/src
+            apps/mobile/src
+            apps/mobile/app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test scripts/*.test.mjs

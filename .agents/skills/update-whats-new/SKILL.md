@@ -48,26 +48,9 @@ gh pr view <N> --json body -q .body | grep '^Covers: ricecal#'
 
 The highest `ricecal#N` on that line is the last thing the live note describes.
 
-**The studio's history did not come with it.** It was copied in without its
-git history (the move is the commit "Move the website and the App Studio into
-apps/web and apps/app-studio"), so `git log` here starts there. If that move is
-the newest commit on `src/data/appDescriptions.ts`, the live note is the one
-written in the old repository: its last PR, ricecal-screenshots-creator#31 (the
-1.2.0 note), ends with
-`Covers: ricecal#274, ricecal#275, ricecal#276, ricecal#277, ricecal#278, ricecal#279`,
-so the live note stops at ricecal#279. Older notes are PRs in the archived
-`NelsonGan/ricecal-screenshots-creator`; read one with
+If no note here carries a `Covers:` line yet, read the newest one in the archived
+`NelsonGan/ricecal-screenshots-creator` with
 `gh pr view <N> --repo NelsonGan/ricecal-screenshots-creator`.
-
-Two fallbacks, in order:
-
-1. **Any `ricecal#` reference in that body.**
-   `gh pr view <N> --json body -q .body | grep -o 'ricecal#[0-9]*' | sort -u`.
-   This is how the notes written before this skill are readable at all; PR #2
-   named its two in prose.
-2. **The commit date.** `git log -1 --format=%ad --date=short <sha>`, then in
-   ricecal `git log --since=<that date>`. Least reliable, because a PR can merge
-   days after the work it describes. Read the range before trusting it.
 
 ## 2. Read what has happened since
 
@@ -121,15 +104,8 @@ landed, the note takes the ones worth reading and drops the rest.
 
 `en` is the source, and **the register is money2time's**. That is the sibling
 app by the same owner, in the same 23 locales, and its store notes are the
-user's own voice. Read the live one before writing a word:
-
-```sh
-python3 -c "
-import re
-s = open('$HOME/Projects/money2time-screenshots-creator/src/data/appDescriptions.ts').read()
-print(re.search(r'\n  en: \{.*?whatsNew: \`(.*?)\`,', s, re.S).group(1))
-"
-```
+user's own voice. Read its live English note (App Store Connect through `asc`, or
+the `appDescriptions.ts` in money2time's App Studio) before writing a word.
 
 The notes shipped by `ricecal-screenshots-creator#2` and `#4` are **not** the
 register. Both were written by an agent and failed the rules below. The shape:
@@ -302,7 +278,7 @@ print('%d locales checked, %d bullets each' % (len(rows), n))
 PY
 ```
 
-Then read the diff itself for a stray `—` or `–`; no command catches one.
+`listing-locales.test.mjs` fails on a stray `—` or `–` in any note.
 
 ## 7. Open the PR
 

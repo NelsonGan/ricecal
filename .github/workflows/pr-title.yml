@@ -1,0 +1,41 @@
+name: PR title and description
+
+# A pull request is squash-merged under its title, so the title is the commit
+# subject on main: a sentence about what changed, not a conventional-commits
+# prefix ("fix(scan): ..."), which reads as noise in the history and the
+# release notes built from it.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+# The description is checked too: a screenshot referenced by its local path
+# (`.github/pr-assets/...`, `/Users/...`) shows as a broken image on GitHub.
+# `gh pr create --attach <path>` uploads it and rewrites the reference to a
+# github.com/user-attachments URL.
+
+permissions: {}
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: The title is a sentence
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if printf '%s' "$TITLE" | grep -Eq '^[a-z]+(\([^)]*\))?!?: '; then
+            echo "::error::\"$TITLE\" starts with a conventional-commits prefix. Write a sentence about what changed, e.g. \"Refuse a swap estimate that states energy but no macros\"."
+            exit 1
+          fi
+      - name: Every image in the description is uploaded
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          refs=$(printf '%s' "$BODY" | grep -Eo '(\]\(|src=["'"'"'])((\./)?\.github/pr-assets/|/Users/|/private/|/tmp/|file:)[^)"'"'"' ]*' || true)
+          if [ -n "$refs" ]; then
+            echo "::error::The description references local files that GitHub cannot show:"
+            printf '%s\n' "$refs"
+            echo "Upload them with gh pr edit --attach <path>, which rewrites each reference to a github.com/user-attachments URL."
+            exit 1
+          fi

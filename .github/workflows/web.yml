@@ -53,7 +53,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          # Two deep so a pull request's merge commit has its base side
+          # (HEAD^1), which `legal-date.test.mjs` compares the legal pages with.
+          fetch-depth: 2
           sparse-checkout: |
             apps/web
             patches
@@ -86,6 +88,8 @@ jobs:
       # sparse, but cone mode keeps the root files, README.md among them.
       - name: Test
         run: pnpm test
+        env:
+          LEGAL_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
 
       # Generates the route and binding types first, so it needs no build.
       - name: Typecheck

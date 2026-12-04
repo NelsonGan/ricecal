@@ -478,3 +478,15 @@ Deno.test('a clipped JPEG gets its end marker back, and nothing else is touched'
   assertEquals(completeJpeg(png), png)
   assertEquals(atob(photoBase64(jpeg(0xff))).slice(-2), '\xff\xd9')
 })
+
+// Reasoning tokens come out of `max_tokens`, so a model that thinks past the
+// ceiling answers `finish_reason: length` with an empty body. This default has
+// been removed twice; only a route that names its own `reasoning` may differ.
+Deno.test('every default route sends reasoning off', () => {
+  for (const route of [PRIMARY_ROUTE as ModelRoute, FALLBACK_ROUTE]) {
+    if (route.reasoning) continue
+    assertEquals(requestBody(route, [{ role: 'user', content: 'hi' }], 100).reasoning, {
+      enabled: false,
+    })
+  }
+})

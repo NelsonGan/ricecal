@@ -11,10 +11,10 @@
  * a crawler is handed on the first response is the thing being audited, and a
  * page whose title only appears after hydration has already failed.
  *
- *     node .claude/skills/seo-loop/scripts/seo-check.mjs                       # dev, key routes
- *     node .claude/skills/seo-loop/scripts/seo-check.mjs https://ricecal.app   # production
- *     node .claude/skills/seo-loop/scripts/seo-check.mjs https://ricecal.app /my /my/food
- *     node .claude/skills/seo-loop/scripts/seo-check.mjs https://ricecal.app --sitemap=40
+ *     node apps/web/scripts/seo-check.mjs                       # dev, key routes
+ *     node apps/web/scripts/seo-check.mjs https://ricecal.app   # production
+ *     node apps/web/scripts/seo-check.mjs https://ricecal.app /my /my/food
+ *     node apps/web/scripts/seo-check.mjs https://ricecal.app --sitemap=40
  *
  * FAIL blocks a deploy. WARN is a judgement call — read it, then decide.
  * Exit code is 1 if anything failed, so it can gate a script or a CI step.

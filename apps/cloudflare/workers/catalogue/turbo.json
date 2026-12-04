@@ -1,0 +1,11 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // `contract.test.mjs` imports the edge functions' `_shared/catalogue.ts`, so
+    // an edit there has to re-run this Worker's tests rather than replay a cached pass.
+    "test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/supabase/functions/_shared/catalogue.ts"]
+    }
+  }
+}
