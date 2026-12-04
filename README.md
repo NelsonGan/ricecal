@@ -12015,7 +12015,7 @@ Three harnesses, and they answer different questions.
 | | what it drives | what it grades |
 |---|---|---|
 | `pnpm eval:prompts` | the prompt alone, imported | the shape of one answer: which action, how many components, whether the band brackets something sane |
-| `pnpm eval:scan` | the deployed functions, photographs and all | the row that lands in the diary. 27 cases, with the cascade's `debug: true` trace on every call |
+| `pnpm eval:scan` | the deployed functions, photographs and all | the row that lands in the diary. One scan per case (`scan-eval.cases.json`), with the cascade's `debug: true` trace on every call |
 | `pnpm eval:recipe` | the deployed recipe reader | the arithmetic, and the writing (one action a step, imperative, a doneness cue) |
 
 `eval:prompts` says nothing about the upload, the catalogue search, the verifier,
@@ -12653,9 +12653,9 @@ get your three back without waiting for midnight.
 The same applies to the account behind `.secrets/eval.json`: `pnpm eval:scan` and
 `pnpm eval:recipe` drive the deployed functions, so that account needs a real
 entitlement or every case fails identically at the first request. And it has a
-ceiling too: Pro is a hundred scans a day and `eval:scan` is 27 cases, so a
-fourth `--repeat` in one day runs into it and the cases past 100 fail as 429s
-rather than as bad answers.
+ceiling too: Pro is a hundred scans a day and `eval:scan` spends one per case
+(34 at the time of writing), so `--repeat=3` in one day runs into it and the
+cases past 100 fail as 429s rather than as bad answers.
 
 ### React Native
 
@@ -12813,8 +12813,10 @@ that module's size.
 
 ### Sheets and the keyboard
 
-**A bottom sheet with a text field in it is `fullHeight`. Every time.** This
-has been got wrong repeatedly, so it is a rule rather than a judgement call. A
+**A bottom sheet with a text field in it is `fullHeight`, or, when it is short,
+`behindKeyboard`.** This has been got wrong repeatedly, so it is a rule rather
+than a judgement call. `behindKeyboard` keeps a short panel on the bottom edge
+and raises only its content (the invite sheet, the recipe link field). A
 capped panel is padded up off the bottom edge by `KeyboardAvoidingView` when the
 keyboard opens, and the strip left behind shows the scrim through the curve of
 the keyboard's top corners: the sheet stops reading as attached to the bottom of
@@ -12887,8 +12889,9 @@ platform ever declines to suppress the keyboard.
 and a code is a string that happens to be digits: the pad refuses a leading zero,
 because `07` is a typo in every figure this app holds and the first digit of one
 code in six, and suppressing the keyboard suppresses `oneTimeCode` autofill with
-it. `systemKeyboard` on `TextField` is the opt-out, and `(auth)/verify` and
-`(auth)/new-password` are the only two callers.
+it. `systemKeyboard` on `TextField` is the opt-out. Its callers are the code fields:
+`(auth)/verify`, `(auth)/new-password` and the code field in
+`settings/account`.
 
 **A field on that pad never blurs when you leave the screen.** Taking the system
 keyboard away also takes away the reason the platform had to resign first
