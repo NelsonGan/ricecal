@@ -7,9 +7,13 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+// The paths below are relative to apps/web, wherever the test is run from.
+const web = join(import.meta.dirname, '..')
+const git = (...args) =>
+  execFileSync('git', args, { cwd: web, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
 
 function base() {
   if (process.env.LEGAL_BASE) return git('rev-parse', '--verify', process.env.LEGAL_BASE)

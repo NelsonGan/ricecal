@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { after } from 'node:test'
 import { verifyUser } from './auth.ts'
 
 const url = 'https://project.supabase.test'
@@ -10,6 +10,10 @@ const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256
 ])
 const publicJwk = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid, alg: 'ES256' }
 
+const realFetch = globalThis.fetch
+after(() => {
+  globalThis.fetch = realFetch
+})
 globalThis.fetch = async (input) => {
   assert.equal(String(input), `${url}/auth/v1/.well-known/jwks.json`)
   return Response.json({ keys: [publicJwk] })

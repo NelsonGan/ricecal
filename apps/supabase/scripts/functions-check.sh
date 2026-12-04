@@ -10,6 +10,11 @@ set -eu
 cd "$(dirname "$0")/../functions"
 
 if ! command -v deno >/dev/null 2>&1; then
+  # CI sets REQUIRE_DENO, so a broken Deno setup fails rather than skips.
+  if [ -n "${REQUIRE_DENO:-}" ]; then
+    echo "functions:check FAILED: deno is not installed." >&2
+    exit 1
+  fi
   echo "functions:check SKIPPED: deno is not installed, so the edge functions were not checked." >&2
   echo "Install it (brew install deno) to run what CI's supabase-migrations.yml runs." >&2
   exit 0

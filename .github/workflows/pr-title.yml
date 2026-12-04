@@ -32,7 +32,7 @@ jobs:
         env:
           BODY: ${{ github.event.pull_request.body }}
         run: |
-          refs=$(printf '%s' "$BODY" | grep -Eo '(\]\(|src=")(\.github/pr-assets/|/Users/|/private/|/tmp/|file:)[^)" ]*' || true)
+          refs=$(printf '%s' "$BODY" | grep -Eo '(\]\(|src=["'"'"'])((\./)?\.github/pr-assets/|/Users/|/private/|/tmp/|file:)[^)"'"'"' ]*' || true)
           if [ -n "$refs" ]; then
             echo "::error::The description references local files that GitHub cannot show:"
             printf '%s\n' "$refs"

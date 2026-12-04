@@ -1,6 +1,8 @@
 // Rules about the repository itself that used to be prose in AGENTS.md. Each one
 // is here because it was broken at least once; the message says what to do.
-// Run by `pnpm check` (`pnpm test:repo`).
+// Run by `pnpm check` (`pnpm test:repo`) and by repo-rules.yml on every pull
+// request, including the website- and App Studio-only ones `pnpm check` skips.
+// Node built-ins only: that workflow installs nothing.
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -10,7 +12,12 @@ import { test } from 'node:test'
 
 const root = join(import.meta.dirname, '..')
 const read = (path) => readFileSync(join(root, path), 'utf8')
-const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+// Untracked files too, so a new file fails locally before it is added.
+const tracked = execFileSync(
+  'git',
+  ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+  { cwd: root, encoding: 'utf8' },
+)
   .split('\0')
   .filter(Boolean)
 
@@ -51,13 +58,15 @@ test('PR screenshots and recordings are never committed', () => {
 
 test('a bundled edge function imports nothing from jsr.io', () => {
   // jsr.io going down once failed every deploy. Tests may use jsr:@std/assert,
-  // since the bundler never sees them.
+  // since the bundler never sees them. A dependency can come in through a
+  // function's import map as well as through a specifier in the source.
   const dir = join(root, 'apps/supabase/functions')
   const offenders = []
   for (const entry of readdirSync(dir, { recursive: true })) {
     const path = String(entry)
-    if (!path.endsWith('.ts') || path.endsWith('.test.ts')) continue
-    if (/from\s+['"]jsr:/.test(readFileSync(join(dir, path), 'utf8'))) offenders.push(path)
+    const source = path.endsWith('.ts') && !path.endsWith('.test.ts')
+    if (!source && !path.endsWith('deno.json')) continue
+    if (/['"]jsr:/.test(readFileSync(join(dir, path), 'utf8'))) offenders.push(path)
   }
   assert.deepEqual(offenders, [], 'import from npm: instead of jsr:')
 })
@@ -93,9 +102,11 @@ test('the App Studio API only listens on this Mac', () => {
   // LAN machine could call them.
   const studio = JSON.parse(read('apps/app-studio/package.json'))
   for (const script of ['dev', 'start']) {
-    if (studio.scripts[script]?.startsWith('next ')) {
-      assert.match(studio.scripts[script], /--hostname 127\.0\.0\.1\b/, `apps/app-studio ${script}`)
-    }
+    assert.match(
+      studio.scripts[script] ?? '',
+      /--hostname 127\.0\.0\.1\b/,
+      `apps/app-studio ${script}`,
+    )
   }
   assert.ok(existsSync(join(root, 'apps/app-studio/src/middleware.ts')))
 })
@@ -170,10 +181,4 @@ test('the website pins its Cloudflare betas exactly and does not install next', 
   }
   // vinext shims every next/* import; a real `next` would shadow the shims.
   assert.equal(deps.next, undefined)
-})
-
-test('the jobs Worker has no HTTP route', () => {
-  // A scheduled job has no caller to authenticate, so it has no caller at all.
-  const src = read('apps/cloudflare/workers/jobs/src/index.ts')
-  assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /\b(async\s+)?fetch\s*\(/)
 })

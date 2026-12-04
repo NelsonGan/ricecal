@@ -113,7 +113,7 @@ jobs:
 
       # The same script `pnpm check` runs locally, so the two cannot drift.
       - name: Typecheck and test the edge functions
-        run: sh ../scripts/functions-check.sh
+        run: REQUIRE_DENO=1 sh ../scripts/functions-check.sh
 
       # config.toml is what the deploy bundles, and nothing above reads it: the
       # typecheck loops over directories on disk, so a block naming a function

@@ -3,13 +3,21 @@
 // refused every packet whose code starts with zeros (the sender's number had
 // lost them), so the wire itself is what is tested here.
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { after } from 'node:test'
 import worker from './index.ts'
 
 const env = new Map([
   ['CATALOGUE_URL', 'https://catalogue.test'],
   ['CATALOGUE_TOKEN', 'service-secret'],
 ])
+// `catalogue.ts` reads its settings through Deno.env; both globals are put
+// back after this file so nothing else in the process sees them.
+const realFetch = globalThis.fetch
+const realDeno = globalThis.Deno
+after(() => {
+  globalThis.fetch = realFetch
+  globalThis.Deno = realDeno
+})
 globalThis.Deno = { env: { get: (name) => env.get(name) } }
 const { cacheProduct } = await import('../../../../supabase/functions/_shared/catalogue.ts')
 
