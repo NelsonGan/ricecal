@@ -102,22 +102,21 @@ pnpm studio:dev          # the App Studio, on http://localhost:3001
 `pnpm check` runs typecheck, tests and lint across the workspace. CI runs the
 same thing on every push.
 
-Agent skills live in `.agents/skills/`, with Claude's copies in `.claude/skills/`.
-Keep both copies in sync when changing a workflow.
+Agent skills live in `.agents/skills/`; `.claude/skills` is a link to that
+directory (`scripts/repo-rules.test.mjs` checks it). They are kept only for
+workflows that reach outside this repo: a pull request, the stores, live analytics.
 
 | Skill | Use it for |
 |---|---|
-| `work-on-website` | any change to ricecal.app (`apps/web`) |
-| `seo-loop` | SEO pages, keywords, titles, sitemap, ranking questions on the website |
-| `migrate-to-vinext` | reference for what vinext supports; the migration itself is done |
 | `work-on-app-studio` | store screenshots, headlines, listing text, creatives and uploads (`apps/app-studio`) |
 | `update-app-studio-screenshots` | recapturing the app screens in every language from the `app-studio-seed-data` branch |
 | `update-whats-new` | the store What's New note for a release; it does not upload |
 | `maintain-analytics-tracking` | any tracking change, in the app or on the website |
 | `create-pr` | opening a PR, including what its merge ships |
-| `animate-expo` | animation and gestures in the app |
-| `image-generation` | generating raster art with whichever image model is installed (Codex, Antigravity), and where each app keeps it |
-| `ui-mockups` | a generated mockup before any visible UI change, the build checked against it, and design and user reviews |
+
+`scripts/generate-image.sh` draws raster art through whichever image model is
+installed (Codex, Antigravity); `-h` lists its options. `apps/web/scripts/seo-check.mjs`
+checks the HTML a page actually serves against the SEO rules.
 
 Useful commands:
 
@@ -5080,7 +5079,7 @@ went up.
 The figure is not one picture. `assets/avatar/` holds about 250 transparent
 WebP layers (about 2.6 MB, quality 80, drawn at the size they are shown) on one
 shared canvas, 504 by 768, and `layers.generated.ts` places each trimmed image
-on it. They were drawn with the image-generation skill on the Codex backend:
+on it. They were drawn with `scripts/generate-image.sh` on the Codex backend:
 one bald, blank-faced base body, then every face, hairstyle, garment and pose
 as an edit of that body, registered back onto it and cut out by difference.
 `buildStack` orders them:
@@ -6488,8 +6487,8 @@ uv run scripts/exercise-art/process.py --only <id>
 
 `generate.mjs` sends each pose brief in `poses.mjs` to Codex image generation
 with `style-reference.png` attached, because a set drawn without one shared
-reference drifts into five styles by the fortieth image. It goes through the
-`image-generation` skill's script pinned to Codex (`-b codex`), since the whole
+reference drifts into five styles by the fortieth image. It goes through
+`scripts/generate-image.sh` pinned to Codex (`-b codex`), since the whole
 set was drawn there and another model draws another figure. It writes 1254 px PNGs
 to `~/.cache/ricecal/exercise-art`, outside the app folder because Metro watches
 that folder and reloads on every file that lands in it. `process.py` trims each
@@ -10689,8 +10688,7 @@ writes the `PageProps` route types to `.next/types` and `next-env.d.ts` on every
 dev and build (both gitignored). It reads `next.config.ts` for redirects,
 headers and `images`; webpack and Turbopack settings do nothing. Before relying
 on a Next.js feature, check vinext's *API coverage* and *Known gaps* in
-`apps/web/node_modules/vinext/README.md`, or
-`.claude/skills/migrate-to-vinext/references/compatibility.md`.
+`apps/web/node_modules/vinext/README.md`.
 
 `eslint.config.mjs` assembles the rules `eslint-config-next` would apply (core
 web vitals and TypeScript) from the same plugins, because that package needs
@@ -10946,7 +10944,7 @@ So the dish pages carry `noindex, follow` through `pageMetadata({ indexable:
 false })`, and the sitemap lists only the home page, the fifteen country pages,
 the fifteen dish tables and the legal pages. They are still crawlable — a
 robots.txt block would hide the `noindex` — and their links still count.
-`seo-check.mjs` fails a dish route on its `noindex`, which is the point: do not
+`apps/web/scripts/seo-check.mjs` fails a dish route on its `noindex`, which is the point: do not
 pass it one.
 
 Do not undo this to win back long-tail queries. If dish pages are ever indexed
