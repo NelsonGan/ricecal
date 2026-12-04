@@ -63,15 +63,18 @@ const TOKEN_REFRESH_MARGIN_MS = 60 * 1000
 const APPLE_TIMEOUT_MS = 8000
 const LANGUAGE_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/
 
+// Only the finished token is kept per isolate, never the request for it. A
+// promise belongs to the request that made it: when the phone hangs up on
+// that request (the picker's first /nearby, abandoned as the user types),
+// Cloudflare cancels it, and every other request that awaited its promise
+// failed, along with every later one on that isolate, because the promise
+// was never cleared. So a request with no token mints its own; searches that
+// arrive together on a cold isolate cost Apple one extra /v1/token call each.
 let cachedAccessToken: { token: string; expiresAt: number; keyId: string } | null = null
-// The token request in flight: searches that arrive together on a cold
-// isolate (or as the token expires) share one call to Apple's /v1/token.
-let pendingAccessToken: Promise<string> | null = null
 
 /** Test hook: forget the cached Apple access token. */
 export function resetAppleTokenCache(): void {
   cachedAccessToken = null
-  pendingAccessToken = null
 }
 
 // Fields assigned by hand rather than as parameter properties, which Node's
@@ -356,10 +359,7 @@ async function accessToken(env: PlacesEnv, nowMs: number): Promise<string> {
   ) {
     return cachedAccessToken.token
   }
-  pendingAccessToken ??= mintAccessToken(env, nowMs, keyId).finally(() => {
-    pendingAccessToken = null
-  })
-  return pendingAccessToken
+  return mintAccessToken(env, nowMs, keyId)
 }
 
 async function mintAccessToken(env: PlacesEnv, nowMs: number, keyId: string): Promise<string> {
@@ -398,7 +398,9 @@ export async function appleGet(env: PlacesEnv, path: string, nowMs = Date.now())
     })
     if (response.status === 401 && attempt === 0) {
       await response.body?.cancel()
-      cachedAccessToken = null
+      // Only the token that failed: another request may have stored a newer
+      // one meanwhile, which the retry then uses.
+      if (cachedAccessToken?.token === token) cachedAccessToken = null
       continue
     }
     if (response.status === 429) {
