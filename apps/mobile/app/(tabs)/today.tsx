@@ -33,19 +33,22 @@ import {
 import { socialEntryPost } from '@/data/social'
 import { SessionItem, useSessionLabel } from '@/features/activity'
 import { calorieMood, SummarySwitcher, useMealLanded } from '@/features/avatar'
-import {
-  CalendarStreaks,
-  createDeleteGate,
-  MonthCalendar,
-  monthStart,
-  WaterCard,
-  WeekPicker,
-} from '@/features/logging'
-import { AnnouncementCard, useAnnouncementOffer } from '@/features/news'
+// From their own files, not the barrels: `@/features/logging` reaches the
+// camera, the photo picker and the search panel, `@/features/places` the food
+// map and its clustering, and `@/features/news` every announcement's preview,
+// all evaluated before Today could draw although it shows none of them.
+import { CalendarStreaks } from '@/features/logging/CalendarStreaks'
+import { createDeleteGate } from '@/features/logging/deleteGate'
+import { MonthCalendar } from '@/features/logging/MonthCalendar'
+import { monthStart } from '@/features/logging/month'
+import { WaterCard } from '@/features/logging/WaterCard'
+import { WeekPicker } from '@/features/logging/WeekPicker'
+import { AnnouncementCard } from '@/features/news/AnnouncementCard'
+import { useAnnouncementOffer } from '@/features/news/useAnnouncementOffer'
 import { useProNudge } from '@/features/paywall'
 import { TrialReminderOffer } from '@/features/paywall/TrialReminderOffer'
 import { usePhotoRemovalNotice } from '@/features/photoRemovals/usePhotoRemovalNotice'
-import { LocationsOffer } from '@/features/places'
+import { LocationsOffer } from '@/features/places/components/LocationsOffer'
 import { EntryList, MacroBars, ScreenTitle } from '@/features/shared'
 import { useTutorialOffer } from '@/features/tutorial'
 import {

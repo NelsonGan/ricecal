@@ -119,8 +119,6 @@ export type Food = {
   /** Per base serving, like `macros`. Scaled by the portion at the point of use. */
   extras: ExtraNutrients
   verified: boolean
-  /** How often this user has logged it. From `user_food_stats`, when joined. */
-  timesLogged?: number
   /**
    * What one base serving weighs, when the catalogue knows. Grams, with
    * millilitres counted as grams — the same convention the whole app uses.

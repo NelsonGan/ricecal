@@ -58,6 +58,7 @@ let mockRecipes: Recipe[] = []
 // photographed meal. Nothing here has a photograph, so both answer with nothing.
 jest.mock('@/data', () => ({
   useFoodSearch: (query: string) => mockSearch(query),
+  rememberPickedFood: () => {},
   useRecentFoods: () => ({ data: [], isPending: false, isPaused: false, isError: false }),
   useRecipes: () => ({ data: mockRecipes, isPending: false, isPaused: false, isError: false }),
   useMealPhotoUrl: () => ({ data: undefined, isLoading: false }),

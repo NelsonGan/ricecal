@@ -68,7 +68,11 @@ def write_registry() -> int:
         # Quoted only where it has to be, which is how Biome formats a key, so
         # regenerating the file does not produce a diff for the formatter to undo.
         key = exercise_id if IDENTIFIER.fullmatch(exercise_id) else f"'{exercise_id}'"
-        lines.append(f"  {key}: require('../../../assets/exercises/{exercise_id}.webp'),")
+        # A getter, so a drawing's asset module is evaluated when it is first
+        # drawn rather than all of them at launch (the root layout reaches this).
+        lines.append(f"  get {key}() {{")
+        lines.append(f"    return require('../../../assets/exercises/{exercise_id}.webp')")
+        lines.append("  },")
     lines.append("}")
     REGISTRY.write_text("\n".join(lines) + "\n")
     return len(ids)

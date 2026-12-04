@@ -22,9 +22,9 @@ import {
   useDayLog,
   useEntryIngredients,
   useFood,
+  useLastPortion,
   useLogFood,
   useMealPhotoUrl,
-  useRecentFoods,
   useRefineEntry,
   useRemoveEntry,
   useSelectedDate,
@@ -303,7 +303,7 @@ function FoodDetail() {
   const { data: ingredients = [], isLoading: partsLoading } = useEntryIngredients(existing?.id)
   // The meal's feed post: null for none, undefined until that is known, so the
   // delete sheet warns about a post whenever it cannot rule one out.
-  const feedPost = useSocialEntry(existing?.id ?? '').data?.postId
+  const feedPost = useSocialEntry(existing?.id ?? '', { withEntry: false }).data?.postId
 
   /**
    * The food this screen is about, and which one depends on why we are here.
@@ -353,20 +353,23 @@ function FoodDetail() {
    * (32 g)" as 2 tbsp). Waits for the history, or the first frame would open on
    * the default and the remembered portion would never land.
    */
-  const recent = useRecentFoods()
+  // Not asked when editing: an entry opens on its own portion.
+  const last = useLastPortion(params.entryId ? undefined : catalogueId)
   const openedOn = useRef<string>(undefined)
   useEffect(() => {
     if (existing || !food || openedOn.current === food.id) return
     // And for a refetch in flight: the list is invalidated by every log, and
     // the cached copy, read first, does not have the meal logged a minute ago.
-    if ((recent.isPending || recent.isFetching) && !recent.isPaused && !recent.isError) return
+    // `isLoading`, not `isPending`: a packet's query is disabled, and a
+    // disabled query is pending forever.
+    if ((last.isLoading || last.isFetching) && !last.isPaused && !last.isError) return
     // And for the unit system, which decides whether a "3 oz" serving may open
     // on ounces: decided without it, an imperial phone was read as metric and
     // the chance was gone by the time settings arrived.
     if (settings.isPending && !settings.isPaused && !settings.isError) return
     openedOn.current = food.id
     const opening =
-      rememberedPortion(food.id, food.servings, recent.data ?? []) ??
+      rememberedPortion(food.id, food.servings, last.data ? [last.data] : []) ??
       openingPortion(food.servings, food.servingLabel, units)
     if (!opening) return
     setServingId(opening.id)
@@ -378,11 +381,11 @@ function FoodDetail() {
     settings.isError,
     existing,
     food,
-    recent.isPending,
-    recent.isFetching,
-    recent.isPaused,
-    recent.isError,
-    recent.data,
+    last.isLoading,
+    last.isFetching,
+    last.isPaused,
+    last.isError,
+    last.data,
   ])
   const refineEntry = useRefineEntry()
 

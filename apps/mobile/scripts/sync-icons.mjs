@@ -143,7 +143,12 @@ const total = Object.values(manifest).reduce((n, names) => n + names.length, 0)
 
 const entries = Object.entries(manifest)
   .map(([set, names]) => {
-    const rows = names.map((n) => `    '${n}': require('../../assets/icons/${set}/${n}.png'),`)
+    // Getters, so a drawing's asset module is evaluated when it is first drawn
+    // rather than all 880 of them before the first frame: this registry is
+    // imported by `Icon`, which the root layout reaches.
+    const rows = names.map(
+      (n) => `    get '${n}'() {\n      return require('../../assets/icons/${set}/${n}.png')\n    },`,
+    )
     return `  ${set}: {\n${rows.join('\n')}\n  },`
   })
   .join('\n')

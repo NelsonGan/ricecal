@@ -6,898 +6,2662 @@
 
 export const icons = {
   body: {
-    alarm: require('../../assets/icons/body/alarm.png'),
-    badminton: require('../../assets/icons/body/badminton.png'),
-    bandage: require('../../assets/icons/body/bandage.png'),
-    basketball: require('../../assets/icons/body/basketball.png'),
-    'blood-pressure': require('../../assets/icons/body/blood-pressure.png'),
-    'blood-sugar': require('../../assets/icons/body/blood-sugar.png'),
-    'bmi-gauge': require('../../assets/icons/body/bmi-gauge.png'),
-    body: require('../../assets/icons/body/body.png'),
-    'body-calliper': require('../../assets/icons/body/body-calliper.png'),
-    'boxing-glove': require('../../assets/icons/body/boxing-glove.png'),
-    breathing: require('../../assets/icons/body/breathing.png'),
-    'chart-up': require('../../assets/icons/body/chart-up.png'),
-    'climbing-wall': require('../../assets/icons/body/climbing-wall.png'),
-    cycling: require('../../assets/icons/body/cycling.png'),
-    dancing: require('../../assets/icons/body/dancing.png'),
-    'distance-marker': require('../../assets/icons/body/distance-marker.png'),
-    dumbbell: require('../../assets/icons/body/dumbbell.png'),
-    'first-aid': require('../../assets/icons/body/first-aid.png'),
-    'flame-burn': require('../../assets/icons/body/flame-burn.png'),
-    football: require('../../assets/icons/body/football.png'),
-    footprints: require('../../assets/icons/body/footprints.png'),
-    'gym-bench': require('../../assets/icons/body/gym-bench.png'),
-    'heart-rate': require('../../assets/icons/body/heart-rate.png'),
-    'height-ruler': require('../../assets/icons/body/height-ruler.png'),
-    hiking: require('../../assets/icons/body/hiking.png'),
-    'hula-hoop': require('../../assets/icons/body/hula-hoop.png'),
-    'hydration-bottle': require('../../assets/icons/body/hydration-bottle.png'),
-    'jump-rope': require('../../assets/icons/body/jump-rope.png'),
-    kettlebell: require('../../assets/icons/body/kettlebell.png'),
-    lungs: require('../../assets/icons/body/lungs.png'),
-    'martial-arts': require('../../assets/icons/body/martial-arts.png'),
-    meditation: require('../../assets/icons/body/meditation.png'),
-    mountain: require('../../assets/icons/body/mountain.png'),
-    muscle: require('../../assets/icons/body/muscle.png'),
-    pill: require('../../assets/icons/body/pill.png'),
-    plateau: require('../../assets/icons/body/plateau.png'),
-    'pulse-wave': require('../../assets/icons/body/pulse-wave.png'),
-    'push-up': require('../../assets/icons/body/push-up.png'),
-    'resistance-band': require('../../assets/icons/body/resistance-band.png'),
-    'route-pin': require('../../assets/icons/body/route-pin.png'),
-    rowing: require('../../assets/icons/body/rowing.png'),
-    running: require('../../assets/icons/body/running.png'),
-    'running-shoe': require('../../assets/icons/body/running-shoe.png'),
-    'sit-up': require('../../assets/icons/body/sit-up.png'),
-    skateboard: require('../../assets/icons/body/skateboard.png'),
-    'skipping-rope': require('../../assets/icons/body/skipping-rope.png'),
-    sleep: require('../../assets/icons/body/sleep.png'),
-    squat: require('../../assets/icons/body/squat.png'),
-    stairs: require('../../assets/icons/body/stairs.png'),
-    'step-counter': require('../../assets/icons/body/step-counter.png'),
-    stethoscope: require('../../assets/icons/body/stethoscope.png'),
-    stopwatch: require('../../assets/icons/body/stopwatch.png'),
-    'streak-chain': require('../../assets/icons/body/streak-chain.png'),
-    stretching: require('../../assets/icons/body/stretching.png'),
-    surfboard: require('../../assets/icons/body/surfboard.png'),
-    swimming: require('../../assets/icons/body/swimming.png'),
-    'table-tennis': require('../../assets/icons/body/table-tennis.png'),
-    target: require('../../assets/icons/body/target.png'),
-    tennis: require('../../assets/icons/body/tennis.png'),
-    thermometer: require('../../assets/icons/body/thermometer.png'),
-    treadmill: require('../../assets/icons/body/treadmill.png'),
-    'trend-down': require('../../assets/icons/body/trend-down.png'),
-    'trend-up': require('../../assets/icons/body/trend-up.png'),
-    vitamins: require('../../assets/icons/body/vitamins.png'),
-    volleyball: require('../../assets/icons/body/volleyball.png'),
-    'waist-tape': require('../../assets/icons/body/waist-tape.png'),
-    walking: require('../../assets/icons/body/walking.png'),
-    'water-drop': require('../../assets/icons/body/water-drop.png'),
-    'weighing-scale': require('../../assets/icons/body/weighing-scale.png'),
-    'weight-plate': require('../../assets/icons/body/weight-plate.png'),
-    wheat: require('../../assets/icons/body/wheat.png'),
-    'yoga-mat': require('../../assets/icons/body/yoga-mat.png'),
+    get alarm() {
+      return require('../../assets/icons/body/alarm.png')
+    },
+    get badminton() {
+      return require('../../assets/icons/body/badminton.png')
+    },
+    get bandage() {
+      return require('../../assets/icons/body/bandage.png')
+    },
+    get basketball() {
+      return require('../../assets/icons/body/basketball.png')
+    },
+    get 'blood-pressure'() {
+      return require('../../assets/icons/body/blood-pressure.png')
+    },
+    get 'blood-sugar'() {
+      return require('../../assets/icons/body/blood-sugar.png')
+    },
+    get 'bmi-gauge'() {
+      return require('../../assets/icons/body/bmi-gauge.png')
+    },
+    get body() {
+      return require('../../assets/icons/body/body.png')
+    },
+    get 'body-calliper'() {
+      return require('../../assets/icons/body/body-calliper.png')
+    },
+    get 'boxing-glove'() {
+      return require('../../assets/icons/body/boxing-glove.png')
+    },
+    get breathing() {
+      return require('../../assets/icons/body/breathing.png')
+    },
+    get 'chart-up'() {
+      return require('../../assets/icons/body/chart-up.png')
+    },
+    get 'climbing-wall'() {
+      return require('../../assets/icons/body/climbing-wall.png')
+    },
+    get cycling() {
+      return require('../../assets/icons/body/cycling.png')
+    },
+    get dancing() {
+      return require('../../assets/icons/body/dancing.png')
+    },
+    get 'distance-marker'() {
+      return require('../../assets/icons/body/distance-marker.png')
+    },
+    get dumbbell() {
+      return require('../../assets/icons/body/dumbbell.png')
+    },
+    get 'first-aid'() {
+      return require('../../assets/icons/body/first-aid.png')
+    },
+    get 'flame-burn'() {
+      return require('../../assets/icons/body/flame-burn.png')
+    },
+    get football() {
+      return require('../../assets/icons/body/football.png')
+    },
+    get footprints() {
+      return require('../../assets/icons/body/footprints.png')
+    },
+    get 'gym-bench'() {
+      return require('../../assets/icons/body/gym-bench.png')
+    },
+    get 'heart-rate'() {
+      return require('../../assets/icons/body/heart-rate.png')
+    },
+    get 'height-ruler'() {
+      return require('../../assets/icons/body/height-ruler.png')
+    },
+    get hiking() {
+      return require('../../assets/icons/body/hiking.png')
+    },
+    get 'hula-hoop'() {
+      return require('../../assets/icons/body/hula-hoop.png')
+    },
+    get 'hydration-bottle'() {
+      return require('../../assets/icons/body/hydration-bottle.png')
+    },
+    get 'jump-rope'() {
+      return require('../../assets/icons/body/jump-rope.png')
+    },
+    get kettlebell() {
+      return require('../../assets/icons/body/kettlebell.png')
+    },
+    get lungs() {
+      return require('../../assets/icons/body/lungs.png')
+    },
+    get 'martial-arts'() {
+      return require('../../assets/icons/body/martial-arts.png')
+    },
+    get meditation() {
+      return require('../../assets/icons/body/meditation.png')
+    },
+    get mountain() {
+      return require('../../assets/icons/body/mountain.png')
+    },
+    get muscle() {
+      return require('../../assets/icons/body/muscle.png')
+    },
+    get pill() {
+      return require('../../assets/icons/body/pill.png')
+    },
+    get plateau() {
+      return require('../../assets/icons/body/plateau.png')
+    },
+    get 'pulse-wave'() {
+      return require('../../assets/icons/body/pulse-wave.png')
+    },
+    get 'push-up'() {
+      return require('../../assets/icons/body/push-up.png')
+    },
+    get 'resistance-band'() {
+      return require('../../assets/icons/body/resistance-band.png')
+    },
+    get 'route-pin'() {
+      return require('../../assets/icons/body/route-pin.png')
+    },
+    get rowing() {
+      return require('../../assets/icons/body/rowing.png')
+    },
+    get running() {
+      return require('../../assets/icons/body/running.png')
+    },
+    get 'running-shoe'() {
+      return require('../../assets/icons/body/running-shoe.png')
+    },
+    get 'sit-up'() {
+      return require('../../assets/icons/body/sit-up.png')
+    },
+    get skateboard() {
+      return require('../../assets/icons/body/skateboard.png')
+    },
+    get 'skipping-rope'() {
+      return require('../../assets/icons/body/skipping-rope.png')
+    },
+    get sleep() {
+      return require('../../assets/icons/body/sleep.png')
+    },
+    get squat() {
+      return require('../../assets/icons/body/squat.png')
+    },
+    get stairs() {
+      return require('../../assets/icons/body/stairs.png')
+    },
+    get 'step-counter'() {
+      return require('../../assets/icons/body/step-counter.png')
+    },
+    get stethoscope() {
+      return require('../../assets/icons/body/stethoscope.png')
+    },
+    get stopwatch() {
+      return require('../../assets/icons/body/stopwatch.png')
+    },
+    get 'streak-chain'() {
+      return require('../../assets/icons/body/streak-chain.png')
+    },
+    get stretching() {
+      return require('../../assets/icons/body/stretching.png')
+    },
+    get surfboard() {
+      return require('../../assets/icons/body/surfboard.png')
+    },
+    get swimming() {
+      return require('../../assets/icons/body/swimming.png')
+    },
+    get 'table-tennis'() {
+      return require('../../assets/icons/body/table-tennis.png')
+    },
+    get target() {
+      return require('../../assets/icons/body/target.png')
+    },
+    get tennis() {
+      return require('../../assets/icons/body/tennis.png')
+    },
+    get thermometer() {
+      return require('../../assets/icons/body/thermometer.png')
+    },
+    get treadmill() {
+      return require('../../assets/icons/body/treadmill.png')
+    },
+    get 'trend-down'() {
+      return require('../../assets/icons/body/trend-down.png')
+    },
+    get 'trend-up'() {
+      return require('../../assets/icons/body/trend-up.png')
+    },
+    get vitamins() {
+      return require('../../assets/icons/body/vitamins.png')
+    },
+    get volleyball() {
+      return require('../../assets/icons/body/volleyball.png')
+    },
+    get 'waist-tape'() {
+      return require('../../assets/icons/body/waist-tape.png')
+    },
+    get walking() {
+      return require('../../assets/icons/body/walking.png')
+    },
+    get 'water-drop'() {
+      return require('../../assets/icons/body/water-drop.png')
+    },
+    get 'weighing-scale'() {
+      return require('../../assets/icons/body/weighing-scale.png')
+    },
+    get 'weight-plate'() {
+      return require('../../assets/icons/body/weight-plate.png')
+    },
+    get wheat() {
+      return require('../../assets/icons/body/wheat.png')
+    },
+    get 'yoga-mat'() {
+      return require('../../assets/icons/body/yoga-mat.png')
+    },
   },
   dishes: {
-    'air-mata-kucing': require('../../assets/icons/dishes/air-mata-kucing.png'),
-    'ais-kacang': require('../../assets/icons/dishes/ais-kacang.png'),
-    'apam-balik': require('../../assets/icons/dishes/apam-balik.png'),
-    'asam-pedas': require('../../assets/icons/dishes/asam-pedas.png'),
-    'ayam-goreng': require('../../assets/icons/dishes/ayam-goreng.png'),
-    'ayam-masak-merah': require('../../assets/icons/dishes/ayam-masak-merah.png'),
-    'ayam-penyet': require('../../assets/icons/dishes/ayam-penyet.png'),
-    'ayam-percik': require('../../assets/icons/dishes/ayam-percik.png'),
-    'bak-chang': require('../../assets/icons/dishes/bak-chang.png'),
-    'bak-kut-teh': require('../../assets/icons/dishes/bak-kut-teh.png'),
-    'banana-leaf-rice': require('../../assets/icons/dishes/banana-leaf-rice.png'),
-    'banh-mi': require('../../assets/icons/dishes/banh-mi.png'),
-    bibimbap: require('../../assets/icons/dishes/bibimbap.png'),
-    'bubur-cha-cha': require('../../assets/icons/dishes/bubur-cha-cha.png'),
-    cendol: require('../../assets/icons/dishes/cendol.png'),
-    chapati: require('../../assets/icons/dishes/chapati.png'),
-    'char-kuey-teow': require('../../assets/icons/dishes/char-kuey-teow.png'),
-    'char-siu-rice': require('../../assets/icons/dishes/char-siu-rice.png'),
-    'chee-cheong-fun': require('../../assets/icons/dishes/chee-cheong-fun.png'),
-    'chicken-rice': require('../../assets/icons/dishes/chicken-rice.png'),
-    'claypot-rice': require('../../assets/icons/dishes/claypot-rice.png'),
-    cucur: require('../../assets/icons/dishes/cucur.png'),
-    'cucur-udang': require('../../assets/icons/dishes/cucur-udang.png'),
-    'curry-mee': require('../../assets/icons/dishes/curry-mee.png'),
-    'curry-puff': require('../../assets/icons/dishes/curry-puff.png'),
-    'dim-sum': require('../../assets/icons/dishes/dim-sum.png'),
-    durian: require('../../assets/icons/dishes/durian.png'),
-    'fish-head-curry': require('../../assets/icons/dishes/fish-head-curry.png'),
-    'fried-chicken-bucket': require('../../assets/icons/dishes/fried-chicken-bucket.png'),
-    gulai: require('../../assets/icons/dishes/gulai.png'),
-    'half-boiled-eggs': require('../../assets/icons/dishes/half-boiled-eggs.png'),
-    'hokkien-mee': require('../../assets/icons/dishes/hokkien-mee.png'),
-    'ikan-bakar': require('../../assets/icons/dishes/ikan-bakar.png'),
-    'kaya-toast': require('../../assets/icons/dishes/kaya-toast.png'),
-    kerabu: require('../../assets/icons/dishes/kerabu.png'),
-    'keropok-lekor': require('../../assets/icons/dishes/keropok-lekor.png'),
-    ketupat: require('../../assets/icons/dishes/ketupat.png'),
-    'kolo-mee': require('../../assets/icons/dishes/kolo-mee.png'),
-    'kopi-o': require('../../assets/icons/dishes/kopi-o.png'),
-    'kuey-teow-soup': require('../../assets/icons/dishes/kuey-teow-soup.png'),
-    'kuih-lapis': require('../../assets/icons/dishes/kuih-lapis.png'),
-    'kuih-lapis-sarawak': require('../../assets/icons/dishes/kuih-lapis-sarawak.png'),
-    laksa: require('../../assets/icons/dishes/laksa.png'),
-    laksam: require('../../assets/icons/dishes/laksam.png'),
-    'loh-bak': require('../../assets/icons/dishes/loh-bak.png'),
-    lontong: require('../../assets/icons/dishes/lontong.png'),
-    'lor-mee': require('../../assets/icons/dishes/lor-mee.png'),
-    'masak-lemak': require('../../assets/icons/dishes/masak-lemak.png'),
-    'mee-goreng': require('../../assets/icons/dishes/mee-goreng.png'),
-    'mee-hoon-goreng': require('../../assets/icons/dishes/mee-hoon-goreng.png'),
-    'mee-kolok': require('../../assets/icons/dishes/mee-kolok.png'),
-    'mee-rebus': require('../../assets/icons/dishes/mee-rebus.png'),
-    'mee-siam': require('../../assets/icons/dishes/mee-siam.png'),
-    'milo-ais': require('../../assets/icons/dishes/milo-ais.png'),
-    'moo-ping': require('../../assets/icons/dishes/moo-ping.png'),
-    murtabak: require('../../assets/icons/dishes/murtabak.png'),
-    'nasi-briyani': require('../../assets/icons/dishes/nasi-briyani.png'),
-    'nasi-campur': require('../../assets/icons/dishes/nasi-campur.png'),
-    'nasi-dagang': require('../../assets/icons/dishes/nasi-dagang.png'),
-    'nasi-goreng': require('../../assets/icons/dishes/nasi-goreng.png'),
-    'nasi-kandar': require('../../assets/icons/dishes/nasi-kandar.png'),
-    'nasi-kerabu': require('../../assets/icons/dishes/nasi-kerabu.png'),
-    'nasi-lemak': require('../../assets/icons/dishes/nasi-lemak.png'),
-    'nasi-tomato': require('../../assets/icons/dishes/nasi-tomato.png'),
-    'nasi-ulam': require('../../assets/icons/dishes/nasi-ulam.png'),
-    'ondeh-ondeh': require('../../assets/icons/dishes/ondeh-ondeh.png'),
-    'otak-otak': require('../../assets/icons/dishes/otak-otak.png'),
-    'pad-thai': require('../../assets/icons/dishes/pad-thai.png'),
-    'pan-mee': require('../../assets/icons/dishes/pan-mee.png'),
-    pau: require('../../assets/icons/dishes/pau.png'),
-    'pau-daging': require('../../assets/icons/dishes/pau-daging.png'),
-    'pisang-goreng': require('../../assets/icons/dishes/pisang-goreng.png'),
-    popiah: require('../../assets/icons/dishes/popiah.png'),
-    'pulut-panggang': require('../../assets/icons/dishes/pulut-panggang.png'),
-    'ramly-burger': require('../../assets/icons/dishes/ramly-burger.png'),
-    rendang: require('../../assets/icons/dishes/rendang.png'),
-    'roast-duck-rice': require('../../assets/icons/dishes/roast-duck-rice.png'),
-    rojak: require('../../assets/icons/dishes/rojak.png'),
-    'roti-canai': require('../../assets/icons/dishes/roti-canai.png'),
-    'roti-jala': require('../../assets/icons/dishes/roti-jala.png'),
-    'roti-john': require('../../assets/icons/dishes/roti-john.png'),
-    'roti-telur': require('../../assets/icons/dishes/roti-telur.png'),
-    'sambal-udang': require('../../assets/icons/dishes/sambal-udang.png'),
-    samosa: require('../../assets/icons/dishes/samosa.png'),
-    'satay-celup': require('../../assets/icons/dishes/satay-celup.png'),
-    'sirap-limau': require('../../assets/icons/dishes/sirap-limau.png'),
-    soto: require('../../assets/icons/dishes/soto.png'),
-    'sup-kambing': require('../../assets/icons/dishes/sup-kambing.png'),
-    'sup-tulang': require('../../assets/icons/dishes/sup-tulang.png'),
-    'tauhu-bakar': require('../../assets/icons/dishes/tauhu-bakar.png'),
-    'teh-o-ais-limau': require('../../assets/icons/dishes/teh-o-ais-limau.png'),
-    'teh-tarik': require('../../assets/icons/dishes/teh-tarik.png'),
-    thosai: require('../../assets/icons/dishes/thosai.png'),
-    tomyam: require('../../assets/icons/dishes/tomyam.png'),
-    'wantan-mee': require('../../assets/icons/dishes/wantan-mee.png'),
-    'yong-tau-foo': require('../../assets/icons/dishes/yong-tau-foo.png'),
+    get 'air-mata-kucing'() {
+      return require('../../assets/icons/dishes/air-mata-kucing.png')
+    },
+    get 'ais-kacang'() {
+      return require('../../assets/icons/dishes/ais-kacang.png')
+    },
+    get 'apam-balik'() {
+      return require('../../assets/icons/dishes/apam-balik.png')
+    },
+    get 'asam-pedas'() {
+      return require('../../assets/icons/dishes/asam-pedas.png')
+    },
+    get 'ayam-goreng'() {
+      return require('../../assets/icons/dishes/ayam-goreng.png')
+    },
+    get 'ayam-masak-merah'() {
+      return require('../../assets/icons/dishes/ayam-masak-merah.png')
+    },
+    get 'ayam-penyet'() {
+      return require('../../assets/icons/dishes/ayam-penyet.png')
+    },
+    get 'ayam-percik'() {
+      return require('../../assets/icons/dishes/ayam-percik.png')
+    },
+    get 'bak-chang'() {
+      return require('../../assets/icons/dishes/bak-chang.png')
+    },
+    get 'bak-kut-teh'() {
+      return require('../../assets/icons/dishes/bak-kut-teh.png')
+    },
+    get 'banana-leaf-rice'() {
+      return require('../../assets/icons/dishes/banana-leaf-rice.png')
+    },
+    get 'banh-mi'() {
+      return require('../../assets/icons/dishes/banh-mi.png')
+    },
+    get bibimbap() {
+      return require('../../assets/icons/dishes/bibimbap.png')
+    },
+    get 'bubur-cha-cha'() {
+      return require('../../assets/icons/dishes/bubur-cha-cha.png')
+    },
+    get cendol() {
+      return require('../../assets/icons/dishes/cendol.png')
+    },
+    get chapati() {
+      return require('../../assets/icons/dishes/chapati.png')
+    },
+    get 'char-kuey-teow'() {
+      return require('../../assets/icons/dishes/char-kuey-teow.png')
+    },
+    get 'char-siu-rice'() {
+      return require('../../assets/icons/dishes/char-siu-rice.png')
+    },
+    get 'chee-cheong-fun'() {
+      return require('../../assets/icons/dishes/chee-cheong-fun.png')
+    },
+    get 'chicken-rice'() {
+      return require('../../assets/icons/dishes/chicken-rice.png')
+    },
+    get 'claypot-rice'() {
+      return require('../../assets/icons/dishes/claypot-rice.png')
+    },
+    get cucur() {
+      return require('../../assets/icons/dishes/cucur.png')
+    },
+    get 'cucur-udang'() {
+      return require('../../assets/icons/dishes/cucur-udang.png')
+    },
+    get 'curry-mee'() {
+      return require('../../assets/icons/dishes/curry-mee.png')
+    },
+    get 'curry-puff'() {
+      return require('../../assets/icons/dishes/curry-puff.png')
+    },
+    get 'dim-sum'() {
+      return require('../../assets/icons/dishes/dim-sum.png')
+    },
+    get durian() {
+      return require('../../assets/icons/dishes/durian.png')
+    },
+    get 'fish-head-curry'() {
+      return require('../../assets/icons/dishes/fish-head-curry.png')
+    },
+    get 'fried-chicken-bucket'() {
+      return require('../../assets/icons/dishes/fried-chicken-bucket.png')
+    },
+    get gulai() {
+      return require('../../assets/icons/dishes/gulai.png')
+    },
+    get 'half-boiled-eggs'() {
+      return require('../../assets/icons/dishes/half-boiled-eggs.png')
+    },
+    get 'hokkien-mee'() {
+      return require('../../assets/icons/dishes/hokkien-mee.png')
+    },
+    get 'ikan-bakar'() {
+      return require('../../assets/icons/dishes/ikan-bakar.png')
+    },
+    get 'kaya-toast'() {
+      return require('../../assets/icons/dishes/kaya-toast.png')
+    },
+    get kerabu() {
+      return require('../../assets/icons/dishes/kerabu.png')
+    },
+    get 'keropok-lekor'() {
+      return require('../../assets/icons/dishes/keropok-lekor.png')
+    },
+    get ketupat() {
+      return require('../../assets/icons/dishes/ketupat.png')
+    },
+    get 'kolo-mee'() {
+      return require('../../assets/icons/dishes/kolo-mee.png')
+    },
+    get 'kopi-o'() {
+      return require('../../assets/icons/dishes/kopi-o.png')
+    },
+    get 'kuey-teow-soup'() {
+      return require('../../assets/icons/dishes/kuey-teow-soup.png')
+    },
+    get 'kuih-lapis'() {
+      return require('../../assets/icons/dishes/kuih-lapis.png')
+    },
+    get 'kuih-lapis-sarawak'() {
+      return require('../../assets/icons/dishes/kuih-lapis-sarawak.png')
+    },
+    get laksa() {
+      return require('../../assets/icons/dishes/laksa.png')
+    },
+    get laksam() {
+      return require('../../assets/icons/dishes/laksam.png')
+    },
+    get 'loh-bak'() {
+      return require('../../assets/icons/dishes/loh-bak.png')
+    },
+    get lontong() {
+      return require('../../assets/icons/dishes/lontong.png')
+    },
+    get 'lor-mee'() {
+      return require('../../assets/icons/dishes/lor-mee.png')
+    },
+    get 'masak-lemak'() {
+      return require('../../assets/icons/dishes/masak-lemak.png')
+    },
+    get 'mee-goreng'() {
+      return require('../../assets/icons/dishes/mee-goreng.png')
+    },
+    get 'mee-hoon-goreng'() {
+      return require('../../assets/icons/dishes/mee-hoon-goreng.png')
+    },
+    get 'mee-kolok'() {
+      return require('../../assets/icons/dishes/mee-kolok.png')
+    },
+    get 'mee-rebus'() {
+      return require('../../assets/icons/dishes/mee-rebus.png')
+    },
+    get 'mee-siam'() {
+      return require('../../assets/icons/dishes/mee-siam.png')
+    },
+    get 'milo-ais'() {
+      return require('../../assets/icons/dishes/milo-ais.png')
+    },
+    get 'moo-ping'() {
+      return require('../../assets/icons/dishes/moo-ping.png')
+    },
+    get murtabak() {
+      return require('../../assets/icons/dishes/murtabak.png')
+    },
+    get 'nasi-briyani'() {
+      return require('../../assets/icons/dishes/nasi-briyani.png')
+    },
+    get 'nasi-campur'() {
+      return require('../../assets/icons/dishes/nasi-campur.png')
+    },
+    get 'nasi-dagang'() {
+      return require('../../assets/icons/dishes/nasi-dagang.png')
+    },
+    get 'nasi-goreng'() {
+      return require('../../assets/icons/dishes/nasi-goreng.png')
+    },
+    get 'nasi-kandar'() {
+      return require('../../assets/icons/dishes/nasi-kandar.png')
+    },
+    get 'nasi-kerabu'() {
+      return require('../../assets/icons/dishes/nasi-kerabu.png')
+    },
+    get 'nasi-lemak'() {
+      return require('../../assets/icons/dishes/nasi-lemak.png')
+    },
+    get 'nasi-tomato'() {
+      return require('../../assets/icons/dishes/nasi-tomato.png')
+    },
+    get 'nasi-ulam'() {
+      return require('../../assets/icons/dishes/nasi-ulam.png')
+    },
+    get 'ondeh-ondeh'() {
+      return require('../../assets/icons/dishes/ondeh-ondeh.png')
+    },
+    get 'otak-otak'() {
+      return require('../../assets/icons/dishes/otak-otak.png')
+    },
+    get 'pad-thai'() {
+      return require('../../assets/icons/dishes/pad-thai.png')
+    },
+    get 'pan-mee'() {
+      return require('../../assets/icons/dishes/pan-mee.png')
+    },
+    get pau() {
+      return require('../../assets/icons/dishes/pau.png')
+    },
+    get 'pau-daging'() {
+      return require('../../assets/icons/dishes/pau-daging.png')
+    },
+    get 'pisang-goreng'() {
+      return require('../../assets/icons/dishes/pisang-goreng.png')
+    },
+    get popiah() {
+      return require('../../assets/icons/dishes/popiah.png')
+    },
+    get 'pulut-panggang'() {
+      return require('../../assets/icons/dishes/pulut-panggang.png')
+    },
+    get 'ramly-burger'() {
+      return require('../../assets/icons/dishes/ramly-burger.png')
+    },
+    get rendang() {
+      return require('../../assets/icons/dishes/rendang.png')
+    },
+    get 'roast-duck-rice'() {
+      return require('../../assets/icons/dishes/roast-duck-rice.png')
+    },
+    get rojak() {
+      return require('../../assets/icons/dishes/rojak.png')
+    },
+    get 'roti-canai'() {
+      return require('../../assets/icons/dishes/roti-canai.png')
+    },
+    get 'roti-jala'() {
+      return require('../../assets/icons/dishes/roti-jala.png')
+    },
+    get 'roti-john'() {
+      return require('../../assets/icons/dishes/roti-john.png')
+    },
+    get 'roti-telur'() {
+      return require('../../assets/icons/dishes/roti-telur.png')
+    },
+    get 'sambal-udang'() {
+      return require('../../assets/icons/dishes/sambal-udang.png')
+    },
+    get samosa() {
+      return require('../../assets/icons/dishes/samosa.png')
+    },
+    get 'satay-celup'() {
+      return require('../../assets/icons/dishes/satay-celup.png')
+    },
+    get 'sirap-limau'() {
+      return require('../../assets/icons/dishes/sirap-limau.png')
+    },
+    get soto() {
+      return require('../../assets/icons/dishes/soto.png')
+    },
+    get 'sup-kambing'() {
+      return require('../../assets/icons/dishes/sup-kambing.png')
+    },
+    get 'sup-tulang'() {
+      return require('../../assets/icons/dishes/sup-tulang.png')
+    },
+    get 'tauhu-bakar'() {
+      return require('../../assets/icons/dishes/tauhu-bakar.png')
+    },
+    get 'teh-o-ais-limau'() {
+      return require('../../assets/icons/dishes/teh-o-ais-limau.png')
+    },
+    get 'teh-tarik'() {
+      return require('../../assets/icons/dishes/teh-tarik.png')
+    },
+    get thosai() {
+      return require('../../assets/icons/dishes/thosai.png')
+    },
+    get tomyam() {
+      return require('../../assets/icons/dishes/tomyam.png')
+    },
+    get 'wantan-mee'() {
+      return require('../../assets/icons/dishes/wantan-mee.png')
+    },
+    get 'yong-tau-foo'() {
+      return require('../../assets/icons/dishes/yong-tau-foo.png')
+    },
   },
   food: {
-    abalone: require('../../assets/icons/food/abalone.png'),
-    'agar-agar': require('../../assets/icons/food/agar-agar.png'),
-    'air-fryer': require('../../assets/icons/food/air-fryer.png'),
-    'almond-milk': require('../../assets/icons/food/almond-milk.png'),
-    almonds: require('../../assets/icons/food/almonds.png'),
-    anchovies: require('../../assets/icons/food/anchovies.png'),
-    apple: require('../../assets/icons/food/apple.png'),
-    artichoke: require('../../assets/icons/food/artichoke.png'),
-    arugula: require('../../assets/icons/food/arugula.png'),
-    'asam-keping': require('../../assets/icons/food/asam-keping.png'),
-    asparagus: require('../../assets/icons/food/asparagus.png'),
-    aubergine: require('../../assets/icons/food/aubergine.png'),
-    avocado: require('../../assets/icons/food/avocado.png'),
-    'baby-corn': require('../../assets/icons/food/baby-corn.png'),
-    bacon: require('../../assets/icons/food/bacon.png'),
-    baguette: require('../../assets/icons/food/baguette.png'),
-    'baking-powder': require('../../assets/icons/food/baking-powder.png'),
-    'baking-soda': require('../../assets/icons/food/baking-soda.png'),
-    'balsamic-vinegar': require('../../assets/icons/food/balsamic-vinegar.png'),
-    'bamboo-shoots': require('../../assets/icons/food/bamboo-shoots.png'),
-    banana: require('../../assets/icons/food/banana.png'),
-    'banana-leaf': require('../../assets/icons/food/banana-leaf.png'),
-    bandung: require('../../assets/icons/food/bandung.png'),
-    barley: require('../../assets/icons/food/barley.png'),
-    basil: require('../../assets/icons/food/basil.png'),
-    'basil-seeds': require('../../assets/icons/food/basil-seeds.png'),
-    'basmati-rice': require('../../assets/icons/food/basmati-rice.png'),
-    'bay-leaves': require('../../assets/icons/food/bay-leaves.png'),
-    'bbq-sauce': require('../../assets/icons/food/bbq-sauce.png'),
-    'bean-sprouts': require('../../assets/icons/food/bean-sprouts.png'),
-    beans: require('../../assets/icons/food/beans.png'),
-    'beef-bones': require('../../assets/icons/food/beef-bones.png'),
-    'beef-brisket': require('../../assets/icons/food/beef-brisket.png'),
-    'beef-cubes': require('../../assets/icons/food/beef-cubes.png'),
-    'beef-slices': require('../../assets/icons/food/beef-slices.png'),
-    'beef-steak': require('../../assets/icons/food/beef-steak.png'),
-    'beef-tripe': require('../../assets/icons/food/beef-tripe.png'),
-    'beer-mug': require('../../assets/icons/food/beer-mug.png'),
-    beetroot: require('../../assets/icons/food/beetroot.png'),
-    belacan: require('../../assets/icons/food/belacan.png'),
-    'bell-pepper': require('../../assets/icons/food/bell-pepper.png'),
-    'bird-eye-chilli': require('../../assets/icons/food/bird-eye-chilli.png'),
-    'biscuit-stack': require('../../assets/icons/food/biscuit-stack.png'),
-    'bitter-gourd': require('../../assets/icons/food/bitter-gourd.png'),
-    'black-beans': require('../../assets/icons/food/black-beans.png'),
-    'black-glutinous-rice': require('../../assets/icons/food/black-glutinous-rice.png'),
-    'black-peppercorns': require('../../assets/icons/food/black-peppercorns.png'),
-    blender: require('../../assets/icons/food/blender.png'),
-    blueberries: require('../../assets/icons/food/blueberries.png'),
-    'boiled-egg': require('../../assets/icons/food/boiled-egg.png'),
-    'bonito-flakes': require('../../assets/icons/food/bonito-flakes.png'),
-    'bread-loaf': require('../../assets/icons/food/bread-loaf.png'),
-    breadcrumbs: require('../../assets/icons/food/breadcrumbs.png'),
-    broccoli: require('../../assets/icons/food/broccoli.png'),
-    'broth-carton': require('../../assets/icons/food/broth-carton.png'),
-    'brown-rice': require('../../assets/icons/food/brown-rice.png'),
-    'brown-sugar': require('../../assets/icons/food/brown-sugar.png'),
-    'brussels-sprouts': require('../../assets/icons/food/brussels-sprouts.png'),
-    bun: require('../../assets/icons/food/bun.png'),
-    burger: require('../../assets/icons/food/burger.png'),
-    butter: require('../../assets/icons/food/butter.png'),
-    cabbage: require('../../assets/icons/food/cabbage.png'),
-    'cake-slice': require('../../assets/icons/food/cake-slice.png'),
-    calamansi: require('../../assets/icons/food/calamansi.png'),
-    calcium: require('../../assets/icons/food/calcium.png'),
-    candlenuts: require('../../assets/icons/food/candlenuts.png'),
-    candy: require('../../assets/icons/food/candy.png'),
-    'canned-drink': require('../../assets/icons/food/canned-drink.png'),
-    'canned-tomatoes': require('../../assets/icons/food/canned-tomatoes.png'),
-    caramel: require('../../assets/icons/food/caramel.png'),
-    'carb-block': require('../../assets/icons/food/carb-block.png'),
-    cardamom: require('../../assets/icons/food/cardamom.png'),
-    carrot: require('../../assets/icons/food/carrot.png'),
-    cashews: require('../../assets/icons/food/cashews.png'),
-    cassava: require('../../assets/icons/food/cassava.png'),
-    cauliflower: require('../../assets/icons/food/cauliflower.png'),
-    celery: require('../../assets/icons/food/celery.png'),
-    'century-egg': require('../../assets/icons/food/century-egg.png'),
-    cereal: require('../../assets/icons/food/cereal.png'),
-    cheddar: require('../../assets/icons/food/cheddar.png'),
-    cheese: require('../../assets/icons/food/cheese.png'),
-    'cheese-slice': require('../../assets/icons/food/cheese-slice.png'),
-    cheesecake: require('../../assets/icons/food/cheesecake.png'),
-    cherries: require('../../assets/icons/food/cherries.png'),
-    'cherry-tomatoes': require('../../assets/icons/food/cherry-tomatoes.png'),
-    chestnuts: require('../../assets/icons/food/chestnuts.png'),
-    'chewing-gum': require('../../assets/icons/food/chewing-gum.png'),
-    'chia-seeds': require('../../assets/icons/food/chia-seeds.png'),
-    'chicken-breast': require('../../assets/icons/food/chicken-breast.png'),
-    'chicken-cubes': require('../../assets/icons/food/chicken-cubes.png'),
-    'chicken-drumstick': require('../../assets/icons/food/chicken-drumstick.png'),
-    'chicken-feet': require('../../assets/icons/food/chicken-feet.png'),
-    'chicken-mince': require('../../assets/icons/food/chicken-mince.png'),
-    'chicken-nugget': require('../../assets/icons/food/chicken-nugget.png'),
-    'chicken-thigh': require('../../assets/icons/food/chicken-thigh.png'),
-    'chicken-wing': require('../../assets/icons/food/chicken-wing.png'),
-    chickpeas: require('../../assets/icons/food/chickpeas.png'),
-    chilli: require('../../assets/icons/food/chilli.png'),
-    'chilli-flakes': require('../../assets/icons/food/chilli-flakes.png'),
-    'chilli-oil': require('../../assets/icons/food/chilli-oil.png'),
-    'chilli-paste': require('../../assets/icons/food/chilli-paste.png'),
-    'chilli-powder': require('../../assets/icons/food/chilli-powder.png'),
-    'chilli-sauce': require('../../assets/icons/food/chilli-sauce.png'),
-    'chinese-sausage': require('../../assets/icons/food/chinese-sausage.png'),
-    chives: require('../../assets/icons/food/chives.png'),
-    'chocolate-bar': require('../../assets/icons/food/chocolate-bar.png'),
-    'chocolate-chips': require('../../assets/icons/food/chocolate-chips.png'),
-    'chocolate-spread': require('../../assets/icons/food/chocolate-spread.png'),
-    cholesterol: require('../../assets/icons/food/cholesterol.png'),
-    'chopping-board': require('../../assets/icons/food/chopping-board.png'),
-    chopsticks: require('../../assets/icons/food/chopsticks.png'),
-    'cinnamon-stick': require('../../assets/icons/food/cinnamon-stick.png'),
-    clams: require('../../assets/icons/food/clams.png'),
-    cloves: require('../../assets/icons/food/cloves.png'),
-    cockles: require('../../assets/icons/food/cockles.png'),
-    'cocoa-powder': require('../../assets/icons/food/cocoa-powder.png'),
-    coconut: require('../../assets/icons/food/coconut.png'),
-    'coconut-cream': require('../../assets/icons/food/coconut-cream.png'),
-    'coconut-flakes': require('../../assets/icons/food/coconut-flakes.png'),
-    'coconut-milk': require('../../assets/icons/food/coconut-milk.png'),
-    'coconut-oil': require('../../assets/icons/food/coconut-oil.png'),
-    'coconut-water': require('../../assets/icons/food/coconut-water.png'),
-    'cod-fillet': require('../../assets/icons/food/cod-fillet.png'),
-    coffee: require('../../assets/icons/food/coffee.png'),
-    'condensed-milk': require('../../assets/icons/food/condensed-milk.png'),
-    'cooking-oil': require('../../assets/icons/food/cooking-oil.png'),
-    'cooking-pot': require('../../assets/icons/food/cooking-pot.png'),
-    'coriander-leaves': require('../../assets/icons/food/coriander-leaves.png'),
-    'coriander-seeds': require('../../assets/icons/food/coriander-seeds.png'),
-    corn: require('../../assets/icons/food/corn.png'),
-    cornstarch: require('../../assets/icons/food/cornstarch.png'),
-    couscous: require('../../assets/icons/food/couscous.png'),
-    crab: require('../../assets/icons/food/crab.png'),
-    'crab-meat': require('../../assets/icons/food/crab-meat.png'),
-    'crab-stick': require('../../assets/icons/food/crab-stick.png'),
-    crackers: require('../../assets/icons/food/crackers.png'),
-    cranberries: require('../../assets/icons/food/cranberries.png'),
-    'cream-cheese': require('../../assets/icons/food/cream-cheese.png'),
-    'cream-tub': require('../../assets/icons/food/cream-tub.png'),
-    crepe: require('../../assets/icons/food/crepe.png'),
-    cucumber: require('../../assets/icons/food/cucumber.png'),
-    'cumin-seeds': require('../../assets/icons/food/cumin-seeds.png'),
-    cupcake: require('../../assets/icons/food/cupcake.png'),
-    'curry-leaves': require('../../assets/icons/food/curry-leaves.png'),
-    'curry-paste': require('../../assets/icons/food/curry-paste.png'),
-    'curry-powder': require('../../assets/icons/food/curry-powder.png'),
-    'custard-powder': require('../../assets/icons/food/custard-powder.png'),
-    'custard-tart': require('../../assets/icons/food/custard-tart.png'),
-    'dairy-free': require('../../assets/icons/food/dairy-free.png'),
-    'dark-soy-sauce': require('../../assets/icons/food/dark-soy-sauce.png'),
-    dates: require('../../assets/icons/food/dates.png'),
-    'delivery-bag': require('../../assets/icons/food/delivery-bag.png'),
-    dill: require('../../assets/icons/food/dill.png'),
-    doubanjiang: require('../../assets/icons/food/doubanjiang.png'),
-    doughnut: require('../../assets/icons/food/doughnut.png'),
-    'dragon-fruit': require('../../assets/icons/food/dragon-fruit.png'),
-    'dried-chilli': require('../../assets/icons/food/dried-chilli.png'),
-    'dried-scallops': require('../../assets/icons/food/dried-scallops.png'),
-    'dried-shrimp': require('../../assets/icons/food/dried-shrimp.png'),
-    'dried-squid': require('../../assets/icons/food/dried-squid.png'),
-    'drink-bag': require('../../assets/icons/food/drink-bag.png'),
-    duck: require('../../assets/icons/food/duck.png'),
-    'duck-breast': require('../../assets/icons/food/duck-breast.png'),
-    dumpling: require('../../assets/icons/food/dumpling.png'),
-    edamame: require('../../assets/icons/food/edamame.png'),
-    'egg-noodles': require('../../assets/icons/food/egg-noodles.png'),
-    'egg-white': require('../../assets/icons/food/egg-white.png'),
-    'egg-yolk': require('../../assets/icons/food/egg-yolk.png'),
-    eggs: require('../../assets/icons/food/eggs.png'),
-    'empty-plate': require('../../assets/icons/food/empty-plate.png'),
-    'energy-bar': require('../../assets/icons/food/energy-bar.png'),
-    'energy-drink': require('../../assets/icons/food/energy-drink.png'),
-    enoki: require('../../assets/icons/food/enoki.png'),
-    'evaporated-milk': require('../../assets/icons/food/evaporated-milk.png'),
-    'expiry-date': require('../../assets/icons/food/expiry-date.png'),
-    'fat-block': require('../../assets/icons/food/fat-block.png'),
-    'fennel-bulb': require('../../assets/icons/food/fennel-bulb.png'),
-    'fennel-seeds': require('../../assets/icons/food/fennel-seeds.png'),
-    'fenugreek-seeds': require('../../assets/icons/food/fenugreek-seeds.png'),
-    'fermented-black-beans': require('../../assets/icons/food/fermented-black-beans.png'),
-    feta: require('../../assets/icons/food/feta.png'),
-    fibre: require('../../assets/icons/food/fibre.png'),
-    fig: require('../../assets/icons/food/fig.png'),
-    fish: require('../../assets/icons/food/fish.png'),
-    'fish-ball': require('../../assets/icons/food/fish-ball.png'),
-    'fish-cake': require('../../assets/icons/food/fish-cake.png'),
-    'fish-fillet': require('../../assets/icons/food/fish-fillet.png'),
-    'fish-roe': require('../../assets/icons/food/fish-roe.png'),
-    'fish-sauce': require('../../assets/icons/food/fish-sauce.png'),
-    'five-spice-powder': require('../../assets/icons/food/five-spice-powder.png'),
-    'flat-rice-noodles': require('../../assets/icons/food/flat-rice-noodles.png'),
-    flaxseeds: require('../../assets/icons/food/flaxseeds.png'),
-    flour: require('../../assets/icons/food/flour.png'),
-    'food-container': require('../../assets/icons/food/food-container.png'),
-    'food-parcel': require('../../assets/icons/food/food-parcel.png'),
-    'fork-spoon': require('../../assets/icons/food/fork-spoon.png'),
-    'french-fries': require('../../assets/icons/food/french-fries.png'),
-    'fried-egg': require('../../assets/icons/food/fried-egg.png'),
-    'fried-shallots': require('../../assets/icons/food/fried-shallots.png'),
-    'fried-tofu-puff': require('../../assets/icons/food/fried-tofu-puff.png'),
-    'fruit-juice': require('../../assets/icons/food/fruit-juice.png'),
-    'frying-pan': require('../../assets/icons/food/frying-pan.png'),
-    galangal: require('../../assets/icons/food/galangal.png'),
-    'garam-masala': require('../../assets/icons/food/garam-masala.png'),
-    garlic: require('../../assets/icons/food/garlic.png'),
-    'garlic-powder': require('../../assets/icons/food/garlic-powder.png'),
-    gelatin: require('../../assets/icons/food/gelatin.png'),
-    ghee: require('../../assets/icons/food/ghee.png'),
-    ginger: require('../../assets/icons/food/ginger.png'),
-    'gingko-nuts': require('../../assets/icons/food/gingko-nuts.png'),
-    'glass-noodles': require('../../assets/icons/food/glass-noodles.png'),
-    'gluten-free': require('../../assets/icons/food/gluten-free.png'),
-    'glutinous-rice': require('../../assets/icons/food/glutinous-rice.png'),
-    'glutinous-rice-flour': require('../../assets/icons/food/glutinous-rice-flour.png'),
-    gochujang: require('../../assets/icons/food/gochujang.png'),
-    'goji-berries': require('../../assets/icons/food/goji-berries.png'),
-    grapefruit: require('../../assets/icons/food/grapefruit.png'),
-    grapes: require('../../assets/icons/food/grapes.png'),
-    'grass-jelly': require('../../assets/icons/food/grass-jelly.png'),
-    'greek-yogurt': require('../../assets/icons/food/greek-yogurt.png'),
-    'green-beans': require('../../assets/icons/food/green-beans.png'),
-    'green-chilli': require('../../assets/icons/food/green-chilli.png'),
-    'green-peas': require('../../assets/icons/food/green-peas.png'),
-    'grilled-chicken': require('../../assets/icons/food/grilled-chicken.png'),
-    'grilled-fish': require('../../assets/icons/food/grilled-fish.png'),
-    guava: require('../../assets/icons/food/guava.png'),
-    'gula-melaka': require('../../assets/icons/food/gula-melaka.png'),
-    halal: require('../../assets/icons/food/halal.png'),
-    'ham-slices': require('../../assets/icons/food/ham-slices.png'),
-    hazelnuts: require('../../assets/icons/food/hazelnuts.png'),
-    'heavy-cream': require('../../assets/icons/food/heavy-cream.png'),
-    herbs: require('../../assets/icons/food/herbs.png'),
-    'high-protein': require('../../assets/icons/food/high-protein.png'),
-    'hoisin-sauce': require('../../assets/icons/food/hoisin-sauce.png'),
-    honey: require('../../assets/icons/food/honey.png'),
-    'hot-sauce': require('../../assets/icons/food/hot-sauce.png'),
-    hummus: require('../../assets/icons/food/hummus.png'),
-    'ice-cream': require('../../assets/icons/food/ice-cream.png'),
-    'ice-cubes': require('../../assets/icons/food/ice-cubes.png'),
-    'icing-sugar': require('../../assets/icons/food/icing-sugar.png'),
-    'infant-formula': require('../../assets/icons/food/infant-formula.png'),
-    'instant-noodles': require('../../assets/icons/food/instant-noodles.png'),
-    iron: require('../../assets/icons/food/iron.png'),
-    jackfruit: require('../../assets/icons/food/jackfruit.png'),
-    jalapeno: require('../../assets/icons/food/jalapeno.png'),
-    'jam-jar': require('../../assets/icons/food/jam-jar.png'),
-    jelly: require('../../assets/icons/food/jelly.png'),
-    jicama: require('../../assets/icons/food/jicama.png'),
-    'kaffir-lime-leaves': require('../../assets/icons/food/kaffir-lime-leaves.png'),
-    'kai-lan': require('../../assets/icons/food/kai-lan.png'),
-    kale: require('../../assets/icons/food/kale.png'),
-    kangkung: require('../../assets/icons/food/kangkung.png'),
-    kaya: require('../../assets/icons/food/kaya.png'),
-    'kcal-tag': require('../../assets/icons/food/kcal-tag.png'),
-    'kecap-manis': require('../../assets/icons/food/kecap-manis.png'),
-    ketchup: require('../../assets/icons/food/ketchup.png'),
-    'kidney-beans': require('../../assets/icons/food/kidney-beans.png'),
-    kimchi: require('../../assets/icons/food/kimchi.png'),
-    'kitchen-scale': require('../../assets/icons/food/kitchen-scale.png'),
-    kiwi: require('../../assets/icons/food/kiwi.png'),
-    knife: require('../../assets/icons/food/knife.png'),
-    kombu: require('../../assets/icons/food/kombu.png'),
-    konjac: require('../../assets/icons/food/konjac.png'),
-    kuih: require('../../assets/icons/food/kuih.png'),
-    'kuih-bahulu': require('../../assets/icons/food/kuih-bahulu.png'),
-    'kuih-cara': require('../../assets/icons/food/kuih-cara.png'),
-    'kuih-ketayap': require('../../assets/icons/food/kuih-ketayap.png'),
-    'kuih-koci': require('../../assets/icons/food/kuih-koci.png'),
-    'kuih-seri-muka': require('../../assets/icons/food/kuih-seri-muka.png'),
-    'kuih-talam': require('../../assets/icons/food/kuih-talam.png'),
-    ladle: require('../../assets/icons/food/ladle.png'),
-    'laksa-leaves': require('../../assets/icons/food/laksa-leaves.png'),
-    'lamb-chop': require('../../assets/icons/food/lamb-chop.png'),
-    'lamb-mince': require('../../assets/icons/food/lamb-mince.png'),
-    lard: require('../../assets/icons/food/lard.png'),
-    'lasagne-sheets': require('../../assets/icons/food/lasagne-sheets.png'),
-    'leafy-greens': require('../../assets/icons/food/leafy-greens.png'),
-    leek: require('../../assets/icons/food/leek.png'),
-    lemon: require('../../assets/icons/food/lemon.png'),
-    lemongrass: require('../../assets/icons/food/lemongrass.png'),
-    lentils: require('../../assets/icons/food/lentils.png'),
-    lettuce: require('../../assets/icons/food/lettuce.png'),
-    lime: require('../../assets/icons/food/lime.png'),
-    'lime-juice': require('../../assets/icons/food/lime-juice.png'),
-    liver: require('../../assets/icons/food/liver.png'),
-    lobster: require('../../assets/icons/food/lobster.png'),
-    'long-beans': require('../../assets/icons/food/long-beans.png'),
-    'lotus-root': require('../../assets/icons/food/lotus-root.png'),
-    'lotus-seeds': require('../../assets/icons/food/lotus-seeds.png'),
-    'love-letter': require('../../assets/icons/food/love-letter.png'),
-    'low-sugar': require('../../assets/icons/food/low-sugar.png'),
-    luffa: require('../../assets/icons/food/luffa.png'),
-    'lunch-box': require('../../assets/icons/food/lunch-box.png'),
-    'luncheon-meat': require('../../assets/icons/food/luncheon-meat.png'),
-    lychee: require('../../assets/icons/food/lychee.png'),
-    macaroni: require('../../assets/icons/food/macaroni.png'),
-    mackerel: require('../../assets/icons/food/mackerel.png'),
-    mango: require('../../assets/icons/food/mango.png'),
-    'maple-syrup': require('../../assets/icons/food/maple-syrup.png'),
-    margarine: require('../../assets/icons/food/margarine.png'),
-    marshmallow: require('../../assets/icons/food/marshmallow.png'),
-    mascarpone: require('../../assets/icons/food/mascarpone.png'),
-    'matcha-powder': require('../../assets/icons/food/matcha-powder.png'),
-    mayonnaise: require('../../assets/icons/food/mayonnaise.png'),
-    'measuring-cup': require('../../assets/icons/food/measuring-cup.png'),
-    meatball: require('../../assets/icons/food/meatball.png'),
-    melon: require('../../assets/icons/food/melon.png'),
-    microwave: require('../../assets/icons/food/microwave.png'),
-    'milk-carton': require('../../assets/icons/food/milk-carton.png'),
-    'milk-powder': require('../../assets/icons/food/milk-powder.png'),
-    'minced-meat': require('../../assets/icons/food/minced-meat.png'),
-    mint: require('../../assets/icons/food/mint.png'),
-    mirin: require('../../assets/icons/food/mirin.png'),
-    'miso-paste': require('../../assets/icons/food/miso-paste.png'),
-    'mixed-nuts': require('../../assets/icons/food/mixed-nuts.png'),
-    mozzarella: require('../../assets/icons/food/mozzarella.png'),
-    'mung-beans': require('../../assets/icons/food/mung-beans.png'),
-    mushroom: require('../../assets/icons/food/mushroom.png'),
-    mussels: require('../../assets/icons/food/mussels.png'),
-    mustard: require('../../assets/icons/food/mustard.png'),
-    'mustard-greens': require('../../assets/icons/food/mustard-greens.png'),
-    'mustard-seeds': require('../../assets/icons/food/mustard-seeds.png'),
-    mutton: require('../../assets/icons/food/mutton.png'),
-    'napa-cabbage': require('../../assets/icons/food/napa-cabbage.png'),
-    'nata-de-coco': require('../../assets/icons/food/nata-de-coco.png'),
-    'noodle-bowl': require('../../assets/icons/food/noodle-bowl.png'),
-    'nut-free': require('../../assets/icons/food/nut-free.png'),
-    nutmeg: require('../../assets/icons/food/nutmeg.png'),
-    'nutrition-label': require('../../assets/icons/food/nutrition-label.png'),
-    'oat-milk': require('../../assets/icons/food/oat-milk.png'),
-    oats: require('../../assets/icons/food/oats.png'),
-    octopus: require('../../assets/icons/food/octopus.png'),
-    okra: require('../../assets/icons/food/okra.png'),
-    'olive-oil': require('../../assets/icons/food/olive-oil.png'),
-    olives: require('../../assets/icons/food/olives.png'),
-    omelette: require('../../assets/icons/food/omelette.png'),
-    'omelette-roll': require('../../assets/icons/food/omelette-roll.png'),
-    onion: require('../../assets/icons/food/onion.png'),
-    orange: require('../../assets/icons/food/orange.png'),
-    'orange-juice': require('../../assets/icons/food/orange-juice.png'),
-    oregano: require('../../assets/icons/food/oregano.png'),
-    organic: require('../../assets/icons/food/organic.png'),
-    oxtail: require('../../assets/icons/food/oxtail.png'),
-    oyster: require('../../assets/icons/food/oyster.png'),
-    'oyster-mushroom': require('../../assets/icons/food/oyster-mushroom.png'),
-    'oyster-sauce': require('../../assets/icons/food/oyster-sauce.png'),
-    pancakes: require('../../assets/icons/food/pancakes.png'),
-    'pandan-leaves': require('../../assets/icons/food/pandan-leaves.png'),
-    paneer: require('../../assets/icons/food/paneer.png'),
-    papaya: require('../../assets/icons/food/papaya.png'),
-    'paper-cup': require('../../assets/icons/food/paper-cup.png'),
-    paprika: require('../../assets/icons/food/paprika.png'),
-    parmesan: require('../../assets/icons/food/parmesan.png'),
-    parsley: require('../../assets/icons/food/parsley.png'),
-    'passion-fruit': require('../../assets/icons/food/passion-fruit.png'),
-    'pasta-bake': require('../../assets/icons/food/pasta-bake.png'),
-    peach: require('../../assets/icons/food/peach.png'),
-    'peanut-butter': require('../../assets/icons/food/peanut-butter.png'),
-    'peanut-cookie': require('../../assets/icons/food/peanut-cookie.png'),
-    peanuts: require('../../assets/icons/food/peanuts.png'),
-    pear: require('../../assets/icons/food/pear.png'),
-    penne: require('../../assets/icons/food/penne.png'),
-    'pepper-grinder': require('../../assets/icons/food/pepper-grinder.png'),
-    pesto: require('../../assets/icons/food/pesto.png'),
-    petai: require('../../assets/icons/food/petai.png'),
-    pickles: require('../../assets/icons/food/pickles.png'),
-    'pie-slice': require('../../assets/icons/food/pie-slice.png'),
-    'pine-nuts': require('../../assets/icons/food/pine-nuts.png'),
-    pineapple: require('../../assets/icons/food/pineapple.png'),
-    'pineapple-tart': require('../../assets/icons/food/pineapple-tart.png'),
-    pistachios: require('../../assets/icons/food/pistachios.png'),
-    'pizza-slice': require('../../assets/icons/food/pizza-slice.png'),
-    'plate-rice': require('../../assets/icons/food/plate-rice.png'),
-    plum: require('../../assets/icons/food/plum.png'),
-    pomegranate: require('../../assets/icons/food/pomegranate.png'),
-    pomfret: require('../../assets/icons/food/pomfret.png'),
-    popcorn: require('../../assets/icons/food/popcorn.png'),
-    'pork-belly': require('../../assets/icons/food/pork-belly.png'),
-    'pork-chop': require('../../assets/icons/food/pork-chop.png'),
-    'pork-loin': require('../../assets/icons/food/pork-loin.png'),
-    'pork-mince': require('../../assets/icons/food/pork-mince.png'),
-    'pork-ribs': require('../../assets/icons/food/pork-ribs.png'),
-    porridge: require('../../assets/icons/food/porridge.png'),
-    'portion-plate': require('../../assets/icons/food/portion-plate.png'),
-    potato: require('../../assets/icons/food/potato.png'),
-    'potato-chips': require('../../assets/icons/food/potato-chips.png'),
-    prawn: require('../../assets/icons/food/prawn.png'),
-    'prawn-peeled': require('../../assets/icons/food/prawn-peeled.png'),
-    pretzel: require('../../assets/icons/food/pretzel.png'),
-    'protein-block': require('../../assets/icons/food/protein-block.png'),
-    'protein-shaker': require('../../assets/icons/food/protein-shaker.png'),
-    pudding: require('../../assets/icons/food/pudding.png'),
-    'pudding-cup': require('../../assets/icons/food/pudding-cup.png'),
-    'puff-pastry': require('../../assets/icons/food/puff-pastry.png'),
-    pumpkin: require('../../assets/icons/food/pumpkin.png'),
-    'pumpkin-seeds': require('../../assets/icons/food/pumpkin-seeds.png'),
-    quail: require('../../assets/icons/food/quail.png'),
-    'quail-eggs': require('../../assets/icons/food/quail-eggs.png'),
-    quinoa: require('../../assets/icons/food/quinoa.png'),
-    radish: require('../../assets/icons/food/radish.png'),
-    raisins: require('../../assets/icons/food/raisins.png'),
-    'ramen-noodles': require('../../assets/icons/food/ramen-noodles.png'),
-    raspberries: require('../../assets/icons/food/raspberries.png'),
-    'red-bean-paste': require('../../assets/icons/food/red-bean-paste.png'),
-    'red-beans': require('../../assets/icons/food/red-beans.png'),
-    'red-dates': require('../../assets/icons/food/red-dates.png'),
-    'rice-bowl': require('../../assets/icons/food/rice-bowl.png'),
-    'rice-cakes': require('../../assets/icons/food/rice-cakes.png'),
-    'rice-cooker': require('../../assets/icons/food/rice-cooker.png'),
-    'rice-flour': require('../../assets/icons/food/rice-flour.png'),
-    'rice-grains': require('../../assets/icons/food/rice-grains.png'),
-    'rice-paper': require('../../assets/icons/food/rice-paper.png'),
-    'rice-vermicelli': require('../../assets/icons/food/rice-vermicelli.png'),
-    ricotta: require('../../assets/icons/food/ricotta.png'),
-    'roast-chicken': require('../../assets/icons/food/roast-chicken.png'),
-    'rock-sugar': require('../../assets/icons/food/rock-sugar.png'),
-    rosemary: require('../../assets/icons/food/rosemary.png'),
-    roti: require('../../assets/icons/food/roti.png'),
-    saffron: require('../../assets/icons/food/saffron.png'),
-    sago: require('../../assets/icons/food/sago.png'),
-    'salad-dressing': require('../../assets/icons/food/salad-dressing.png'),
-    salami: require('../../assets/icons/food/salami.png'),
-    'salmon-fillet': require('../../assets/icons/food/salmon-fillet.png'),
-    salsa: require('../../assets/icons/food/salsa.png'),
-    'salt-pinch': require('../../assets/icons/food/salt-pinch.png'),
-    'salt-shaker': require('../../assets/icons/food/salt-shaker.png'),
-    'salted-egg': require('../../assets/icons/food/salted-egg.png'),
-    'salted-fish': require('../../assets/icons/food/salted-fish.png'),
-    'sambal-jar': require('../../assets/icons/food/sambal-jar.png'),
-    sandwich: require('../../assets/icons/food/sandwich.png'),
-    sardines: require('../../assets/icons/food/sardines.png'),
-    satay: require('../../assets/icons/food/satay.png'),
-    'sauce-bottle': require('../../assets/icons/food/sauce-bottle.png'),
-    sausage: require('../../assets/icons/food/sausage.png'),
-    scallops: require('../../assets/icons/food/scallops.png'),
-    'scrambled-egg': require('../../assets/icons/food/scrambled-egg.png'),
-    'sea-cucumber': require('../../assets/icons/food/sea-cucumber.png'),
-    seabass: require('../../assets/icons/food/seabass.png'),
-    seaweed: require('../../assets/icons/food/seaweed.png'),
-    semolina: require('../../assets/icons/food/semolina.png'),
-    'sesame-oil': require('../../assets/icons/food/sesame-oil.png'),
-    'sesame-seeds': require('../../assets/icons/food/sesame-seeds.png'),
-    shallots: require('../../assets/icons/food/shallots.png'),
-    'shaoxing-wine': require('../../assets/icons/food/shaoxing-wine.png'),
-    'shaved-ice': require('../../assets/icons/food/shaved-ice.png'),
-    shiitake: require('../../assets/icons/food/shiitake.png'),
-    'sichuan-peppercorns': require('../../assets/icons/food/sichuan-peppercorns.png'),
-    'smoked-fish': require('../../assets/icons/food/smoked-fish.png'),
-    'smoked-salmon': require('../../assets/icons/food/smoked-salmon.png'),
-    smoothie: require('../../assets/icons/food/smoothie.png'),
-    'snow-peas': require('../../assets/icons/food/snow-peas.png'),
-    soba: require('../../assets/icons/food/soba.png'),
-    'soda-bottle': require('../../assets/icons/food/soda-bottle.png'),
-    'soup-bowl': require('../../assets/icons/food/soup-bowl.png'),
-    'sour-cream': require('../../assets/icons/food/sour-cream.png'),
-    soursop: require('../../assets/icons/food/soursop.png'),
-    'soy-beans': require('../../assets/icons/food/soy-beans.png'),
-    'soy-milk': require('../../assets/icons/food/soy-milk.png'),
-    'soy-sauce': require('../../assets/icons/food/soy-sauce.png'),
-    spaghetti: require('../../assets/icons/food/spaghetti.png'),
-    spatula: require('../../assets/icons/food/spatula.png'),
-    spices: require('../../assets/icons/food/spices.png'),
-    'spicy-meter': require('../../assets/icons/food/spicy-meter.png'),
-    spinach: require('../../assets/icons/food/spinach.png'),
-    'spring-onion': require('../../assets/icons/food/spring-onion.png'),
-    'spring-roll': require('../../assets/icons/food/spring-roll.png'),
-    'spring-roll-wrappers': require('../../assets/icons/food/spring-roll-wrappers.png'),
-    sprinkles: require('../../assets/icons/food/sprinkles.png'),
-    squid: require('../../assets/icons/food/squid.png'),
-    'squid-rings': require('../../assets/icons/food/squid-rings.png'),
-    'star-anise': require('../../assets/icons/food/star-anise.png'),
-    steamer: require('../../assets/icons/food/steamer.png'),
-    'stock-cube': require('../../assets/icons/food/stock-cube.png'),
-    'straw-cup': require('../../assets/icons/food/straw-cup.png'),
-    strawberry: require('../../assets/icons/food/strawberry.png'),
-    'sugar-cubes': require('../../assets/icons/food/sugar-cubes.png'),
-    'sugar-spoon': require('../../assets/icons/food/sugar-spoon.png'),
-    'sugarcane-juice': require('../../assets/icons/food/sugarcane-juice.png'),
-    'sunflower-seeds': require('../../assets/icons/food/sunflower-seeds.png'),
-    'sushi-roll': require('../../assets/icons/food/sushi-roll.png'),
-    'sweet-chilli-sauce': require('../../assets/icons/food/sweet-chilli-sauce.png'),
-    'sweet-potato': require('../../assets/icons/food/sweet-potato.png'),
-    'swiss-roll': require('../../assets/icons/food/swiss-roll.png'),
-    'syrup-bottle': require('../../assets/icons/food/syrup-bottle.png'),
-    'taco-wrap': require('../../assets/icons/food/taco-wrap.png'),
-    tahini: require('../../assets/icons/food/tahini.png'),
-    'takeaway-packet': require('../../assets/icons/food/takeaway-packet.png'),
-    tamarind: require('../../assets/icons/food/tamarind.png'),
-    tapioca: require('../../assets/icons/food/tapioca.png'),
-    'tapioca-pearls': require('../../assets/icons/food/tapioca-pearls.png'),
-    taro: require('../../assets/icons/food/taro.png'),
-    'tea-cup': require('../../assets/icons/food/tea-cup.png'),
-    'tea-leaves': require('../../assets/icons/food/tea-leaves.png'),
-    teapot: require('../../assets/icons/food/teapot.png'),
-    tempeh: require('../../assets/icons/food/tempeh.png'),
-    'thai-basil': require('../../assets/icons/food/thai-basil.png'),
-    thyme: require('../../assets/icons/food/thyme.png'),
-    'tiffin-carrier': require('../../assets/icons/food/tiffin-carrier.png'),
-    tilapia: require('../../assets/icons/food/tilapia.png'),
-    toast: require('../../assets/icons/food/toast.png'),
-    tofu: require('../../assets/icons/food/tofu.png'),
-    'tofu-skin': require('../../assets/icons/food/tofu-skin.png'),
-    tomato: require('../../assets/icons/food/tomato.png'),
-    'tomato-paste': require('../../assets/icons/food/tomato-paste.png'),
-    'torch-ginger-flower': require('../../assets/icons/food/torch-ginger-flower.png'),
-    tortilla: require('../../assets/icons/food/tortilla.png'),
-    tray: require('../../assets/icons/food/tray.png'),
-    'tuna-can': require('../../assets/icons/food/tuna-can.png'),
-    turkey: require('../../assets/icons/food/turkey.png'),
-    'turmeric-powder': require('../../assets/icons/food/turmeric-powder.png'),
-    'turmeric-root': require('../../assets/icons/food/turmeric-root.png'),
-    turnip: require('../../assets/icons/food/turnip.png'),
-    udon: require('../../assets/icons/food/udon.png'),
-    'vanilla-extract': require('../../assets/icons/food/vanilla-extract.png'),
-    'vanilla-pod': require('../../assets/icons/food/vanilla-pod.png'),
-    vegan: require('../../assets/icons/food/vegan.png'),
-    vegetables: require('../../assets/icons/food/vegetables.png'),
-    vegetarian: require('../../assets/icons/food/vegetarian.png'),
-    'verified-food': require('../../assets/icons/food/verified-food.png'),
-    vinegar: require('../../assets/icons/food/vinegar.png'),
-    'vitamin-c': require('../../assets/icons/food/vitamin-c.png'),
-    'wafer-roll': require('../../assets/icons/food/wafer-roll.png'),
-    waffle: require('../../assets/icons/food/waffle.png'),
-    walnuts: require('../../assets/icons/food/walnuts.png'),
-    wasabi: require('../../assets/icons/food/wasabi.png'),
-    'water-bottle': require('../../assets/icons/food/water-bottle.png'),
-    'water-chestnut': require('../../assets/icons/food/water-chestnut.png'),
-    'water-glass': require('../../assets/icons/food/water-glass.png'),
-    watercress: require('../../assets/icons/food/watercress.png'),
-    watermelon: require('../../assets/icons/food/watermelon.png'),
-    'whipped-cream': require('../../assets/icons/food/whipped-cream.png'),
-    'white-beans': require('../../assets/icons/food/white-beans.png'),
-    'white-pepper': require('../../assets/icons/food/white-pepper.png'),
-    'white-sugar': require('../../assets/icons/food/white-sugar.png'),
-    'whole-chicken': require('../../assets/icons/food/whole-chicken.png'),
-    'wholemeal-bread': require('../../assets/icons/food/wholemeal-bread.png'),
-    'wine-glass': require('../../assets/icons/food/wine-glass.png'),
-    'winter-melon': require('../../assets/icons/food/winter-melon.png'),
-    wok: require('../../assets/icons/food/wok.png'),
-    'wonton-wrappers': require('../../assets/icons/food/wonton-wrappers.png'),
-    'wood-ear': require('../../assets/icons/food/wood-ear.png'),
-    'worcestershire-sauce': require('../../assets/icons/food/worcestershire-sauce.png'),
-    yam: require('../../assets/icons/food/yam.png'),
-    yeast: require('../../assets/icons/food/yeast.png'),
-    'yellow-noodles': require('../../assets/icons/food/yellow-noodles.png'),
-    yogurt: require('../../assets/icons/food/yogurt.png'),
-    'yogurt-drink': require('../../assets/icons/food/yogurt-drink.png'),
-    zucchini: require('../../assets/icons/food/zucchini.png'),
+    get abalone() {
+      return require('../../assets/icons/food/abalone.png')
+    },
+    get 'agar-agar'() {
+      return require('../../assets/icons/food/agar-agar.png')
+    },
+    get 'air-fryer'() {
+      return require('../../assets/icons/food/air-fryer.png')
+    },
+    get 'almond-milk'() {
+      return require('../../assets/icons/food/almond-milk.png')
+    },
+    get almonds() {
+      return require('../../assets/icons/food/almonds.png')
+    },
+    get anchovies() {
+      return require('../../assets/icons/food/anchovies.png')
+    },
+    get apple() {
+      return require('../../assets/icons/food/apple.png')
+    },
+    get artichoke() {
+      return require('../../assets/icons/food/artichoke.png')
+    },
+    get arugula() {
+      return require('../../assets/icons/food/arugula.png')
+    },
+    get 'asam-keping'() {
+      return require('../../assets/icons/food/asam-keping.png')
+    },
+    get asparagus() {
+      return require('../../assets/icons/food/asparagus.png')
+    },
+    get aubergine() {
+      return require('../../assets/icons/food/aubergine.png')
+    },
+    get avocado() {
+      return require('../../assets/icons/food/avocado.png')
+    },
+    get 'baby-corn'() {
+      return require('../../assets/icons/food/baby-corn.png')
+    },
+    get bacon() {
+      return require('../../assets/icons/food/bacon.png')
+    },
+    get baguette() {
+      return require('../../assets/icons/food/baguette.png')
+    },
+    get 'baking-powder'() {
+      return require('../../assets/icons/food/baking-powder.png')
+    },
+    get 'baking-soda'() {
+      return require('../../assets/icons/food/baking-soda.png')
+    },
+    get 'balsamic-vinegar'() {
+      return require('../../assets/icons/food/balsamic-vinegar.png')
+    },
+    get 'bamboo-shoots'() {
+      return require('../../assets/icons/food/bamboo-shoots.png')
+    },
+    get banana() {
+      return require('../../assets/icons/food/banana.png')
+    },
+    get 'banana-leaf'() {
+      return require('../../assets/icons/food/banana-leaf.png')
+    },
+    get bandung() {
+      return require('../../assets/icons/food/bandung.png')
+    },
+    get barley() {
+      return require('../../assets/icons/food/barley.png')
+    },
+    get basil() {
+      return require('../../assets/icons/food/basil.png')
+    },
+    get 'basil-seeds'() {
+      return require('../../assets/icons/food/basil-seeds.png')
+    },
+    get 'basmati-rice'() {
+      return require('../../assets/icons/food/basmati-rice.png')
+    },
+    get 'bay-leaves'() {
+      return require('../../assets/icons/food/bay-leaves.png')
+    },
+    get 'bbq-sauce'() {
+      return require('../../assets/icons/food/bbq-sauce.png')
+    },
+    get 'bean-sprouts'() {
+      return require('../../assets/icons/food/bean-sprouts.png')
+    },
+    get beans() {
+      return require('../../assets/icons/food/beans.png')
+    },
+    get 'beef-bones'() {
+      return require('../../assets/icons/food/beef-bones.png')
+    },
+    get 'beef-brisket'() {
+      return require('../../assets/icons/food/beef-brisket.png')
+    },
+    get 'beef-cubes'() {
+      return require('../../assets/icons/food/beef-cubes.png')
+    },
+    get 'beef-slices'() {
+      return require('../../assets/icons/food/beef-slices.png')
+    },
+    get 'beef-steak'() {
+      return require('../../assets/icons/food/beef-steak.png')
+    },
+    get 'beef-tripe'() {
+      return require('../../assets/icons/food/beef-tripe.png')
+    },
+    get 'beer-mug'() {
+      return require('../../assets/icons/food/beer-mug.png')
+    },
+    get beetroot() {
+      return require('../../assets/icons/food/beetroot.png')
+    },
+    get belacan() {
+      return require('../../assets/icons/food/belacan.png')
+    },
+    get 'bell-pepper'() {
+      return require('../../assets/icons/food/bell-pepper.png')
+    },
+    get 'bird-eye-chilli'() {
+      return require('../../assets/icons/food/bird-eye-chilli.png')
+    },
+    get 'biscuit-stack'() {
+      return require('../../assets/icons/food/biscuit-stack.png')
+    },
+    get 'bitter-gourd'() {
+      return require('../../assets/icons/food/bitter-gourd.png')
+    },
+    get 'black-beans'() {
+      return require('../../assets/icons/food/black-beans.png')
+    },
+    get 'black-glutinous-rice'() {
+      return require('../../assets/icons/food/black-glutinous-rice.png')
+    },
+    get 'black-peppercorns'() {
+      return require('../../assets/icons/food/black-peppercorns.png')
+    },
+    get blender() {
+      return require('../../assets/icons/food/blender.png')
+    },
+    get blueberries() {
+      return require('../../assets/icons/food/blueberries.png')
+    },
+    get 'boiled-egg'() {
+      return require('../../assets/icons/food/boiled-egg.png')
+    },
+    get 'bonito-flakes'() {
+      return require('../../assets/icons/food/bonito-flakes.png')
+    },
+    get 'bread-loaf'() {
+      return require('../../assets/icons/food/bread-loaf.png')
+    },
+    get breadcrumbs() {
+      return require('../../assets/icons/food/breadcrumbs.png')
+    },
+    get broccoli() {
+      return require('../../assets/icons/food/broccoli.png')
+    },
+    get 'broth-carton'() {
+      return require('../../assets/icons/food/broth-carton.png')
+    },
+    get 'brown-rice'() {
+      return require('../../assets/icons/food/brown-rice.png')
+    },
+    get 'brown-sugar'() {
+      return require('../../assets/icons/food/brown-sugar.png')
+    },
+    get 'brussels-sprouts'() {
+      return require('../../assets/icons/food/brussels-sprouts.png')
+    },
+    get bun() {
+      return require('../../assets/icons/food/bun.png')
+    },
+    get burger() {
+      return require('../../assets/icons/food/burger.png')
+    },
+    get butter() {
+      return require('../../assets/icons/food/butter.png')
+    },
+    get cabbage() {
+      return require('../../assets/icons/food/cabbage.png')
+    },
+    get 'cake-slice'() {
+      return require('../../assets/icons/food/cake-slice.png')
+    },
+    get calamansi() {
+      return require('../../assets/icons/food/calamansi.png')
+    },
+    get calcium() {
+      return require('../../assets/icons/food/calcium.png')
+    },
+    get candlenuts() {
+      return require('../../assets/icons/food/candlenuts.png')
+    },
+    get candy() {
+      return require('../../assets/icons/food/candy.png')
+    },
+    get 'canned-drink'() {
+      return require('../../assets/icons/food/canned-drink.png')
+    },
+    get 'canned-tomatoes'() {
+      return require('../../assets/icons/food/canned-tomatoes.png')
+    },
+    get caramel() {
+      return require('../../assets/icons/food/caramel.png')
+    },
+    get 'carb-block'() {
+      return require('../../assets/icons/food/carb-block.png')
+    },
+    get cardamom() {
+      return require('../../assets/icons/food/cardamom.png')
+    },
+    get carrot() {
+      return require('../../assets/icons/food/carrot.png')
+    },
+    get cashews() {
+      return require('../../assets/icons/food/cashews.png')
+    },
+    get cassava() {
+      return require('../../assets/icons/food/cassava.png')
+    },
+    get cauliflower() {
+      return require('../../assets/icons/food/cauliflower.png')
+    },
+    get celery() {
+      return require('../../assets/icons/food/celery.png')
+    },
+    get 'century-egg'() {
+      return require('../../assets/icons/food/century-egg.png')
+    },
+    get cereal() {
+      return require('../../assets/icons/food/cereal.png')
+    },
+    get cheddar() {
+      return require('../../assets/icons/food/cheddar.png')
+    },
+    get cheese() {
+      return require('../../assets/icons/food/cheese.png')
+    },
+    get 'cheese-slice'() {
+      return require('../../assets/icons/food/cheese-slice.png')
+    },
+    get cheesecake() {
+      return require('../../assets/icons/food/cheesecake.png')
+    },
+    get cherries() {
+      return require('../../assets/icons/food/cherries.png')
+    },
+    get 'cherry-tomatoes'() {
+      return require('../../assets/icons/food/cherry-tomatoes.png')
+    },
+    get chestnuts() {
+      return require('../../assets/icons/food/chestnuts.png')
+    },
+    get 'chewing-gum'() {
+      return require('../../assets/icons/food/chewing-gum.png')
+    },
+    get 'chia-seeds'() {
+      return require('../../assets/icons/food/chia-seeds.png')
+    },
+    get 'chicken-breast'() {
+      return require('../../assets/icons/food/chicken-breast.png')
+    },
+    get 'chicken-cubes'() {
+      return require('../../assets/icons/food/chicken-cubes.png')
+    },
+    get 'chicken-drumstick'() {
+      return require('../../assets/icons/food/chicken-drumstick.png')
+    },
+    get 'chicken-feet'() {
+      return require('../../assets/icons/food/chicken-feet.png')
+    },
+    get 'chicken-mince'() {
+      return require('../../assets/icons/food/chicken-mince.png')
+    },
+    get 'chicken-nugget'() {
+      return require('../../assets/icons/food/chicken-nugget.png')
+    },
+    get 'chicken-thigh'() {
+      return require('../../assets/icons/food/chicken-thigh.png')
+    },
+    get 'chicken-wing'() {
+      return require('../../assets/icons/food/chicken-wing.png')
+    },
+    get chickpeas() {
+      return require('../../assets/icons/food/chickpeas.png')
+    },
+    get chilli() {
+      return require('../../assets/icons/food/chilli.png')
+    },
+    get 'chilli-flakes'() {
+      return require('../../assets/icons/food/chilli-flakes.png')
+    },
+    get 'chilli-oil'() {
+      return require('../../assets/icons/food/chilli-oil.png')
+    },
+    get 'chilli-paste'() {
+      return require('../../assets/icons/food/chilli-paste.png')
+    },
+    get 'chilli-powder'() {
+      return require('../../assets/icons/food/chilli-powder.png')
+    },
+    get 'chilli-sauce'() {
+      return require('../../assets/icons/food/chilli-sauce.png')
+    },
+    get 'chinese-sausage'() {
+      return require('../../assets/icons/food/chinese-sausage.png')
+    },
+    get chives() {
+      return require('../../assets/icons/food/chives.png')
+    },
+    get 'chocolate-bar'() {
+      return require('../../assets/icons/food/chocolate-bar.png')
+    },
+    get 'chocolate-chips'() {
+      return require('../../assets/icons/food/chocolate-chips.png')
+    },
+    get 'chocolate-spread'() {
+      return require('../../assets/icons/food/chocolate-spread.png')
+    },
+    get cholesterol() {
+      return require('../../assets/icons/food/cholesterol.png')
+    },
+    get 'chopping-board'() {
+      return require('../../assets/icons/food/chopping-board.png')
+    },
+    get chopsticks() {
+      return require('../../assets/icons/food/chopsticks.png')
+    },
+    get 'cinnamon-stick'() {
+      return require('../../assets/icons/food/cinnamon-stick.png')
+    },
+    get clams() {
+      return require('../../assets/icons/food/clams.png')
+    },
+    get cloves() {
+      return require('../../assets/icons/food/cloves.png')
+    },
+    get cockles() {
+      return require('../../assets/icons/food/cockles.png')
+    },
+    get 'cocoa-powder'() {
+      return require('../../assets/icons/food/cocoa-powder.png')
+    },
+    get coconut() {
+      return require('../../assets/icons/food/coconut.png')
+    },
+    get 'coconut-cream'() {
+      return require('../../assets/icons/food/coconut-cream.png')
+    },
+    get 'coconut-flakes'() {
+      return require('../../assets/icons/food/coconut-flakes.png')
+    },
+    get 'coconut-milk'() {
+      return require('../../assets/icons/food/coconut-milk.png')
+    },
+    get 'coconut-oil'() {
+      return require('../../assets/icons/food/coconut-oil.png')
+    },
+    get 'coconut-water'() {
+      return require('../../assets/icons/food/coconut-water.png')
+    },
+    get 'cod-fillet'() {
+      return require('../../assets/icons/food/cod-fillet.png')
+    },
+    get coffee() {
+      return require('../../assets/icons/food/coffee.png')
+    },
+    get 'condensed-milk'() {
+      return require('../../assets/icons/food/condensed-milk.png')
+    },
+    get 'cooking-oil'() {
+      return require('../../assets/icons/food/cooking-oil.png')
+    },
+    get 'cooking-pot'() {
+      return require('../../assets/icons/food/cooking-pot.png')
+    },
+    get 'coriander-leaves'() {
+      return require('../../assets/icons/food/coriander-leaves.png')
+    },
+    get 'coriander-seeds'() {
+      return require('../../assets/icons/food/coriander-seeds.png')
+    },
+    get corn() {
+      return require('../../assets/icons/food/corn.png')
+    },
+    get cornstarch() {
+      return require('../../assets/icons/food/cornstarch.png')
+    },
+    get couscous() {
+      return require('../../assets/icons/food/couscous.png')
+    },
+    get crab() {
+      return require('../../assets/icons/food/crab.png')
+    },
+    get 'crab-meat'() {
+      return require('../../assets/icons/food/crab-meat.png')
+    },
+    get 'crab-stick'() {
+      return require('../../assets/icons/food/crab-stick.png')
+    },
+    get crackers() {
+      return require('../../assets/icons/food/crackers.png')
+    },
+    get cranberries() {
+      return require('../../assets/icons/food/cranberries.png')
+    },
+    get 'cream-cheese'() {
+      return require('../../assets/icons/food/cream-cheese.png')
+    },
+    get 'cream-tub'() {
+      return require('../../assets/icons/food/cream-tub.png')
+    },
+    get crepe() {
+      return require('../../assets/icons/food/crepe.png')
+    },
+    get cucumber() {
+      return require('../../assets/icons/food/cucumber.png')
+    },
+    get 'cumin-seeds'() {
+      return require('../../assets/icons/food/cumin-seeds.png')
+    },
+    get cupcake() {
+      return require('../../assets/icons/food/cupcake.png')
+    },
+    get 'curry-leaves'() {
+      return require('../../assets/icons/food/curry-leaves.png')
+    },
+    get 'curry-paste'() {
+      return require('../../assets/icons/food/curry-paste.png')
+    },
+    get 'curry-powder'() {
+      return require('../../assets/icons/food/curry-powder.png')
+    },
+    get 'custard-powder'() {
+      return require('../../assets/icons/food/custard-powder.png')
+    },
+    get 'custard-tart'() {
+      return require('../../assets/icons/food/custard-tart.png')
+    },
+    get 'dairy-free'() {
+      return require('../../assets/icons/food/dairy-free.png')
+    },
+    get 'dark-soy-sauce'() {
+      return require('../../assets/icons/food/dark-soy-sauce.png')
+    },
+    get dates() {
+      return require('../../assets/icons/food/dates.png')
+    },
+    get 'delivery-bag'() {
+      return require('../../assets/icons/food/delivery-bag.png')
+    },
+    get dill() {
+      return require('../../assets/icons/food/dill.png')
+    },
+    get doubanjiang() {
+      return require('../../assets/icons/food/doubanjiang.png')
+    },
+    get doughnut() {
+      return require('../../assets/icons/food/doughnut.png')
+    },
+    get 'dragon-fruit'() {
+      return require('../../assets/icons/food/dragon-fruit.png')
+    },
+    get 'dried-chilli'() {
+      return require('../../assets/icons/food/dried-chilli.png')
+    },
+    get 'dried-scallops'() {
+      return require('../../assets/icons/food/dried-scallops.png')
+    },
+    get 'dried-shrimp'() {
+      return require('../../assets/icons/food/dried-shrimp.png')
+    },
+    get 'dried-squid'() {
+      return require('../../assets/icons/food/dried-squid.png')
+    },
+    get 'drink-bag'() {
+      return require('../../assets/icons/food/drink-bag.png')
+    },
+    get duck() {
+      return require('../../assets/icons/food/duck.png')
+    },
+    get 'duck-breast'() {
+      return require('../../assets/icons/food/duck-breast.png')
+    },
+    get dumpling() {
+      return require('../../assets/icons/food/dumpling.png')
+    },
+    get edamame() {
+      return require('../../assets/icons/food/edamame.png')
+    },
+    get 'egg-noodles'() {
+      return require('../../assets/icons/food/egg-noodles.png')
+    },
+    get 'egg-white'() {
+      return require('../../assets/icons/food/egg-white.png')
+    },
+    get 'egg-yolk'() {
+      return require('../../assets/icons/food/egg-yolk.png')
+    },
+    get eggs() {
+      return require('../../assets/icons/food/eggs.png')
+    },
+    get 'empty-plate'() {
+      return require('../../assets/icons/food/empty-plate.png')
+    },
+    get 'energy-bar'() {
+      return require('../../assets/icons/food/energy-bar.png')
+    },
+    get 'energy-drink'() {
+      return require('../../assets/icons/food/energy-drink.png')
+    },
+    get enoki() {
+      return require('../../assets/icons/food/enoki.png')
+    },
+    get 'evaporated-milk'() {
+      return require('../../assets/icons/food/evaporated-milk.png')
+    },
+    get 'expiry-date'() {
+      return require('../../assets/icons/food/expiry-date.png')
+    },
+    get 'fat-block'() {
+      return require('../../assets/icons/food/fat-block.png')
+    },
+    get 'fennel-bulb'() {
+      return require('../../assets/icons/food/fennel-bulb.png')
+    },
+    get 'fennel-seeds'() {
+      return require('../../assets/icons/food/fennel-seeds.png')
+    },
+    get 'fenugreek-seeds'() {
+      return require('../../assets/icons/food/fenugreek-seeds.png')
+    },
+    get 'fermented-black-beans'() {
+      return require('../../assets/icons/food/fermented-black-beans.png')
+    },
+    get feta() {
+      return require('../../assets/icons/food/feta.png')
+    },
+    get fibre() {
+      return require('../../assets/icons/food/fibre.png')
+    },
+    get fig() {
+      return require('../../assets/icons/food/fig.png')
+    },
+    get fish() {
+      return require('../../assets/icons/food/fish.png')
+    },
+    get 'fish-ball'() {
+      return require('../../assets/icons/food/fish-ball.png')
+    },
+    get 'fish-cake'() {
+      return require('../../assets/icons/food/fish-cake.png')
+    },
+    get 'fish-fillet'() {
+      return require('../../assets/icons/food/fish-fillet.png')
+    },
+    get 'fish-roe'() {
+      return require('../../assets/icons/food/fish-roe.png')
+    },
+    get 'fish-sauce'() {
+      return require('../../assets/icons/food/fish-sauce.png')
+    },
+    get 'five-spice-powder'() {
+      return require('../../assets/icons/food/five-spice-powder.png')
+    },
+    get 'flat-rice-noodles'() {
+      return require('../../assets/icons/food/flat-rice-noodles.png')
+    },
+    get flaxseeds() {
+      return require('../../assets/icons/food/flaxseeds.png')
+    },
+    get flour() {
+      return require('../../assets/icons/food/flour.png')
+    },
+    get 'food-container'() {
+      return require('../../assets/icons/food/food-container.png')
+    },
+    get 'food-parcel'() {
+      return require('../../assets/icons/food/food-parcel.png')
+    },
+    get 'fork-spoon'() {
+      return require('../../assets/icons/food/fork-spoon.png')
+    },
+    get 'french-fries'() {
+      return require('../../assets/icons/food/french-fries.png')
+    },
+    get 'fried-egg'() {
+      return require('../../assets/icons/food/fried-egg.png')
+    },
+    get 'fried-shallots'() {
+      return require('../../assets/icons/food/fried-shallots.png')
+    },
+    get 'fried-tofu-puff'() {
+      return require('../../assets/icons/food/fried-tofu-puff.png')
+    },
+    get 'fruit-juice'() {
+      return require('../../assets/icons/food/fruit-juice.png')
+    },
+    get 'frying-pan'() {
+      return require('../../assets/icons/food/frying-pan.png')
+    },
+    get galangal() {
+      return require('../../assets/icons/food/galangal.png')
+    },
+    get 'garam-masala'() {
+      return require('../../assets/icons/food/garam-masala.png')
+    },
+    get garlic() {
+      return require('../../assets/icons/food/garlic.png')
+    },
+    get 'garlic-powder'() {
+      return require('../../assets/icons/food/garlic-powder.png')
+    },
+    get gelatin() {
+      return require('../../assets/icons/food/gelatin.png')
+    },
+    get ghee() {
+      return require('../../assets/icons/food/ghee.png')
+    },
+    get ginger() {
+      return require('../../assets/icons/food/ginger.png')
+    },
+    get 'gingko-nuts'() {
+      return require('../../assets/icons/food/gingko-nuts.png')
+    },
+    get 'glass-noodles'() {
+      return require('../../assets/icons/food/glass-noodles.png')
+    },
+    get 'gluten-free'() {
+      return require('../../assets/icons/food/gluten-free.png')
+    },
+    get 'glutinous-rice'() {
+      return require('../../assets/icons/food/glutinous-rice.png')
+    },
+    get 'glutinous-rice-flour'() {
+      return require('../../assets/icons/food/glutinous-rice-flour.png')
+    },
+    get gochujang() {
+      return require('../../assets/icons/food/gochujang.png')
+    },
+    get 'goji-berries'() {
+      return require('../../assets/icons/food/goji-berries.png')
+    },
+    get grapefruit() {
+      return require('../../assets/icons/food/grapefruit.png')
+    },
+    get grapes() {
+      return require('../../assets/icons/food/grapes.png')
+    },
+    get 'grass-jelly'() {
+      return require('../../assets/icons/food/grass-jelly.png')
+    },
+    get 'greek-yogurt'() {
+      return require('../../assets/icons/food/greek-yogurt.png')
+    },
+    get 'green-beans'() {
+      return require('../../assets/icons/food/green-beans.png')
+    },
+    get 'green-chilli'() {
+      return require('../../assets/icons/food/green-chilli.png')
+    },
+    get 'green-peas'() {
+      return require('../../assets/icons/food/green-peas.png')
+    },
+    get 'grilled-chicken'() {
+      return require('../../assets/icons/food/grilled-chicken.png')
+    },
+    get 'grilled-fish'() {
+      return require('../../assets/icons/food/grilled-fish.png')
+    },
+    get guava() {
+      return require('../../assets/icons/food/guava.png')
+    },
+    get 'gula-melaka'() {
+      return require('../../assets/icons/food/gula-melaka.png')
+    },
+    get halal() {
+      return require('../../assets/icons/food/halal.png')
+    },
+    get 'ham-slices'() {
+      return require('../../assets/icons/food/ham-slices.png')
+    },
+    get hazelnuts() {
+      return require('../../assets/icons/food/hazelnuts.png')
+    },
+    get 'heavy-cream'() {
+      return require('../../assets/icons/food/heavy-cream.png')
+    },
+    get herbs() {
+      return require('../../assets/icons/food/herbs.png')
+    },
+    get 'high-protein'() {
+      return require('../../assets/icons/food/high-protein.png')
+    },
+    get 'hoisin-sauce'() {
+      return require('../../assets/icons/food/hoisin-sauce.png')
+    },
+    get honey() {
+      return require('../../assets/icons/food/honey.png')
+    },
+    get 'hot-sauce'() {
+      return require('../../assets/icons/food/hot-sauce.png')
+    },
+    get hummus() {
+      return require('../../assets/icons/food/hummus.png')
+    },
+    get 'ice-cream'() {
+      return require('../../assets/icons/food/ice-cream.png')
+    },
+    get 'ice-cubes'() {
+      return require('../../assets/icons/food/ice-cubes.png')
+    },
+    get 'icing-sugar'() {
+      return require('../../assets/icons/food/icing-sugar.png')
+    },
+    get 'infant-formula'() {
+      return require('../../assets/icons/food/infant-formula.png')
+    },
+    get 'instant-noodles'() {
+      return require('../../assets/icons/food/instant-noodles.png')
+    },
+    get iron() {
+      return require('../../assets/icons/food/iron.png')
+    },
+    get jackfruit() {
+      return require('../../assets/icons/food/jackfruit.png')
+    },
+    get jalapeno() {
+      return require('../../assets/icons/food/jalapeno.png')
+    },
+    get 'jam-jar'() {
+      return require('../../assets/icons/food/jam-jar.png')
+    },
+    get jelly() {
+      return require('../../assets/icons/food/jelly.png')
+    },
+    get jicama() {
+      return require('../../assets/icons/food/jicama.png')
+    },
+    get 'kaffir-lime-leaves'() {
+      return require('../../assets/icons/food/kaffir-lime-leaves.png')
+    },
+    get 'kai-lan'() {
+      return require('../../assets/icons/food/kai-lan.png')
+    },
+    get kale() {
+      return require('../../assets/icons/food/kale.png')
+    },
+    get kangkung() {
+      return require('../../assets/icons/food/kangkung.png')
+    },
+    get kaya() {
+      return require('../../assets/icons/food/kaya.png')
+    },
+    get 'kcal-tag'() {
+      return require('../../assets/icons/food/kcal-tag.png')
+    },
+    get 'kecap-manis'() {
+      return require('../../assets/icons/food/kecap-manis.png')
+    },
+    get ketchup() {
+      return require('../../assets/icons/food/ketchup.png')
+    },
+    get 'kidney-beans'() {
+      return require('../../assets/icons/food/kidney-beans.png')
+    },
+    get kimchi() {
+      return require('../../assets/icons/food/kimchi.png')
+    },
+    get 'kitchen-scale'() {
+      return require('../../assets/icons/food/kitchen-scale.png')
+    },
+    get kiwi() {
+      return require('../../assets/icons/food/kiwi.png')
+    },
+    get knife() {
+      return require('../../assets/icons/food/knife.png')
+    },
+    get kombu() {
+      return require('../../assets/icons/food/kombu.png')
+    },
+    get konjac() {
+      return require('../../assets/icons/food/konjac.png')
+    },
+    get kuih() {
+      return require('../../assets/icons/food/kuih.png')
+    },
+    get 'kuih-bahulu'() {
+      return require('../../assets/icons/food/kuih-bahulu.png')
+    },
+    get 'kuih-cara'() {
+      return require('../../assets/icons/food/kuih-cara.png')
+    },
+    get 'kuih-ketayap'() {
+      return require('../../assets/icons/food/kuih-ketayap.png')
+    },
+    get 'kuih-koci'() {
+      return require('../../assets/icons/food/kuih-koci.png')
+    },
+    get 'kuih-seri-muka'() {
+      return require('../../assets/icons/food/kuih-seri-muka.png')
+    },
+    get 'kuih-talam'() {
+      return require('../../assets/icons/food/kuih-talam.png')
+    },
+    get ladle() {
+      return require('../../assets/icons/food/ladle.png')
+    },
+    get 'laksa-leaves'() {
+      return require('../../assets/icons/food/laksa-leaves.png')
+    },
+    get 'lamb-chop'() {
+      return require('../../assets/icons/food/lamb-chop.png')
+    },
+    get 'lamb-mince'() {
+      return require('../../assets/icons/food/lamb-mince.png')
+    },
+    get lard() {
+      return require('../../assets/icons/food/lard.png')
+    },
+    get 'lasagne-sheets'() {
+      return require('../../assets/icons/food/lasagne-sheets.png')
+    },
+    get 'leafy-greens'() {
+      return require('../../assets/icons/food/leafy-greens.png')
+    },
+    get leek() {
+      return require('../../assets/icons/food/leek.png')
+    },
+    get lemon() {
+      return require('../../assets/icons/food/lemon.png')
+    },
+    get lemongrass() {
+      return require('../../assets/icons/food/lemongrass.png')
+    },
+    get lentils() {
+      return require('../../assets/icons/food/lentils.png')
+    },
+    get lettuce() {
+      return require('../../assets/icons/food/lettuce.png')
+    },
+    get lime() {
+      return require('../../assets/icons/food/lime.png')
+    },
+    get 'lime-juice'() {
+      return require('../../assets/icons/food/lime-juice.png')
+    },
+    get liver() {
+      return require('../../assets/icons/food/liver.png')
+    },
+    get lobster() {
+      return require('../../assets/icons/food/lobster.png')
+    },
+    get 'long-beans'() {
+      return require('../../assets/icons/food/long-beans.png')
+    },
+    get 'lotus-root'() {
+      return require('../../assets/icons/food/lotus-root.png')
+    },
+    get 'lotus-seeds'() {
+      return require('../../assets/icons/food/lotus-seeds.png')
+    },
+    get 'love-letter'() {
+      return require('../../assets/icons/food/love-letter.png')
+    },
+    get 'low-sugar'() {
+      return require('../../assets/icons/food/low-sugar.png')
+    },
+    get luffa() {
+      return require('../../assets/icons/food/luffa.png')
+    },
+    get 'lunch-box'() {
+      return require('../../assets/icons/food/lunch-box.png')
+    },
+    get 'luncheon-meat'() {
+      return require('../../assets/icons/food/luncheon-meat.png')
+    },
+    get lychee() {
+      return require('../../assets/icons/food/lychee.png')
+    },
+    get macaroni() {
+      return require('../../assets/icons/food/macaroni.png')
+    },
+    get mackerel() {
+      return require('../../assets/icons/food/mackerel.png')
+    },
+    get mango() {
+      return require('../../assets/icons/food/mango.png')
+    },
+    get 'maple-syrup'() {
+      return require('../../assets/icons/food/maple-syrup.png')
+    },
+    get margarine() {
+      return require('../../assets/icons/food/margarine.png')
+    },
+    get marshmallow() {
+      return require('../../assets/icons/food/marshmallow.png')
+    },
+    get mascarpone() {
+      return require('../../assets/icons/food/mascarpone.png')
+    },
+    get 'matcha-powder'() {
+      return require('../../assets/icons/food/matcha-powder.png')
+    },
+    get mayonnaise() {
+      return require('../../assets/icons/food/mayonnaise.png')
+    },
+    get 'measuring-cup'() {
+      return require('../../assets/icons/food/measuring-cup.png')
+    },
+    get meatball() {
+      return require('../../assets/icons/food/meatball.png')
+    },
+    get melon() {
+      return require('../../assets/icons/food/melon.png')
+    },
+    get microwave() {
+      return require('../../assets/icons/food/microwave.png')
+    },
+    get 'milk-carton'() {
+      return require('../../assets/icons/food/milk-carton.png')
+    },
+    get 'milk-powder'() {
+      return require('../../assets/icons/food/milk-powder.png')
+    },
+    get 'minced-meat'() {
+      return require('../../assets/icons/food/minced-meat.png')
+    },
+    get mint() {
+      return require('../../assets/icons/food/mint.png')
+    },
+    get mirin() {
+      return require('../../assets/icons/food/mirin.png')
+    },
+    get 'miso-paste'() {
+      return require('../../assets/icons/food/miso-paste.png')
+    },
+    get 'mixed-nuts'() {
+      return require('../../assets/icons/food/mixed-nuts.png')
+    },
+    get mozzarella() {
+      return require('../../assets/icons/food/mozzarella.png')
+    },
+    get 'mung-beans'() {
+      return require('../../assets/icons/food/mung-beans.png')
+    },
+    get mushroom() {
+      return require('../../assets/icons/food/mushroom.png')
+    },
+    get mussels() {
+      return require('../../assets/icons/food/mussels.png')
+    },
+    get mustard() {
+      return require('../../assets/icons/food/mustard.png')
+    },
+    get 'mustard-greens'() {
+      return require('../../assets/icons/food/mustard-greens.png')
+    },
+    get 'mustard-seeds'() {
+      return require('../../assets/icons/food/mustard-seeds.png')
+    },
+    get mutton() {
+      return require('../../assets/icons/food/mutton.png')
+    },
+    get 'napa-cabbage'() {
+      return require('../../assets/icons/food/napa-cabbage.png')
+    },
+    get 'nata-de-coco'() {
+      return require('../../assets/icons/food/nata-de-coco.png')
+    },
+    get 'noodle-bowl'() {
+      return require('../../assets/icons/food/noodle-bowl.png')
+    },
+    get 'nut-free'() {
+      return require('../../assets/icons/food/nut-free.png')
+    },
+    get nutmeg() {
+      return require('../../assets/icons/food/nutmeg.png')
+    },
+    get 'nutrition-label'() {
+      return require('../../assets/icons/food/nutrition-label.png')
+    },
+    get 'oat-milk'() {
+      return require('../../assets/icons/food/oat-milk.png')
+    },
+    get oats() {
+      return require('../../assets/icons/food/oats.png')
+    },
+    get octopus() {
+      return require('../../assets/icons/food/octopus.png')
+    },
+    get okra() {
+      return require('../../assets/icons/food/okra.png')
+    },
+    get 'olive-oil'() {
+      return require('../../assets/icons/food/olive-oil.png')
+    },
+    get olives() {
+      return require('../../assets/icons/food/olives.png')
+    },
+    get omelette() {
+      return require('../../assets/icons/food/omelette.png')
+    },
+    get 'omelette-roll'() {
+      return require('../../assets/icons/food/omelette-roll.png')
+    },
+    get onion() {
+      return require('../../assets/icons/food/onion.png')
+    },
+    get orange() {
+      return require('../../assets/icons/food/orange.png')
+    },
+    get 'orange-juice'() {
+      return require('../../assets/icons/food/orange-juice.png')
+    },
+    get oregano() {
+      return require('../../assets/icons/food/oregano.png')
+    },
+    get organic() {
+      return require('../../assets/icons/food/organic.png')
+    },
+    get oxtail() {
+      return require('../../assets/icons/food/oxtail.png')
+    },
+    get oyster() {
+      return require('../../assets/icons/food/oyster.png')
+    },
+    get 'oyster-mushroom'() {
+      return require('../../assets/icons/food/oyster-mushroom.png')
+    },
+    get 'oyster-sauce'() {
+      return require('../../assets/icons/food/oyster-sauce.png')
+    },
+    get pancakes() {
+      return require('../../assets/icons/food/pancakes.png')
+    },
+    get 'pandan-leaves'() {
+      return require('../../assets/icons/food/pandan-leaves.png')
+    },
+    get paneer() {
+      return require('../../assets/icons/food/paneer.png')
+    },
+    get papaya() {
+      return require('../../assets/icons/food/papaya.png')
+    },
+    get 'paper-cup'() {
+      return require('../../assets/icons/food/paper-cup.png')
+    },
+    get paprika() {
+      return require('../../assets/icons/food/paprika.png')
+    },
+    get parmesan() {
+      return require('../../assets/icons/food/parmesan.png')
+    },
+    get parsley() {
+      return require('../../assets/icons/food/parsley.png')
+    },
+    get 'passion-fruit'() {
+      return require('../../assets/icons/food/passion-fruit.png')
+    },
+    get 'pasta-bake'() {
+      return require('../../assets/icons/food/pasta-bake.png')
+    },
+    get peach() {
+      return require('../../assets/icons/food/peach.png')
+    },
+    get 'peanut-butter'() {
+      return require('../../assets/icons/food/peanut-butter.png')
+    },
+    get 'peanut-cookie'() {
+      return require('../../assets/icons/food/peanut-cookie.png')
+    },
+    get peanuts() {
+      return require('../../assets/icons/food/peanuts.png')
+    },
+    get pear() {
+      return require('../../assets/icons/food/pear.png')
+    },
+    get penne() {
+      return require('../../assets/icons/food/penne.png')
+    },
+    get 'pepper-grinder'() {
+      return require('../../assets/icons/food/pepper-grinder.png')
+    },
+    get pesto() {
+      return require('../../assets/icons/food/pesto.png')
+    },
+    get petai() {
+      return require('../../assets/icons/food/petai.png')
+    },
+    get pickles() {
+      return require('../../assets/icons/food/pickles.png')
+    },
+    get 'pie-slice'() {
+      return require('../../assets/icons/food/pie-slice.png')
+    },
+    get 'pine-nuts'() {
+      return require('../../assets/icons/food/pine-nuts.png')
+    },
+    get pineapple() {
+      return require('../../assets/icons/food/pineapple.png')
+    },
+    get 'pineapple-tart'() {
+      return require('../../assets/icons/food/pineapple-tart.png')
+    },
+    get pistachios() {
+      return require('../../assets/icons/food/pistachios.png')
+    },
+    get 'pizza-slice'() {
+      return require('../../assets/icons/food/pizza-slice.png')
+    },
+    get 'plate-rice'() {
+      return require('../../assets/icons/food/plate-rice.png')
+    },
+    get plum() {
+      return require('../../assets/icons/food/plum.png')
+    },
+    get pomegranate() {
+      return require('../../assets/icons/food/pomegranate.png')
+    },
+    get pomfret() {
+      return require('../../assets/icons/food/pomfret.png')
+    },
+    get popcorn() {
+      return require('../../assets/icons/food/popcorn.png')
+    },
+    get 'pork-belly'() {
+      return require('../../assets/icons/food/pork-belly.png')
+    },
+    get 'pork-chop'() {
+      return require('../../assets/icons/food/pork-chop.png')
+    },
+    get 'pork-loin'() {
+      return require('../../assets/icons/food/pork-loin.png')
+    },
+    get 'pork-mince'() {
+      return require('../../assets/icons/food/pork-mince.png')
+    },
+    get 'pork-ribs'() {
+      return require('../../assets/icons/food/pork-ribs.png')
+    },
+    get porridge() {
+      return require('../../assets/icons/food/porridge.png')
+    },
+    get 'portion-plate'() {
+      return require('../../assets/icons/food/portion-plate.png')
+    },
+    get potato() {
+      return require('../../assets/icons/food/potato.png')
+    },
+    get 'potato-chips'() {
+      return require('../../assets/icons/food/potato-chips.png')
+    },
+    get prawn() {
+      return require('../../assets/icons/food/prawn.png')
+    },
+    get 'prawn-peeled'() {
+      return require('../../assets/icons/food/prawn-peeled.png')
+    },
+    get pretzel() {
+      return require('../../assets/icons/food/pretzel.png')
+    },
+    get 'protein-block'() {
+      return require('../../assets/icons/food/protein-block.png')
+    },
+    get 'protein-shaker'() {
+      return require('../../assets/icons/food/protein-shaker.png')
+    },
+    get pudding() {
+      return require('../../assets/icons/food/pudding.png')
+    },
+    get 'pudding-cup'() {
+      return require('../../assets/icons/food/pudding-cup.png')
+    },
+    get 'puff-pastry'() {
+      return require('../../assets/icons/food/puff-pastry.png')
+    },
+    get pumpkin() {
+      return require('../../assets/icons/food/pumpkin.png')
+    },
+    get 'pumpkin-seeds'() {
+      return require('../../assets/icons/food/pumpkin-seeds.png')
+    },
+    get quail() {
+      return require('../../assets/icons/food/quail.png')
+    },
+    get 'quail-eggs'() {
+      return require('../../assets/icons/food/quail-eggs.png')
+    },
+    get quinoa() {
+      return require('../../assets/icons/food/quinoa.png')
+    },
+    get radish() {
+      return require('../../assets/icons/food/radish.png')
+    },
+    get raisins() {
+      return require('../../assets/icons/food/raisins.png')
+    },
+    get 'ramen-noodles'() {
+      return require('../../assets/icons/food/ramen-noodles.png')
+    },
+    get raspberries() {
+      return require('../../assets/icons/food/raspberries.png')
+    },
+    get 'red-bean-paste'() {
+      return require('../../assets/icons/food/red-bean-paste.png')
+    },
+    get 'red-beans'() {
+      return require('../../assets/icons/food/red-beans.png')
+    },
+    get 'red-dates'() {
+      return require('../../assets/icons/food/red-dates.png')
+    },
+    get 'rice-bowl'() {
+      return require('../../assets/icons/food/rice-bowl.png')
+    },
+    get 'rice-cakes'() {
+      return require('../../assets/icons/food/rice-cakes.png')
+    },
+    get 'rice-cooker'() {
+      return require('../../assets/icons/food/rice-cooker.png')
+    },
+    get 'rice-flour'() {
+      return require('../../assets/icons/food/rice-flour.png')
+    },
+    get 'rice-grains'() {
+      return require('../../assets/icons/food/rice-grains.png')
+    },
+    get 'rice-paper'() {
+      return require('../../assets/icons/food/rice-paper.png')
+    },
+    get 'rice-vermicelli'() {
+      return require('../../assets/icons/food/rice-vermicelli.png')
+    },
+    get ricotta() {
+      return require('../../assets/icons/food/ricotta.png')
+    },
+    get 'roast-chicken'() {
+      return require('../../assets/icons/food/roast-chicken.png')
+    },
+    get 'rock-sugar'() {
+      return require('../../assets/icons/food/rock-sugar.png')
+    },
+    get rosemary() {
+      return require('../../assets/icons/food/rosemary.png')
+    },
+    get roti() {
+      return require('../../assets/icons/food/roti.png')
+    },
+    get saffron() {
+      return require('../../assets/icons/food/saffron.png')
+    },
+    get sago() {
+      return require('../../assets/icons/food/sago.png')
+    },
+    get 'salad-dressing'() {
+      return require('../../assets/icons/food/salad-dressing.png')
+    },
+    get salami() {
+      return require('../../assets/icons/food/salami.png')
+    },
+    get 'salmon-fillet'() {
+      return require('../../assets/icons/food/salmon-fillet.png')
+    },
+    get salsa() {
+      return require('../../assets/icons/food/salsa.png')
+    },
+    get 'salt-pinch'() {
+      return require('../../assets/icons/food/salt-pinch.png')
+    },
+    get 'salt-shaker'() {
+      return require('../../assets/icons/food/salt-shaker.png')
+    },
+    get 'salted-egg'() {
+      return require('../../assets/icons/food/salted-egg.png')
+    },
+    get 'salted-fish'() {
+      return require('../../assets/icons/food/salted-fish.png')
+    },
+    get 'sambal-jar'() {
+      return require('../../assets/icons/food/sambal-jar.png')
+    },
+    get sandwich() {
+      return require('../../assets/icons/food/sandwich.png')
+    },
+    get sardines() {
+      return require('../../assets/icons/food/sardines.png')
+    },
+    get satay() {
+      return require('../../assets/icons/food/satay.png')
+    },
+    get 'sauce-bottle'() {
+      return require('../../assets/icons/food/sauce-bottle.png')
+    },
+    get sausage() {
+      return require('../../assets/icons/food/sausage.png')
+    },
+    get scallops() {
+      return require('../../assets/icons/food/scallops.png')
+    },
+    get 'scrambled-egg'() {
+      return require('../../assets/icons/food/scrambled-egg.png')
+    },
+    get 'sea-cucumber'() {
+      return require('../../assets/icons/food/sea-cucumber.png')
+    },
+    get seabass() {
+      return require('../../assets/icons/food/seabass.png')
+    },
+    get seaweed() {
+      return require('../../assets/icons/food/seaweed.png')
+    },
+    get semolina() {
+      return require('../../assets/icons/food/semolina.png')
+    },
+    get 'sesame-oil'() {
+      return require('../../assets/icons/food/sesame-oil.png')
+    },
+    get 'sesame-seeds'() {
+      return require('../../assets/icons/food/sesame-seeds.png')
+    },
+    get shallots() {
+      return require('../../assets/icons/food/shallots.png')
+    },
+    get 'shaoxing-wine'() {
+      return require('../../assets/icons/food/shaoxing-wine.png')
+    },
+    get 'shaved-ice'() {
+      return require('../../assets/icons/food/shaved-ice.png')
+    },
+    get shiitake() {
+      return require('../../assets/icons/food/shiitake.png')
+    },
+    get 'sichuan-peppercorns'() {
+      return require('../../assets/icons/food/sichuan-peppercorns.png')
+    },
+    get 'smoked-fish'() {
+      return require('../../assets/icons/food/smoked-fish.png')
+    },
+    get 'smoked-salmon'() {
+      return require('../../assets/icons/food/smoked-salmon.png')
+    },
+    get smoothie() {
+      return require('../../assets/icons/food/smoothie.png')
+    },
+    get 'snow-peas'() {
+      return require('../../assets/icons/food/snow-peas.png')
+    },
+    get soba() {
+      return require('../../assets/icons/food/soba.png')
+    },
+    get 'soda-bottle'() {
+      return require('../../assets/icons/food/soda-bottle.png')
+    },
+    get 'soup-bowl'() {
+      return require('../../assets/icons/food/soup-bowl.png')
+    },
+    get 'sour-cream'() {
+      return require('../../assets/icons/food/sour-cream.png')
+    },
+    get soursop() {
+      return require('../../assets/icons/food/soursop.png')
+    },
+    get 'soy-beans'() {
+      return require('../../assets/icons/food/soy-beans.png')
+    },
+    get 'soy-milk'() {
+      return require('../../assets/icons/food/soy-milk.png')
+    },
+    get 'soy-sauce'() {
+      return require('../../assets/icons/food/soy-sauce.png')
+    },
+    get spaghetti() {
+      return require('../../assets/icons/food/spaghetti.png')
+    },
+    get spatula() {
+      return require('../../assets/icons/food/spatula.png')
+    },
+    get spices() {
+      return require('../../assets/icons/food/spices.png')
+    },
+    get 'spicy-meter'() {
+      return require('../../assets/icons/food/spicy-meter.png')
+    },
+    get spinach() {
+      return require('../../assets/icons/food/spinach.png')
+    },
+    get 'spring-onion'() {
+      return require('../../assets/icons/food/spring-onion.png')
+    },
+    get 'spring-roll'() {
+      return require('../../assets/icons/food/spring-roll.png')
+    },
+    get 'spring-roll-wrappers'() {
+      return require('../../assets/icons/food/spring-roll-wrappers.png')
+    },
+    get sprinkles() {
+      return require('../../assets/icons/food/sprinkles.png')
+    },
+    get squid() {
+      return require('../../assets/icons/food/squid.png')
+    },
+    get 'squid-rings'() {
+      return require('../../assets/icons/food/squid-rings.png')
+    },
+    get 'star-anise'() {
+      return require('../../assets/icons/food/star-anise.png')
+    },
+    get steamer() {
+      return require('../../assets/icons/food/steamer.png')
+    },
+    get 'stock-cube'() {
+      return require('../../assets/icons/food/stock-cube.png')
+    },
+    get 'straw-cup'() {
+      return require('../../assets/icons/food/straw-cup.png')
+    },
+    get strawberry() {
+      return require('../../assets/icons/food/strawberry.png')
+    },
+    get 'sugar-cubes'() {
+      return require('../../assets/icons/food/sugar-cubes.png')
+    },
+    get 'sugar-spoon'() {
+      return require('../../assets/icons/food/sugar-spoon.png')
+    },
+    get 'sugarcane-juice'() {
+      return require('../../assets/icons/food/sugarcane-juice.png')
+    },
+    get 'sunflower-seeds'() {
+      return require('../../assets/icons/food/sunflower-seeds.png')
+    },
+    get 'sushi-roll'() {
+      return require('../../assets/icons/food/sushi-roll.png')
+    },
+    get 'sweet-chilli-sauce'() {
+      return require('../../assets/icons/food/sweet-chilli-sauce.png')
+    },
+    get 'sweet-potato'() {
+      return require('../../assets/icons/food/sweet-potato.png')
+    },
+    get 'swiss-roll'() {
+      return require('../../assets/icons/food/swiss-roll.png')
+    },
+    get 'syrup-bottle'() {
+      return require('../../assets/icons/food/syrup-bottle.png')
+    },
+    get 'taco-wrap'() {
+      return require('../../assets/icons/food/taco-wrap.png')
+    },
+    get tahini() {
+      return require('../../assets/icons/food/tahini.png')
+    },
+    get 'takeaway-packet'() {
+      return require('../../assets/icons/food/takeaway-packet.png')
+    },
+    get tamarind() {
+      return require('../../assets/icons/food/tamarind.png')
+    },
+    get tapioca() {
+      return require('../../assets/icons/food/tapioca.png')
+    },
+    get 'tapioca-pearls'() {
+      return require('../../assets/icons/food/tapioca-pearls.png')
+    },
+    get taro() {
+      return require('../../assets/icons/food/taro.png')
+    },
+    get 'tea-cup'() {
+      return require('../../assets/icons/food/tea-cup.png')
+    },
+    get 'tea-leaves'() {
+      return require('../../assets/icons/food/tea-leaves.png')
+    },
+    get teapot() {
+      return require('../../assets/icons/food/teapot.png')
+    },
+    get tempeh() {
+      return require('../../assets/icons/food/tempeh.png')
+    },
+    get 'thai-basil'() {
+      return require('../../assets/icons/food/thai-basil.png')
+    },
+    get thyme() {
+      return require('../../assets/icons/food/thyme.png')
+    },
+    get 'tiffin-carrier'() {
+      return require('../../assets/icons/food/tiffin-carrier.png')
+    },
+    get tilapia() {
+      return require('../../assets/icons/food/tilapia.png')
+    },
+    get toast() {
+      return require('../../assets/icons/food/toast.png')
+    },
+    get tofu() {
+      return require('../../assets/icons/food/tofu.png')
+    },
+    get 'tofu-skin'() {
+      return require('../../assets/icons/food/tofu-skin.png')
+    },
+    get tomato() {
+      return require('../../assets/icons/food/tomato.png')
+    },
+    get 'tomato-paste'() {
+      return require('../../assets/icons/food/tomato-paste.png')
+    },
+    get 'torch-ginger-flower'() {
+      return require('../../assets/icons/food/torch-ginger-flower.png')
+    },
+    get tortilla() {
+      return require('../../assets/icons/food/tortilla.png')
+    },
+    get tray() {
+      return require('../../assets/icons/food/tray.png')
+    },
+    get 'tuna-can'() {
+      return require('../../assets/icons/food/tuna-can.png')
+    },
+    get turkey() {
+      return require('../../assets/icons/food/turkey.png')
+    },
+    get 'turmeric-powder'() {
+      return require('../../assets/icons/food/turmeric-powder.png')
+    },
+    get 'turmeric-root'() {
+      return require('../../assets/icons/food/turmeric-root.png')
+    },
+    get turnip() {
+      return require('../../assets/icons/food/turnip.png')
+    },
+    get udon() {
+      return require('../../assets/icons/food/udon.png')
+    },
+    get 'vanilla-extract'() {
+      return require('../../assets/icons/food/vanilla-extract.png')
+    },
+    get 'vanilla-pod'() {
+      return require('../../assets/icons/food/vanilla-pod.png')
+    },
+    get vegan() {
+      return require('../../assets/icons/food/vegan.png')
+    },
+    get vegetables() {
+      return require('../../assets/icons/food/vegetables.png')
+    },
+    get vegetarian() {
+      return require('../../assets/icons/food/vegetarian.png')
+    },
+    get 'verified-food'() {
+      return require('../../assets/icons/food/verified-food.png')
+    },
+    get vinegar() {
+      return require('../../assets/icons/food/vinegar.png')
+    },
+    get 'vitamin-c'() {
+      return require('../../assets/icons/food/vitamin-c.png')
+    },
+    get 'wafer-roll'() {
+      return require('../../assets/icons/food/wafer-roll.png')
+    },
+    get waffle() {
+      return require('../../assets/icons/food/waffle.png')
+    },
+    get walnuts() {
+      return require('../../assets/icons/food/walnuts.png')
+    },
+    get wasabi() {
+      return require('../../assets/icons/food/wasabi.png')
+    },
+    get 'water-bottle'() {
+      return require('../../assets/icons/food/water-bottle.png')
+    },
+    get 'water-chestnut'() {
+      return require('../../assets/icons/food/water-chestnut.png')
+    },
+    get 'water-glass'() {
+      return require('../../assets/icons/food/water-glass.png')
+    },
+    get watercress() {
+      return require('../../assets/icons/food/watercress.png')
+    },
+    get watermelon() {
+      return require('../../assets/icons/food/watermelon.png')
+    },
+    get 'whipped-cream'() {
+      return require('../../assets/icons/food/whipped-cream.png')
+    },
+    get 'white-beans'() {
+      return require('../../assets/icons/food/white-beans.png')
+    },
+    get 'white-pepper'() {
+      return require('../../assets/icons/food/white-pepper.png')
+    },
+    get 'white-sugar'() {
+      return require('../../assets/icons/food/white-sugar.png')
+    },
+    get 'whole-chicken'() {
+      return require('../../assets/icons/food/whole-chicken.png')
+    },
+    get 'wholemeal-bread'() {
+      return require('../../assets/icons/food/wholemeal-bread.png')
+    },
+    get 'wine-glass'() {
+      return require('../../assets/icons/food/wine-glass.png')
+    },
+    get 'winter-melon'() {
+      return require('../../assets/icons/food/winter-melon.png')
+    },
+    get wok() {
+      return require('../../assets/icons/food/wok.png')
+    },
+    get 'wonton-wrappers'() {
+      return require('../../assets/icons/food/wonton-wrappers.png')
+    },
+    get 'wood-ear'() {
+      return require('../../assets/icons/food/wood-ear.png')
+    },
+    get 'worcestershire-sauce'() {
+      return require('../../assets/icons/food/worcestershire-sauce.png')
+    },
+    get yam() {
+      return require('../../assets/icons/food/yam.png')
+    },
+    get yeast() {
+      return require('../../assets/icons/food/yeast.png')
+    },
+    get 'yellow-noodles'() {
+      return require('../../assets/icons/food/yellow-noodles.png')
+    },
+    get yogurt() {
+      return require('../../assets/icons/food/yogurt.png')
+    },
+    get 'yogurt-drink'() {
+      return require('../../assets/icons/food/yogurt-drink.png')
+    },
+    get zucchini() {
+      return require('../../assets/icons/food/zucchini.png')
+    },
   },
   scenes: {
-    apron: require('../../assets/icons/scenes/apron.png'),
-    capsules: require('../../assets/icons/scenes/capsules.png'),
-    clock: require('../../assets/icons/scenes/clock.png'),
-    desk: require('../../assets/icons/scenes/desk.png'),
-    dumbbell: require('../../assets/icons/scenes/dumbbell.png'),
-    phone: require('../../assets/icons/scenes/phone.png'),
-    plate: require('../../assets/icons/scenes/plate.png'),
-    ring: require('../../assets/icons/scenes/ring.png'),
-    sneakers: require('../../assets/icons/scenes/sneakers.png'),
+    get apron() {
+      return require('../../assets/icons/scenes/apron.png')
+    },
+    get capsules() {
+      return require('../../assets/icons/scenes/capsules.png')
+    },
+    get clock() {
+      return require('../../assets/icons/scenes/clock.png')
+    },
+    get desk() {
+      return require('../../assets/icons/scenes/desk.png')
+    },
+    get dumbbell() {
+      return require('../../assets/icons/scenes/dumbbell.png')
+    },
+    get phone() {
+      return require('../../assets/icons/scenes/phone.png')
+    },
+    get plate() {
+      return require('../../assets/icons/scenes/plate.png')
+    },
+    get ring() {
+      return require('../../assets/icons/scenes/ring.png')
+    },
+    get sneakers() {
+      return require('../../assets/icons/scenes/sneakers.png')
+    },
   },
   system: {
-    accessibility: require('../../assets/icons/system/accessibility.png'),
-    'at-sign': require('../../assets/icons/system/at-sign.png'),
-    backup: require('../../assets/icons/system/backup.png'),
-    bank: require('../../assets/icons/system/bank.png'),
-    barcode: require('../../assets/icons/system/barcode.png'),
-    bell: require('../../assets/icons/system/bell.png'),
-    'bell-active': require('../../assets/icons/system/bell-active.png'),
-    'bell-off': require('../../assets/icons/system/bell-off.png'),
-    bug: require('../../assets/icons/system/bug.png'),
-    calendar: require('../../assets/icons/system/calendar.png'),
-    camera: require('../../assets/icons/system/camera.png'),
-    card: require('../../assets/icons/system/card.png'),
-    cash: require('../../assets/icons/system/cash.png'),
-    chat: require('../../assets/icons/system/chat.png'),
-    clock: require('../../assets/icons/system/clock.png'),
-    cloud: require('../../assets/icons/system/cloud.png'),
-    coins: require('../../assets/icons/system/coins.png'),
-    contrast: require('../../assets/icons/system/contrast.png'),
-    coupon: require('../../assets/icons/system/coupon.png'),
-    crown: require('../../assets/icons/system/crown.png'),
-    database: require('../../assets/icons/system/database.png'),
-    diamond: require('../../assets/icons/system/diamond.png'),
-    'eye-hide': require('../../assets/icons/system/eye-hide.png'),
-    'eye-show': require('../../assets/icons/system/eye-show.png'),
-    'face-id': require('../../assets/icons/system/face-id.png'),
-    'filter-settings': require('../../assets/icons/system/filter-settings.png'),
-    fingerprint: require('../../assets/icons/system/fingerprint.png'),
-    flag: require('../../assets/icons/system/flag.png'),
-    'font-size': require('../../assets/icons/system/font-size.png'),
-    gift: require('../../assets/icons/system/gift.png'),
-    groups: require('../../assets/icons/system/groups.png'),
-    'guide-book': require('../../assets/icons/system/guide-book.png'),
-    heart: require('../../assets/icons/system/heart.png'),
-    'heart-filled': require('../../assets/icons/system/heart-filled.png'),
-    help: require('../../assets/icons/system/help.png'),
-    invoice: require('../../assets/icons/system/invoice.png'),
-    key: require('../../assets/icons/system/key.png'),
-    language: require('../../assets/icons/system/language.png'),
-    leaderboard: require('../../assets/icons/system/leaderboard.png'),
-    lightbulb: require('../../assets/icons/system/lightbulb.png'),
-    lock: require('../../assets/icons/system/lock.png'),
-    logout: require('../../assets/icons/system/logout.png'),
-    medal: require('../../assets/icons/system/medal.png'),
-    megaphone: require('../../assets/icons/system/megaphone.png'),
-    microphone: require('../../assets/icons/system/microphone.png'),
-    'moon-fasting': require('../../assets/icons/system/moon-fasting.png'),
-    password: require('../../assets/icons/system/password.png'),
-    phone: require('../../assets/icons/system/phone.png'),
-    photo: require('../../assets/icons/system/photo.png'),
-    'profile-card': require('../../assets/icons/system/profile-card.png'),
-    ranking: require('../../assets/icons/system/ranking.png'),
-    receipt: require('../../assets/icons/system/receipt.png'),
-    referral: require('../../assets/icons/system/referral.png'),
-    refund: require('../../assets/icons/system/refund.png'),
-    rocket: require('../../assets/icons/system/rocket.png'),
-    rosette: require('../../assets/icons/system/rosette.png'),
-    send: require('../../assets/icons/system/send.png'),
-    server: require('../../assets/icons/system/server.png'),
-    settings: require('../../assets/icons/system/settings.png'),
-    shield: require('../../assets/icons/system/shield.png'),
-    sparkle: require('../../assets/icons/system/sparkle.png'),
-    star: require('../../assets/icons/system/star.png'),
-    'streak-calendar': require('../../assets/icons/system/streak-calendar.png'),
-    sunrise: require('../../assets/icons/system/sunrise.png'),
-    sync: require('../../assets/icons/system/sync.png'),
-    'theme-dark': require('../../assets/icons/system/theme-dark.png'),
-    'theme-light': require('../../assets/icons/system/theme-light.png'),
-    'thumbs-down': require('../../assets/icons/system/thumbs-down.png'),
-    'thumbs-up': require('../../assets/icons/system/thumbs-up.png'),
-    'thumbs-up-cute': require('../../assets/icons/system/thumbs-up-cute.png'),
-    ticket: require('../../assets/icons/system/ticket.png'),
-    trophy: require('../../assets/icons/system/trophy.png'),
-    'user-add': require('../../assets/icons/system/user-add.png'),
-    'users-group': require('../../assets/icons/system/users-group.png'),
-    'verified-shield': require('../../assets/icons/system/verified-shield.png'),
-    video: require('../../assets/icons/system/video.png'),
-    wallet: require('../../assets/icons/system/wallet.png'),
-    watch: require('../../assets/icons/system/watch.png'),
-    wave: require('../../assets/icons/system/wave.png'),
-    'wave-cute': require('../../assets/icons/system/wave-cute.png'),
+    get accessibility() {
+      return require('../../assets/icons/system/accessibility.png')
+    },
+    get 'at-sign'() {
+      return require('../../assets/icons/system/at-sign.png')
+    },
+    get backup() {
+      return require('../../assets/icons/system/backup.png')
+    },
+    get bank() {
+      return require('../../assets/icons/system/bank.png')
+    },
+    get barcode() {
+      return require('../../assets/icons/system/barcode.png')
+    },
+    get bell() {
+      return require('../../assets/icons/system/bell.png')
+    },
+    get 'bell-active'() {
+      return require('../../assets/icons/system/bell-active.png')
+    },
+    get 'bell-off'() {
+      return require('../../assets/icons/system/bell-off.png')
+    },
+    get bug() {
+      return require('../../assets/icons/system/bug.png')
+    },
+    get calendar() {
+      return require('../../assets/icons/system/calendar.png')
+    },
+    get camera() {
+      return require('../../assets/icons/system/camera.png')
+    },
+    get card() {
+      return require('../../assets/icons/system/card.png')
+    },
+    get cash() {
+      return require('../../assets/icons/system/cash.png')
+    },
+    get chat() {
+      return require('../../assets/icons/system/chat.png')
+    },
+    get clock() {
+      return require('../../assets/icons/system/clock.png')
+    },
+    get cloud() {
+      return require('../../assets/icons/system/cloud.png')
+    },
+    get coins() {
+      return require('../../assets/icons/system/coins.png')
+    },
+    get contrast() {
+      return require('../../assets/icons/system/contrast.png')
+    },
+    get coupon() {
+      return require('../../assets/icons/system/coupon.png')
+    },
+    get crown() {
+      return require('../../assets/icons/system/crown.png')
+    },
+    get database() {
+      return require('../../assets/icons/system/database.png')
+    },
+    get diamond() {
+      return require('../../assets/icons/system/diamond.png')
+    },
+    get 'eye-hide'() {
+      return require('../../assets/icons/system/eye-hide.png')
+    },
+    get 'eye-show'() {
+      return require('../../assets/icons/system/eye-show.png')
+    },
+    get 'face-id'() {
+      return require('../../assets/icons/system/face-id.png')
+    },
+    get 'filter-settings'() {
+      return require('../../assets/icons/system/filter-settings.png')
+    },
+    get fingerprint() {
+      return require('../../assets/icons/system/fingerprint.png')
+    },
+    get flag() {
+      return require('../../assets/icons/system/flag.png')
+    },
+    get 'font-size'() {
+      return require('../../assets/icons/system/font-size.png')
+    },
+    get gift() {
+      return require('../../assets/icons/system/gift.png')
+    },
+    get groups() {
+      return require('../../assets/icons/system/groups.png')
+    },
+    get 'guide-book'() {
+      return require('../../assets/icons/system/guide-book.png')
+    },
+    get heart() {
+      return require('../../assets/icons/system/heart.png')
+    },
+    get 'heart-filled'() {
+      return require('../../assets/icons/system/heart-filled.png')
+    },
+    get help() {
+      return require('../../assets/icons/system/help.png')
+    },
+    get invoice() {
+      return require('../../assets/icons/system/invoice.png')
+    },
+    get key() {
+      return require('../../assets/icons/system/key.png')
+    },
+    get language() {
+      return require('../../assets/icons/system/language.png')
+    },
+    get leaderboard() {
+      return require('../../assets/icons/system/leaderboard.png')
+    },
+    get lightbulb() {
+      return require('../../assets/icons/system/lightbulb.png')
+    },
+    get lock() {
+      return require('../../assets/icons/system/lock.png')
+    },
+    get logout() {
+      return require('../../assets/icons/system/logout.png')
+    },
+    get medal() {
+      return require('../../assets/icons/system/medal.png')
+    },
+    get megaphone() {
+      return require('../../assets/icons/system/megaphone.png')
+    },
+    get microphone() {
+      return require('../../assets/icons/system/microphone.png')
+    },
+    get 'moon-fasting'() {
+      return require('../../assets/icons/system/moon-fasting.png')
+    },
+    get password() {
+      return require('../../assets/icons/system/password.png')
+    },
+    get phone() {
+      return require('../../assets/icons/system/phone.png')
+    },
+    get photo() {
+      return require('../../assets/icons/system/photo.png')
+    },
+    get 'profile-card'() {
+      return require('../../assets/icons/system/profile-card.png')
+    },
+    get ranking() {
+      return require('../../assets/icons/system/ranking.png')
+    },
+    get receipt() {
+      return require('../../assets/icons/system/receipt.png')
+    },
+    get referral() {
+      return require('../../assets/icons/system/referral.png')
+    },
+    get refund() {
+      return require('../../assets/icons/system/refund.png')
+    },
+    get rocket() {
+      return require('../../assets/icons/system/rocket.png')
+    },
+    get rosette() {
+      return require('../../assets/icons/system/rosette.png')
+    },
+    get send() {
+      return require('../../assets/icons/system/send.png')
+    },
+    get server() {
+      return require('../../assets/icons/system/server.png')
+    },
+    get settings() {
+      return require('../../assets/icons/system/settings.png')
+    },
+    get shield() {
+      return require('../../assets/icons/system/shield.png')
+    },
+    get sparkle() {
+      return require('../../assets/icons/system/sparkle.png')
+    },
+    get star() {
+      return require('../../assets/icons/system/star.png')
+    },
+    get 'streak-calendar'() {
+      return require('../../assets/icons/system/streak-calendar.png')
+    },
+    get sunrise() {
+      return require('../../assets/icons/system/sunrise.png')
+    },
+    get sync() {
+      return require('../../assets/icons/system/sync.png')
+    },
+    get 'theme-dark'() {
+      return require('../../assets/icons/system/theme-dark.png')
+    },
+    get 'theme-light'() {
+      return require('../../assets/icons/system/theme-light.png')
+    },
+    get 'thumbs-down'() {
+      return require('../../assets/icons/system/thumbs-down.png')
+    },
+    get 'thumbs-up'() {
+      return require('../../assets/icons/system/thumbs-up.png')
+    },
+    get 'thumbs-up-cute'() {
+      return require('../../assets/icons/system/thumbs-up-cute.png')
+    },
+    get ticket() {
+      return require('../../assets/icons/system/ticket.png')
+    },
+    get trophy() {
+      return require('../../assets/icons/system/trophy.png')
+    },
+    get 'user-add'() {
+      return require('../../assets/icons/system/user-add.png')
+    },
+    get 'users-group'() {
+      return require('../../assets/icons/system/users-group.png')
+    },
+    get 'verified-shield'() {
+      return require('../../assets/icons/system/verified-shield.png')
+    },
+    get video() {
+      return require('../../assets/icons/system/video.png')
+    },
+    get wallet() {
+      return require('../../assets/icons/system/wallet.png')
+    },
+    get watch() {
+      return require('../../assets/icons/system/watch.png')
+    },
+    get wave() {
+      return require('../../assets/icons/system/wave.png')
+    },
+    get 'wave-cute'() {
+      return require('../../assets/icons/system/wave-cute.png')
+    },
   },
   ui: {
-    archive: require('../../assets/icons/ui/archive.png'),
-    'arrow-down': require('../../assets/icons/ui/arrow-down.png'),
-    'arrow-left': require('../../assets/icons/ui/arrow-left.png'),
-    'arrow-right': require('../../assets/icons/ui/arrow-right.png'),
-    'arrow-up': require('../../assets/icons/ui/arrow-up.png'),
-    'badge-count': require('../../assets/icons/ui/badge-count.png'),
-    battery: require('../../assets/icons/ui/battery.png'),
-    bookmark: require('../../assets/icons/ui/bookmark.png'),
-    'calendar-view': require('../../assets/icons/ui/calendar-view.png'),
-    check: require('../../assets/icons/ui/check.png'),
-    'checkbox-checked': require('../../assets/icons/ui/checkbox-checked.png'),
-    'checkbox-empty': require('../../assets/icons/ui/checkbox-empty.png'),
-    checklist: require('../../assets/icons/ui/checklist.png'),
-    'chevron-down': require('../../assets/icons/ui/chevron-down.png'),
-    'chevron-left': require('../../assets/icons/ui/chevron-left.png'),
-    'chevron-right': require('../../assets/icons/ui/chevron-right.png'),
-    'chevron-up': require('../../assets/icons/ui/chevron-up.png'),
-    close: require('../../assets/icons/ui/close.png'),
-    'cloud-download': require('../../assets/icons/ui/cloud-download.png'),
-    'cloud-upload': require('../../assets/icons/ui/cloud-upload.png'),
-    delete: require('../../assets/icons/ui/delete.png'),
-    diary: require('../../assets/icons/ui/diary.png'),
-    download: require('../../assets/icons/ui/download.png'),
-    duplicate: require('../../assets/icons/ui/duplicate.png'),
-    edit: require('../../assets/icons/ui/edit.png'),
-    'empty-box': require('../../assets/icons/ui/empty-box.png'),
-    expand: require('../../assets/icons/ui/expand.png'),
-    export: require('../../assets/icons/ui/export.png'),
-    filter: require('../../assets/icons/ui/filter.png'),
-    folder: require('../../assets/icons/ui/folder.png'),
-    'grid-view': require('../../assets/icons/ui/grid-view.png'),
-    home: require('../../assets/icons/ui/home.png'),
-    import: require('../../assets/icons/ui/import.png'),
-    info: require('../../assets/icons/ui/info.png'),
-    link: require('../../assets/icons/ui/link.png'),
-    'list-view': require('../../assets/icons/ui/list-view.png'),
-    locate: require('../../assets/icons/ui/locate.png'),
-    location: require('../../assets/icons/ui/location.png'),
-    mail: require('../../assets/icons/ui/mail.png'),
-    map: require('../../assets/icons/ui/map.png'),
-    menu: require('../../assets/icons/ui/menu.png'),
-    minus: require('../../assets/icons/ui/minus.png'),
-    'more-horizontal': require('../../assets/icons/ui/more-horizontal.png'),
-    'more-vertical': require('../../assets/icons/ui/more-vertical.png'),
-    notification: require('../../assets/icons/ui/notification.png'),
-    offline: require('../../assets/icons/ui/offline.png'),
-    paperclip: require('../../assets/icons/ui/paperclip.png'),
-    pin: require('../../assets/icons/ui/pin.png'),
-    plus: require('../../assets/icons/ui/plus.png'),
-    print: require('../../assets/icons/ui/print.png'),
-    profile: require('../../assets/icons/ui/profile.png'),
-    'progress-ring': require('../../assets/icons/ui/progress-ring.png'),
-    'radio-empty': require('../../assets/icons/ui/radio-empty.png'),
-    'radio-selected': require('../../assets/icons/ui/radio-selected.png'),
-    redo: require('../../assets/icons/ui/redo.png'),
-    refresh: require('../../assets/icons/ui/refresh.png'),
-    reorder: require('../../assets/icons/ui/reorder.png'),
-    reply: require('../../assets/icons/ui/reply.png'),
-    restore: require('../../assets/icons/ui/restore.png'),
-    save: require('../../assets/icons/ui/save.png'),
-    search: require('../../assets/icons/ui/search.png'),
-    send: require('../../assets/icons/ui/send.png'),
-    share: require('../../assets/icons/ui/share.png'),
-    signal: require('../../assets/icons/ui/signal.png'),
-    sliders: require('../../assets/icons/ui/sliders.png'),
-    sort: require('../../assets/icons/ui/sort.png'),
-    swap: require('../../assets/icons/ui/swap.png'),
-    tag: require('../../assets/icons/ui/tag.png'),
-    'toggle-off': require('../../assets/icons/ui/toggle-off.png'),
-    'toggle-on': require('../../assets/icons/ui/toggle-on.png'),
-    trends: require('../../assets/icons/ui/trends.png'),
-    unlink: require('../../assets/icons/ui/unlink.png'),
-    upload: require('../../assets/icons/ui/upload.png'),
-    warning: require('../../assets/icons/ui/warning.png'),
-    wifi: require('../../assets/icons/ui/wifi.png'),
-    'zoom-in': require('../../assets/icons/ui/zoom-in.png'),
-    'zoom-out': require('../../assets/icons/ui/zoom-out.png'),
+    get archive() {
+      return require('../../assets/icons/ui/archive.png')
+    },
+    get 'arrow-down'() {
+      return require('../../assets/icons/ui/arrow-down.png')
+    },
+    get 'arrow-left'() {
+      return require('../../assets/icons/ui/arrow-left.png')
+    },
+    get 'arrow-right'() {
+      return require('../../assets/icons/ui/arrow-right.png')
+    },
+    get 'arrow-up'() {
+      return require('../../assets/icons/ui/arrow-up.png')
+    },
+    get 'badge-count'() {
+      return require('../../assets/icons/ui/badge-count.png')
+    },
+    get battery() {
+      return require('../../assets/icons/ui/battery.png')
+    },
+    get bookmark() {
+      return require('../../assets/icons/ui/bookmark.png')
+    },
+    get 'calendar-view'() {
+      return require('../../assets/icons/ui/calendar-view.png')
+    },
+    get check() {
+      return require('../../assets/icons/ui/check.png')
+    },
+    get 'checkbox-checked'() {
+      return require('../../assets/icons/ui/checkbox-checked.png')
+    },
+    get 'checkbox-empty'() {
+      return require('../../assets/icons/ui/checkbox-empty.png')
+    },
+    get checklist() {
+      return require('../../assets/icons/ui/checklist.png')
+    },
+    get 'chevron-down'() {
+      return require('../../assets/icons/ui/chevron-down.png')
+    },
+    get 'chevron-left'() {
+      return require('../../assets/icons/ui/chevron-left.png')
+    },
+    get 'chevron-right'() {
+      return require('../../assets/icons/ui/chevron-right.png')
+    },
+    get 'chevron-up'() {
+      return require('../../assets/icons/ui/chevron-up.png')
+    },
+    get close() {
+      return require('../../assets/icons/ui/close.png')
+    },
+    get 'cloud-download'() {
+      return require('../../assets/icons/ui/cloud-download.png')
+    },
+    get 'cloud-upload'() {
+      return require('../../assets/icons/ui/cloud-upload.png')
+    },
+    get delete() {
+      return require('../../assets/icons/ui/delete.png')
+    },
+    get diary() {
+      return require('../../assets/icons/ui/diary.png')
+    },
+    get download() {
+      return require('../../assets/icons/ui/download.png')
+    },
+    get duplicate() {
+      return require('../../assets/icons/ui/duplicate.png')
+    },
+    get edit() {
+      return require('../../assets/icons/ui/edit.png')
+    },
+    get 'empty-box'() {
+      return require('../../assets/icons/ui/empty-box.png')
+    },
+    get expand() {
+      return require('../../assets/icons/ui/expand.png')
+    },
+    get export() {
+      return require('../../assets/icons/ui/export.png')
+    },
+    get filter() {
+      return require('../../assets/icons/ui/filter.png')
+    },
+    get folder() {
+      return require('../../assets/icons/ui/folder.png')
+    },
+    get 'grid-view'() {
+      return require('../../assets/icons/ui/grid-view.png')
+    },
+    get home() {
+      return require('../../assets/icons/ui/home.png')
+    },
+    get import() {
+      return require('../../assets/icons/ui/import.png')
+    },
+    get info() {
+      return require('../../assets/icons/ui/info.png')
+    },
+    get link() {
+      return require('../../assets/icons/ui/link.png')
+    },
+    get 'list-view'() {
+      return require('../../assets/icons/ui/list-view.png')
+    },
+    get locate() {
+      return require('../../assets/icons/ui/locate.png')
+    },
+    get location() {
+      return require('../../assets/icons/ui/location.png')
+    },
+    get mail() {
+      return require('../../assets/icons/ui/mail.png')
+    },
+    get map() {
+      return require('../../assets/icons/ui/map.png')
+    },
+    get menu() {
+      return require('../../assets/icons/ui/menu.png')
+    },
+    get minus() {
+      return require('../../assets/icons/ui/minus.png')
+    },
+    get 'more-horizontal'() {
+      return require('../../assets/icons/ui/more-horizontal.png')
+    },
+    get 'more-vertical'() {
+      return require('../../assets/icons/ui/more-vertical.png')
+    },
+    get notification() {
+      return require('../../assets/icons/ui/notification.png')
+    },
+    get offline() {
+      return require('../../assets/icons/ui/offline.png')
+    },
+    get paperclip() {
+      return require('../../assets/icons/ui/paperclip.png')
+    },
+    get pin() {
+      return require('../../assets/icons/ui/pin.png')
+    },
+    get plus() {
+      return require('../../assets/icons/ui/plus.png')
+    },
+    get print() {
+      return require('../../assets/icons/ui/print.png')
+    },
+    get profile() {
+      return require('../../assets/icons/ui/profile.png')
+    },
+    get 'progress-ring'() {
+      return require('../../assets/icons/ui/progress-ring.png')
+    },
+    get 'radio-empty'() {
+      return require('../../assets/icons/ui/radio-empty.png')
+    },
+    get 'radio-selected'() {
+      return require('../../assets/icons/ui/radio-selected.png')
+    },
+    get redo() {
+      return require('../../assets/icons/ui/redo.png')
+    },
+    get refresh() {
+      return require('../../assets/icons/ui/refresh.png')
+    },
+    get reorder() {
+      return require('../../assets/icons/ui/reorder.png')
+    },
+    get reply() {
+      return require('../../assets/icons/ui/reply.png')
+    },
+    get restore() {
+      return require('../../assets/icons/ui/restore.png')
+    },
+    get save() {
+      return require('../../assets/icons/ui/save.png')
+    },
+    get search() {
+      return require('../../assets/icons/ui/search.png')
+    },
+    get send() {
+      return require('../../assets/icons/ui/send.png')
+    },
+    get share() {
+      return require('../../assets/icons/ui/share.png')
+    },
+    get signal() {
+      return require('../../assets/icons/ui/signal.png')
+    },
+    get sliders() {
+      return require('../../assets/icons/ui/sliders.png')
+    },
+    get sort() {
+      return require('../../assets/icons/ui/sort.png')
+    },
+    get swap() {
+      return require('../../assets/icons/ui/swap.png')
+    },
+    get tag() {
+      return require('../../assets/icons/ui/tag.png')
+    },
+    get 'toggle-off'() {
+      return require('../../assets/icons/ui/toggle-off.png')
+    },
+    get 'toggle-on'() {
+      return require('../../assets/icons/ui/toggle-on.png')
+    },
+    get trends() {
+      return require('../../assets/icons/ui/trends.png')
+    },
+    get unlink() {
+      return require('../../assets/icons/ui/unlink.png')
+    },
+    get upload() {
+      return require('../../assets/icons/ui/upload.png')
+    },
+    get warning() {
+      return require('../../assets/icons/ui/warning.png')
+    },
+    get wifi() {
+      return require('../../assets/icons/ui/wifi.png')
+    },
+    get 'zoom-in'() {
+      return require('../../assets/icons/ui/zoom-in.png')
+    },
+    get 'zoom-out'() {
+      return require('../../assets/icons/ui/zoom-out.png')
+    },
   },
 } as const
 

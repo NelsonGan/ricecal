@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router'
+import { useIsFocused, useRouter } from 'expo-router'
 import { type ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, type TextInputInstance, View } from 'react-native'
@@ -12,6 +12,7 @@ import {
   useVideoImportQuota,
 } from '@/data'
 import { openPaywall, proFeatureTitle } from '@/data/refusals'
+import { ReadsWhileShown } from '@/data/while-shown'
 import { InlineCamera } from '@/features/logging'
 import { useRequirePro } from '@/features/paywall'
 import {
@@ -65,7 +66,20 @@ const SKELETON_CARDS = ['c1', 'c2', 'c3', 'c4'] as const
  * under the shelf control. It made the top of the tab busy for a shelf most
  * people keep short, and search already narrows it, so it went.
  */
+/**
+ * None of the shelf reads while the tab is hidden or covered, as on Trends (see
+ * `ReadsWhileShown`): once visited, every return to the app refetched the shelf,
+ * the recipe count and the video quota behind whichever tab was in front.
+ */
 export default function RecipesTab() {
+  return (
+    <ReadsWhileShown shown={useIsFocused()}>
+      <RecipesTabContent />
+    </ReadsWhileShown>
+  )
+}
+
+function RecipesTabContent() {
   const { t } = useTranslation(['recipes', 'common', 'paywall', 'logging'])
   const router = useRouter()
   const requirePro = useRequirePro()

@@ -25,6 +25,7 @@ const mockRequirePro = jest.fn()
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, canDismiss: () => false, replace: mockPush }),
+  useIsFocused: () => true,
 }))
 
 jest.mock('@/features/logging', () => {

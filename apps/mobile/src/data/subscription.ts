@@ -8,7 +8,7 @@ import {
   type StoreEntitlement,
 } from '@/lib/revenuecat'
 import { supabase } from '@/lib/supabase'
-import { unwrapMaybe, unwrapOne } from './client'
+import { OWN_WRITES_STALE_MS, unwrapMaybe, unwrapOne } from './client'
 import { keys } from './keys'
 import { fetchPlanPrices } from './purchases'
 import { useSession, useUserId } from './session'
@@ -39,6 +39,12 @@ export function useSubscription() {
           .eq('user_id', userId as string)
           .maybeSingle(),
       ),
+    // Five minutes, like the rows this phone writes. Everything that changes it
+    // tells the app first: a purchase, a restore and the store's own listener
+    // (`useEntitlementSync`) all invalidate it, and a row that disagrees with
+    // the store is healed. At thirty seconds it was refetched on nearly every
+    // return to the app to learn nothing.
+    staleTime: OWN_WRITES_STALE_MS,
   })
 }
 

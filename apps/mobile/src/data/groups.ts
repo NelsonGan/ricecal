@@ -387,13 +387,22 @@ const detailsKey = (userId: string, groupId: string) =>
 const suggestionsKey = (userId: string, groupId: string) =>
   keys.groupsRead(userId, 'group_invite_suggestions', { groupId })
 
-export function useMyGroups() {
+/**
+ * The viewer's groups. `shown: false` from a screen that is mounted but behind
+ * another, as Social is behind Today: the list is then only marked stale by a
+ * meal (`invalidateGroupBoards`) and by a return to the app, and the screen
+ * asks again when it is next shown. Each meal logged, and each return to the
+ * app, used to refetch it behind whichever tab was in front.
+ */
+export function useMyGroups({ shown = true }: { shown?: boolean } = {}) {
   const userId = useUserId()
   return useQuery({
     queryKey: keys.groupsRead(userId, 'my_groups'),
     queryFn: async ({ signal }) =>
       (await rpc('my_groups', undefined, signal)) as unknown as GroupSummary[],
     ...LIVE,
+    meta: { shown },
+    refetchOnWindowFocus: shown,
   })
 }
 
@@ -420,6 +429,11 @@ export function useGroupInviteCount() {
     queryFn: async ({ signal }) => await rpc('group_invite_count', undefined, signal),
     refetchInterval: 5 * 60_000,
     ...LIVE,
+    // Stale on the same five minutes it polls at. With the fifteen seconds
+    // every live group read uses, each return to the app and each group
+    // invalidation asked again, about eight times a day per account, for a
+    // number the push and the poll already keep current.
+    staleTime: 5 * 60_000,
   })
 }
 

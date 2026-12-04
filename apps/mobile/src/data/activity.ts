@@ -217,21 +217,30 @@ export function toConnection(row: Tables<'health_connections'>): HealthConnectio
  */
 export function useActivityDay(date: string) {
   const userId = useUserId()
+  const queryClient = useQueryClient()
 
   return useQuery({
     queryKey: keys.activityDay(userId, date),
     queryFn: async (): Promise<ActivityDay | null> => {
-      const [result, manual] = await Promise.all([
+      // The day's sessions through their own query rather than a read of the
+      // manual ones beside it: Today shows that list under the ring, so the
+      // two used to fetch the same rows twice on every refresh. `staleTime: 0`
+      // so a cached list is never summed in place of a fresh one; a fetch the
+      // list has in flight is shared instead of repeated.
+      const [result, sessions] = await Promise.all([
         supabase
           .from('activity_days')
           .select('*')
           .eq('user_id', userId)
           .eq('log_date', date)
           .maybeSingle(),
-        manualKcalByDay(userId, date, date),
+        queryClient.fetchQuery({ ...sessionsQuery(userId, date), staleTime: 0 }),
       ])
       const row = unwrapMaybe(result)
-      return withManual(date, row ? toDay(row) : null, manual.get(date) ?? 0)
+      const manual = sessions
+        .filter((session) => session.provider === 'manual')
+        .reduce((sum, session) => sum + session.activeKcal, 0)
+      return withManual(date, row ? toDay(row) : null, manual)
     },
   })
 }
@@ -301,8 +310,12 @@ export function usePrefetchActivityDays(from: string, to: string) {
  */
 export function useActivitySessions(date: string | null, limit = 100) {
   const userId = useUserId()
+  return useQuery(sessionsQuery(userId, date, limit))
+}
 
-  return useQuery({
+/** The query behind `useActivitySessions`, shared with `useActivityDay`. */
+function sessionsQuery(userId: string, date: string | null, limit = 100) {
+  return {
     queryKey: keys.activitySessions(userId, date),
     queryFn: async (): Promise<ActivitySession[]> => {
       const query = supabase
@@ -315,7 +328,7 @@ export function useActivitySessions(date: string | null, limit = 100) {
       const rows = unwrap(await (date ? query.eq('log_date', date) : query))
       return rows.map(toSession)
     },
-  })
+  }
 }
 
 export function useActivitySession(id: string | undefined) {

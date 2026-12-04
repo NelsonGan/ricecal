@@ -6,6 +6,7 @@ import {
   type Entry,
   type Food,
   type Recipe,
+  rememberPickedFood,
   useFoodSearch,
   useRecentFoods,
   useRecipes,
@@ -420,6 +421,7 @@ export function FoodSearchPanel({
                     // `pnpm foods:gate` grades against thirty fixed queries: a
                     // ranking that is working puts most picks at position one.
                     track('Food Picked', { position: index + 1, results: results.length })
+                    rememberPickedFood(food)
                     onPick(food, { query, tracked: lastTracked.current === typed.trim() })
                   }}
                 />

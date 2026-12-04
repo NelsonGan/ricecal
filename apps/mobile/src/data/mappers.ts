@@ -85,9 +85,7 @@ export function toServings(json: FoodDetailsRow['servings']): Serving[] {
   })
 }
 
-export type FoodStats = { timesLogged: number }
-
-export function toFood(row: FoodDetailsRow, stats?: FoodStats | undefined): Food {
+export function toFood(row: FoodDetailsRow): Food {
   const parsed = toServings(row.servings)
   // NEVER EMPTY. `toServings` drops anything without a string id and label, so
   // a row whose portions are missing or malformed arrives here as `[]` — and
@@ -127,7 +125,6 @@ export function toFood(row: FoodDetailsRow, stats?: FoodStats | undefined): Food
       sodium: optionalNumber(row.sodium_mg),
     },
     verified: row.verified ?? false,
-    timesLogged: stats?.timesLogged,
     servingGrams: optionalNumber(row.serving_g),
     barcode: row.barcode ?? undefined,
     sourceAttribution: row.source_attribution ?? undefined,

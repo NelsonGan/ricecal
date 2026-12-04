@@ -29,14 +29,21 @@ export function SocialGroups({ inView }: { inView: boolean }) {
   const { t } = useTranslation('groups')
   const router = useRouter()
   const userId = useUserId()
-  const groups = useMyGroups()
+  const groups = useMyGroups({ shown: useIsFocused() })
   const invites = useGroupInviteCount()
   const inviteCount = invites.data ?? 0
   // The count polls slowly; coming back to the tab is a good moment to ask again.
+  // So is the list, which reads nothing while the tab is behind another one,
+  // when it is stale. Read through a ref: as a dependency, the list turning
+  // stale while the tab is in front would refetch it, a poll nobody asked for.
+  const groupsStale = useRef(false)
+  groupsStale.current = groups.isStale
+  const refetchGroups = groups.refetch
   useFocusEffect(
     useCallback(() => {
       void invites.refetch()
-    }, [invites.refetch]),
+      if (groupsStale.current) void refetchGroups()
+    }, [invites.refetch, refetchGroups]),
   )
   const remembered = useOpenGroup(userId)
   const list = groups.data ?? []
