@@ -406,7 +406,8 @@ select is(
                 ('social_rate_limits'), ('groups'), ('group_members'), ('group_invites'),
                 ('group_reactions'), ('group_nudges'), ('group_messages'),
                 ('group_message_reports'), ('group_reports'), ('push_tokens'),
-                ('scan_experiment_window'), ('free_scan_overrides')) expected(table_name)
+                ('scan_experiment_window'), ('free_scan_overrides'),
+                ('hosted_prompt_cache')) expected(table_name)
    join pg_catalog.pg_class c on c.relname = expected.table_name
    join pg_catalog.pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
    where c.relrowsecurity
@@ -424,8 +425,8 @@ select is(
                           ('MAINTAIN')) privileges(privilege_name)
        where pg_catalog.has_table_privilege(roles.role_name, c.oid, privileges.privilege_name)
      )),
-  20,
-  'all twenty service-only tables deny every client privilege and every client row'
+  21,
+  'all twenty-one service-only tables deny every client privilege and every client row'
 );
 
 select is(

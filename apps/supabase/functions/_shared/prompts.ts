@@ -207,12 +207,25 @@ function storeAccess(): { url: string; key: string } | null {
 }
 
 let stored: Promise<Map<PromptName, Cached>> | null = null
+/** When a failed read may be tried again; 0 while the last one worked. */
+let storeRetryAt = 0
+const STORE_RETRY_MS = 60_000
 
-/** Every stored prompt, read once per isolate. Empty when the table cannot be read. */
-function readStore(): Promise<Map<PromptName, Cached>> {
+/**
+ * Every stored prompt, read once per isolate. Empty when the table cannot be
+ * read, and read again a minute later: one blip on an isolate's first call
+ * would otherwise send every call it serves to PostHog until it is recycled.
+ */
+function readStore(now: number): Promise<Map<PromptName, Cached>> {
+  if (stored && storeRetryAt && now >= storeRetryAt) stored = null
   stored ??= (async () => {
+    storeRetryAt = 0
     const access = storeAccess()
     if (!access) return new Map()
+    const failed = () => {
+      storeRetryAt = now + STORE_RETRY_MS
+      return new Map<PromptName, Cached>()
+    }
     try {
       const res = await fetch(
         `${access.url}/rest/v1/hosted_prompt_cache?select=name,version,template,fetched_at`,
@@ -223,7 +236,7 @@ function readStore(): Promise<Map<PromptName, Cached>> {
       )
       if (!res.ok) {
         await res.body?.cancel()
-        return new Map()
+        return failed()
       }
       const rows = (await res.json()) as {
         name?: unknown
@@ -251,10 +264,18 @@ function readStore(): Promise<Map<PromptName, Cached>> {
       }
       return found
     } catch {
-      return new Map()
+      return failed()
     }
   })()
   return stored
+}
+
+/**
+ * Starts the store read, for a function to call before its own checks so a
+ * new isolate's one read overlaps them instead of following them. Never throws.
+ */
+export function warmPrompts(now = Date.now()): void {
+  void readStore(now)
 }
 
 /** Work that may finish after the response: kept alive on the edge runtime. */
@@ -264,30 +285,35 @@ function inBackground(work: Promise<unknown>) {
   runtime?.waitUntil?.(work)
 }
 
-/** A fresh answer from PostHog, for the next isolate. Best effort, never awaited. */
-function writeStore(name: PromptName, fetched: { template: string; version: number }) {
+/**
+ * A fresh answer from PostHog, for the next isolate. Best effort: the promise
+ * never rejects, and the caller keeps it alive in the background rather than
+ * awaiting it.
+ */
+function persistStore(
+  name: PromptName,
+  fetched: { template: string; version: number },
+): Promise<void> {
   const access = storeAccess()
-  if (!access) return
-  inBackground(
-    fetch(`${access.url}/rest/v1/hosted_prompt_cache?on_conflict=name`, {
-      method: 'POST',
-      headers: {
-        apikey: access.key,
-        Authorization: `Bearer ${access.key}`,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates,return=minimal',
-      },
-      body: JSON.stringify({
-        name,
-        version: fetched.version,
-        template: fetched.template,
-        fetched_at: new Date().toISOString(),
-      }),
-      signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
-    })
-      .then((res) => res.body?.cancel())
-      .catch(() => {}),
-  )
+  if (!access) return Promise.resolve()
+  return fetch(`${access.url}/rest/v1/hosted_prompt_cache?on_conflict=name`, {
+    method: 'POST',
+    headers: {
+      apikey: access.key,
+      Authorization: `Bearer ${access.key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal',
+    },
+    body: JSON.stringify({
+      name,
+      version: fetched.version,
+      template: fetched.template,
+      fetched_at: new Date().toISOString(),
+    }),
+    signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
+  })
+    .then((res) => res.body?.cancel())
+    .catch(() => {})
 }
 
 /**
@@ -300,7 +326,8 @@ function refreshBehind(name: PromptName, cached: Cached, now: number) {
     fetchShared(name).then((fetched) => {
       if ('template' in fetched) {
         cache.set(name, { ...fetched, fetchedAt: now, retryAt: 0 })
-        writeStore(name, fetched)
+        // Returned, so the one background promise also covers the write.
+        return persistStore(name, fetched)
       } else {
         cached.retryAt = now + RETRY_AFTER_FAILURE_MS
       }
@@ -329,7 +356,7 @@ async function resolvePart(
 ): Promise<{ text: string; prompt: ResolvedPrompt }> {
   let cached = cache.get(part.name)
   if (!cached) {
-    const kept = (await readStore()).get(part.name)
+    const kept = (await readStore(now)).get(part.name)
     if (kept) {
       cached = { ...kept }
       cache.set(part.name, cached)
@@ -357,7 +384,7 @@ async function resolvePart(
     const fresh = { ...fetched, fetchedAt: now, retryAt: 0 }
     cache.set(part.name, fresh)
     missedUntil.delete(part.name)
-    writeStore(part.name, fetched)
+    inBackground(persistStore(part.name, fetched))
     return fromCache(fresh)
   }
   missedUntil.set(part.name, { until: now + RETRY_AFTER_FAILURE_MS, reason: fetched.miss })
@@ -377,6 +404,7 @@ export async function resolveSystem(
 export function clearPromptCache(): void {
   cache.clear()
   stored = null
+  storeRetryAt = 0
   missedUntil.clear()
   inFlight.clear()
   warnedNoKey = false

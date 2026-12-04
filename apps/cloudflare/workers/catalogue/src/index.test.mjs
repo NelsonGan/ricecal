@@ -131,6 +131,12 @@ test('/search answers a repeat from the edge cache, and asks D1 when told no-cac
     assert.deepEqual(await repeat.json(), { ok: true, foods: [] })
     assert.equal(env.DB.batches, 1, 'a repeat is answered from the cache')
 
+    await ask('Nasi  Lemak ')
+    assert.equal(env.DB.batches, 1, 'the same words, capitalized and spaced, share the entry')
+
+    await ask(' ? ')
+    assert.equal(env.DB.batches, 1, 'a query of punctuation never reaches D1')
+
     await ask('nasi lemak', { 'cache-control': 'no-cache' })
     assert.equal(env.DB.batches, 2, 'no-cache reads D1')
 

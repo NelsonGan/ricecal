@@ -19,6 +19,7 @@
 // nothing fits, and the row on Today offers another go.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { writeBehind } from './background.ts'
 import { type CatalogueFood, type CatalogueProduct, searchFoods } from './catalogue.ts'
 import type { Meter } from './entitlement.ts'
 import { iconFor } from './icon-match.ts'
@@ -508,9 +509,13 @@ function estimateRow(input: {
   }
 }
 
-async function recordMisses(db: SupabaseClient, scanId: string, queries: string[]) {
+/** Written behind the answer: only the catalogue backlog reads these. */
+function recordMisses(db: SupabaseClient, scanId: string, queries: string[]) {
   if (queries.length) {
-    await db.from('food_scan_misses').insert(queries.map((q) => ({ scan_id: scanId, query: q })))
+    writeBehind(
+      'cascade',
+      db.from('food_scan_misses').insert(queries.map((q) => ({ scan_id: scanId, query: q }))),
+    )
   }
 }
 
@@ -730,7 +735,7 @@ async function resolveByComponents(
     // the catalogue already answers well.
     const noAnswer =
       found !== null && (!rows.length || rows.every((r) => isWholeMealServing(r.serving_label)))
-    if (noAnswer) await recordMisses(db, scanId, [q])
+    if (noAnswer) recordMisses(db, scanId, [q])
 
     // No catalogue answer at this size: the model's figures become an estimate.
     // Macros are the model's when it gave them, else an Atwater-consistent
@@ -891,7 +896,7 @@ async function resolveByCount(
     // model alone: the weakest answer this path can give.
     trace?.push(`[cascade] count: no catalogue row for "${item.name}", priced from the model`)
   }
-  if (!rows.length && missed) await recordMisses(db, scanId, [missed])
+  if (!rows.length && missed) recordMisses(db, scanId, [missed])
 
   return { tier: fit ? 3 : 4, food: unitRow, quantity: item.count, displayLabel: item.name }
 }
@@ -935,7 +940,7 @@ async function resolveByDish(
     if (candidates.length) break
     if (found !== null) missed.push(q)
   }
-  await recordMisses(db, scanId, missed)
+  recordMisses(db, scanId, missed)
 
   // Zero rows and "the verifier rejected all of them" are one outcome: this
   // tier has no answer, so fall through rather than settle for a near miss.

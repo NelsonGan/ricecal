@@ -206,7 +206,9 @@ Deno.test(
  * service role set so the store is used. Returns what each side was asked.
  */
 function withStore(
-  rows: { name: string; version: number; template: string; fetched_at: string }[],
+  rows:
+    | { name: string; version: number; template: string; fetched_at: string }[]
+    | (() => Response),
   posthog: () => Response | Promise<Response>,
   fn: (asked: { posthog: string[]; reads: number; writes: unknown[] }) => Promise<void>,
 ) {
@@ -224,7 +226,9 @@ function withStore(
           return Promise.resolve(new Response(null, { status: 201 }))
         }
         asked.reads++
-        return Promise.resolve(new Response(JSON.stringify(rows), { status: 200 }))
+        return Promise.resolve(
+          typeof rows === 'function' ? rows() : new Response(JSON.stringify(rows), { status: 200 }),
+        )
       }
       asked.posthog.push(decodeURIComponent(url.match(/llm_prompts\/name\/([^/]+)\//)?.[1] ?? ''))
       return Promise.resolve(posthog())
@@ -289,6 +293,44 @@ Deno.test(
       assertEquals(asked.posthog.length, 1)
     },
   ),
+)
+
+Deno.test(
+  'a store that failed to answer is read again a minute later, not for the life of the isolate',
+  (() => {
+    let status = 503
+    const stored = [
+      {
+        name: 'analyse-photo',
+        version: 9,
+        template: 'stored',
+        fetched_at: new Date().toISOString(),
+      },
+    ]
+    return withStore(
+      () =>
+        status === 200
+          ? new Response(JSON.stringify(stored), { status })
+          : new Response('down', { status }),
+      () => hosted('fetched', 1),
+      async (asked) => {
+        const now = Date.now()
+        const pick = hostedSystem({ name: 'pick-candidate', bundled: 'code' })
+        await resolveSystem(pick, now)
+        await resolveSystem(hostedSystem({ name: 'describe-meal', bundled: 'code' }), now + 1_000)
+        // Not hammered while it is down.
+        assertEquals(asked.reads, 1)
+        status = 200
+        const later = await resolveSystem(
+          hostedSystem({ name: 'analyse-photo', bundled: 'code' }),
+          now + 61_000,
+        )
+        assertEquals(asked.reads, 2)
+        assertEquals(later.text, 'stored')
+        assertEquals(asked.posthog.includes('analyse-photo'), false)
+      },
+    )
+  })(),
 )
 
 Deno.test(

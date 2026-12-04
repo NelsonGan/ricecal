@@ -245,11 +245,13 @@ const APP_SEARCH_CACHE_SECONDS = 3600
  *
  * The answer is the same for every caller, so the app's keystrokes ("n", "na",
  * "nas") and the scan cascade's parts ("rice", "egg") share it: a hit skips
- * the four-arm D1 batch and the details read behind it. Keyed on exactly what
- * `search` reads, the bounded query as typed and the limit.
+ * the four-arm D1 batch and the details read behind it. Keyed on the
+ * normalized query, which is all `search` reads, so "Nasi lemak" from a
+ * capitalizing keyboard and "nasi lemak" from the cascade are one entry.
  *
  * `Cache-Control: no-cache` asks D1 itself, for `pnpm foods:gate`, which grades
  * the ranking and must not grade an hour-old answer to a change it is testing.
+ * Only the service token may ask; from an app it is ignored.
  */
 async function cachedSearch(
   request: Request,
@@ -257,13 +259,16 @@ async function cachedSearch(
   ctx: ExecutionContext,
   q: string,
   limit: number,
+  isService: boolean,
 ): Promise<Response> {
   const bounded = asTyped(q.length > MAX_QUERY_CHARS ? q.slice(0, MAX_QUERY_CHARS) : q)
+  const qn = normalize(bounded)
+  if (!qn) return json({ ok: true, foods: [] })
   const key = new Request(
-    `https://catalogue.ricecal.app/app/search?q=${encodeURIComponent(bounded)}&limit=${limit}`,
+    `https://catalogue.ricecal.app/app/search?q=${encodeURIComponent(qn)}&limit=${limit}`,
   )
   const cache = typeof caches === 'undefined' ? null : caches.default
-  const fresh = /no-cache/i.test(request.headers.get('cache-control') ?? '')
+  const fresh = isService && /no-cache/i.test(request.headers.get('cache-control') ?? '')
   if (cache && !fresh) {
     const hit = await cache.match(key)
     if (hit)
@@ -860,8 +865,11 @@ export default {
 
         case '/search': {
           const q = url.searchParams.get('q') ?? ''
-          const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 50), 1), 200)
-          return await cachedSearch(request, env, ctx, q, limit)
+          // A limit that is not a number is the default, not a cache entry of
+          // its own (`Math.max(NaN, 1)` is NaN).
+          const asked = Math.trunc(Number(url.searchParams.get('limit') ?? 50))
+          const limit = Number.isFinite(asked) ? Math.min(Math.max(asked, 1), 200) : 50
+          return await cachedSearch(request, env, ctx, q, limit, isService)
         }
 
         // One dish by id, for a screen that already knows which row it wants.

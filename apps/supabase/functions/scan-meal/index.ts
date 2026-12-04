@@ -31,6 +31,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { signedIn } from '../_shared/auth.ts'
+import { writeBehind } from '../_shared/background.ts'
 import { gtin14 } from '../_shared/barcode.ts'
 import {
   describe,
@@ -64,6 +65,7 @@ import {
 import { readLocation } from '../_shared/location.ts'
 import { readLoggedAt } from '../_shared/logged-at.ts'
 import { readSessionId } from '../_shared/posthog.ts'
+import { warmPrompts } from '../_shared/prompts.ts'
 import { ownsKey, readObject } from '../_shared/r2.ts'
 
 type ScanRequest = {
@@ -118,6 +120,10 @@ type ScanRequest = {
 }
 
 Deno.serve(async (req: Request) => {
+  // A new isolate's one read of the stored prompts, under the sign-in check and
+  // the scan limit rather than after them. Once per isolate, so free to start
+  // before the caller is known.
+  warmPrompts()
   const caller = await signedIn(req)
   if (caller instanceof Response) return caller
   const { userId } = caller
@@ -282,7 +288,8 @@ Deno.serve(async (req: Request) => {
           location,
           loggedAt,
         })
-        afterResponse(
+        writeBehind(
+          'scan-meal',
           db.from('food_scan_items').insert({
             user_id: userId,
             scan_id: scanId,
@@ -398,7 +405,8 @@ Deno.serve(async (req: Request) => {
       // the catalogue-widening backlog, so losing it because the scan failed
       // would lose exactly the scans worth looking at. Behind the answer, as
       // below.
-      afterResponse(
+      writeBehind(
+        'scan-meal',
         db.from('food_scan_items').insert({
           user_id: userId,
           scan_id: scanId,
@@ -452,7 +460,8 @@ Deno.serve(async (req: Request) => {
       // The eval row: what the model claimed, what was accepted, which tier.
       // Written behind the answer: nothing the app shows reads it, and a
       // failed insert was never checked here anyway.
-      afterResponse(
+      writeBehind(
+        'scan-meal',
         db.from('food_scan_items').insert({
           user_id: userId,
           scan_id: scanId,
@@ -498,20 +507,3 @@ Deno.serve(async (req: Request) => {
     })
   }
 })
-
-/**
- * A write the answer does not depend on, finished after the response is sent
- * (`EdgeRuntime.waitUntil`). A failure is logged rather than thrown, as an
- * unchecked insert's always was.
- */
-function afterResponse(work: PromiseLike<{ error: unknown }>) {
-  const settled = Promise.resolve(work).then(
-    ({ error }) => {
-      if (error) console.error('[scan-meal] eval row not written', error)
-    },
-    (error) => console.error('[scan-meal] eval row not written', error),
-  )
-  const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
-    .EdgeRuntime
-  runtime?.waitUntil?.(settled)
-}

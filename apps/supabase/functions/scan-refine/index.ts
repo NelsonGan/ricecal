@@ -74,6 +74,7 @@ import {
   mockActive,
 } from '../_shared/llm.ts'
 import { readSessionId } from '../_shared/posthog.ts'
+import { warmPrompts } from '../_shared/prompts.ts'
 import { findRefinePart, matchingRefineParts, pricedReplacement } from '../_shared/refine.ts'
 
 type RefineRequest = {
@@ -230,6 +231,10 @@ async function rebuildFromParts(
 }
 
 Deno.serve(async (req: Request) => {
+  // A new isolate's one read of the stored prompts, under the sign-in check and
+  // the scan limit rather than after them. Once per isolate, so free to start
+  // before the caller is known.
+  warmPrompts()
   const caller = await signedIn(req)
   if (caller instanceof Response) return caller
   const { userId } = caller
@@ -261,7 +266,8 @@ Deno.serve(async (req: Request) => {
   //
   // The entry and its parts are asked for now and read after, so the two reads
   // overlap the entitlement and the claim instead of following them. Nothing
-  // they return is used, or answered with, before the ownership check below.
+  // they return is used, or answered with, before the ownership check below;
+  // the owner filter means another person's row is never even fetched.
   const entryRead = Promise.resolve(
     db
       .from('food_logs')
@@ -272,10 +278,19 @@ Deno.serve(async (req: Request) => {
           'food_log_ingredients(id, quantity, grams, serving_label, display_label, item_name)',
       )
       .eq('id', body.food_log_id)
-      .single(),
+      .eq('user_id', userId)
+      .maybeSingle(),
   )
-  const partsRead = Promise.resolve(
-    db.from('food_log_ingredient_details').select('id, kcal').eq('food_log_id', body.food_log_id),
+  // Behind the entry rather than beside it: most entries are one dish with no
+  // parts, and for those there is nothing to read.
+  const partsRead = entryRead.then(
+    async ({ data }): Promise<{ data: Array<{ id: string; kcal: number | null }> | null }> =>
+      (data as RefineEntry | null)?.food_log_ingredients?.length
+        ? await db
+            .from('food_log_ingredient_details')
+            .select('id, kcal')
+            .eq('food_log_id', body.food_log_id)
+        : { data: [] },
   )
   try {
     await requireEntitlement(db, userId, 'refine')
@@ -329,8 +344,8 @@ Deno.serve(async (req: Request) => {
 
   // The breakdown WITH its numbers. The interpreter is asked for a calorie
   // delta for one part, and it cannot compute a fraction of a portion it has
-  // only been told the name of — see `RefineContext.ingredients`. Read beside
-  // the entry above; an entry with no parts finds none.
+  // only been told the name of — see `RefineContext.ingredients`. Read behind
+  // the entry above, and not at all when it has no parts.
   const partKcal = new Map<string, number>()
   if (parts.length) {
     const { data: rows } = await partsRead

@@ -539,9 +539,10 @@ The `auth` schema is **not** one of these. The diff tracks triggers on
 made the next diff emit `DROP TRIGGER` for it. It stays declarative, in
 `16_new_user.sql`.
 
-Twenty service-only tables (scan items and misses, groups and their chat,
+Twenty-one service-only tables (scan items and misses, groups and their chat,
 push tokens, recipe saves and imports, social counters and rate limits, job
-runs, the free-scan experiment's window, free scan overrides) have no
+runs, the free-scan experiment's window, free scan overrides, the functions'
+copy of the hosted prompts) have no
 client grant, no permissive policy and a restrictive `"Server only"` policy that
 denies every client row.
 `98_client_table_privileges.sql` also removes `TRUNCATE`, `REFERENCES`, `TRIGGER`
@@ -907,11 +908,14 @@ words.
 
 **Answers are kept at the edge for an hour.** `/search` is the same for every
 caller, so `cachedSearch` keeps each answer in the data centre's Cache API,
-keyed on the bounded query exactly as typed and the limit: the app's
+keyed on the normalized query (all `search` reads) and the limit: the app's
 keystrokes ("n", "na", "nas") and the scan cascade's parts ("rice", "egg")
-share them, and a hit skips both D1 batches. A dish imported or aliased shows
-up within the hour. `pnpm foods:gate` sends `Cache-Control: no-cache`, which
-asks D1 itself, so it never grades an hour-old ranking. The app no longer asks
+share them, "Nasi Lemak " from a capitalizing keyboard shares "nasi lemak",
+and a hit skips both D1 batches. A query that normalizes to nothing answers
+empty without D1. A dish imported or aliased shows up within the hour.
+`pnpm foods:gate` sends `Cache-Control: no-cache` with the service token, which
+asks D1 itself, so it never grades an hour-old ranking; from an app token the
+header is ignored. The app no longer asks
 Postgres anything after a search either: it used to read `user_food_stats` for
 the fifty results, one more sequential round trip per pause in typing, for a
 count no screen showed.
@@ -9493,7 +9497,9 @@ without a deploy.
   generations in the week to 4 December 2026), and each of those first waited
   on PostHog in the US: 0.8 to 1 s from Malaysia on a new connection, 2.5 s for
   a scan's three prompts. A new isolate now reads the table once (a few
-  milliseconds) and sends what it finds. A copy older than 30 minutes still
+  milliseconds, started by `scan-meal` and `scan-refine` before their own
+  checks so it overlaps them) and sends what it finds; a read that fails is
+  tried again a minute later rather than never. A copy older than 30 minutes still
   goes out, and PostHog is asked behind it (`EdgeRuntime.waitUntil`), so a
   label move reaches every call within 30 minutes and one more call. With
   nothing stored and no key, no answer within 3 seconds, an error, an empty
@@ -10137,6 +10143,9 @@ exception goes to PostHog error tracking (`lib/errors.ts`).
 **Scan quality belongs to Postgres.** `food_scan_items` records what the model
 claimed and where it landed, and `food_scan_misses` is the catalogue-widening
 backlog. Product analytics measures behaviour; those two measure the pipeline.
+Both are written after the scan answers (`_shared/background.ts`), since
+nothing the app shows reads them; a failed insert is logged, as it was never
+checked before either.
 
 ### The one identifier that names a person
 
