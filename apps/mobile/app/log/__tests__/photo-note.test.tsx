@@ -23,6 +23,7 @@ jest.mock('@/lib/navigation', () => ({ useBack: () => mockBack }))
 jest.mock('@/lib/analytics', () => ({ track: jest.fn(), dateOffset: () => 0 }))
 jest.mock('@/data', () => ({
   useSession: () => ({ session: {}, loading: false }),
+  useIdentity: () => ({ userId: 'note-taker', loading: false }),
   useUserId: () => 'note-taker',
   useLogFood: () => jest.fn(),
   useSnapFood: () => mockSnap,

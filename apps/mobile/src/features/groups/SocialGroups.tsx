@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +11,7 @@ import {
   useGroupInviteCount,
   useMyGroups,
 } from '@/data/groups'
+import { keys } from '@/data/keys'
 import { QueryNotice } from '@/features/social/components'
 import { useThemeColors } from '@/theme/useTheme'
 import { Button, Card, CountBadge, cn, Icon, ProgressBar, Skeleton, Tappable, Text } from '@/ui'
@@ -34,16 +36,18 @@ export function SocialGroups({ inView }: { inView: boolean }) {
   const inviteCount = invites.data ?? 0
   // The count polls slowly; coming back to the tab is a good moment to ask again.
   // So is the list, which reads nothing while the tab is behind another one,
-  // when it is stale. Read through a ref: as a dependency, the list turning
-  // stale while the tab is in front would refetch it, a poll nobody asked for.
-  const groupsStale = useRef(false)
-  groupsStale.current = groups.isStale
-  const refetchGroups = groups.refetch
+  // when it is stale. `cancelRefetch: false` because on a first visit the list's
+  // own mount fetch is already in flight, and a plain `refetch()` cancelled it
+  // and sent it again.
+  const queryClient = useQueryClient()
   useFocusEffect(
     useCallback(() => {
       void invites.refetch()
-      if (groupsStale.current) void refetchGroups()
-    }, [invites.refetch, refetchGroups]),
+      void queryClient.refetchQueries(
+        { queryKey: keys.groupsRead(userId, 'my_groups'), exact: true, stale: true },
+        { cancelRefetch: false },
+      )
+    }, [invites.refetch, queryClient, userId]),
   )
   const remembered = useOpenGroup(userId)
   const list = groups.data ?? []

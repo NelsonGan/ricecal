@@ -226,7 +226,10 @@ export function useActivityDay(date: string) {
       // manual ones beside it: Today shows that list under the ring, so the
       // two used to fetch the same rows twice on every refresh. `staleTime: 0`
       // so a cached list is never summed in place of a fresh one; a fetch the
-      // list has in flight is shared instead of repeated.
+      // list has in flight is shared instead of repeated. `retry: false`
+      // because the client default (2) would otherwise apply here too, and
+      // this query's own retries would repeat that whole loop: nine reads of a
+      // failing table before Today gave up.
       const [result, sessions] = await Promise.all([
         supabase
           .from('activity_days')
@@ -234,7 +237,7 @@ export function useActivityDay(date: string) {
           .eq('user_id', userId)
           .eq('log_date', date)
           .maybeSingle(),
-        queryClient.fetchQuery({ ...sessionsQuery(userId, date), staleTime: 0 }),
+        queryClient.fetchQuery({ ...sessionsQuery(userId, date), staleTime: 0, retry: false }),
       ])
       const row = unwrapMaybe(result)
       const manual = sessions

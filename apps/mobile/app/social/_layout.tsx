@@ -1,9 +1,9 @@
 import { Redirect, Stack } from 'expo-router'
-import { useSession } from '@/data'
+import { useIdentity } from '@/data'
 
 export default function SocialLayout() {
-  const { session, loading } = useSession()
+  const { userId, loading } = useIdentity()
   if (loading) return null
-  if (!session) return <Redirect href="/welcome" />
+  if (!userId) return <Redirect href="/welcome" />
   return <Stack screenOptions={{ headerShown: false }} />
 }

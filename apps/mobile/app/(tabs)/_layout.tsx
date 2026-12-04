@@ -8,7 +8,6 @@ import {
   useHealthAutoSync,
   useHealthConnection,
   useIdentity,
-  useSession,
   useUserId,
   useWorkoutOutbox,
 } from '@/data'
@@ -69,7 +68,7 @@ export const unstable_settings = { anchor: 'today' }
  * to find its triggers, which is why `NavBar` takes them as direct children.
  */
 export default function TabsLayout() {
-  const { session, loading } = useSession()
+  const { userId, loading } = useIdentity()
 
   // The other half of the guard at `/`. Signing out happens from inside these
   // tabs, so without this the user is left on a screen whose every query has
@@ -84,7 +83,7 @@ export default function TabsLayout() {
   // it, whenever the session went away while the tabs were mounted: signing
   // out, a token that failed to persist, or a Fast Refresh in development.
   if (loading) return null
-  if (!session) return <Redirect href="/sign-in" />
+  if (!userId) return <Redirect href="/sign-in" />
 
   return <SignedInTabs />
 }
