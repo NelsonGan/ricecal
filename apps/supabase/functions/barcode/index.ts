@@ -173,22 +173,27 @@ Deno.serve(async (req: Request) => {
   // and a miss-backlog write on every one. Claimed atomically in Postgres (see
   // `claim_barcode_scan`); a database blip lets the scan through uncounted,
   // which is the cheap direction to be wrong in for a lookup, not a purchase.
-  {
-    const { data: claim, error: claimError } = await admin
-      .rpc('claim_barcode_scan', { p_user: userId })
-      .maybeSingle<{ allowed: boolean; used: number; hourly_limit: number }>()
-    if (!claimError && claim && !claim.allowed) {
-      return json({ ok: false, error: 'too many scans, try again shortly' }, 429)
-    }
-  }
-
+  //
   // THE CATALOGUE IS IN D1 NOW, so this is where the lookup goes. It answers
   // for 3.2 million packaged products — ten times what Postgres could hold —
   // which is the whole reason for the move, and it means the live Open Food
   // Facts call below is now genuinely the exception rather than the common
   // case for anything outside Southeast Asia.
+  //
+  // The claim and the D1 probe go out together: the probe is one index read
+  // the claim was never protecting, and in turn they were two round trips
+  // before most scans could answer. A refused claim still answers 429, hit or
+  // not, and still stops Open Food Facts and the write below.
   {
-    const hit = await lookupBarcode(gtin)
+    const [{ data: claim, error: claimError }, hit] = await Promise.all([
+      admin
+        .rpc('claim_barcode_scan', { p_user: userId })
+        .maybeSingle<{ allowed: boolean; used: number; hourly_limit: number }>(),
+      lookupBarcode(gtin),
+    ])
+    if (!claimError && claim && !claim.allowed) {
+      return json({ ok: false, error: 'too many scans, try again shortly' }, 429)
+    }
     if (hit) return json({ ok: true, food: asFood(hit) })
   }
 
@@ -239,7 +244,8 @@ Deno.serve(async (req: Request) => {
   // The backlog. `found` is what separates "the catalogue was thin and the live
   // lookup covered for it" from "nobody anywhere knows this packet", and only
   // the second one is a job for a human.
-  await admin.from('barcode_misses').insert({ code: gtin, found: usable })
+  // After the answer rather than before it: someone is holding the packet up.
+  inBackground(admin.from('barcode_misses').insert({ code: gtin, found: usable }))
 
   if (!usable) return json({ ok: true, food: null })
 
@@ -261,9 +267,9 @@ Deno.serve(async (req: Request) => {
   }
 
   // Remembered in the catalogue so the next person to scan this packet gets the
-  // index probe. Not awaited for correctness — the answer is already in hand,
-  // and a failure to cache must never fail a scan.
-  await cacheProduct(fetched)
+  // index probe. Not waited on: the answer is already in hand, and a failure to
+  // cache must never fail a scan or hold it up.
+  inBackground(cacheProduct(fetched))
 
   return json({ ok: true, food: asFood(fetched, label) })
 })
@@ -340,4 +346,14 @@ function _round1(value: number | null, scale: number): number | null {
 /** Grams to milligrams, and null stays null: a missing figure is not a zero. */
 function _roundMg(value: number | null, scale: number): number | null {
   return value === null ? null : Math.round(value * 1000 * scale)
+}
+
+/** Work that may finish after the response, kept alive by the edge runtime. */
+function inBackground(work: PromiseLike<unknown>) {
+  const settled = Promise.resolve(work).catch((error) => {
+    console.error('[barcode] background write failed', error)
+  })
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+    .EdgeRuntime
+  runtime?.waitUntil?.(settled)
 }

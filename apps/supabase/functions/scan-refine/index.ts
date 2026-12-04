@@ -258,6 +258,25 @@ Deno.serve(async (req: Request) => {
   // The whole endpoint is Pro, unlike the photographed plate reaching
   // `scan-meal`: the entry already exists and already has numbers on it, and
   // every figure this would change is editable by hand for nothing.
+  //
+  // The entry and its parts are asked for now and read after, so the two reads
+  // overlap the entitlement and the claim instead of following them. Nothing
+  // they return is used, or answered with, before the ownership check below.
+  const entryRead = Promise.resolve(
+    db
+      .from('food_logs')
+      .select(
+        'id, user_id, quantity, plate_quantity, scan_id, display_label, food_id, ' +
+          'item_name, base_kcal, base_carbs_g, base_protein_g, base_fat_g, ' +
+          'serving_id, serving_label, serving_factor, ' +
+          'food_log_ingredients(id, quantity, grams, serving_label, display_label, item_name)',
+      )
+      .eq('id', body.food_log_id)
+      .single(),
+  )
+  const partsRead = Promise.resolve(
+    db.from('food_log_ingredient_details').select('id, kcal').eq('food_log_id', body.food_log_id),
+  )
   try {
     await requireEntitlement(db, userId, 'refine')
     await claimScan(db, userId)
@@ -297,16 +316,7 @@ Deno.serve(async (req: Request) => {
   // `Database` generic, so supabase-js gives up on the embedded relations and
   // every field comes back as an error union. One name for the row is also the
   // documentation for what this function needs from the diary.
-  const { data } = await db
-    .from('food_logs')
-    .select(
-      'id, user_id, quantity, plate_quantity, scan_id, display_label, food_id, ' +
-        'item_name, base_kcal, base_carbs_g, base_protein_g, base_fat_g, ' +
-        'serving_id, serving_label, serving_factor, ' +
-        'food_log_ingredients(id, quantity, grams, serving_label, display_label, item_name)',
-    )
-    .eq('id', body.food_log_id)
-    .single()
+  const { data } = await entryRead
 
   const entry = data as RefineEntry | null
   if (!entry || entry.user_id !== userId) {
@@ -319,14 +329,11 @@ Deno.serve(async (req: Request) => {
 
   // The breakdown WITH its numbers. The interpreter is asked for a calorie
   // delta for one part, and it cannot compute a fraction of a portion it has
-  // only been told the name of — see `RefineContext.ingredients`. One extra
-  // read, and only when the entry has parts at all.
+  // only been told the name of — see `RefineContext.ingredients`. Read beside
+  // the entry above; an entry with no parts finds none.
   const partKcal = new Map<string, number>()
   if (parts.length) {
-    const { data: rows } = await db
-      .from('food_log_ingredient_details')
-      .select('id, kcal')
-      .eq('food_log_id', entry.id)
+    const { data: rows } = await partsRead
     for (const row of (rows ?? []) as Array<{ id: string; kcal: number | null }>) {
       partKcal.set(row.id, Number(row.kcal ?? 0))
     }

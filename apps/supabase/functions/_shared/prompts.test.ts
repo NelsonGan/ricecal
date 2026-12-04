@@ -201,6 +201,117 @@ Deno.test(
   }),
 )
 
+/**
+ * A fake PostHog and a fake `hosted_prompt_cache` behind one fetch, with the
+ * service role set so the store is used. Returns what each side was asked.
+ */
+function withStore(
+  rows: { name: string; version: number; template: string; fetched_at: string }[],
+  posthog: () => Response | Promise<Response>,
+  fn: (asked: { posthog: string[]; reads: number; writes: unknown[] }) => Promise<void>,
+) {
+  return withKey(async () => {
+    const previous = [Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')]
+    Deno.env.set('SUPABASE_URL', 'http://store.test')
+    Deno.env.set('SUPABASE_SERVICE_ROLE_KEY', 'service')
+    clearPromptCache()
+    const asked = { posthog: [] as string[], reads: 0, writes: [] as unknown[] }
+    globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.startsWith('http://store.test/rest/v1/hosted_prompt_cache')) {
+        if (init?.method === 'POST') {
+          asked.writes.push(JSON.parse(String(init.body)))
+          return Promise.resolve(new Response(null, { status: 201 }))
+        }
+        asked.reads++
+        return Promise.resolve(new Response(JSON.stringify(rows), { status: 200 }))
+      }
+      asked.posthog.push(decodeURIComponent(url.match(/llm_prompts\/name\/([^/]+)\//)?.[1] ?? ''))
+      return Promise.resolve(posthog())
+    }) as typeof fetch
+    try {
+      await fn(asked)
+    } finally {
+      const [url, key] = previous
+      if (url === undefined) Deno.env.delete('SUPABASE_URL')
+      else Deno.env.set('SUPABASE_URL', url)
+      if (key === undefined) Deno.env.delete('SUPABASE_SERVICE_ROLE_KEY')
+      else Deno.env.set('SUPABASE_SERVICE_ROLE_KEY', key)
+    }
+  })
+}
+
+/** Lets background work (`EdgeRuntime.waitUntil` in production) run to the end. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+Deno.test(
+  'a new isolate takes a fresh prompt from the store without asking PostHog',
+  withStore(
+    [
+      {
+        name: 'analyse-photo',
+        version: 7,
+        template: 'stored',
+        fetched_at: new Date().toISOString(),
+      },
+    ],
+    () => hosted('never', 1),
+    async (asked) => {
+      const system = hostedSystem({ name: 'analyse-photo', bundled: 'code' })
+      const first = await resolveSystem(system)
+      await resolveSystem(hostedSystem({ name: 'pick-candidate', bundled: 'code' }))
+      assertEquals(first.text, 'stored')
+      assertEquals(first.prompts, [{ name: 'analyse-photo', version: 7, source: 'posthog' }])
+      // One read of the table per isolate, whatever is asked of it.
+      assertEquals(asked.reads, 1)
+      assertEquals(asked.posthog, ['pick-candidate'])
+    },
+  ),
+)
+
+Deno.test(
+  'a stale stored prompt goes out at once, and PostHog is asked behind it',
+  withStore(
+    [{ name: 'describe-meal', version: 2, template: 'old', fetched_at: '2026-01-01T00:00:00Z' }],
+    () => hosted('new', 3),
+    async (asked) => {
+      const system = hostedSystem({ name: 'describe-meal', bundled: 'code' })
+      const now = Date.now()
+      assertEquals((await resolveSystem(system, now)).text, 'old')
+      await settle()
+      assertEquals(asked.posthog, ['describe-meal'])
+      assertEquals(asked.writes.length, 1)
+      assertEquals((asked.writes[0] as { version: number }).version, 3)
+      // The next call has the new version, and PostHog is not asked again.
+      const next = await resolveSystem(system, now + 1_000)
+      assertEquals(next.text, 'new')
+      assertEquals(next.prompts[0].version, 3)
+      assertEquals(asked.posthog.length, 1)
+    },
+  ),
+)
+
+Deno.test(
+  'a prompt fetched with nothing stored is written back for the next isolate',
+  withStore(
+    [],
+    () => hosted('fetched', 4),
+    async (asked) => {
+      const { text } = await resolveSystem(
+        hostedSystem({ name: 'estimate-nutrition', bundled: 'code' }),
+      )
+      assertEquals(text, 'fetched')
+      await settle()
+      assertEquals(asked.writes.length, 1)
+      const written = asked.writes[0] as { name: string; version: number; template: string }
+      assertEquals(
+        [written.name, written.version, written.template],
+        ['estimate-nutrition', 4, 'fetched'],
+      )
+    },
+  ),
+)
+
 Deno.test('a generation names its prompt and version', () => {
   const base = {
     span: 'analyse_photo' as const,

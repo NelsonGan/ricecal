@@ -186,6 +186,128 @@ async function fetchPrompt(name: PromptName): Promise<Fetched> {
   }
 }
 
+/**
+ * The prompts as the functions last fetched them, shared by every isolate in
+ * `hosted_prompt_cache` (`schemas/99_hosted_prompt_cache.sql`).
+ *
+ * Supabase recycles an isolate within minutes, so the in-memory cache above was
+ * empty for about two model calls in three, and each of those waited on
+ * PostHog in the US first: 0.8 to 1 s measured from Malaysia, most of it the
+ * connection. A new isolate now reads this table once, a few milliseconds away.
+ *
+ * Read with the service role, which only the functions have. Without it (tests,
+ * a misconfigured function) there is no store and nothing changes.
+ */
+const STORE_TIMEOUT_MS = 1_000
+
+function storeAccess(): { url: string; key: string } | null {
+  const url = Deno.env.get('SUPABASE_URL')?.trim()
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim()
+  return url && key ? { url, key } : null
+}
+
+let stored: Promise<Map<PromptName, Cached>> | null = null
+
+/** Every stored prompt, read once per isolate. Empty when the table cannot be read. */
+function readStore(): Promise<Map<PromptName, Cached>> {
+  stored ??= (async () => {
+    const access = storeAccess()
+    if (!access) return new Map()
+    try {
+      const res = await fetch(
+        `${access.url}/rest/v1/hosted_prompt_cache?select=name,version,template,fetched_at`,
+        {
+          headers: { apikey: access.key, Authorization: `Bearer ${access.key}` },
+          signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
+        },
+      )
+      if (!res.ok) {
+        await res.body?.cancel()
+        return new Map()
+      }
+      const rows = (await res.json()) as {
+        name?: unknown
+        version?: unknown
+        template?: unknown
+        fetched_at?: unknown
+      }[]
+      const found = new Map<PromptName, Cached>()
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const fetchedAt = Date.parse(String(row.fetched_at))
+        if (
+          (PROMPT_NAMES as readonly unknown[]).includes(row.name) &&
+          typeof row.template === 'string' &&
+          row.template.trim() &&
+          typeof row.version === 'number' &&
+          Number.isFinite(fetchedAt)
+        ) {
+          found.set(row.name as PromptName, {
+            template: row.template,
+            version: row.version,
+            fetchedAt,
+            retryAt: 0,
+          })
+        }
+      }
+      return found
+    } catch {
+      return new Map()
+    }
+  })()
+  return stored
+}
+
+/** Work that may finish after the response: kept alive on the edge runtime. */
+function inBackground(work: Promise<unknown>) {
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+    .EdgeRuntime
+  runtime?.waitUntil?.(work)
+}
+
+/** A fresh answer from PostHog, for the next isolate. Best effort, never awaited. */
+function writeStore(name: PromptName, fetched: { template: string; version: number }) {
+  const access = storeAccess()
+  if (!access) return
+  inBackground(
+    fetch(`${access.url}/rest/v1/hosted_prompt_cache?on_conflict=name`, {
+      method: 'POST',
+      headers: {
+        apikey: access.key,
+        Authorization: `Bearer ${access.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify({
+        name,
+        version: fetched.version,
+        template: fetched.template,
+        fetched_at: new Date().toISOString(),
+      }),
+      signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
+    })
+      .then((res) => res.body?.cancel())
+      .catch(() => {}),
+  )
+}
+
+/**
+ * Asks PostHog for a prompt behind a call that has already gone out with the
+ * stale copy. One at a time per prompt; a failure keeps the copy for a minute.
+ */
+function refreshBehind(name: PromptName, cached: Cached, now: number) {
+  if (inFlight.has(name)) return
+  inBackground(
+    fetchShared(name).then((fetched) => {
+      if ('template' in fetched) {
+        cache.set(name, { ...fetched, fetchedAt: now, retryAt: 0 })
+        writeStore(name, fetched)
+      } else {
+        cached.retryAt = now + RETRY_AFTER_FAILURE_MS
+      }
+    }),
+  )
+}
+
 function fetchShared(name: PromptName) {
   const pending = inFlight.get(name)
   if (pending) return pending
@@ -195,16 +317,24 @@ function fetchShared(name: PromptName) {
 }
 
 /**
- * The template for one part: PostHog's `production` version, cached for 30
- * minutes, kept while a refresh fails, and the code's copy when PostHog has
- * not answered this isolate. A failure is not retried for a minute, whether or
- * not anything was cached.
+ * The template for one part: PostHog's `production` version, from this
+ * isolate's memory or else the shared store, and the code's copy when neither
+ * has it and PostHog does not answer. Older than 30 minutes, it still goes out
+ * and PostHog is asked behind it, so a label move reaches a call within 30
+ * minutes and one more call. A failure is not retried for a minute.
  */
 async function resolvePart(
   part: PromptPart,
   now: number,
 ): Promise<{ text: string; prompt: ResolvedPrompt }> {
-  const cached = cache.get(part.name)
+  let cached = cache.get(part.name)
+  if (!cached) {
+    const kept = (await readStore()).get(part.name)
+    if (kept) {
+      cached = { ...kept }
+      cache.set(part.name, cached)
+    }
+  }
   const fromCache = (c: Cached) => ({
     text: render(c.template),
     prompt: { name: part.name, version: c.version, source: 'posthog' as const },
@@ -216,18 +346,19 @@ async function resolvePart(
   if (cached && (now - cached.fetchedAt < CACHE_TTL_MS || now < cached.retryAt)) {
     return fromCache(cached)
   }
+  if (cached) {
+    refreshBehind(part.name, cached, now)
+    return fromCache(cached)
+  }
   const missed = missedUntil.get(part.name)
-  if (!cached && missed && now < missed.until) return bundled(missed.reason)
+  if (missed && now < missed.until) return bundled(missed.reason)
   const fetched = await fetchShared(part.name)
   if ('template' in fetched) {
     const fresh = { ...fetched, fetchedAt: now, retryAt: 0 }
     cache.set(part.name, fresh)
     missedUntil.delete(part.name)
+    writeStore(part.name, fetched)
     return fromCache(fresh)
-  }
-  if (cached) {
-    cached.retryAt = now + RETRY_AFTER_FAILURE_MS
-    return fromCache(cached)
   }
   missedUntil.set(part.name, { until: now + RETRY_AFTER_FAILURE_MS, reason: fetched.miss })
   return bundled(fetched.miss)
@@ -245,6 +376,7 @@ export async function resolveSystem(
 /** Test hook: forget every cached prompt. */
 export function clearPromptCache(): void {
   cache.clear()
+  stored = null
   missedUntil.clear()
   inFlight.clear()
   warnedNoKey = false

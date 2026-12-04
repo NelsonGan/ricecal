@@ -39,7 +39,8 @@ const results = []
 for (const { q, want } of CASES) {
   const started = Date.now()
   const res = await fetch(`${URL_BASE}/search?q=${encodeURIComponent(q)}&limit=5`, {
-    headers: { Authorization: `Bearer ${TOKEN}` },
+    // The Worker keeps answers for an hour; a gate grades the catalogue as it is.
+    headers: { Authorization: `Bearer ${TOKEN}`, 'Cache-Control': 'no-cache' },
   })
   const ms = Date.now() - started
   const body = await res.json()

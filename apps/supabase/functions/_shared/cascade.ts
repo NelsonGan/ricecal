@@ -558,6 +558,33 @@ export function breakdownDisagrees(
  * 125 kcal row at quantity 2, not a 250 kcal row at quantity 1, which is the
  * same calories and a useless stepper.
  */
+/** How many of a plate's parts are searched at once. */
+const COMPONENT_SEARCHES_AT_ONCE = 3
+
+/**
+ * `work` for every item, at most `limit` running at a time, started in order.
+ * The promises come back in the items' order, each settling as its own work
+ * does, so a caller can read the first while later ones are still running.
+ */
+export function inBatches<T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<R>,
+): Promise<R>[] {
+  let next = 0
+  const settle: ((value: Promise<R>) => void)[] = []
+  const results = items.map(() => new Promise<R>((resolve) => settle.push(resolve)))
+  const runNext = () => {
+    const index = next++
+    if (index >= items.length) return
+    const started = work(items[index])
+    settle[index](started)
+    started.then(runNext, runNext)
+  }
+  for (let i = 0; i < Math.min(limit, items.length); i++) runNext()
+  return results
+}
+
 async function resolveByComponents(
   db: SupabaseClient,
   scanId: string,
@@ -589,13 +616,14 @@ async function resolveByComponents(
   // One part's search failing is not the plate's problem: the model's figures
   // below price it. A throw here used to take the whole stage with it.
   //
-  // One at a time. Fired together, five of these contend for a small instance
-  // and four time out; in turn, each answers in tens of milliseconds.
-  for (const component of item.components) {
+  // Three at a time, read back in the plate's order. These went one after
+  // another when the catalogue was Postgres, where five at once contended for
+  // a small instance and four timed out. It is D1 behind the Worker now, and in
+  // turn a five-part nasi lemak waited on five round trips to Cloudflare.
+  const searches = inBatches(item.components, COMPONENT_SEARCHES_AT_ONCE, (component) => {
     const q = usable(component.name)
-    if (!q) continue
-
-    const found = await search(q, 5).catch((error) => {
+    if (!q) return Promise.resolve(null)
+    return search(q, 5).catch((error) => {
       // A PostgREST error is a plain object, which `String()` renders as
       // "[object Object]".
       const message = `[cascade] components: search "${q}" failed: ${describe(error)}`
@@ -603,6 +631,12 @@ async function resolveByComponents(
       trace?.push(message)
       return null
     })
+  })
+  for (const [index, component] of item.components.entries()) {
+    const q = usable(component.name)
+    if (!q) continue
+
+    const found = await searches[index]
     const rows = found ?? []
 
     // Which rows can be this part at all, before anything asks how big it is.

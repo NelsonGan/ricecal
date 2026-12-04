@@ -164,14 +164,25 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: 'photo_path or text is required' }, 400)
   }
 
+  /** Read the photo out of the bucket, as base64 for the vision call. */
+  const fetchPhoto = async (path: string): Promise<string> => photoBase64(await readObject(path))
+  // The photo's read starts now and is waited on after the claim below, so the
+  // R2 round trip overlaps the two database ones instead of following them. A
+  // scan refused there has cost one object read, a fraction of a cent per
+  // million; the model, the part that costs money, is still never called.
+  const photoRead = photoPath && !mockActive() ? fetchPhoto(photoPath) : null
+  // Awaited inside the vision stage, whose catch reports a failed read; this
+  // only keeps a read nobody awaits (a refused scan) from being unhandled.
+  photoRead?.catch(() => {})
+
   const db = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   )
 
-  // May this account be here at all, and has it any scans left today? Before the
-  // photo is read and before the first model call, because both cost money and
-  // neither is refundable once spent.
+  // May this account be here at all, and has it any scans left today? Before
+  // the first model call, because it costs money and is not refundable once
+  // spent.
   //
   // The two inputs are not the same product. Photographing a plate is what the
   // app is for, and a free account gets two a day. Typing a meal costs the same
@@ -230,9 +241,6 @@ Deno.serve(async (req: Request) => {
   const wantDebug = (body as { debug?: boolean }).debug === true
   if (note) trace.push(`[vision] photo with a note: "${note}"`)
 
-  /** Read the photo out of the bucket, as base64 for the vision call. */
-  const fetchPhoto = async (path: string): Promise<string> => photoBase64(await readObject(path))
-
   try {
     // The first model call. A failure here ends the scan: there is no item to
     // resolve and nothing left to guess with.
@@ -241,7 +249,7 @@ Deno.serve(async (req: Request) => {
     // tray into per-side items is put back together by `foldMealItems`.
     let vision: Vision | null = null
     try {
-      const photoBase64 = photoPath && !mockActive() ? await fetchPhoto(photoPath) : null
+      const photoBase64 = photoRead ? await photoRead : null
       vision = foldMealItems(
         description
           ? await describeMeal(description, mock, meter)

@@ -233,6 +233,62 @@ function trigramArm(env: Env, grams: string[], vocab: boolean): D1PreparedStatem
   ).bind(JSON.stringify(grams), TRIGRAM_DOC_BUDGET)
 }
 
+/**
+ * How long an answer to the app's `/search` is reused, in this data centre.
+ * The catalogue changes only when it is imported or aliased, so an hour, as
+ * for the website's search. A dish added by hand shows within the hour.
+ */
+const APP_SEARCH_CACHE_SECONDS = 3600
+
+/**
+ * `/search`, from the edge cache when this data centre has answered it lately.
+ *
+ * The answer is the same for every caller, so the app's keystrokes ("n", "na",
+ * "nas") and the scan cascade's parts ("rice", "egg") share it: a hit skips
+ * the four-arm D1 batch and the details read behind it. Keyed on exactly what
+ * `search` reads, the bounded query as typed and the limit.
+ *
+ * `Cache-Control: no-cache` asks D1 itself, for `pnpm foods:gate`, which grades
+ * the ranking and must not grade an hour-old answer to a change it is testing.
+ */
+async function cachedSearch(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  q: string,
+  limit: number,
+): Promise<Response> {
+  const bounded = asTyped(q.length > MAX_QUERY_CHARS ? q.slice(0, MAX_QUERY_CHARS) : q)
+  const key = new Request(
+    `https://catalogue.ricecal.app/app/search?q=${encodeURIComponent(bounded)}&limit=${limit}`,
+  )
+  const cache = typeof caches === 'undefined' ? null : caches.default
+  const fresh = /no-cache/i.test(request.headers.get('cache-control') ?? '')
+  if (cache && !fresh) {
+    const hit = await cache.match(key)
+    if (hit)
+      return new Response(hit.body, {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+  }
+  const body = JSON.stringify({ ok: true, foods: await search(env, q, limit) })
+  if (cache) {
+    ctx.waitUntil(
+      cache.put(
+        key,
+        new Response(body, {
+          headers: {
+            'content-type': 'application/json',
+            'cache-control': `public, max-age=${APP_SEARCH_CACHE_SECONDS}`,
+          },
+        }),
+      ),
+    )
+  }
+  return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } })
+}
+
 async function search(env: Env, q: string, limit: number): Promise<unknown[]> {
   // Bound the input before it becomes an FTS5 MATCH expression: normalize, both
   // FTS arms and the trigram split all scale with its length. See
@@ -805,7 +861,7 @@ export default {
         case '/search': {
           const q = url.searchParams.get('q') ?? ''
           const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 50), 1), 200)
-          return json({ ok: true, foods: await search(env, q, limit) })
+          return await cachedSearch(request, env, ctx, q, limit)
         }
 
         // One dish by id, for a screen that already knows which row it wants.
