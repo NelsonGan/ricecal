@@ -335,13 +335,18 @@ test('a search never waits on the token another request was minting', async () =
     return fakeApple(input, init)
   }
   const abandoned = call('/nearby', { latitude: 3.13777, longitude: 101.62339 }).catch(() => null)
-  while (!hungMint) await new Promise((resolve) => setTimeout(resolve, 1))
+  for (let waited = 0; !hungMint; waited += 1) {
+    assert.ok(waited < 2000, '/nearby never asked Apple for a token')
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
 
+  // The search must answer while the other request's mint is still stuck;
+  // the deadline only keeps a failure from hanging the suite.
   let timer
   const answer = await Promise.race([
     call('/search', { query: 'mamak' }),
     new Promise((resolve) => {
-      timer = setTimeout(() => resolve({ status: 'no answer within 1 s' }), 1000)
+      timer = setTimeout(() => resolve({ status: 'no answer within 5 s' }), 5000)
     }),
   ])
   clearTimeout(timer)

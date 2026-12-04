@@ -398,7 +398,9 @@ export async function appleGet(env: PlacesEnv, path: string, nowMs = Date.now())
     })
     if (response.status === 401 && attempt === 0) {
       await response.body?.cancel()
-      cachedAccessToken = null
+      // Only the token that failed: another request may have stored a newer
+      // one meanwhile, which the retry then uses.
+      if (cachedAccessToken?.token === token) cachedAccessToken = null
       continue
     }
     if (response.status === 429) {
