@@ -316,3 +316,37 @@ test('searches sent together cannot all slip past the daily cap', async () => {
   assert.equal(results.filter((result) => result.status === 200).length, 2)
   assert.equal(results.filter((result) => result.status === 429).length, 2)
 })
+
+test('a search never waits on the token another request was minting', async () => {
+  // Production, 2026-11-28 to 12-04: the picker's first /nearby on a cold
+  // isolate started the token mint, the phone hung up on it, Cloudflare
+  // cancelled that request, and every search after it on the isolate failed,
+  // because each awaited the cancelled request's promise. A cancelled
+  // request's mint here is one that never settles.
+  const fakeApple = globalThis.fetch
+  let hungMint
+  globalThis.fetch = (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input.url)
+    if (url.pathname === '/v1/token' && !hungMint) {
+      return new Promise((_, reject) => {
+        hungMint = () => reject(new Error('the request that started this was cancelled'))
+      })
+    }
+    return fakeApple(input, init)
+  }
+  const abandoned = call('/nearby', { latitude: 3.13777, longitude: 101.62339 }).catch(() => null)
+  while (!hungMint) await new Promise((resolve) => setTimeout(resolve, 1))
+
+  let timer
+  const answer = await Promise.race([
+    call('/search', { query: 'mamak' }),
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve({ status: 'no answer within 1 s' }), 1000)
+    }),
+  ])
+  clearTimeout(timer)
+  hungMint()
+  await abandoned
+  assert.equal(answer.status, 200)
+  assert.equal(answer.body.places[0].name, 'Ali Mamak')
+})
