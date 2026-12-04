@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Dimensions,
   Modal,
   Platform,
   Pressable,
@@ -41,7 +42,8 @@ export type FabMenuProps = {
   className?: string
 }
 
-type Anchor = { x: number; y: number; w: number; h: number }
+/** Where the button stood, and the size of the window it was measured in. */
+type Anchor = { x: number; y: number; w: number; h: number; width: number; height: number }
 
 /**
  * The floating add button, opening a short menu of what can be added.
@@ -68,7 +70,12 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
   const pending = useRef<(() => void) | null>(null)
   const window = useWindowDimensions()
   const { isDark, colors } = useTheme()
-  const open = at !== null
+  // The rows are placed from where the button stood in the window it was
+  // measured in. Folding an iPhone Duo or turning an iPad resizes that window
+  // under them, and they were drawn off the new screen over a scrim only a
+  // blind tap dismissed. So the menu is shut from the first render at another
+  // size, rather than drawn there for a frame, and then closed for good.
+  const open = at !== null && at.width === window.width && at.height === window.height
 
   // Reads only the ref, so one function serves every render.
   const run = useCallback(() => {
@@ -76,6 +83,10 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
     pending.current = null
     action?.()
   }, [])
+
+  useEffect(() => {
+    if (at && !open) setAt(null)
+  }, [at, open])
 
   // Android's modal has no `onDismiss`; the window is gone a frame after
   // `visible` goes false.
@@ -92,7 +103,14 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
       <View ref={anchor} collapsable={false} className={className}>
         <NavAction
           label={label}
-          onPress={() => anchor.current?.measureInWindow((x, y, w, h) => setAt({ x, y, w, h }))}
+          onPress={() =>
+            anchor.current?.measureInWindow((x, y, w, h) => {
+              // Read now, not from this render: the measure answers later, in
+              // whatever window the phone has by then.
+              const { width, height } = Dimensions.get('window')
+              setAt({ x, y, w, h, width, height })
+            })
+          }
         />
       </View>
 
@@ -119,7 +137,7 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
             onPress={() => setAt(null)}
             accessibilityLabel={closeLabel}
           />
-          {at ? (
+          {open && at ? (
             <>
               <Animated.View
                 entering={FadeInDown.duration(180)}
