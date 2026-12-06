@@ -163,12 +163,11 @@ create table public.group_messages (
   -- members its share slug, the same bearer credential a link carries.
   recipe_id   uuid references public.recipes(id) on delete cascade,
   -- Something that happened rather than something said, drawn as a quiet line
-  -- in the middle of the thread: `joined` (the author joined the group),
-  -- `liked` or `disliked` (the author liked or disliked `entry_id`, a fellow
-  -- member's food). Written only by triggers, never pushed, never unread, and
-  -- left out of the thread for an app that does not ask for them
-  -- (group_messages' `p_events`, and `p_dislikes` for a dislike, which an app
-  -- from before it would draw as a like).
+  -- in the middle of the thread: `joined` (the author joined the group) or
+  -- `liked` (the author liked `entry_id`, a fellow member's food). Written only
+  -- by triggers, never pushed, never unread, and left out of the thread for an
+  -- app that does not ask for them (`group_messages`'s `p_events`). `disliked`
+  -- stays allowed here for historical rows, and is no longer written or read.
   event       text check (event in ('joined', 'liked', 'disliked')),
   entry_id    uuid references public.food_logs(id) on delete cascade,
   -- A photo the author attached, a key in their own `chats/` folder of R2
@@ -205,8 +204,8 @@ create table public.group_messages (
   ),
   -- A message shares one thing at most.
   constraint group_messages_one_share check (num_nonnulls(post_id, workout_id, activity_id, recipe_id) <= 1),
-  -- An event shares nothing and answers nothing; only a like or a dislike
-  -- names a food.
+  -- An event shares nothing and answers nothing; only a like (or a historical
+  -- dislike) names a food.
   constraint group_messages_event_shape check (
     (event is null and entry_id is null)
     or (event is not null and num_nonnulls(post_id, workout_id, activity_id, recipe_id) = 0
@@ -461,10 +460,11 @@ $$;
 create trigger group_member_joined after insert on public.group_members
   for each row execute function private.group_member_joined();
 
--- A like or a dislike of a fellow member's food, as a quiet line in the chat
--- of every group the two share, since the board of each counts it. Taking it
--- back takes the line away, and changing it swaps the line for the other kind.
--- One line per vote per group: the request id is derived from the kind, the
+-- A like of a fellow member's food, as a quiet line in the chat of every group
+-- the two share, since the board of each counts it. Taking it back or turning
+-- it into a dislike takes the line away, and a dislike is never told (clearing
+-- or switching from a dislike still removes any historical `disliked` row).
+-- One line per like per group: the request id is derived from the kind, the
 -- food and the group.
 create or replace function private.group_reaction_event()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -473,8 +473,7 @@ declare
   v_user uuid := coalesce(new.user_id, old.user_id);
   v_old text := case when tg_op <> 'INSERT' then
     case old.value when 1 then 'liked' when -1 then 'disliked' end end;
-  v_new text := case when tg_op <> 'DELETE' then
-    case new.value when 1 then 'liked' when -1 then 'disliked' end end;
+  v_new text := case when tg_op <> 'DELETE' and new.value = 1 then 'liked' end;
 begin
   if v_old is not distinct from v_new then
     return null;
