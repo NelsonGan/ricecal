@@ -916,9 +916,8 @@ const EVENT_FOOD_DROP = 3
 
 /**
  * Something that happened rather than something said: a member joining, or
- * liking or disliking a fellow member's food. A quiet line in the middle of
- * the thread, as a messenger draws its own notices, with nothing to reply to
- * or react to.
+ * liking a fellow member's food. A quiet line in the middle of the thread, as
+ * a messenger draws its own notices, with nothing to reply to or react to.
  *
  * No chip behind it: a filled shape read as one more message. The face says who
  * at a glance and its badge says what; a like shows the food's own picture
@@ -941,27 +940,19 @@ function EventLine({
   const viewer = useUserId()
   const actor = message.mine ? t('you') : message.author.name
   const name = NAME_MARK
-  const food = event.kind === 'joined' ? null : event.food
-  const disliked = event.kind === 'disliked'
+  const food = event.kind === 'liked' ? event.food : null
   const text =
     event.kind === 'joined'
       ? message.mine
         ? t('eventJoinedYou')
         : t('eventJoined', { name })
       : !food
-        ? t(disliked ? 'eventDislikedGone' : 'eventLikedGone', { name })
+        ? t('eventLikedGone', { name })
         : food.owner.id === viewer
-          ? t(disliked ? 'eventDislikedYours' : 'eventLikedYours', { name, food: FOOD_MARK })
+          ? t('eventLikedYours', { name, food: FOOD_MARK })
           : message.mine
-            ? t(disliked ? 'eventDislikedByYou' : 'eventLikedByYou', {
-                owner: food.owner.name,
-                food: FOOD_MARK,
-              })
-            : t(disliked ? 'eventDisliked' : 'eventLiked', {
-                name,
-                owner: food.owner.name,
-                food: FOOD_MARK,
-              })
+            ? t('eventLikedByYou', { owner: food.owner.name, food: FOOD_MARK })
+            : t('eventLiked', { name, owner: food.owner.name, food: FOOD_MARK })
   const label = text
     .split(NAME_MARK)
     .join(actor)
@@ -1025,9 +1016,7 @@ function EventFace({ person, kind }: { person: GroupPerson; kind: ChatEvent['kin
       <View className="absolute" style={{ right: -EVENT_BADGE / 3, bottom: -EVENT_BADGE / 3 }}>
         <Icon
           set="system"
-          name={
-            kind === 'joined' ? 'wave-cute' : kind === 'disliked' ? 'thumbs-down' : 'thumbs-up-cute'
-          }
+          name={kind === 'joined' ? 'wave-cute' : 'thumbs-up-cute'}
           size={EVENT_BADGE}
         />
       </View>
@@ -1044,15 +1033,11 @@ const EVENT_FACE_SCALE = {
 }
 
 /**
- * The liked or disliked food's photo, or its drawing. The drawing sits under
- * the photo, so it shows while the photo is signed and stays when signing is
- * refused, as it is for a member's meal older than the board's sixty days.
+ * The liked food's photo, or its drawing. The drawing sits under the photo, so
+ * it shows while the photo is signed and stays when signing is refused, as it
+ * is for a member's meal older than the board's sixty days.
  */
-function EventFood({
-  food,
-}: {
-  food: NonNullable<Extract<ChatEvent, { kind: 'liked' | 'disliked' }>['food']>
-}) {
+function EventFood({ food }: { food: NonNullable<Extract<ChatEvent, { kind: 'liked' }>['food']> }) {
   return (
     <View
       className="items-center justify-center overflow-hidden rounded-full bg-surface-alt"
@@ -1431,7 +1416,7 @@ type ChatRow = GroupMessage & { outgoing?: Outgoing<SendMeta> }
 /** A message, or the chip that starts a day. */
 type ChatItem = ChatRow | { id: string; day: string }
 
-const EVENT_KINDS: ReadonlySet<string> = new Set<ChatEvent['kind']>(['joined', 'liked', 'disliked'])
+const EVENT_KINDS: ReadonlySet<string> = new Set<ChatEvent['kind']>(['joined', 'liked'])
 const knownEvent = (event: ChatEvent) => EVENT_KINDS.has(event.kind)
 // A day chip or an event line has no author of a run, so either side of one
 // starts a new run.
