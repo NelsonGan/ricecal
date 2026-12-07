@@ -10396,11 +10396,16 @@ for the few places that need a monochrome treatment.
 **The app icon files at the top of `assets/` are not part of this.**
 `app-icon-source` is the transparent master. `generate-app-icons.py` turns it
 into `icon`, `icon-dark`, `icon-tinted`, `favicon`, the two `android-icon-*`
-layers and `splash-icon`, which feed the native pipelines through `app.json`,
-plus `app-mark`, the 416 px copy the app draws on screens and share cards.
-Preview framing with `python3 scripts/generate-app-icons.py --preview <file>`;
+layers and the two `splash-banner*` lockups (the bowl, then "RiceCal" in Baloo
+2 in each theme's heading colour), which feed the native pipelines through
+`app.json`, plus `app-mark`, the 416 px copy the app draws on screens and share
+cards. Preview framing with `python3 scripts/generate-app-icons.py --preview <file>`;
 regenerate the chosen balanced framing with
-`python3 scripts/generate-app-icons.py --write balanced`. `sync-icons.mjs`
+`python3 scripts/generate-app-icons.py --write balanced`, or only the banners
+with `--splash-banner` (it reads the font from `node_modules`). The banner is
+260 pt wide on iOS but 176 dp on Android: Android 12 and later draw the splash
+image in a 192 dp circle and cut off whatever falls outside it, so a wider
+banner loses the ends of the name. `sync-icons.mjs`
 never touches these files. Store them losslessly: do not quantise them to match
 the icon set. It turns softly shaded artwork into palette PNGs and can make the
 output larger.

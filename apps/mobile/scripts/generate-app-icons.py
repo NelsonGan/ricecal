@@ -18,6 +18,11 @@ LIGHT = "#F6F8F7"
 DARK = "#111716"
 TINTED = "#E4ECE8"
 
+BANNER_TEXT = "RiceCal"
+BANNER_FONT = ROOT / "node_modules/@expo-google-fonts/baloo-2/800ExtraBold/Baloo2_800ExtraBold.ttf"
+BANNER_LIGHT_INK = "#1B3A2B"
+BANNER_DARK_INK = "#F2F5F3"
+
 
 @dataclass(frozen=True)
 class Framing:
@@ -148,6 +153,48 @@ def tinted_icon(art: Image.Image, size: int, framing: Framing) -> Image.Image:
     return background.convert("RGB")
 
 
+def write_splash_banners(art: Image.Image) -> None:
+    """The launch screen's lockup: the bowl, then the name, on a clear ground.
+
+    One file per theme, because the name is drawn in the heading colour of each
+    (`heading` in src/theme/tokens.ts). The name is Baloo 2 ExtraBold, the face
+    the app sets its headings in, read from the installed font package.
+    """
+    # 3x the 260 pt the iOS splash draws it at, with room to spare.
+    bowl_height = 320
+    bowl = art.resize(
+        (round(art.width * bowl_height / art.height), bowl_height),
+        Image.Resampling.LANCZOS,
+    )
+    face = ImageFont.truetype(str(BANNER_FONT), round(bowl_height * 0.62))
+    gap = round(bowl_height * 0.14)
+    # Centre on the letters' own box, not the font's line height, which would
+    # leave room for descenders the name does not have and sit it high.
+    left, top, right, bottom = face.getbbox(BANNER_TEXT, anchor="ls")
+    text_width = right - left
+    # A little clear space around the lockup, so no stroke touches the edge of
+    # the box the native splash scales it into.
+    margin = round(bowl_height * 0.04)
+    width = margin + bowl.width + gap + text_width + margin
+    height = margin + bowl_height + margin
+    # The bowl's visual middle is below the art's, which the chopsticks lift;
+    # 0.56 of its height sits the letters on the bowl rather than the rice.
+    middle = margin + round(bowl_height * 0.56)
+    baseline = middle - round((top + bottom) / 2)
+
+    for color, name in ((BANNER_LIGHT_INK, "splash-banner.png"), (BANNER_DARK_INK, "splash-banner-dark.png")):
+        banner = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        banner.alpha_composite(bowl, (margin, margin))
+        ImageDraw.Draw(banner).text(
+            (margin + bowl.width + gap - left, baseline),
+            BANNER_TEXT,
+            font=face,
+            fill=color,
+            anchor="ls",
+        )
+        banner.save(ASSETS / name, optimize=True)
+
+
 def write_assets(art: Image.Image, framing: Framing) -> None:
     opaque_icon(art, 1024, framing, LIGHT).save(ASSETS / "icon.png", optimize=True)
     opaque_icon(art, 1024, framing, DARK).save(ASSETS / "icon-dark.png", optimize=True)
@@ -167,24 +214,30 @@ def write_assets(art: Image.Image, framing: Framing) -> None:
         optimize=True,
     )
 
-    splash_framing = Framing("Splash", 0.86, framing.x, framing.y, framing.angle)
-    framed_art(art, 474, splash_framing).save(ASSETS / "splash-icon.png", optimize=True)
     opaque_icon(art, 48, framing, LIGHT).save(ASSETS / "favicon.png", optimize=True)
     # The icon the app draws itself: 104 points on the welcome screen, 14 to 17
     # in the corner of a share card. 416 px covers the largest at 4x, the densest
     # Android screens; the 1024 px icon these used to load is 870 KB of the bundle.
     opaque_icon(art, 416, framing, LIGHT).save(ASSETS / "app-mark.png", optimize=True)
+    write_splash_banners(art)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--write", choices=[framing.name.lower() for framing in FRAMINGS])
+    parser.add_argument(
+        "--splash-banner",
+        action="store_true",
+        help="write only the two splash banners, leaving the icons as they are",
+    )
     args = parser.parse_args()
-    if args.preview is None and args.write is None:
-        parser.error("pass --preview, --write, or both")
+    if args.preview is None and args.write is None and not args.splash_banner:
+        parser.error("pass --preview, --write or --splash-banner")
 
     art = load_art()
+    if args.splash_banner:
+        write_splash_banners(art)
     if args.preview is not None:
         write_preview(art, args.preview)
     if args.write is not None:
