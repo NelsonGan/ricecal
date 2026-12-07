@@ -103,14 +103,18 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
       <View ref={anchor} collapsable={false} className={className}>
         <NavAction
           label={label}
-          onPress={() =>
+          onPress={() => {
+            // The size at the tap and again at the answer. The measure answers
+            // later and may have been taken in either layout, so one that
+            // straddles a fold is dropped rather than drawn at the old spot
+            // in the new window, and the menu waits for the next tap.
+            const asked = Dimensions.get('window')
             anchor.current?.measureInWindow((x, y, w, h) => {
-              // Read now, not from this render: the measure answers later, in
-              // whatever window the phone has by then.
               const { width, height } = Dimensions.get('window')
+              if (width !== asked.width || height !== asked.height) return
               setAt({ x, y, w, h, width, height })
             })
-          }
+          }}
         />
       </View>
 
