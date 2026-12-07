@@ -175,15 +175,18 @@ def tracked_name(size: int, color: str) -> Image.Image:
 
     Set the way the Play feature graphic sets it (src/components/FeatureGraphic
     in App Studio): -1 px of tracking at 62 px. Pillow has no tracking option,
-    so each letter goes at the width of the text before it, which keeps the
-    font's kerning.
+    so the letters go one at a time. Each starts where the text up to and
+    including it ends, less its own width, so the kerning against the letter
+    before it survives when Pillow kerns at all (it needs libraqm for that).
     """
+    if not BANNER_FONT.exists():
+        raise SystemExit(f"{BANNER_FONT} is missing: run pnpm install first")
     face = ImageFont.truetype(str(BANNER_FONT), size)
     tracking = -size / 62
     layer = Image.new("RGBA", (size * len(BANNER_TEXT), size * 2), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     for index, letter in enumerate(BANNER_TEXT):
-        x = size * 0.25 + face.getlength(BANNER_TEXT[:index]) + index * tracking
+        x = size * 0.25 + face.getlength(BANNER_TEXT[: index + 1]) - face.getlength(letter) + index * tracking
         draw.text((x, size * 1.4), letter, font=face, fill=color, anchor="ls")
     return layer.crop(layer.getchannel("A").getbbox())
 
@@ -196,7 +199,7 @@ def write_splash_banners(art: Image.Image, framing: Framing) -> None:
     square, never on the bowl, whose chopsticks and foot make its own middle
     hard to find. One file per theme.
     """
-    tile = 256  # px; the iOS splash draws the tile at about 66 pt, so 3x and some
+    tile = 256  # px; the iOS splash draws the tile at about 70 pt, so 3x and some
     scale = 4  # supersampling for the rounded corner and the edge
     gap = round(tile * 0.21)
     shadow_offset = round(tile * 0.03)
