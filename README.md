@@ -2261,6 +2261,35 @@ satay stick was 180 kcal, the catalogue search accepted rows within a band
 around that figure, so the catalogue's own 36 kcal a stick was excluded and four
 skewers were logged at 720. Weights only ever bound a figure downwards.
 
+**And then the scans ran low, which is what people reported.** On 2026-12-08, 80
+photographed meals from 80 accounts in the previous ten days (no note, one item)
+were priced by eye and set against what the diary logged: 38,000 kcal against
+44,300, 14% under, with 37% of meals logged more than a fifth low and 15% more
+than a fifth high. The catalogue tiers were not the cause: across 30 days of
+camera scans the logged figure sits at 0.96-1.03 of the model's own band in
+every tier. The model's sizing was, in three ways, and so was one repair:
+
+- **Densities for plain food applied to cooked food.** The prompt gave rice and
+  noodles one figure (1.2-1.5 kcal/g) and vegetables one (0.2-0.5), so a chicken
+  rice's rice was priced as steamed rice and economy rice's stir-fried greens as
+  a salad. The anchors now say what food is worth as served, oil and all.
+- **Parts weighed light.** "It runs high" closed the sentence about weights, a
+  lesson from the satay that taught the opposite habit everywhere else, and
+  hawker rice came in at the bottom of a 150-220 g scoop.
+- **Things in the frame left off**: the drink beside the plate, the side bowl,
+  the third bun.
+- **The counted-twice repair firing on correct parts** (see [Rules you must not
+  break](#rules-you-must-not-break)), which divided five wontons into five 6 g
+  wontons whenever the model's band forgot the counts.
+
+Graded with Haiku 5.5 through the shipped `analysePhoto` on the 78 of those
+photos that were meals, the other two being nutrition labels (the re-run
+reproduced production at 13.4% under), the repair fix alone took the
+total to 7% under and both together to 4% over (two runs of three: +4.0% and
++4.3%), with meals more than a fifth low down from 35% to 15-17%, more than a
+fifth high up from 12% to 22-24%, and the mean error at 20-22% throughout. Those are one person's
+eyes on 78 photos, so the aim was the sign of the error, not its last percent.
+
 Then, in order:
 
 - **Nutrition panel** → read the figures off the label and stop. Somebody
@@ -12133,6 +12162,21 @@ referee anything). Measured against a fixed ceiling instead, it could not see th
 case it exists for: a Filet-O-Fish with three nuggets read per unit at 830 and as
 stated at 530 against the model's own 500-560 band, the ceiling was 1.8x the top
 of that band, and 830 slipped under 1008. The meal was logged at 889.
+
+**But the band cannot say which of the two was wrong, and Haiku's usually is
+the band.** The same pair of readings comes back when the parts are right and
+the band was added up one of each, without the counts. Graded on 80 real scans,
+twice each (2026-12-08), the repair fired 26 times and every one divided a
+correct part: five 30 g wontons became five of 6 g, eight 30 g karaage eight of
+4 g and 10 kcal, three 55 g eggs three of 18 g. Not one answer had put a total
+in a per-unit field. So a division also needs the weight to be impossible
+(`MAX_COUNTED_GRAMS`, 500 g of one counted thing, which the tray it was written
+for passes at 560 g of chicken and 900 g of wedges; a counted part with no
+weight cannot clear itself and is divided as before). Only the parts that fail
+are divided, and the rest stand while `bandFromParts` raises the band by the
+counts it left out, since every check after this one reads the band. The Filet-O-Fish's 252 g of nuggets is believable, so
+that plate now logs at 830: one known overcount, against one scan in seven losing
+a counted part.
 
 **A helping is capped and a measurement is converted.** They are different
 questions and `namesAPortion` is what tells them apart. Nobody is served eleven
