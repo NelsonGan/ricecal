@@ -1,11 +1,17 @@
 ---
 name: create-pr
-description: Create a pull request or rewrite an existing PR description with a one-line summary, plain-language changes, verification evidence, and possible regression risks. Use when asked to open a PR or improve its title or description.
+description: Create a pull request or rewrite an existing PR description with a one-line summary, plain-language changes, verification evidence, and possible regression risks. Use when asked to open a PR or improve its title or description, and after every push to a branch with an open PR.
 ---
 
 # Create a PR
 
 Write for a reviewer who has not seen the conversation. Describe the final change in plain English, with short sentences and no jargon in the summary or change bullets.
+
+The description is a snapshot of the branch as it is now, never a changelog. After every push to an open PR, rewrite the whole body with this skill:
+
+- Start again from the full diff against the base. Do not patch the old body or describe only the latest push.
+- Recapture each screenshot, GIF or video of a screen the push changed, and drop evidence of states that no longer exist.
+- Each verification result is the final result on the final code: rerun the checks the push affects. No review rounds, "after the review fixes", "this round" or what an earlier version did; that history lives in commits.
 
 ## Prepare
 
@@ -65,6 +71,6 @@ Add another section only when needed for a reviewer to make a decision, such as 
 
 ## Publish and verify
 
-Use a concise title about the result. Keep required repository template fields while preserving the content above. Write the exact body to a temporary file and use `gh pr create --body-file` or `gh pr edit --body-file`, or pass a structured body to an available tool. Existing authorization to create or update the PR is sufficient; the skill does not authorize merging or deploying.
+Use a concise title about the result. End the body with `<!-- describes <sha> -->`, the full SHA of the commit you just pushed: `node .github/scripts/check-pr-body.mjs <number>` and the PR title and description CI check fail while it names an older commit, on wording about review rounds, on an image that is not an uploaded attachment, and on a table row with the wrong number of cells. Write the exact body to a temporary file and use `gh pr create --body-file` or `gh pr edit --body-file`, or pass a structured body to an available tool. Existing authorization to create or update the PR is sufficient; the skill does not authorize merging or deploying.
 
 Read the published title and body back to verify formatting, links, and accuracy. Return the PR link.

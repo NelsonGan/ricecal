@@ -11,14 +11,18 @@ on:
 # The description is checked too: a screenshot referenced by its local path
 # (`.github/pr-assets/...`, `/Users/...`) shows as a broken image on GitHub.
 # `gh pr create --attach <path>` uploads it and rewrites the reference to a
-# github.com/user-attachments URL.
+# github.com/user-attachments URL. And it must describe the branch as it is
+# now: its `<!-- describes <sha> -->` line names the head commit, so a push
+# turns the check red until the description is rewritten for it, and it may
+# not tell the story of review rounds (.github/scripts/check-pr-body.mjs).
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   title:
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 3
     steps:
       - name: The title is a sentence
         env:
@@ -39,3 +43,15 @@ jobs:
             echo "Upload them with gh pr edit --attach <path>, which rewrites each reference to a github.com/user-attachments URL."
             exit 1
           fi
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.user.type != 'Bot'
+        with:
+          sparse-checkout: .github/scripts
+      - name: The description describes the branch as it is now
+        if: github.event.pull_request.user.type != 'Bot'
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/body.md"
+          node .github/scripts/check-pr-body.mjs --file "$RUNNER_TEMP/body.md" --head "$HEAD_SHA"
