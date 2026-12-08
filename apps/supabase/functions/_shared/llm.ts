@@ -1109,12 +1109,13 @@ function shapeVision(raw: unknown): Vision {
             // stops being a number the catalogue search works around.
             .map((component) => ({ ...component, ...reconcile(component) }))
             .slice(0, 8),
-          // The parts are one whole plate, and a band for part of a plate ("we
-          // shared it", count 0.5) is part of theirs. Compared as stated, half
-          // a plate's band against a whole plate's parts reads as counts applied
+          // The parts are one whole plate, and the band is every plate eaten:
+          // part of one ("we shared it", count 0.5) or several (count 2, which
+          // the cascade multiplies the parts by). Compared as stated, half a
+          // plate's band against a whole plate's parts reads as counts applied
           // twice, and the parts get divided down.
-          count < 1 ? low / count : low,
-          count < 1 ? high / count : high,
+          low / count,
+          high / count,
         ),
         grams: unitGrams(i.grams),
         serving_hint: i.serving_hint ? String(i.serving_hint).slice(0, 80) : null,
@@ -1154,19 +1155,30 @@ function shapeVision(raw: unknown): Vision {
  * every check after this one reads it: a breakdown far over its band is thrown
  * away as "over" and the dish priced inside the low band instead.
  *
- * Either way the parts are the model's own arithmetic, so the band is their sum
- * at the share eaten, with the same 10% either side the prompt asks for.
+ * Missing, it comes back as the parts' sum, with the same 10% either side the
+ * prompt asks for, but only when every part is priced: an unpriced part is the
+ * plain base the model would not put a figure on, and a band without it would
+ * throw out the breakdown that prices it. Forgotten, it moves up by exactly
+ * what it left out, the counts past the first, so a base the band did include
+ * stays in it.
+ *
+ * Both at the plates eaten: the parts are one plate, the band all of them.
  */
 export function bandFromParts(item: VisionItem): VisionItem {
-  const plate = item.components.reduce((sum, c) => sum + c.kcal * c.count, 0)
-  if (plate <= 0) return item
-  const share = item.count < 1 ? item.count : 1
-  const missing = item.kcal_high <= 0
-  // Compared at the whole plate, as `shapeVision` compares it for a share.
-  const forgot = countsForgotten(item.components, item.kcal_low / share, item.kcal_high / share)
-  if (!missing && !forgot) return item
-  const eaten = plate * share
-  return { ...item, kcal_low: Math.round(eaten * 0.9), kcal_high: Math.round(eaten * 1.1) }
+  const plates = item.count > 0 ? item.count : 1
+  if (item.kcal_high <= 0) {
+    if (!item.components.length || item.components.some((c) => c.kcal <= 0)) return item
+    const eaten = item.components.reduce((sum, c) => sum + c.kcal * c.count, 0) * plates
+    return { ...item, kcal_low: Math.round(eaten * 0.9), kcal_high: Math.round(eaten * 1.1) }
+  }
+  const forgot = countsForgotten(item.components, item.kcal_low / plates, item.kcal_high / plates)
+  if (!forgot) return item
+  const left = item.components.reduce((sum, c) => sum + c.kcal * (c.count - 1), 0) * plates
+  return {
+    ...item,
+    kcal_low: Math.round(item.kcal_low + left),
+    kcal_high: Math.round(item.kcal_high + left),
+  }
 }
 
 // The prompt a meal is described to the cascade in.

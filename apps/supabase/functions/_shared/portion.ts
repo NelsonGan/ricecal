@@ -284,8 +284,14 @@ export function reconcile(part: Sized): Sized {
  */
 export const MAX_COUNTED_GRAMS = 500
 
+/**
+ * Whether a counted part's weight says it was a total. A part with no weight
+ * cannot clear itself, so it is divided as every counted part was before the
+ * weight test existed: left whole, its total would multiply into the band that
+ * `bandFromParts` rebuilds, and nothing after that could catch it.
+ */
 const overweighed = (c: Sized & { count: number }): boolean =>
-  c.count > 1 && c.grams !== null && c.grams * c.count > MAX_COUNTED_GRAMS
+  c.count > 1 && (c.grams === null || c.grams * c.count > MAX_COUNTED_GRAMS)
 
 /**
  * Whether the parts read per unit miss the band and read without their counts
@@ -352,8 +358,10 @@ export function unfoldCounts<T extends Sized & { count: number }>(
   const share = (value: number | null, count: number): number | null =>
     value === null ? null : Math.round((value / count) * 10) / 10
 
+  // Only the parts that fail the weight test: a tray with one bowl of wedges
+  // totalled beside eight believable karaage keeps its eight karaage.
   return components.map((c) => {
-    if (c.count <= 1) return c
+    if (!overweighed(c)) return c
     const grams = c.grams === null ? null : Math.round(c.grams / c.count)
     return {
       ...c,

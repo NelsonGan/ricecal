@@ -374,6 +374,37 @@ Deno.test('unfoldCounts leaves eight karaage as eight karaage', () => {
   eq(unfoldCounts(karaageSet, 650, 800), karaageSet, 'unchanged, and the same array')
 })
 
+Deno.test('unfoldCounts divides only the part whose weight was a total', () => {
+  // The karaage set again, with a bowl of wedges sent the Korean tray's way:
+  // 150 g for all six. 900 g of wedges is the total; 240 g of karaage is not.
+  const tray = [
+    { name: 'karaage', count: 8, grams: 30, kcal: 80, carbs_g: 4, protein_g: 6, fat_g: 5 },
+    {
+      name: 'potato wedges',
+      count: 6,
+      grams: 150,
+      kcal: 450,
+      carbs_g: 50,
+      protein_g: 6,
+      fat_g: 22,
+    },
+    { name: 'rice', count: 1, grams: 200, kcal: 260, carbs_g: 57, protein_g: 5, fat_g: 1 },
+  ]
+  const fixed = unfoldCounts(tray, 720, 860)
+  eq(fixed[0], tray[0], 'eight karaage are still eight karaage')
+  eq(fixed[1].kcal, 75, 'one wedge')
+  eq(fixed[1].grams, 25, 'and what one weighs')
+})
+
+Deno.test('unfoldCounts divides a counted part it cannot weigh', () => {
+  // The Korean tray with no weights: nothing can show the totals are totals,
+  // and left whole they would multiply out to 4,500 kcal and become the band.
+  const unweighed = koreanTray.map((c) => ({ ...c, grams: null }))
+  const fixed = unfoldCounts(unweighed, 1100, 1250)
+  eq(fixed[0].kcal, 98, 'one chicken piece')
+  eq(fixed[2].kcal, 75, 'one wedge')
+})
+
 Deno.test('unfoldCounts trusts the band over the size of the disagreement', () => {
   // Both halves of the comparison, on the same parts. A band the per-unit
   // reading fits is a breakdown that has not been folded, however far the

@@ -56,8 +56,32 @@ Deno.test('a shared plate is bounded at the share that was eaten', () => {
   eq(got.kcal_high, 330, 'high')
 })
 
-Deno.test('a band that forgot the counts is rebuilt from the parts', () => {
-  // Five 30 g wontons at 60 kcal and the rest, bounded as if there were one.
+Deno.test('several plates are bounded at all of them', () => {
+  // Two roti canai with dhal: the parts are one plate, the band both.
+  const got = bandFromParts(
+    item({ count: 2, components: [part('roti canai', 1, 300), part('dhal', 1, 150)] }),
+  )
+  eq(got.kcal_low, 810, 'low')
+  eq(got.kcal_high, 990, 'high')
+})
+
+Deno.test('a missing band stays missing while a part is unpriced', () => {
+  // The noodles under a char kuey teow, which the model would not price: a
+  // band of the prawns and sausage alone would throw out the breakdown that
+  // prices the noodles from the catalogue.
+  const plate = item({
+    components: [
+      part('prawns', 1, 60),
+      part('lap cheong', 1, 120),
+      part('flat rice noodles', 1, 0),
+    ],
+  })
+  eq(bandFromParts(plate), plate, 'item')
+})
+
+Deno.test('a band that forgot the counts moves up by what it left out', () => {
+  // Five 30 g wontons at 60 kcal and the rest, bounded as if there were one:
+  // the four wontons it left out are 240 kcal.
   const got = bandFromParts(
     item({
       kcal_low: 420,
@@ -65,8 +89,22 @@ Deno.test('a band that forgot the counts is rebuilt from the parts', () => {
       components: [part('pork wonton', 5, 60), part('egg noodles', 1, 340), part('soup', 1, 40)],
     }),
   )
-  eq(got.kcal_low, 612, 'low')
-  eq(got.kcal_high, 748, 'high')
+  eq(got.kcal_low, 660, 'low')
+  eq(got.kcal_high, 800, 'high')
+})
+
+Deno.test('a forgotten count is put back on every plate', () => {
+  // Two bowls of the same wonton noodles, banded for two bowls of one wonton.
+  const got = bandFromParts(
+    item({
+      count: 2,
+      kcal_low: 840,
+      kcal_high: 1120,
+      components: [part('pork wonton', 5, 60), part('egg noodles', 1, 340), part('soup', 1, 40)],
+    }),
+  )
+  eq(got.kcal_low, 1320, 'low')
+  eq(got.kcal_high, 1600, 'high')
 })
 
 Deno.test('a band the model gave is left exactly as it was', () => {

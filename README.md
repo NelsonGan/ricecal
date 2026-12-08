@@ -2282,10 +2282,12 @@ every tier. The model's sizing was, in three ways, and so was one repair:
   break](#rules-you-must-not-break)), which divided five wontons into five 6 g
   wontons whenever the model's band forgot the counts.
 
-Graded with Haiku 5.5 through the shipped `analysePhoto` on the same 80 photos
-(which reproduced production at 13.4% under), the repair fix alone took the
-total to 7% under and both together to 4% over, with meals more than a fifth low
-down from 35% to 15% and the mean error from 22% to 20%. Those are one person's
+Graded with Haiku 5.5 through the shipped `analysePhoto` on the 78 of those
+photos that were meals, the other two being nutrition labels (the re-run
+reproduced production at 13.4% under), the repair fix alone took the
+total to 7% under and both together to 4% over (two runs of three: +4.0% and
++4.3%), with meals more than a fifth low down from 35% to 15-17%, more than a
+fifth high up from 12% to 22-24%, and the mean error at 20-22% throughout. Those are one person's
 eyes on 78 photos, so the aim was the sign of the error, not its last percent.
 
 Then, in order:
@@ -12169,9 +12171,10 @@ correct part: five 30 g wontons became five of 6 g, eight 30 g karaage eight of
 4 g and 10 kcal, three 55 g eggs three of 18 g. Not one answer had put a total
 in a per-unit field. So a division also needs the weight to be impossible
 (`MAX_COUNTED_GRAMS`, 500 g of one counted thing, which the tray it was written
-for passes at 560 g of chicken and 900 g of wedges), and otherwise the parts
-stand and `bandFromParts` rebuilds the band from them, since every check after
-this one reads the band. The Filet-O-Fish's 252 g of nuggets is believable, so
+for passes at 560 g of chicken and 900 g of wedges; a counted part with no
+weight cannot clear itself and is divided as before). Only the parts that fail
+are divided, and the rest stand while `bandFromParts` raises the band by the
+counts it left out, since every check after this one reads the band. The Filet-O-Fish's 252 g of nuggets is believable, so
 that plate now logs at 830: one known overcount, against one scan in seven losing
 a counted part.
 
