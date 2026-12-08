@@ -161,8 +161,9 @@
     "name": "photo: nasi lemak on a banana leaf",
     "kind": "photo",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Nasi_lemak_on_banana_leaf.jpg/1280px-Nasi_lemak_on_banana_leaf.jpg",
-    "kcal": [300, 1100],
-    "name_has": ["nasi lemak"]
+    "kcal": [300, 1300],
+    "name_has": ["nasi lemak"],
+    "note": "Widened from 1,100 on 2026-12-08, when the photo prompt stopped pricing coconut rice as plain rice. The plate is a large mound of coconut rice, a big fried wing, fried fish and a spoon of sambal: about 380 + 290 + 160 + 150 + 70 + 75 for the anchovies, which is 1,100-1,200, and the model said 1,081-1,204 three runs in three. The floor is the case."
   },
   {
     "name": "photo: char kuey teow, one plate",
@@ -174,8 +175,9 @@
     "name": "photo: a plate of chicken satay (counted)",
     "kind": "photo",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Chicken_satay_on_banana_leaf_in_Java.jpg/1280px-Chicken_satay_on_banana_leaf_in_Java.jpg",
-    "kcal": [120, 800],
-    "name_has": ["satay"]
+    "kcal": [120, 950],
+    "name_has": ["satay"],
+    "note": "The failure this guards is the per-stick price, four skewers logged at 720. Read it in the parts: a stick is 55-65 kcal. The photograph holds nine or ten sticks with ketupat and peanut sauce, about 600 + 160 + 120, so 800 was under the plate itself, and the model crossed it one run in three before 2026-12-08 and two in three after, at 60-65 a stick every time."
   },
   {
     "name": "photo: roti canai with teh tarik",

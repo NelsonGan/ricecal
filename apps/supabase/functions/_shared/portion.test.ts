@@ -11,6 +11,7 @@
 
 import {
   boundGramsToServing,
+  countsForgotten,
   isWholeMealServing,
   namesAPortion,
   namesOneArticle,
@@ -323,15 +324,16 @@ Deno.test('plausibleForGrams judges a catalogue row against a weight', () => {
   eq(plausibleForGrams(0, 30), false, 'a free lunch')
 })
 
-Deno.test('unfoldCounts repairs a plate the fixed ceiling used to let through', () => {
-  // The one that got away, off a real diary. A Filet-O-Fish with three nuggets:
-  // the nugget line is 84 g and 150 kcal for all three, in fields the prompt
-  // defines as one unit's, and the model's own band is the giveaway. Read per
-  // unit the parts are 830, half again over the top of it; read as stated they
-  // are 530, which is the middle of it.
+Deno.test('unfoldCounts no longer divides a count whose weight is believable', () => {
+  // Off a real diary: a Filet-O-Fish with three nuggets, the nugget line 84 g
+  // and 150 kcal for all three, read per unit at 830 against a 500-560 band and
+  // as stated at 530. This was divided, and was right to be.
   //
-  // The old test was a ceiling at 1.8x the band's top, so 830 against 1008
-  // passed and the meal was logged at 889 kcal.
+  // But the same two readings are what Haiku 5.5 sends for a correct breakdown
+  // whose BAND forgot the counts, and graded on 80 real scans that happened 26
+  // times to the Filet-O-Fish's none. 252 g of nuggets is a believable amount
+  // of food, so the parts stand and `bandFromParts` mends the band. This plate
+  // is the price: it now logs at 830.
   const filetOFish = [
     {
       name: 'Filet-O-Fish',
@@ -352,13 +354,24 @@ Deno.test('unfoldCounts repairs a plate the fixed ceiling used to let through', 
       fat_g: 8,
     },
   ]
-  const fixed = unfoldCounts(filetOFish, 500, 560)
-  const total = fixed.reduce((sum, c) => sum + c.kcal * c.count, 0)
-  if (total < 500 || total > 560) throw new Error(`parts now total ${total}, outside the band`)
-  eq(fixed[1].kcal, 50, 'one nugget')
-  eq(fixed[1].grams, 28, 'and what one weighs')
-  eq(fixed[1].protein_g, 2.3, 'macros come down with it')
-  eq(fixed[0].kcal, 380, 'the burger is a count of one and is left alone')
+  eq(countsForgotten(filetOFish, 500, 560), true, 'the band and the parts disagree by the count')
+  eq(unfoldCounts(filetOFish, 500, 560), filetOFish, 'unchanged, and the same array')
+})
+
+Deno.test('unfoldCounts leaves eight karaage as eight karaage', () => {
+  // A karaage set as Haiku sent it on 2026-12-08: eight 30 g pieces at 80 kcal,
+  // right by any measure, beside a 650-800 band that added one piece instead
+  // of eight. The repair used to make it eight pieces of 4 g and 10 kcal, and
+  // the meal lost 560 kcal.
+  const karaageSet = [
+    { name: 'karaage', count: 8, grams: 30, kcal: 80, carbs_g: 4, protein_g: 6, fat_g: 5 },
+    { name: 'tartar sauce', count: 1, grams: 40, kcal: 170, carbs_g: 2, protein_g: 0, fat_g: 18 },
+    { name: 'rice', count: 1, grams: 200, kcal: 260, carbs_g: 57, protein_g: 5, fat_g: 1 },
+    { name: 'onsen egg', count: 1, grams: 55, kcal: 80, carbs_g: 0, protein_g: 7, fat_g: 5 },
+    { name: 'miso soup', count: 1, grams: 200, kcal: 70, carbs_g: 6, protein_g: 5, fat_g: 3 },
+  ]
+  eq(countsForgotten(karaageSet, 650, 800), true, 'the band forgot the count')
+  eq(unfoldCounts(karaageSet, 650, 800), karaageSet, 'unchanged, and the same array')
 })
 
 Deno.test('unfoldCounts trusts the band over the size of the disagreement', () => {

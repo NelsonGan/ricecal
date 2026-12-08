@@ -12,7 +12,7 @@
 
 import type { Meter } from './entitlement.ts'
 import { guessIcon, ICON_INSTRUCTION, type IconChoice, resolveIcon, unslug } from './icons.ts'
-import { reconcile, unfoldCounts } from './portion.ts'
+import { countsForgotten, reconcile, unfoldCounts } from './portion.ts'
 import type { AiSpan, Generation } from './posthog.ts'
 import { hostedSystem, isHostedSystem, type ResolvedPrompt, resolveSystem } from './prompts.ts'
 
@@ -1136,7 +1136,37 @@ function shapeVision(raw: unknown): Vision {
     ]
   })
   if (!items.length) throw new Error('vision returned no items')
-  return { scene, items }
+  return { scene, items: items.map(bandFromParts) }
+}
+
+/**
+ * A band put back from the parts, when the model's own band cannot be read
+ * against them.
+ *
+ * Left out, it read as 0-0, and nothing downstream can size against zero: a
+ * lunchbox of luncheon meat, an egg and a fish cake, its meat priced at 400 kcal,
+ * was logged at 36 because the dish tier had no band to hold a catalogue row to.
+ *
+ * Or it forgot the counts. Haiku adds up one of each part and leaves the "x 5"
+ * off the five wontons, so the band sits under its own breakdown by exactly the
+ * counts (`countsForgotten`), and `unfoldCounts` has left the parts as they are
+ * because their weights are believable. The band is then the wrong half, and
+ * every check after this one reads it: a breakdown far over its band is thrown
+ * away as "over" and the dish priced inside the low band instead.
+ *
+ * Either way the parts are the model's own arithmetic, so the band is their sum
+ * at the share eaten, with the same 10% either side the prompt asks for.
+ */
+export function bandFromParts(item: VisionItem): VisionItem {
+  const plate = item.components.reduce((sum, c) => sum + c.kcal * c.count, 0)
+  if (plate <= 0) return item
+  const share = item.count < 1 ? item.count : 1
+  const missing = item.kcal_high <= 0
+  // Compared at the whole plate, as `shapeVision` compares it for a share.
+  const forgot = countsForgotten(item.components, item.kcal_low / share, item.kcal_high / share)
+  if (!missing && !forgot) return item
+  const eaten = plate * share
+  return { ...item, kcal_low: Math.round(eaten * 0.9), kcal_high: Math.round(eaten * 1.1) }
 }
 
 // The prompt a meal is described to the cascade in.
@@ -1212,7 +1242,8 @@ const COMPONENT_FIELDS =
   // Listed separately, the oil is counted twice: once as itself and once in
   // the density of the fried thing it was cooked into.
   'Oil, seasoning, gravy stirred through and anything else absorbed into a dish belong to ' +
-  'that dish and are never a part of their own — a fried noodle is already an oily food. ' +
+  'that dish and are never a part of their own — a fried noodle is already an oily food, ' +
+  'so price it as one: a stir-fry, a fried egg and a glossy sauce carry their oil. ' +
   'Only a sauce served on the side, in its own dish, is separate. '
 
 // Size, as a weight rather than as a calorie count. In kcal it did not hold: a
@@ -1223,7 +1254,15 @@ const SIZE_ANCHORS =
   'SIZE IS A WEIGHT AND THE WEIGHT COMES FIRST. For every part decide "grams" — what ONE of ' +
   'it weighs, edible parts only, no bone, shell, skewer or wrapper — and only then work out ' +
   'what that weight costs. A calorie figure not arrived at from a weight is a guess about a ' +
-  'portion nobody measured, and it runs high. ' +
+  'portion nobody measured. ' +
+  // It used to end "and it runs high", which was true of the satay below and
+  // taught the opposite habit everywhere else. Graded by eye against 80 real
+  // scans on 2026-12-08, the logged meals came to 14% under what the plates
+  // held, with three meals logged 20% low for every one logged 20% high, and
+  // almost every miss was a part weighed too light, cooking oil left out, or
+  // something in the frame left off.
+  'Weigh what is actually there: a weight lighter than the plate holds is as wrong as a ' +
+  'heavier one. ' +
   // Weighing one thing and counting how many there are are different answers,
   // and asking hard for the first cost the second: four satay came back as one
   // 30 g stick, which is a correct weight and a third of a meal.
@@ -1246,9 +1285,16 @@ const SIZE_ANCHORS =
   'drumstick 90-120, fried chicken thigh 120-160, slice of lap cheong 10-15, boiled egg ' +
   '50-60, slice of bread 30-40, roti canai or paratha 90-120, chapati 45-60, naan 90-140, ' +
   'apple slice 15-20, potato wedge 20-30, prawn cracker 2-4, ' +
-  'scoop of cooked rice 150-220, drained noodles 200-300, ladle of curry or soup 150-250, ' +
+  // The rice was the most common light part: a hawker plate's mound came back
+  // at the bottom of the old 150-220 scoop, when it is most of a bowl more.
+  'rice in a home bowl 150-200, rice on a hawker, restaurant or takeaway plate 200-260, ' +
+  'drained noodles 200-300, ladle of curry or soup 150-250, ' +
   'spoon of sambal or sauce 15-25, single-patty burger 100-130, medium fries 110-130, ' +
-  'canned drink 330, ' +
+  // Pieces with no anchor came back light: eight karaage at 130 g all in, a
+  // loaded wrap's tortilla priced like a slice of bread.
+  'flour tortilla or wrap 50-70, piece of karaage or popcorn chicken 25-35, bun or bao ' +
+  '60-100, sandwich of two slices and a filling 150-200, you tiao 40-60, ' +
+  'cup of kopi, teh or milk tea 250-350, canned drink 330, ' +
   // Poached chicken beside a chicken rice came back at 180-260 g three runs out
   // of three, which is most of a bird. Meat is the densest thing in protein on a
   // plate, so overweighing it is the most expensive size mistake available.
@@ -1263,11 +1309,22 @@ const SIZE_ANCHORS =
   'not food: a quarter chicken is 250 g on the scales and about 130 g to eat, and the ' +
   'weight you give is the second number. ' +
   // The conversion, so the two numbers are one answer rather than two.
-  'And what a gram is worth: cooked rice and noodles 1.2-1.5 kcal/g, steamed or grilled meat ' +
-  '1.5-2, fried chicken with skin 2.5-3, chips and fried potato 3, curry and coconut gravy ' +
-  '1.2-2, vegetables and salad 0.2-0.5, sweet drinks 0.4, peanuts, crisps and crackling 5-5.5. ' +
-  'Nothing on a plate is over 6 kcal/g. Multiply, and let the product be the answer: a 30 g ' +
-  'satay stick is about 55 kcal and not 180, so four of them are 220 and not 720. ' +
+  // The densities are of food as it is served, oil and all. Given only plain
+  // rice and raw vegetables, the model priced a chicken rice's rice as steamed
+  // rice and economy rice's stir-fried greens at 0.5 kcal/g, which is a salad.
+  'And what a gram is worth, as cooked and served: plain steamed rice 1.3 kcal/g, and that ' +
+  'is any white rice served beside a dish; only the rice of a dish cooked in fat, stock or ' +
+  'coconut milk (chicken rice, nasi lemak, biryani, fried rice) is 1.7-2.1. Plain boiled ' +
+  'noodles 1.3-1.5, fried noodles and noodles or pasta tossed in an ' +
+  'oily or creamy sauce 1.7-2.2, steamed or grilled meat and fish 1.5-2, braised or sauced ' +
+  'meat 2-2.5, rendang and other dry curries 2.5-3, fried chicken or fish, battered or with ' +
+  'skin 2.5-3, chips and fried potato 3, curry and coconut gravy 1.2-2, fried egg, scrambled ' +
+  'egg and omelette 2-2.2, bread 2.5-2.8, vegetables stir-fried in oil 0.8-1.2, plain boiled ' +
+  'or raw vegetables and salad 0.2-0.5, sambal and chilli paste fried in oil 2-3, sweet ' +
+  'drinks 0.4-0.8, peanuts, fried anchovies, crisps and crackling 5-5.5, mayonnaise and ' +
+  'tartar sauce 4-6. Nothing on a plate is over 6 kcal/g. Multiply, and let the product be ' +
+  'the answer: a 30 g satay stick is about 55 kcal and not 180, so four of them are 220 and ' +
+  'not 720. ' +
   // Mass conservation, stated as an instruction the model can act on.
   '"carbs_g", "protein_g" and "fat_g" are for ONE unit too, and they are grams of MATTER: ' +
   'together they must weigh LESS than the unit, and much less for anything cooked, because ' +
@@ -1278,7 +1335,9 @@ const SIZE_ANCHORS =
   'Last, weigh the meal. A bowl of soup or noodles is 400-700 g of food all in, a plate of ' +
   'rice with things on it 350-600 g, a snack or a side 100-250 g. If your parts add up to far ' +
   'more than that, one of them is too big or there are fewer of it than you counted — a ' +
-  'serving bowl holds one serving. '
+  'serving bowl holds one serving. ' +
+  // The same check the other way, which is the way most meals were wrong.
+  'If they add up to far less, a part is missing or weighed light. '
 
 const TRAILING_FIELDS =
   '"scene" is "composite" when the meal has distinct parts. "serving_hint" ' +
@@ -1371,6 +1430,15 @@ export const ANALYSE_PHOTO_PROMPT =
   'Only list components you can SEE as separate things on the plate. A curry, a ' +
   'fried rice, a soup, a sandwich, anything cooked or mixed together is ONE food — ' +
   'leave components empty rather than guessing what went into it. ' +
+  // Seeing is the test both ways. A drink beside the plate, a side bowl or the
+  // third bun on the side plate was left off about one meal in ten of the 80,
+  // and nothing the person sees on the entry says a part is missing.
+  'And everything you can see that belongs to this meal is a component, not only what is ' +
+  'on the main plate: the drink beside it (a kopi, teh or milk tea with condensed milk is ' +
+  '120-220 kcal a cup, a sweetened iced tea or juice 100-180, black coffee or plain tea ' +
+  'almost nothing), the side bowl, the dipping sauce, every bun or piece on the side plate. ' +
+  'A big serving dish in the middle of a table is shared: count only what is on this ' +
+  "person's plate or bowl. " +
   COMPONENT_FIELDS +
   SIZE_ANCHORS +
   'Anchor on the portion in the photo, not the dish average. ' +

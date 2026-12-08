@@ -279,6 +279,40 @@ export function reconcile(part: Sized): Sized {
 }
 
 /**
+ * The most of ONE counted thing a meal can hold, all of them together. Past it,
+ * the part's weight was a total with the count set beside it.
+ */
+export const MAX_COUNTED_GRAMS = 500
+
+const overweighed = (c: Sized & { count: number }): boolean =>
+  c.count > 1 && c.grams !== null && c.grams * c.count > MAX_COUNTED_GRAMS
+
+/**
+ * Whether the parts read per unit miss the band and read without their counts
+ * land in it: the model's band and its parts disagree by exactly the counts.
+ *
+ * Which reading did the model use? The prompt asks it to put the sum of
+ * (kcal x count) between the bounds, so the reading that lands in the band is
+ * the one it was working from. This replaced a fixed ceiling that could not see
+ * it: a Filet-O-Fish with three nuggets came back per unit at 830 and as stated
+ * at 530 against a 500-560 band, and a ceiling of 1.8x the top let 830 through.
+ *
+ * The slack is small and identical on both sides, because the question is which
+ * reading fits rather than how loose a band may be.
+ */
+export function countsForgotten(
+  components: ReadonlyArray<Sized & { count: number }>,
+  kcalLow: number,
+  kcalHigh: number,
+): boolean {
+  if (kcalHigh <= 0 || !components.some((c) => c.count > 1)) return false
+  const perUnit = components.reduce((sum, c) => sum + c.kcal * c.count, 0)
+  const asStated = components.reduce((sum, c) => sum + c.kcal, 0)
+  const fitsBand = (total: number) => total >= kcalLow * 0.9 && total <= kcalHigh * 1.1
+  return !fitsBand(perUnit) && fitsBand(asStated)
+}
+
+/**
  * The counted-twice repair.
  *
  * A component states what one of it weighs and costs, so the plate is the sum of
@@ -295,29 +329,25 @@ export function reconcile(part: Sized): Sized {
  *
  * Both tests matter: without the first a plate that genuinely multiplies gets
  * quartered, and without the second a wrong band halves a correct breakdown.
+ *
+ * And the band alone cannot tell which half was wrong. The same two readings
+ * come back when the parts are right and the BAND forgot the counts, and with
+ * Claude Haiku 5.5 that is the only way round it happened: 80 real scans graded
+ * twice each on 2026-12-08 triggered this repair 26 times, and every one divided
+ * a correct part — five 30 g wontons into five of 6 g, eight 30 g karaage into
+ * eight of 4 g, three 55 g eggs into three of 18 g — while not one answer put a
+ * total in a per-unit field. So the division also needs the weight to be
+ * impossible: the Korean tray's per-unit reading put 560 g of chicken and 900 g
+ * of wedges on one tray. A counted part that multiplies out to a believable
+ * amount of food is left as it is, and `countsForgotten` mends the band instead.
  */
 export function unfoldCounts<T extends Sized & { count: number }>(
   components: T[],
   kcalLow: number,
   kcalHigh: number,
 ): T[] {
-  if (kcalHigh <= 0 || !components.some((c) => c.count > 1)) return components
-
-  const perUnit = components.reduce((sum, c) => sum + c.kcal * c.count, 0)
-  const asStated = components.reduce((sum, c) => sum + c.kcal, 0)
-
-  // Which reading did the model use? The prompt asks it to put the sum of
-  // (kcal x count) between the bounds, so the reading that lands in the band is
-  // the one it was working from.
-  //
-  // This replaced a fixed ceiling that could not see it: a Filet-O-Fish with
-  // three nuggets came back per unit at 830 and as stated at 530 against a
-  // 500-560 band, and a ceiling of 1.8x the top let 830 through.
-  //
-  // The slack is small and identical on both sides, because the question is
-  // which reading fits rather than how loose a band may be.
-  const fitsBand = (total: number) => total >= kcalLow * 0.9 && total <= kcalHigh * 1.1
-  if (fitsBand(perUnit) || !fitsBand(asStated)) return components
+  if (!countsForgotten(components, kcalLow, kcalHigh)) return components
+  if (!components.some(overweighed)) return components
 
   const share = (value: number | null, count: number): number | null =>
     value === null ? null : Math.round((value / count) * 10) / 10
