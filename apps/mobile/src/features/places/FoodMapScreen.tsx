@@ -13,6 +13,7 @@ import { formatTime } from '@/features/shared'
 import { track } from '@/lib/analytics'
 import { datePattern } from '@/lib/dates'
 import { useBack } from '@/lib/navigation'
+import { useOnline } from '@/lib/online'
 import { useLocationsPreference } from '@/lib/places'
 import { ReplayMask } from '@/lib/replay-mask'
 import { spacing } from '@/theme/tokens'
@@ -105,6 +106,8 @@ export function FoodMapScreen() {
   const colors = useThemeColors()
 
   const located = useLocatedEntries()
+  const online = useOnline()
+  const offline = located.isPaused || !online
   // The blue dot and the locate button, only with Locations on: the map never
   // asks where the phone is otherwise.
   const here = useCurrentPlace({ active: enabled })
@@ -497,19 +500,19 @@ export function FoodMapScreen() {
           {/* Nothing read yet, and nothing coming: offline, the read is held, so
               `isPending` stays true and the skeleton waited for good; failed,
               "No places yet" told somebody with tagged meals they had none.
-              A later read that fails keeps the places already read. */}
+              A read that failed and then lost the connection is offline too:
+              it is not paused, but it refetches by itself on reconnect, so it
+              gets no retry. A later read that fails keeps the places read. */}
           {located.data === undefined && (located.isPaused || located.isError) ? (
             <View className="flex-1 items-center justify-center gap-2 px-gutter">
               <Icon set="ui" name="map" size={44} />
               <Text variant="label" className="text-center">
-                {located.isPaused
-                  ? t('common:offline.title')
-                  : t('common:offline.unreachableTitle')}
+                {offline ? t('common:offline.title') : t('common:offline.unreachableTitle')}
               </Text>
               <Text variant="meta" className="text-center">
-                {located.isPaused ? t('common:offline.body') : t('common:offline.unreachableBody')}
+                {offline ? t('common:offline.body') : t('common:offline.unreachableBody')}
               </Text>
-              {located.isPaused ? null : (
+              {offline ? null : (
                 <Button
                   size="sm"
                   variant="secondary"
