@@ -494,7 +494,33 @@ export function FoodMapScreen() {
               )}
             </View>
           )}
-          {located.isPending ? (
+          {/* Nothing read yet, and nothing coming: offline, the read is held, so
+              `isPending` stays true and the skeleton waited for good; failed,
+              "No places yet" told somebody with tagged meals they had none.
+              A later read that fails keeps the places already read. */}
+          {located.data === undefined && (located.isPaused || located.isError) ? (
+            <View className="flex-1 items-center justify-center gap-2 px-gutter">
+              <Icon set="ui" name="map" size={44} />
+              <Text variant="label" className="text-center">
+                {located.isPaused
+                  ? t('common:offline.title')
+                  : t('common:offline.unreachableTitle')}
+              </Text>
+              <Text variant="meta" className="text-center">
+                {located.isPaused ? t('common:offline.body') : t('common:offline.unreachableBody')}
+              </Text>
+              {located.isPaused ? null : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="self-center"
+                  onPress={() => void located.refetch()}
+                >
+                  {t('common:action.retry')}
+                </Button>
+              )}
+            </View>
+          ) : located.isPending ? (
             <View className="gap-3 px-gutter pt-3">
               <View className="flex-row gap-3">
                 <Skeleton className="h-[120px] w-[132px] rounded-tile" />
