@@ -16,9 +16,8 @@ import { cachedFile, type StoredImageSource } from '@/data'
 import { track } from '@/lib/analytics'
 import { photoCropFill } from '@/lib/photo'
 import { canSavePhotos, savePhotoToLibrary } from '@/lib/save-photo'
-import { radius, slab } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
-import { Button, Icon, Squish, Text, ToastHost, useToast } from '@/ui'
+import { Button, Icon, IconButton, Text, ToastHost, useToast } from '@/ui'
 
 export type PhotoViewerProps = {
   visible: boolean
@@ -41,12 +40,12 @@ const DISMISS_DISTANCE = 120
 const DISMISS_VELOCITY = 900
 const SETTLE = { duration: 220 }
 /**
- * The viewer is dark in both themes, so its own two controls are as well: the
- * app's outlined buttons are a white slab, and on a black page around a photo
- * they were the brightest thing on the screen. Save keeps the brand green.
+ * Fades in behind the dish name and the actions, which sit over the photo
+ * (rice and coconut milk are as white as the text).
  */
-const DARK_SURFACE = 'bg-neutral-800'
-const DARK_SLAB = 'bg-neutral-950'
+/** The buttons' height and the gap above them, which a toast sits on top of. */
+const TOAST_CLEARANCE = 64
+const BOTTOM_SCRIM = 'linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.7) 45%)'
 
 /**
  * A meal photo, full screen: pinch, double tap and drag to look closer, a drag
@@ -55,7 +54,8 @@ const DARK_SLAB = 'bg-neutral-950'
  * The picture is shown at the frame the person took, which is not the stored
  * file (see `PHOTO_CROP`): a box at the photo's own proportions, with the same
  * `photoCropFill` crop every other photo in the app uses. Contain rather than
- * cover, because this is the one place the whole plate is the point.
+ * cover, because this is the one place the whole plate is the point; the
+ * controls are drawn over it.
  *
  * Its own `Modal`, so the photo covers the tab bar and the entry's own chrome,
  * and its own `ToastHost`, or "Saved" would land under the window it answers.
@@ -129,17 +129,31 @@ export function PhotoViewer({ visible, onClose, source, title, onChange }: Photo
     drop.value = 0
   }, [visible, scale, savedScale, x, y, savedX, savedY, drop])
 
-  // The space under the close button and above the actions, so an unzoomed
-  // photo is never behind either of them.
-  const chromeTop = insets.top + 72
-  const chromeBottom = insets.bottom + 140
-  const room = { width: window.width, height: window.height - chromeTop - chromeBottom }
+  // The whole screen, as in the phone's own photo viewer: the close button,
+  // the name and the actions float over the picture rather than shrinking it.
+  const room = { width: window.width, height: window.height }
   const box =
     aspect === null
       ? { width: room.width, height: room.width }
       : aspect >= room.width / room.height
         ? { width: room.width, height: room.width / aspect }
         : { width: room.height * aspect, height: room.height }
+  /**
+   * Where the controls end, top and bottom. A zoomed picture may be dragged
+   * until its edge meets them, not only the screen's edge, or the bottom of the
+   * plate could never come out from under the buttons.
+   */
+  const chromeTop = insets.top + 64
+  const chromeBottom = insets.bottom + 136
+  const halfScreen = window.height / 2
+  /** The vertical offset a picture at `zoom` may take, as `[lowest, highest]`. */
+  const verticalRange = (zoom: number) => {
+    'worklet'
+    const half = (box.height * zoom) / 2
+    const upTo = halfScreen - chromeBottom - half
+    const downTo = half - halfScreen + chromeTop
+    return [Math.min(upTo, downTo, 0), Math.max(upTo, downTo, 0)] as const
+  }
 
   const close = useCallback(() => onClose(), [onClose])
 
@@ -162,9 +176,9 @@ export function PhotoViewer({ visible, onClose, source, title, onChange }: Photo
         // Zooming out from a corner leaves the picture panned past the edges
         // of its smaller self: pull it back in.
         const limitX = (box.width * scale.value - box.width) / 2
-        const limitY = (box.height * scale.value - box.height) / 2
+        const [low, high] = verticalRange(scale.value)
         const nextX = Math.min(limitX, Math.max(-limitX, x.value))
-        const nextY = Math.min(limitY, Math.max(-limitY, y.value))
+        const nextY = Math.min(high, Math.max(low, y.value))
         x.value = withTiming(nextX, SETTLE)
         y.value = withTiming(nextY, SETTLE)
         savedX.value = nextX
@@ -180,11 +194,12 @@ export function PhotoViewer({ visible, onClose, source, title, onChange }: Photo
     .averageTouches(true)
     .onUpdate((event) => {
       if (savedScale.value > 1) {
-        // Only as far as the picture's edge reaches the box's edge.
+        // Only as far as the picture's edge reaches the box's edge across, and
+        // the controls' edge down.
         const limitX = (box.width * scale.value - box.width) / 2
-        const limitY = (box.height * scale.value - box.height) / 2
+        const [low, high] = verticalRange(scale.value)
         x.value = Math.min(limitX, Math.max(-limitX, savedX.value + event.translationX))
-        y.value = Math.min(limitY, Math.max(-limitY, savedY.value + event.translationY))
+        y.value = Math.min(high, Math.max(low, savedY.value + event.translationY))
       } else if (!pinching.value && event.numberOfPointers === 1) {
         drop.value = Math.max(0, event.translationY)
       }
@@ -287,10 +302,7 @@ export function PhotoViewer({ visible, onClose, source, title, onChange }: Photo
         />
 
         <GestureDetector gesture={gestures}>
-          <View
-            className="flex-1 items-center justify-center"
-            style={{ paddingTop: chromeTop, paddingBottom: chromeBottom }}
-          >
+          <View className="flex-1 items-center justify-center">
             {failed ? (
               <Text variant="body" className="text-center text-white/70">
                 {t('social:failed')}
@@ -315,62 +327,54 @@ export function PhotoViewer({ visible, onClose, source, title, onChange }: Photo
           </View>
         </GestureDetector>
 
-        <View className="absolute left-gutter" style={{ top: insets.top + 12 }}>
-          <Squish
-            depth={slab.md}
-            radius={18}
-            containerClassName="self-start"
-            slabClassName={DARK_SLAB}
-            className={`h-[56px] w-[56px] items-center justify-center ${DARK_SURFACE}`}
-            onPress={close}
-            accessibilityRole="button"
-            accessibilityLabel={t('common:a11y.close')}
-          >
-            <Icon set="ui" name="close" size={22} tintColor="white" />
-          </Squish>
+        {/* The app's own dismiss button, as on every other full-screen page. */}
+        <View className="absolute left-gutter" style={{ top: insets.top + 8 }}>
+          <IconButton size="sm" onPress={close} accessibilityLabel={t('common:a11y.close')}>
+            <Icon set="ui" name="close" size={20} tintColor={colors.muted} />
+          </IconButton>
         </View>
 
         <View
-          className="absolute inset-x-0 bottom-0 gap-3 px-gutter"
-          style={{ paddingBottom: insets.bottom + 16 }}
+          className="absolute inset-x-0 bottom-0 gap-4 px-gutter pt-10"
+          style={{ paddingBottom: insets.bottom + 12, experimental_backgroundImage: BOTTOM_SCRIM }}
+          pointerEvents="box-none"
         >
-          {/* On a pill, because a zoomed photo runs under the name and rice is
-              white too. */}
-          <View
-            className="max-w-full self-center rounded-full bg-black/60 px-3 py-1"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Text variant="label" className="text-center text-white/85" numberOfLines={1}>
+          {/* Touches on the name and between the buttons go through to the
+              photo under them, so a drag down still closes from there. */}
+          <View pointerEvents="none">
+            <Text
+              variant="bodyStrong"
+              className="text-center text-white"
+              numberOfLines={2}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
               {title}
             </Text>
           </View>
-          <View className="flex-row gap-2.5">
+          <View className="flex-row gap-2.5" pointerEvents="box-none">
             {onChange ? (
-              <Squish
-                depth={slab.sm}
-                radius={radius.sm}
-                containerClassName="flex-1"
-                slabClassName={DARK_SLAB}
-                className={`min-h-sm flex-row items-center justify-center gap-2 px-5 ${DARK_SURFACE}`}
+              <Button
+                size="sm"
+                variant="secondary"
+                className="flex-1"
+                leftIcon={<Icon set="system" name="camera" size={20} />}
                 onPress={() => {
                   afterClose.current = onChange
                   onClose()
                 }}
-                accessibilityRole="button"
               >
-                <Icon set="system" name="camera" size={20} />
-                <Text variant="button" className="text-[15px] text-white">
-                  {t('logging:detail.changePhoto')}
-                </Text>
-              </Squish>
+                {t('logging:detail.changePhoto')}
+              </Button>
             ) : null}
             {savable ? (
+              // The drawing in its own colours: tinted to one colour it was a
+              // white blob on the green.
               <Button
                 size="sm"
                 className="flex-1"
                 loading={saving}
-                leftIcon={<Icon set="ui" name="download" size={20} tintColor={colors.onPandan} />}
+                leftIcon={<Icon set="ui" name="download" size={20} />}
                 onPress={() => void save()}
               >
                 {t('logging:detail.savePhoto')}
@@ -379,7 +383,9 @@ export function PhotoViewer({ visible, onClose, source, title, onChange }: Photo
           </View>
         </View>
 
-        <ToastHost placement="top" />
+        {/* Above the buttons: at the top it lay over the close button, the
+            only way out of a photo that fills the screen. */}
+        <ToastHost placement="bottom" offset={TOAST_CLEARANCE} />
       </GestureHandlerRootView>
     </Modal>
   )
