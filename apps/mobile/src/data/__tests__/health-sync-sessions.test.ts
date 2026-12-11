@@ -210,6 +210,15 @@ describe('a reconcile that fails', () => {
     expect(reporter).not.toHaveBeenCalled()
   })
 
+  // A sync started on one account can still be reading when the phone signs in
+  // to another. The function refuses to tidy the new account's workouts with
+  // the old account's id, which is the refusal working, not a fault.
+  it('outlived by a switch to another account is not reported', async () => {
+    failWith({ error: { message: 'Health account changed', code: '42501' }, status: 403 })
+    await sync([run()])
+    expect(reporter).not.toHaveBeenCalled()
+  })
+
   it('with any other refusal of the token is still reported', async () => {
     for (const [code, message] of [
       ['PGRST301', 'JWT could not be decoded'],
