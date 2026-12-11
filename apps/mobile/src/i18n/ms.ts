@@ -1013,6 +1013,12 @@ export const ms = {
         'Rekod ini menyimpan foto atau gambar, bukan kedua-duanya. Foto pinggan sebenar anda akan hilang selamanya.',
       replacePhotoConfirm: 'Pilih gambar',
       shareEntry: 'Kongsi hidangan ini',
+      viewPhoto: 'Lihat foto dalam skrin penuh',
+      savePhoto: 'Simpan foto',
+      changePhoto: 'Tukar foto',
+      photoSaved: 'Disimpan ke foto anda',
+      photoSaveDenied: 'RiceCal tidak dibenarkan menambah foto',
+      photoSaveFailed: 'Tidak dapat menyimpan foto',
     },
 
     share: {

@@ -2739,6 +2739,37 @@ out blank, and mounting on the tap would mean waiting frames for a layout.
 What is deliberately not on the card is the day, the time, and any comparison
 against a budget. Those are the diary's business rather than the plate's.
 
+### Seeing and saving the photo
+
+**A tap on the photo opens it full screen** (`features/shared/PhotoViewer.tsx`):
+black in both themes, pinch, double tap and drag to look closer, a drag down or
+the close button to leave. Two buttons under it: **Change photo**, which opens
+the picture picker the tap used to open, and **Save photo**. A drawing or an
+empty tile still opens the picker straight away, since there is nothing to see
+bigger.
+
+The viewer and the saved file both show the frame the person took, not the
+stored file, which is `PHOTO_CROP` wider: `lib/save-photo.ts` crops it back
+before it saves, and the cropped file is also what gives the library a `.jpg`
+name (an expo-image cache entry has none).
+
+**Saving asks to add, never to read.** iOS asks for add-only access
+(`NSPhotoLibraryAddUsageDescription`); Android 11 and later need no permission
+to add a picture, so nothing is asked there (the library would ask for storage
+write up to Android 12, and a refusal would stop a save the OS allows); 8 to 10
+ask for storage write, which the image picker already declares. Save uses the
+copy already on the device when there is one, so it works offline, and a photo
+that could not load shows a line instead and no Save. `expo-media-library`'s config plugin is applied by prebuild
+even when it is not listed, and left to its defaults it declares
+READ_MEDIA_IMAGES, _VIDEO and _AUDIO, which Google Play refuses to an app whose
+core feature is not a gallery. So `app.json` lists it with
+`granularPermissions: []` and blocks READ_MEDIA_VISUAL_USER_SELECTED, which the
+library's own manifest adds; `__tests__/plugins/mediaLibraryPermissions.test.ts`
+keeps both.
+
+A binary built before the module has no Save button (`canSavePhotos`), and the
+package is required lazily, because importing it there throws at load.
+
 ### The sheets
 
 Three pencils: the entry's own details (`DetailsSheet`), the figures
@@ -8945,7 +8976,8 @@ events, 815 weekly users, 338 installs) ×4.3.
 | Website (`$pageview` and five decisions) | 1,000 | ~120 events a week |
 | Meal locations (`Locations Toggled`, `Meal Location Set`, `Food Map Opened`, `Locations Offer Shown`) | 4,500 | New, so no history: the offer once per account (~1,500), a toggle after it or from the 1.3.0 news card's Turn on Locations (once per phone, a few hundred), a map visit or two a week by those who turn Locations on, and hand-picked places. The automatic tag adds no event (`Meal Logged`'s `located`) |
 | Video imports (`Recipe Imported`) | 3,000 | New, so no history: one event per import attempt. Free accounts are capped at five recipes a month and failures are a fraction of that; assumes a few hundred importers a month, Pro ones importing a few times a week |
-| **Total** | **~310,000 (31%)** | Room for three times today's audience |
+| Photo saves (`Meal Photo Saved`) | 1,000 | New, so no history: one per Save tap on a meal photo. Assumes a few hundred people a month keeping a handful of plates each |
+| **Total** | **~311,000 (31%)** | Room for three times today's audience |
 
 | Other PostHog product | Free allowance / month | Expected use |
 | --- | --- | --- |
@@ -8970,10 +9002,10 @@ eligible for delivery; its presence here is not proof of ingestion or billing.
 
 | Surface / operation | Definitions | Destinations / counting rule |
 | --- | --- | --- |
-| Native app custom events | 72 | All 72 go to PostHog and GA4 in production; no GA4-only app group and no sampling |
+| Native app custom events | 73 | All 73 go to PostHog and GA4 in production; no GA4-only app group and no sampling |
 | Website decisions | 6 | Same PostHog project (page views as `$pageview`); five namespaced GA4 events plus manually managed `page_view` in the shared property |
 | Native screen views | 0 | No `$screen` or `screen_view` emitter; Firebase automatic screen reporting is disabled. Session replay shows navigation |
-| SDK lifecycle and server subscription events | Separate inventory below | Additional event volume; excluded from the 72 custom app definitions |
+| SDK lifecycle and server subscription events | Separate inventory below | Additional event volume; excluded from the 73 custom app definitions |
 | Profile and super-property updates | State operations | Not app custom events; never add profile lifetime spend to charge events |
 | Per-install engagement events | 2 | `First App Open` once per install and `Daily App Open` once per local day; every other event is repeatable product use |
 
@@ -9038,6 +9070,7 @@ This table is the source of truth for the tracking contract. Update it in the sa
 | Group Reaction Set | ricecal_group_reaction_set | reaction: 'like' &#124; 'dislike' | `src/features/groups/MealSheet.tsx` | A like or dislike tapped on a member's food, in the meal sheet or on a food card in the chat (`Thumbs`); each set, before the write settles. Clearing a reaction sends nothing. |
 | Group Message Sent | ricecal_group_message_sent | none | `src/features/groups/Chat.tsx` | `send_group_message` returned; each message. Never carries the text. |
 | Meal Shared | ricecal_meal_shared | picture: 'photo' &#124; 'drawing' | `app/log/food/[id].tsx` | Meal picture share helper reports sent; each send. Android share intent cannot confirm completion. |
+| Meal Photo Saved | ricecal_meal_photo_saved | outcome: 'saved' &#124; 'denied' &#124; 'failed' | `src/features/shared/PhotoViewer.tsx` | Save on the full-screen photo of an entry settles; each tap that finishes, whatever its outcome. A binary without the photo library module shows no Save and sends nothing. |
 | Workout Started | ricecal_workout_started | source: WorkoutSource; exercises: number | `src/features/workouts/start.tsx`<br>`src/features/workouts/StartWorkoutSheet.tsx` | A workout is opened on the logger from empty, a routine, a template, a past workout repeated, or Today's add button (its sheet starts a routine or an empty workout); once per start, including one that is later discarded. `source: past` appears only in data from builds that still had "Log a past workout". |
 | Workout Finished | ricecal_workout_finished | exercises: number; sets: number; duration_min: number; from_routine: boolean; saved_to_health: boolean; queued: boolean | `src/features/workouts/WorkoutForm.tsx`<br>`app/workout/finish.tsx` | Save of a finished workout returns, either from the server or into the phone's outbox (`queued: true`); once per save. Editing a saved workout later emits nothing, and a queued save landing later is not a second event. |
 | Workout Discarded | ricecal_workout_discarded | sets: number; minutes: number | `src/features/workouts/start.tsx` | A running workout is thrown away from the logger, the "still training?" prompt, or by starting another over it; once per discard, with its ticked sets and minutes. |
@@ -9073,7 +9106,7 @@ that instant.
 
 | Contract | PostHog | GA4 |
 | --- | --- | --- |
-| Event name | Exact Title Case name in the app table | `ricecal_` + snake_case, maximum 40 characters; all 72 mappings are tested for uniqueness |
+| Event name | Exact Title Case name in the app table | `ricecal_` + snake_case, maximum 40 characters; all 73 mappings are tested for uniqueness |
 | Event keys | Typed keys as written | Normalized snake_case, maximum 40 characters; reserved/invalid prefixes handled in `ga4.ts` |
 | String values | Typed payload as supplied | Maximum 100 characters |
 | Booleans | `true` / `false` | Numeric `1` / `0`; website booleans use separate `yes` / `no` mappings |
@@ -10110,7 +10143,7 @@ includes the optimistic camera/describe insert; it is not a persisted-meal total
 Investigate a new name, a sharp volume change, unexpected free-text properties,
 missing identity, or purchase events from a second producer.
 
-Automated checks: the inventory test (`inventory.test.ts`) checks all 72 names,
+Automated checks: the inventory test (`inventory.test.ts`) checks all 73 names,
 exact GA4 mappings, typed payloads, source-file existence and a nonempty
 trigger column, and forbids app-side settled revenue fields; `engagement.test.ts`
 covers install detection and the once-a-day claim; `posthog.test.ts` covers the

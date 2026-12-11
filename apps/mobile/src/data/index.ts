@@ -87,6 +87,7 @@ export {
 export { type PhotoRemoval, usePhotoRemovals } from './photoRemovals'
 export {
   CHAT_PHOTO_MAX_BYTES,
+  cachedFile,
   PhotoTooLarge,
   removeMealPhoto,
   type StoredImageSource,

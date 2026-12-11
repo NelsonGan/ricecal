@@ -1010,6 +1010,12 @@ export const fil = {
         'Nagtatago ang entry na ito ng litrato o larawan, hindi pareho. Mawawala nang tuluyan ang litrato mo ng totoong plato.',
       replacePhotoConfirm: 'Pumili ng larawan',
       shareEntry: 'Ibahagi ang pagkaing ito',
+      viewPhoto: 'Tingnan ang larawan nang full screen',
+      savePhoto: 'I-save ang larawan',
+      changePhoto: 'Palitan ang larawan',
+      photoSaved: 'Na-save sa iyong mga larawan',
+      photoSaveDenied: 'Hindi pinapayagan ang RiceCal na magdagdag ng larawan',
+      photoSaveFailed: 'Hindi ma-save ang larawan',
     },
 
     share: {

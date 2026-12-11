@@ -994,6 +994,12 @@ export const ja = {
         'この記録が持てるのは写真か絵のどちらかで、両方は持てません。実際のお皿の写真は完全に失われます。',
       replacePhotoConfirm: '絵を選ぶ',
       shareEntry: 'この食事をシェア',
+      viewPhoto: '写真を全画面で見る',
+      savePhoto: '写真を保存',
+      changePhoto: '写真を変更',
+      photoSaved: '写真に保存しました',
+      photoSaveDenied: 'RiceCalに写真の追加が許可されていません',
+      photoSaveFailed: '写真を保存できませんでした',
     },
 
     share: {

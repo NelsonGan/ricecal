@@ -987,6 +987,12 @@ export const zhHans = {
       replacePhotoBody: '这条记录只能留照片或者图片，不能都留。你拍的那张真实照片会永久消失。',
       replacePhotoConfirm: '选一张图片',
       shareEntry: '分享这一餐',
+      viewPhoto: '全屏查看照片',
+      savePhoto: '保存照片',
+      changePhoto: '更换照片',
+      photoSaved: '已保存到相册',
+      photoSaveDenied: 'RiceCal 没有添加照片的权限',
+      photoSaveFailed: '无法保存照片',
     },
 
     share: {

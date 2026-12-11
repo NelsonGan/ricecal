@@ -234,9 +234,10 @@ function signRead(key: string, shareSlug?: string): Promise<string> {
  * waited to sign for photographs already on the disk.
  *
  * The path expo-image hands back is the cache entry rather than a copy of it.
- * Never throws: a device that cannot answer is one that has to sign.
+ * Never throws: a device that cannot answer is one that has to sign. Also how
+ * Save in the photo viewer finds bytes already on screen, offline included.
  */
-async function cachedFile(key: string): Promise<string | null> {
+export async function cachedFile(key: string): Promise<string | null> {
   try {
     const path = await ImageCache.getCachePathAsync(key)
     if (!path) return null

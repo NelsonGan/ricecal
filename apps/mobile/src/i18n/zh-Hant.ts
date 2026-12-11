@@ -987,6 +987,12 @@ export const zhHant = {
       replacePhotoBody: '這筆紀錄只能留照片或者圖片，不能兩個都留。你拍的那張真實照片會永久消失。',
       replacePhotoConfirm: '選一張圖片',
       shareEntry: '分享這一餐',
+      viewPhoto: '全螢幕查看照片',
+      savePhoto: '儲存照片',
+      changePhoto: '更換照片',
+      photoSaved: '已儲存到相簿',
+      photoSaveDenied: 'RiceCal 沒有加入照片的權限',
+      photoSaveFailed: '無法儲存照片',
     },
 
     share: {
