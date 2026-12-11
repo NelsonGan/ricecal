@@ -173,6 +173,14 @@ test('the store review dialog has exactly one call site', () => {
   )
 })
 
+test('expo-media-library is pinned to a release that matches expo-modules-core', () => {
+  // 58.0.15 references a symbol only newer cores have, and the app died at
+  // launch in dyld ("Symbol not found ... ExpoModulesCore"). A range would
+  // pull a release like that in on any install, so bump both together.
+  const deps = JSON.parse(read('apps/mobile/package.json')).dependencies
+  assert.match(deps['expo-media-library'], /^\d+\.\d+\.\d+$/)
+})
+
 test('the website pins its Cloudflare betas exactly and does not install next', () => {
   const web = JSON.parse(read('apps/web/package.json'))
   const deps = { ...web.dependencies, ...web.devDependencies }

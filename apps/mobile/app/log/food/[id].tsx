@@ -76,6 +76,7 @@ import {
   MeasureList,
   measureFigure,
   offeredChoices,
+  PhotoViewer,
   UnitPill,
   useMeasureText,
 } from '@/features/shared'
@@ -420,6 +421,8 @@ function FoodDetail() {
    */
   const [icon, setIcon] = useState<IconRef>()
   const [pickingIcon, setPickingIcon] = useState(false)
+  /** The photo, full screen. Only a photograph opens it; see the hero's tap. */
+  const [viewingPhoto, setViewingPhoto] = useState(false)
   /**
    * A drawing chosen while a photo is on the row, waiting on the confirmation.
    */
@@ -1440,12 +1443,25 @@ function FoodDetail() {
         className="overflow-hidden bg-track"
         style={{ marginTop: -insets.top, height: heroHeight }}
       >
+        {/* A photograph opens full screen, where it can be saved or changed. A
+            drawing or an empty tile opens the picker, as a photo used to: a
+            drawing has nothing to see bigger or keep. */}
         <Tappable
           className="flex-1 items-center justify-center"
-          onPress={() => setPickingIcon(true)}
+          onPress={() => {
+            // Mid-upload the tile is a spinner over the photo being replaced,
+            // and a second pick from it would race the first.
+            if (attaching) return
+            if (hero && !icon) setViewingPhoto(true)
+            else setPickingIcon(true)
+          }}
           accessibilityRole="button"
           accessibilityLabel={
-            hero ? t('logging:detail.replacePhoto') : t('logging:detail.choosePicture')
+            hero && !icon
+              ? t('logging:detail.viewPhoto')
+              : hero
+                ? t('logging:detail.replacePhoto')
+                : t('logging:detail.choosePicture')
           }
         >
           {attaching ? (
@@ -1543,6 +1559,16 @@ function FoodDetail() {
             </Text>
           ) : null}
         </View>
+
+        {hero && !icon ? (
+          <PhotoViewer
+            visible={viewingPhoto}
+            onClose={() => setViewingPhoto(false)}
+            source={hero}
+            title={dishName}
+            onChange={() => setPickingIcon(true)}
+          />
+        ) : null}
 
         <IconPicker
           visible={pickingIcon}

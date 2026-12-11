@@ -983,6 +983,12 @@ export const bn = {
         'এই এন্ট্রিতে ছবি বা আঁকা ছবি, দুটোর একটিই থাকে। আসল থালার আপনার ছবিটি চিরতরে চলে যাবে।',
       replacePhotoConfirm: 'একটি আঁকা ছবি বাছুন',
       shareEntry: 'এই খাবারটি শেয়ার করুন',
+      viewPhoto: 'ছবিটি পূর্ণ স্ক্রিনে দেখুন',
+      savePhoto: 'ছবি সেভ করুন',
+      changePhoto: 'ছবি বদলান',
+      photoSaved: 'আপনার ছবিতে সেভ হয়েছে',
+      photoSaveDenied: 'RiceCal-কে ছবি যোগ করার অনুমতি দেওয়া নেই',
+      photoSaveFailed: 'ছবি সেভ করা যায়নি',
     },
 
     share: {

@@ -985,6 +985,12 @@ export const hi = {
         'इस रिकॉर्ड में फ़ोटो या तस्वीर, दोनों में से एक ही रह सकता है। असली थाली की आपकी फ़ोटो हमेशा के लिए चली जाएगी।',
       replacePhotoConfirm: 'तस्वीर चुनें',
       shareEntry: 'यह भोजन साझा करें',
+      viewPhoto: 'फ़ोटो पूरी स्क्रीन पर देखें',
+      savePhoto: 'फ़ोटो सेव करें',
+      changePhoto: 'फ़ोटो बदलें',
+      photoSaved: 'आपकी फ़ोटो में सेव हो गई',
+      photoSaveDenied: 'RiceCal को फ़ोटो जोड़ने की अनुमति नहीं है',
+      photoSaveFailed: 'फ़ोटो सेव नहीं हो सकी',
     },
 
     share: {

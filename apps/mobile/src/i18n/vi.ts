@@ -993,6 +993,12 @@ export const vi = {
         'Mục này giữ ảnh chụp hoặc hình vẽ, không giữ cả hai. Tấm ảnh đĩa thật của bạn sẽ mất vĩnh viễn.',
       replacePhotoConfirm: 'Chọn một hình',
       shareEntry: 'Chia sẻ bữa này',
+      viewPhoto: 'Xem ảnh toàn màn hình',
+      savePhoto: 'Lưu ảnh',
+      changePhoto: 'Đổi ảnh',
+      photoSaved: 'Đã lưu vào ảnh của bạn',
+      photoSaveDenied: 'RiceCal chưa được phép thêm ảnh',
+      photoSaveFailed: 'Không lưu được ảnh',
     },
 
     share: {

@@ -446,6 +446,12 @@ export type Events = {
    * Android, which cannot report what became of a share intent.
    */
   'Meal Shared': { picture: 'photo' | 'drawing' }
+  /**
+   * Save on the full-screen meal photo. `denied` is the person refusing the
+   * photo library, which only iOS and Android 8 and 9 ask about; `failed` is
+   * everything else that left no picture behind.
+   */
+  'Meal Photo Saved': { outcome: 'saved' | 'denied' | 'failed' }
 
   // ── Groups ───────────────────────────────────────────────────────────────
   'Group Created': { visibility: 'private' | 'public' }

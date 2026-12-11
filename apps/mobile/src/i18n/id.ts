@@ -1000,6 +1000,12 @@ export const id = {
         'Catatan ini menyimpan foto atau gambar, bukan keduanya. Fotomu dari piring aslinya hilang selamanya.',
       replacePhotoConfirm: 'Pilih gambar',
       shareEntry: 'Bagikan makanan ini',
+      viewPhoto: 'Lihat foto layar penuh',
+      savePhoto: 'Simpan foto',
+      changePhoto: 'Ganti foto',
+      photoSaved: 'Tersimpan ke foto kamu',
+      photoSaveDenied: 'RiceCal tidak diizinkan menambah foto',
+      photoSaveFailed: 'Tidak bisa menyimpan foto',
     },
 
     share: {

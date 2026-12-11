@@ -54,7 +54,8 @@
         "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
         "android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE",
         "android.permission.ACCESS_ADSERVICES_TOPICS",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
       ]
     },
     "plugins": [
@@ -115,6 +116,15 @@
         "expo-image-picker",
         {
           "photosPermission": "RiceCal accesses your photos so you can log a meal from a picture you already took."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "RiceCal accesses your photos so you can log a meal from a picture you already took.",
+          "savePhotosPermission": "RiceCal saves your meal photos to your library when you ask it to.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": []
         }
       ],
       [

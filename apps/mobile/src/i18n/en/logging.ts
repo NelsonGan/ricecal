@@ -544,6 +544,15 @@ export const logging = {
     replacePhotoConfirm: 'Pick a picture',
     /** The first of the three controls over the photo, before the pencil and the bin. */
     shareEntry: 'Share this meal',
+    /** The hero photo's screen-reader name: a tap opens it full screen. */
+    viewPhoto: 'See the photo full screen',
+    /** The full-screen photo's two buttons. Saves to the phone's own photos app. */
+    savePhoto: 'Save photo',
+    changePhoto: 'Change photo',
+    photoSaved: 'Saved to your photos',
+    /** The person said no to the photo library; the toast's action opens Settings. */
+    photoSaveDenied: 'RiceCal is not allowed to add photos',
+    photoSaveFailed: 'Could not save the photo',
   },
 
   /**

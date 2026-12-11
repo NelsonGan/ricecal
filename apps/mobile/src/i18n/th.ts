@@ -986,6 +986,12 @@ export const th = {
       replacePhotoBody: 'รายการนี้เก็บได้อย่างเดียว รูปถ่ายหรือภาพวาด รูปถ่ายจานจริงของคุณจะหายไปถาวร',
       replacePhotoConfirm: 'เลือกภาพวาด',
       shareEntry: 'แชร์มื้อนี้',
+      viewPhoto: 'ดูรูปแบบเต็มจอ',
+      savePhoto: 'บันทึกรูป',
+      changePhoto: 'เปลี่ยนรูป',
+      photoSaved: 'บันทึกลงในรูปภาพแล้ว',
+      photoSaveDenied: 'RiceCal ไม่ได้รับอนุญาตให้เพิ่มรูป',
+      photoSaveFailed: 'บันทึกรูปไม่สำเร็จ',
     },
 
     share: {

@@ -986,6 +986,12 @@ export const ko = {
         '이 기록에는 사진이나 그림 중 하나만 넣을 수 있어요. 실제 접시를 찍은 사진은 영영 사라져요.',
       replacePhotoConfirm: '그림 고르기',
       shareEntry: '이 식사 공유',
+      viewPhoto: '사진 전체 화면으로 보기',
+      savePhoto: '사진 저장',
+      changePhoto: '사진 변경',
+      photoSaved: '사진에 저장했어요',
+      photoSaveDenied: 'RiceCal에 사진 추가 권한이 없어요',
+      photoSaveFailed: '사진을 저장하지 못했어요',
     },
 
     share: {
