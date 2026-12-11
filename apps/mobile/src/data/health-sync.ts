@@ -300,6 +300,18 @@ function sentWithoutToken(status: number, error: { code?: string }): boolean {
 }
 
 /**
+ * A sync that outlived a switch to another account: it read for one account,
+ * and by the time it asked, the phone was signed in as someone else. The
+ * function refuses to tidy one account's workouts under another's id
+ * (`94_activity_sessions.sql`), which is the check doing its job. The session
+ * upserts and the hourly replace after it are refused too (row policies, and
+ * the same check), and the next sync runs as the new account.
+ */
+function accountChanged(error: { code?: string; message?: string }): boolean {
+  return error.code === '42501' && error.message === 'Health account changed'
+}
+
+/**
  * Writes one reading. Every statement is an upsert onto a key the provider
  * cannot collide with, so calling this twice with the same reading is
  * indistinguishable from calling it once.
@@ -326,9 +338,10 @@ async function persist(
     // copy, and leftover copies go. An upsert alone only ever adds: one run
     // showed four times on Today. A failure costs only that tidying, so it is
     // reported and the upsert still goes ahead, unless the request never
-    // arrived or went without a valid token: the client's fetch already reports
-    // a host that stays unreachable (lib/network.ts), the next sync sends a
-    // fresh token, and none of these is news.
+    // arrived, went without a valid token, or was sent for an account the
+    // phone has since left: the client's fetch already reports a host that
+    // stays unreachable (lib/network.ts), the next sync sends a fresh token and
+    // the current account, and none of these is news.
     let reconciled = 0
     if (reading.workouts.length > 0) {
       const span = workoutWindow(window.from, window.to)
@@ -343,7 +356,8 @@ async function persist(
         if (
           !neverArrived(status, error) &&
           !tokenExpired(status, error) &&
-          !sentWithoutToken(status, error)
+          !sentWithoutToken(status, error) &&
+          !accountChanged(error)
         )
           reportError(error, { scope: 'health_reconcile', provider })
       } else if (typeof data === 'number') reconciled = data

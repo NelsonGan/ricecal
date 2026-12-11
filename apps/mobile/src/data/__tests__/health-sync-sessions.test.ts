@@ -210,6 +210,37 @@ describe('a reconcile that fails', () => {
     expect(reporter).not.toHaveBeenCalled()
   })
 
+  // A sync started on one account can still be reading when the phone signs in
+  // to another. The function refuses to tidy the new account's workouts with
+  // the old account's id, which is the refusal working, not a fault.
+  it('outlived by a switch to another account is not reported', async () => {
+    failWith({ error: { message: 'Health account changed', code: '42501' }, status: 403 })
+    await sync([run()])
+    expect(supabase.from).toHaveBeenCalledWith('activity_sessions')
+    expect(reporter).not.toHaveBeenCalled()
+  })
+
+  // What the server does next: the upsert carries the old account's id, and
+  // the row policies refuse it. That fails the pass, as any failed write does,
+  // and is still not filed as a failed tidy-up.
+  it('outlived by a switch fails the pass at the upsert, unreported', async () => {
+    failWith({ error: { message: 'Health account changed', code: '42501' }, status: 403 })
+    const refused = {
+      message: 'new row violates row-level security policy for table "activity_sessions"',
+      code: '42501',
+    }
+    supabase.from.mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null }),
+      upsert: jest.fn().mockResolvedValue({ data: null, error: refused, status: 403 }),
+    })
+    await expect(sync([run()])).rejects.toMatchObject(refused)
+    expect(reporter).not.toHaveBeenCalled()
+  })
+
   it('with any other refusal of the token is still reported', async () => {
     for (const [code, message] of [
       ['PGRST301', 'JWT could not be decoded'],
