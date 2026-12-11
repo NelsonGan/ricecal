@@ -539,7 +539,12 @@ export function FoodMapScreen() {
                   {t('places:emptyBody')}
                 </Text>
               ) : (
-                <Button size="sm" onPress={() => router.push('/settings/personalisation')}>
+                // `Button` sits at the start of its column unless told otherwise.
+                <Button
+                  size="sm"
+                  className="self-center"
+                  onPress={() => router.push('/settings/personalisation')}
+                >
                   {t('places:offerAccept')}
                 </Button>
               )}
