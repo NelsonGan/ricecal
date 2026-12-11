@@ -303,9 +303,9 @@ function sentWithoutToken(status: number, error: { code?: string }): boolean {
  * A sync that outlived a switch to another account: it read for one account,
  * and by the time it asked, the phone was signed in as someone else. The
  * function refuses to tidy one account's workouts under another's id
- * (`94_activity_sessions.sql`), which is the check doing its job. The upserts
- * after it are refused for the same reason, and the next sync runs as the new
- * account.
+ * (`94_activity_sessions.sql`), which is the check doing its job. The session
+ * upserts and the hourly replace after it are refused too (row policies, and
+ * the same check), and the next sync runs as the new account.
  */
 function accountChanged(error: { code?: string; message?: string }): boolean {
   return error.code === '42501' && error.message === 'Health account changed'
