@@ -17,6 +17,19 @@ type Located = {
 const mockRefetch = jest.fn()
 let mockLocated: Located
 let mockOnline = true
+let mockLocationsOn = true
+const mockButtons: Array<{ children?: unknown; className?: string }> = []
+jest.mock('@/ui', () => {
+  const actual = jest.requireActual('@/ui')
+  const { createElement } = jest.requireActual('react')
+  return {
+    ...actual,
+    Button: (props: { children?: unknown; className?: string }) => {
+      mockButtons.push(props)
+      return createElement(actual.Button, props)
+    },
+  }
+})
 jest.mock('@/lib/online', () => ({ useOnline: () => mockOnline }))
 jest.mock('@/data', () => ({
   ENTRY_FOOD_ID: 'entry',
@@ -32,7 +45,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/lib/navigation', () => ({ useBack: () => jest.fn() }))
 jest.mock('@/lib/places', () => ({
   ...jest.requireActual('@/lib/places'),
-  useLocationsPreference: () => ({ enabled: true }),
+  useLocationsPreference: () => ({ enabled: mockLocationsOn }),
 }))
 jest.mock('../services/useCurrentPlace', () => ({
   useCurrentPlace: () => ({
@@ -97,6 +110,8 @@ function taggedMeal(): LocatedEntry {
 beforeEach(() => {
   mockRefetch.mockReset()
   mockOnline = true
+  mockLocationsOn = true
+  mockButtons.length = 0
 })
 
 // A failed read has no places to show, which is not the same as having none:
@@ -149,4 +164,21 @@ it('says it is waiting for a connection when a failed read is now offline', asyn
   expect(screen.getByText('Waiting for a connection')).toBeTruthy()
   expect(screen.queryByText('Could not reach RiceCal')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+})
+
+// `Button` sits at the start of its column by default, so the offer sat to the
+// left under a centred icon and title.
+it('centres the offer to turn on Locations when there are no places', async () => {
+  mockLocationsOn = false
+  mockLocated = located({ data: [] })
+  await openMap()
+
+  // Jest has no stylesheet and the button's own box keeps no class, so this
+  // reads what the screen asks for. That `Button` lets a caller's class win
+  // over its `self-start` is `cn`'s merge, the same as the Try again button.
+  expect(screen.getByRole('button', { name: 'Turn on Locations' })).toBeTruthy()
+  const offer = mockButtons.find((props) => props.children === 'Turn on Locations')
+  expect(offer?.className?.split(' ')).toContain('self-center')
+  // The title wraps in some languages; its lines stay centred too.
+  expect(screen.getByText('No places yet').props.className.split(' ')).toContain('text-center')
 })
