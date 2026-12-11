@@ -2743,7 +2743,8 @@ against a budget. Those are the diary's business rather than the plate's.
 
 **A tap on the photo opens it full screen** (`features/shared/PhotoViewer.tsx`):
 black in both themes, pinch, double tap and drag to look closer, a drag down or
-the close button to leave. Two buttons under it: **Change photo**, which opens
+the close button to leave. The photo takes the whole screen and the close
+button, the dish name and two buttons sit over it: **Change photo**, which opens
 the picture picker the tap used to open, and **Save photo**. A drawing or an
 empty tile still opens the picker straight away, since there is nothing to see
 bigger.
