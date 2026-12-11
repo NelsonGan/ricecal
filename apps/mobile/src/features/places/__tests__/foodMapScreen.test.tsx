@@ -173,8 +173,12 @@ it('centres the offer to turn on Locations when there are no places', async () =
   mockLocated = located({ data: [] })
   await openMap()
 
-  // Jest has no stylesheet, so read the layout the button was given.
+  // Jest has no stylesheet and the button's own box keeps no class, so this
+  // reads what the screen asks for. That `Button` lets a caller's class win
+  // over its `self-start` is `cn`'s merge, the same as the Try again button.
   expect(screen.getByRole('button', { name: 'Turn on Locations' })).toBeTruthy()
   const offer = mockButtons.find((props) => props.children === 'Turn on Locations')
   expect(offer?.className?.split(' ')).toContain('self-center')
+  // The title wraps in some languages; its lines stay centred too.
+  expect(screen.getByText('No places yet').props.className.split(' ')).toContain('text-center')
 })

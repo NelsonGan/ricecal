@@ -533,7 +533,9 @@ export function FoodMapScreen() {
           ) : groups.length === 0 ? (
             <View className="flex-1 items-center justify-center gap-2 px-gutter">
               <Icon set="ui" name="map" size={44} />
-              <Text variant="label">{t('places:emptyTitle')}</Text>
+              <Text variant="label" className="text-center">
+                {t('places:emptyTitle')}
+              </Text>
               {enabled ? (
                 <Text variant="meta" className="text-center">
                   {t('places:emptyBody')}
