@@ -169,3 +169,12 @@ test('retries only what may pass next time', () => {
   assert.equal(isRetryable(401, null), false)
   assert.equal(isRetryable(400, 40002), false)
 })
+
+test('reads an event with no app user, and skips it only once its type would be sent', async () => {
+  const transfer = parseWebhook(
+    webhook({ type: 'TRANSFER', app_user_id: undefined, transferred_to: ['u'] }),
+  )
+  assert.equal(transfer.appUserId, null)
+  assert.deepEqual(await buildTikTokEvents(transfer, ENV), { kind: 'skip', reason: 'event_type' })
+  assert.deepEqual(await plan({ app_user_id: undefined }), { kind: 'skip', reason: 'no_user' })
+})
