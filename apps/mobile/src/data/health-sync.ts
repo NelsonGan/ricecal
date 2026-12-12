@@ -304,8 +304,8 @@ function sentWithoutToken(status: number, error: { code?: string }): boolean {
  * and by the time it asked, the phone was signed in as someone else. The
  * function refuses to tidy one account's workouts under another's id
  * (`94_activity_sessions.sql`), which is the check doing its job. The session
- * upserts and the hourly replace after it are refused too (row policies, and
- * the same check), and the next sync runs as the new account.
+ * upserts, the hourly replace and the weigh-ins after it are refused too (row
+ * policies, and the same check), and the next sync runs as the new account.
  */
 function accountChanged(error: { code?: string; message?: string }): boolean {
   return error.code === '42501' && error.message === 'Health account changed'
@@ -397,6 +397,10 @@ async function persist(
    *
    * A reading the user typed always wins, which is a WHERE on the DO UPDATE that
    * PostgREST's `.upsert()` cannot express.
+   *
+   * The function writes for whoever sent the token, so it is told which
+   * account these readings were read for. A sync that outlived a switch to
+   * another account wrote the old account's weigh-ins into the new one.
    */
   const weights = async (): Promise<number> => {
     if (reading.weights.length === 0) return 0
@@ -407,6 +411,7 @@ async function persist(
         weight_kg: weigh.kg,
         body_fat_pct: weigh.bodyFatPct,
       })),
+      p_user_id: userId,
     })
     if (error) throw error
     return typeof data === 'number' ? data : 0

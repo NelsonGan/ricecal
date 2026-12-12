@@ -6386,6 +6386,13 @@ Weigh-ins have a second witness: `sync_weight_readings` answers with how many
 readings changed a row, and any at all counts as changed. The same reading can
 do that when the typed weigh-in that was keeping it out has been deleted.
 
+Every write a pass makes names the account it read for. The function writes for
+whoever sent the token, so a sync that outlived a switch to another account
+wrote the old account's weigh-ins into the new one. The app sends `p_user_id`,
+and a mismatch is refused with "Health account changed", as the hourly replace
+and the workout reconcile already were. It defaults to the caller, so a binary
+that does not send it writes as before.
+
 The diary is on none of them: a day's meals and water are not the health
 store's, though every pass used to refetch them. The connection row, whose
 last-sync time moves on every pass, comes back with the write that moved it
