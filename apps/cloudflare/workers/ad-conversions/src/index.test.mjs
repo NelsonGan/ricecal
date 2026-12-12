@@ -64,6 +64,30 @@ test('answers 200 to what it skips, so RevenueCat does not retry it', async () =
   assert.equal(calls.length, 0)
 })
 
+test('answers 200 to a transfer, which names no app user, so RevenueCat does not retry it', async () => {
+  // RevenueCat's TRANSFER carries transferred_from / transferred_to in place of
+  // app_user_id (event-types-and-fields, "Transfer"). It is never sent on.
+  const { fetcher, calls } = tiktok()
+  const body = webhook({
+    type: 'TRANSFER',
+    app_user_id: undefined,
+    transferred_from: ['$RCAnonymousID:0000'],
+    transferred_to: ['0b9d6b1a-2f6c-4a8e-9c1d-1234567890ab'],
+  })
+  const response = await handleRequest(post(body), ENV, fetcher)
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { ok: true, sent: 0, skipped: 'event_type' })
+  assert.equal(calls.length, 0)
+})
+
+test('skips a trial conversion with no app user rather than sending it unattributed', async () => {
+  const { fetcher, calls } = tiktok()
+  const response = await handleRequest(post(webhook({ app_user_id: undefined })), ENV, fetcher)
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { ok: true, sent: 0, skipped: 'no_user' })
+  assert.equal(calls.length, 0)
+})
+
 test('asks RevenueCat to retry without a token, or when TikTok may take it later', async () => {
   const { fetcher } = tiktok()
   const noToken = await handleRequest(post(webhook()), { ...ENV, TIKTOK_ACCESS_TOKEN: '' }, fetcher)
