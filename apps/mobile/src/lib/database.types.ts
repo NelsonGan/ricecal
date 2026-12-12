@@ -4933,6 +4933,7 @@ export type Database = {
         Args: {
           p_provider: Database['public']['Enums']['health_provider']
           p_readings: Json
+          p_user_id?: string
         }
         Returns: number
       }

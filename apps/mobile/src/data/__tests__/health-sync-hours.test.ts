@@ -316,3 +316,22 @@ it('drops an hour outside the read window instead of failing the sync and the we
   })
   expect(supabase.rpc).toHaveBeenCalledWith('sync_weight_readings', expect.anything())
 })
+
+it('sends weigh-ins with the account the sync read for, so a switch since is refused', async () => {
+  const read = jest.fn().mockResolvedValue({
+    ...empty(),
+    weights: [{ date: '2026-10-02', kg: 70, bodyFatPct: 22 }],
+  })
+  await syncRange(
+    new QueryClient(),
+    'account-e',
+    { ...demoHealth, read },
+    '2026-10-01',
+    '2026-10-03',
+  )
+  expect(supabase.rpc).toHaveBeenCalledWith('sync_weight_readings', {
+    p_provider: demoHealth.id,
+    p_readings: [{ measured_on: '2026-10-02', weight_kg: 70, body_fat_pct: 22 }],
+    p_user_id: 'account-e',
+  })
+})

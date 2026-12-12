@@ -96,9 +96,15 @@ create policy "weight_logs: delete own"
 -- steps, their workouts and their calorie budget. A dropped reading costs them
 -- one dot on the weight chart.
 -- ---------------------------------------------------------------------------
+--
+-- `p_user_id` is the account the sync read Health for. A sync can outlive a
+-- switch to another account, and without it the old account's weigh-ins were
+-- written into the new one, as with `replace_activity_hours`. It defaults to
+-- the caller, so a binary that does not send it is never refused.
 create or replace function public.sync_weight_readings(
   p_provider public.health_provider,
-  p_readings jsonb
+  p_readings jsonb,
+  p_user_id  uuid default auth.uid()
 )
 returns integer
 language plpgsql
@@ -108,6 +114,9 @@ as $$
 declare
   v_written integer;
 begin
+  if p_user_id is distinct from auth.uid() then
+    raise exception 'Health account changed' using errcode = '42501';
+  end if;
   if p_provider is null then
     raise exception 'a synced reading must name its provider';
   end if;

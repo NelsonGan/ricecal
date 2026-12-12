@@ -31,7 +31,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(22);
 
 \set user_a '11111111-1111-1111-1111-111111111111'
 \set user_b '22222222-2222-2222-2222-222222222222'
@@ -221,7 +221,37 @@ select is(
   'so the budget is not recomputed for a weigh-in that did not move'
 );
 
--- The user comes from the token, so there is no argument to forge.
+-- A sync can outlive a switch to another account: it read one account's Health
+-- and asks after the phone signed in as someone else. The app names the
+-- account it read for, and a mismatch is refused rather than written into the
+-- account that happens to be signed in now.
+select throws_ok(
+  format($$select public.sync_weight_readings(
+      p_provider => 'apple_health',
+      p_readings => jsonb_build_array(
+        jsonb_build_object('measured_on', '2026-03-16', 'weight_kg', 90.0)),
+      p_user_id  => %L)$$, :'user_b'),
+  '42501',
+  'Health account changed',
+  'a sync for another account is refused'
+);
+
+select is(
+  (select count(*)::integer from public.weight_logs where measured_on = '2026-03-16'),
+  0,
+  'and writes nothing into the account signed in now'
+);
+
+select lives_ok(
+  format($$select public.sync_weight_readings(
+      p_provider => 'apple_health',
+      p_readings => jsonb_build_array(
+        jsonb_build_object('measured_on', '2026-03-16', 'weight_kg', 71.0)),
+      p_user_id  => %L)$$, :'user_a'),
+  'a sync naming its own account is written as before'
+);
+
+-- The user comes from the token; the argument is only checked against it.
 select is(
   (select count(*)::integer from public.weight_logs where user_id = :'user_b'),
   0,
