@@ -24,8 +24,9 @@
 --
 -- Runs as `authenticated` with a forged JWT claim, which is what PostgREST does
 -- on every request — and here it is load-bearing beyond the usual RLS reason:
--- `sync_weight_readings` takes the user from `auth.uid()` rather than from an
--- argument, so as `postgres` it would have nobody to write for.
+-- `sync_weight_readings` takes the user from `auth.uid()`; its `p_user_id`
+-- argument is only compared against it. As `postgres` it would have nobody to
+-- write for.
 -- ---------------------------------------------------------------------------
 begin;
 
@@ -242,21 +243,26 @@ select is(
   'and writes nothing into the account signed in now'
 );
 
-select lives_ok(
-  format($$select public.sync_weight_readings(
-      p_provider => 'apple_health',
-      p_readings => jsonb_build_array(
-        jsonb_build_object('measured_on', '2026-03-16', 'weight_kg', 71.0)),
-      p_user_id  => %L)$$, :'user_a'),
+select is(
+  public.sync_weight_readings(
+    p_provider => 'apple_health',
+    p_readings => jsonb_build_array(
+      jsonb_build_object('measured_on', '2026-03-16', 'weight_kg', 71.0)),
+    p_user_id  => :'user_a'),
+  1,
   'a sync naming its own account is written as before'
 );
 
 -- The user comes from the token; the argument is only checked against it.
+-- Counted as `postgres`: as user A, the row policy hides user B's rows, so a
+-- write into B would count 0 all the same.
+reset role;
 select is(
   (select count(*)::integer from public.weight_logs where user_id = :'user_b'),
   0,
   'the function writes only for the account that called it'
 );
+set local role authenticated;
 
 -- The loud consequence: a weigh-in is an input to the calorie budget, and the
 -- recompute trigger fires on the function's writes like any other.
