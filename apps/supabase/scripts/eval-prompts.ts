@@ -72,8 +72,7 @@ async function call(system: string, user: string, maxTokens: number): Promise<un
   )
   // The proxy takes the system prompt as sent, the route's instruction
   // included, so Haiku is graded on what it is asked in production. It is sent
-  // the provider lock too, which the proxy must pass on to OpenRouter: one that
-  // drops it lets Haiku run on Bedrock or Vertex, on credits.
+  // the same provider preference and credit fallback as production.
   const body = ENDPOINT
     ? {
         system: systemText(sent.messages[0] as { content: unknown }),

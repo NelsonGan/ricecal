@@ -60,9 +60,9 @@ const answer = (content: string, usage?: unknown) => () =>
   Response.json({ choices: [{ message: { content }, finish_reason: 'stop' }], usage })
 const failure = (status: number) => () => new Response('nope', { status })
 
-Deno.test('the primary is Haiku on Anthropic alone, with no temperature', () => {
+Deno.test('Haiku prefers Anthropic and permits provider fallback, with no temperature', () => {
   assertEquals(PRIMARY_ROUTE?.model, 'anthropic/claude-haiku-5.5')
-  assertEquals(PRIMARY_ROUTE?.provider, { only: ['anthropic'], allow_fallbacks: false })
+  assertEquals(PRIMARY_ROUTE?.provider, { order: ['anthropic'], allow_fallbacks: true })
   assertEquals(PRIMARY_ROUTE?.temperature, undefined)
   assertEquals(FALLBACK_ROUTE.model, 'qwen/qwen3.7-flash')
 })
@@ -72,7 +72,7 @@ Deno.test('a primary that answers is the only request made', async () => {
   assertEquals(result, { ok: 1 })
   assertEquals(sent.length, 1)
   assertEquals(sent[0].model, PRIMARY_ROUTE?.model)
-  assertEquals(sent[0].provider, { only: ['anthropic'], allow_fallbacks: false })
+  assertEquals(sent[0].provider, { order: ['anthropic'], allow_fallbacks: true })
   assertEquals('temperature' in sent[0], false)
 })
 
@@ -82,7 +82,7 @@ for (const [label, first] of [
   ['an unparseable', answer('not json')],
   ['an empty', answer('')],
 ] as const) {
-  Deno.test(`${label} primary goes to the fallback, which is sent no provider lock`, async () => {
+  Deno.test(`${label} primary goes to the fallback, which is sent no provider preference`, async () => {
     const { result, sent, generations } = await withAnswers([first, answer('{"ok":2}')])
     assertEquals(result, { ok: 2 })
     assertEquals(
@@ -120,10 +120,10 @@ Deno.test('the fallback keeps its one retry for a transient failure', async () =
   )
 })
 
-Deno.test('any Anthropic model is locked to our key, whichever route it is on', () => {
+Deno.test('any Anthropic model prefers our key, whichever route it is on', () => {
   assertEquals(routeFor('anthropic/claude-sonnet-5.5', 0.2), {
     model: 'anthropic/claude-sonnet-5.5',
-    provider: { only: ['anthropic'], allow_fallbacks: false },
+    provider: { order: ['anthropic'], allow_fallbacks: true },
     instruction: PRIMARY_ROUTE?.instruction,
   })
   assertEquals(routeFor('qwen/qwen3.7-flash', 0.2), {
@@ -453,17 +453,17 @@ Deno.test('a photo is sent as what it is, not as whatever JPEG would be', () => 
   )
 })
 
-// Last in the file: tripping the breaker lasts for the rest of the isolate.
-Deno.test('an answer billed to credits is kept, and stops the primary being asked', async () => {
+Deno.test('a credit-funded answer keeps the primary available for the next call', async () => {
   const billed = await withAnswers([answer('{"ok":4}', { is_byok: false })])
   assertEquals(billed.result, { ok: 4 })
-  const next = await withAnswers([answer('{"ok":5}')])
+  assertEquals(billed.generations[0].usage?.is_byok, false)
+  assertEquals(billed.generations[0].isBackupModel, false)
+  const next = await withAnswers([answer('{"ok":5}', { is_byok: true })])
   assertEquals(next.result, { ok: 5 })
   assertEquals(
     next.sent.map((body) => body.model),
-    [FALLBACK_ROUTE.model],
+    [PRIMARY_ROUTE?.model],
   )
-  // Qwen answering with the primary never asked is not a fallback.
   assertEquals(next.generations[0].isBackupModel, false)
 })
 

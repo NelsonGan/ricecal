@@ -251,26 +251,15 @@ the row itself as `service_role`. It has to, because a scan also writes
 **The prompts are hosted in PostHog**, with the copy in the code as the fallback
 ([Hosted prompts](#hosted-prompts)).
 
-**Two models, and only the fallback is paid from OpenRouter credits.** Every
-call asks Claude Haiku 5.5 first (`PRIMARY_ROUTE` in `llm.ts`), which runs on
-our own Anthropic key through OpenRouter's BYOK. Anything that goes wrong there
-(an error, a 429, an answer that will not parse, or no answer within 15
-seconds) goes once to `qwen/qwen3.7-flash`, which OpenRouter bills to credits
-as before and which keeps its 25 seconds and its one retry. Haiku writes about
-250 tokens a second, so 15 seconds covers the largest ceiling any call asks for. Haiku must never run on credits, and three things hold
-that line:
+**Claude Haiku 5.5 prefers Anthropic BYOK.** Keep the Anthropic key prioritized
+in OpenRouter. Each Claude request asks for Anthropic first and allows other
+eligible providers to serve the same model on OpenRouter credits. PostHog
+records the billing source. A credit-funded answer leaves Haiku first for
+the next call.
 
-- Every request for an Anthropic model, on either route, names
-  `provider: { only: ['anthropic'], allow_fallbacks: false }` (`routeFor`).
-  OpenRouter also serves Claude from Bedrock, Vertex, Azure and Claude Platform
-  on AWS, on its own accounts, which it bills to credits.
-- The Anthropic key in OpenRouter (Settings, Integrations) must be set never to
-  use shared capacity. Without that, a key that is rate limited or failing runs
-  the call on OpenRouter's own Anthropic account instead of answering with an
-  error. No request field can say this; it lives only in that setting.
-- Every Anthropic answer's `usage.is_byok` is checked. A `false` logs an error and
-  sends the rest of that isolate's calls to Qwen, and PostHog records it as
-  `byok: false` on the event.
+If the primary request fails, returns unusable JSON or exceeds 15 seconds,
+the pipeline asks `qwen/qwen3.7-flash` with its existing 25-second timeout
+and one retry.
 
 **Haiku's system prompts are cached for an hour, for the calls that repeat.**
 A photo scan, a typed meal and a correction each send a fixed system prompt
@@ -291,7 +280,7 @@ dense JSON object of about 350 tokens) and the image (32%, about 1,050 tokens at
 the app's 1,024 px edge); the cached prompt is the other 12%. Two things keep
 it working: a cached system prompt must stay byte-for-byte fixed (per-request
 text belongs in the user message, after the cached block), and the cache is per
-Anthropic workspace, which every call shares through the one BYOK key. A photo
+Anthropic workspace, so a provider switch can miss the cache. A photo
 with a typed note uses its own variant of the prompt, and so its own cache
 entry.
 
@@ -328,8 +317,7 @@ Qwen, so any other answer still goes to Qwen. A generic
 
 `OPENROUTER_BYOK_MODEL=off` as a function secret sends everything to Qwen
 without a deploy, which is the switch to reach for if Haiku's answers go wrong
-rather than failing. The Anthropic organisation's concurrency limit is low, so
-a burst of calls answers 429 and lands on Qwen rather than failing the scan.
+rather than failing.
 
 **Every call sends `reasoning: { enabled: false }`, and it is not an
 optimisation.** `qwen3.7-flash` reasons by default, reasoning tokens come out of
@@ -9521,7 +9509,7 @@ scan's vision call, catalogue pick and nutrition estimate read as one trace.
 | `$ai_model`, `$ai_provider`, `$ai_base_url` | The OpenRouter model the request named: `anthropic/claude-haiku-5.5` (`OPENROUTER_BYOK_MODEL`) or the Qwen fallback (`OPENROUTER_MODEL`), `openrouter` |
 | `$ai_input_tokens`, `$ai_output_tokens`, `$ai_cache_read_input_tokens`, `$ai_cache_creation_input_tokens` | From OpenRouter's `usage`: the cache pair is the system prompt read from or written to Anthropic's prompt cache (`prompt_tokens_details.cached_tokens` / `cache_write_tokens`) |
 | `$ai_total_cost_usd`, `$ai_cost_passthrough` | What the call cost us, not re-priced: OpenRouter's charge (`usage.cost`), plus, when our own key paid, what Anthropic bills directly (`usage.cost_details.upstream_inference_cost`), since under BYOK `cost` is only OpenRouter's fee |
-| `byok` | `usage.is_byok`: `true` when our Anthropic key paid. An `anthropic/` event with `false` means OpenRouter credits were spent on it, which the routing forbids |
+| `byok` | `usage.is_byok`: `true` when our Anthropic key paid. An `anthropic/` event with `false` means OpenRouter credits were spent on it |
 | `$ai_latency`, `$ai_http_status`, `$ai_is_error`, `$ai_error`, `finish_reason` | Seconds, status and a short error; a JSON parse failure is recorded as `model answer was not valid JSON` so the answer is never quoted |
 | `feature`, `attempt`, `is_backup_model`, `$ai_max_tokens`, `$ai_temperature` | The edge function, which request this was (0 is the first, Haiku unless it is switched off, then the fallback and its one retry), whether Qwen is answering because Haiku failed in the same call (`false` when Haiku was never asked), and the call's settings. Haiku takes no temperature, so its events carry none |
 | `$ai_prompt_name`, `$ai_prompt_version`, `prompt_source`, `prompt_parts`, `prompt_fallback` | Which hosted prompt the system message was and which PostHog version (see [Hosted prompts](#hosted-prompts)). `prompt_source` is `posthog`, `bundled` (the code's copy: no key, or PostHog did not answer; no version is sent) or `mixed`. A photo with a note is two prompts, so it also carries `prompt_parts`, e.g. `analyse-photo@2+analyse-photo-note@1`. `prompt_fallback` is sent only when a part went out as the code's copy, and says why, from the first such part: `no_key` (`POSTHOG_PROMPTS_API_KEY` unset), `not_found` (404: no such prompt, or no version labelled `production`), `refused` (401 or 403), `http_error`, `timeout`, `network` or `invalid` (not JSON, no text or no version). Events sent before ricecal#357 deployed (25 November 2026) have no `prompt_fallback` |
@@ -12711,8 +12699,8 @@ the same file with `deno run --env-file=apps/supabase/functions/.env -A
 apps/supabase/scripts/eval-prompts.ts refine 3`. It grades Haiku, the model
 every call asks first; `EVAL_ROUTE=fallback` grades Qwen, which answers whenever
 Haiku fails, so a prompt change should pass both. The key in that file is a
-separate OpenRouter key on the same account, so Haiku still runs on the
-Anthropic key (BYOK). `pnpm eval:refine --repeat=3`
+separate OpenRouter key on the same account, so Haiku uses the same
+BYOK preference and credit fallback. `pnpm eval:refine --repeat=3`
 seeds its own local Pro account, checks persisted ingredients and totals, then
 deletes the account. It refuses a hosted API URL.
 

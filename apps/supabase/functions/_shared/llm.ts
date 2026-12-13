@@ -235,7 +235,7 @@ export type ModelRoute = {
   /** The OpenRouter model id. */
   model: string
   /** OpenRouter provider routing, for this model alone. */
-  provider?: { only: string[]; allow_fallbacks: boolean }
+  provider?: { order: string[]; allow_fallbacks: boolean }
   /** Left out for a model that no longer takes one. */
   temperature?: number
   /** Added to the system prompt, for a model that has to be told what others do unasked. */
@@ -249,18 +249,9 @@ export type ModelRoute = {
   reasoning?: Record<string, unknown>
 }
 
-/**
- * An Anthropic model runs on our own Anthropic key (BYOK) and never on
- * OpenRouter credits, whichever route it is on.
- *
- * OpenRouter also serves Claude from Bedrock, Vertex, Azure and Claude Platform
- * on AWS, on its own accounts and so on our credits. The request names Anthropic
- * alone and lets OpenRouter try no other provider. The Anthropic key in
- * OpenRouter (Settings, Integrations) must be set never to use shared capacity,
- * so a key that is rate limited or failing comes back as an error here rather
- * than running on OpenRouter's own Anthropic account. `byokBroken` checks both.
- */
-const ANTHROPIC_ONLY = { only: ['anthropic'], allow_fallbacks: false }
+// Try our prioritized Anthropic key first. Other eligible Claude providers
+// can serve the same request on credits within the primary timeout.
+const ANTHROPIC_FIRST = { order: ['anthropic'], allow_fallbacks: true }
 
 /**
  * Claude ignores `response_format: json_object`, and with reasoning off it
@@ -277,12 +268,12 @@ const JSON_ALONE =
 /** The route for `model`, with what an Anthropic model needs added to it. Exported for its test. */
 export function routeFor(model: string, temperature: number): ModelRoute {
   return model.startsWith('anthropic/')
-    ? { model, provider: ANTHROPIC_ONLY, instruction: JSON_ALONE }
+    ? { model, provider: ANTHROPIC_FIRST, instruction: JSON_ALONE }
     : { model, temperature }
 }
 
 /**
- * The model every call asks first: Claude Haiku 5.5, on our Anthropic key.
+ * The model every call asks first: Claude Haiku 5.5, preferring our Anthropic key.
  * `OPENROUTER_BYOK_MODEL=off` sends every call to the fallback, with no deploy.
  */
 // Trimmed and case-folded for the switch, and an empty secret counts as off: a
@@ -301,14 +292,6 @@ export const FALLBACK_ROUTE: ModelRoute = routeFor(
   Deno.env.get('OPENROUTER_MODEL') ?? 'qwen/qwen3.7-flash',
   0.2,
 )
-
-/**
- * Set when an answer from an Anthropic model says our key did not pay for it,
- * so OpenRouter charged it to credits. The rest of this isolate's calls skip the
- * primary rather than risk another; a new isolate tries it again. The routing
- * above rules this out, so it only fires if that routing stops holding.
- */
-let byokBroken = false
 
 /**
  * A JPEG with its closing `FF D9` put back when it is missing. The app's
@@ -738,7 +721,7 @@ export function requestBody(
   return {
     model: route.model,
     ...(route.provider ? { provider: route.provider } : {}),
-    // Only Anthropic takes `cache_control`; the provider lock is what marks it.
+    // Claude routes use prompt caching regardless of billing source.
     messages: cache && route.provider ? cachedSystem(instructed) : instructed,
     max_tokens: maxTokens,
     ...(route.temperature === undefined ? {} : { temperature: route.temperature }),
@@ -753,9 +736,7 @@ export function requestBody(
     //
     // Models with no reasoning mode ignore the field.
     reasoning: route.reasoning ?? { enabled: false },
-    // Asks for `usage` in full: the PostHog cost reads `cost` and
-    // `cost_details`, and the BYOK breaker reads `is_byok`, which only trips on
-    // an explicit false.
+    // PostHog uses is_byok to distinguish direct provider costs from credit charges.
     usage: { include: true },
   }
 }
@@ -890,13 +871,6 @@ export async function chatJSON(
     }
     const body = await res.json()
     generation.usage = body?.usage
-    if (route.provider && body?.usage?.is_byok === false) {
-      byokBroken = true
-      console.error(
-        `[llm] ${route.model} was billed to OpenRouter credits, not our Anthropic key; ` +
-          `this isolate now sends every call to ${FALLBACK_ROUTE.model}`,
-      )
-    }
     const choice = body?.choices?.[0]
     const text: string = choice?.message?.content ?? ''
     generation.finishReason = choice?.finish_reason ?? undefined
@@ -926,7 +900,7 @@ export async function chatJSON(
 
   if (only) return attempt(only.route)
 
-  if (PRIMARY_ROUTE && !byokBroken) {
+  if (PRIMARY_ROUTE) {
     askedPrimary = true
     try {
       return await attempt(PRIMARY_ROUTE)
