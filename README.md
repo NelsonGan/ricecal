@@ -9653,7 +9653,7 @@ integration does not send negative refund revenue.
 | Meta SDK automatic install and launch | Not forwarded | Not sent; Meta receives `MOBILE_APP_INSTALL`, `fb_mobile_activate_app` | No revenue. Meta's automatic in-app purchase logging is off, so RevenueCat is Meta's one purchase producer |
 | TikTok SDK automatic install and launch, and `Identify` | Not forwarded | Not sent; TikTok receives `InstallApp`, `LaunchAPP`, `Identify` | No revenue. One `Identify` per launch with the SHA-256 of the Supabase uuid. See [TikTok app events](#tiktok-app-events) |
 | TikTok SDK in-app purchase events (`src/data/purchases.ts` → `reportTikTokPurchase`) | Not forwarded | Not sent; TikTok receives `StartTrial` (free trial, no value), `Subscribe` + `Purchase` (paid subscription), `Purchase` (lifetime) | Ad measurement only: the store's price and currency for the package bought (the intro price for a paid intro), event ID = store transaction ID. Sent once, when `purchasePackage` resolves; restores and sandbox purchases never (sandbox only from a debug-mode dev build). Trial or paid, and sandbox, from the bought product's own RevenueCat record; nothing when there is none. The SDK's own automatic purchase tracking is held off locally. Not a ledger |
-| RevenueCat webhook → ad-conversions Worker → TikTok Events API: trial conversion | Not forwarded | Not sent; TikTok receives `Subscribe` + `Purchase` | Only `RENEWAL` with `is_trial_conversion`, gross price in the purchased currency, `event_id` = RevenueCat event id; only for customers with `tiktok_app_id`, never sandbox (unless a test code is set) or EEA/UK/CH store countries. Inert until TikTok enables Events API app events for the ad account |
+| RevenueCat webhook → ad-conversions Worker → TikTok Events API: trial conversion | Not forwarded | Not sent; TikTok receives `Subscribe` + `Purchase` | Only `RENEWAL` with `is_trial_conversion` and an `app_user_id`, gross price in the purchased currency, `event_id` = RevenueCat event id; only for customers with `tiktok_app_id`, never sandbox (unless a test code is set) or EEA/UK/CH store countries. Inert until TikTok enables Events API app events for the ad account |
 
 Each RevenueCat event also updates the `rc_subscription_status` person property
 (`active`, `trial`, `cancelled`, `grace_period`, `expired`, `paused`); events
@@ -10031,8 +10031,11 @@ the SIM, network and time zone.
   `RENEWAL` events with `is_trial_conversion`, with the price in the purchased
   currency (USD if missing) and RevenueCat's event id as `event_id`, so a
   retried webhook counts once. Everything else (trial starts, first purchases,
-  lifetime, renewals, refunds, cancellations) is skipped with a 200: the app
-  already sent the first three, and the rest are not an ad's doing.
+  lifetime, renewals, refunds, cancellations, transfers) is skipped with a 200:
+  the app already sent the first three, and the rest are not an ad's doing. An
+  event is not required to name an app user, because a `TRANSFER` names
+  `transferred_from` and `transferred_to` instead; a trial conversion without
+  one is skipped too (`no_user`), since nothing would tie it to a device.
   - It relays only customers whose `tiktok_app_id` attribute is set, which
     `syncAnalyticsAttributes` sets to the TikTok App ID where TikTok app events
     started and identified the account, deletes (`null`) in a consent region,

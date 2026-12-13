@@ -59,6 +59,7 @@ export type TikTokEvent = {
 
 export type SkipReason =
   | 'event_type'
+  | 'no_user'
   | 'store'
   | 'sandbox'
   | 'no_tiktok_identity'
@@ -104,6 +105,9 @@ export async function sha256Hex(text: string): Promise<string> {
 export async function buildTikTokEvents(e: RevenueCatEvent, env: TikTokEnv): Promise<TikTokPlan> {
   const names = eventsFor(e)
   if (!names) return { kind: 'skip', reason: 'event_type' }
+  // Nothing to tie it to the device that installed from an ad. Retrying the
+  // same body would not change that, so it is skipped rather than refused.
+  if (!e.appUserId) return { kind: 'skip', reason: 'no_user' }
 
   const platform = e.store === 'APP_STORE' ? 'ios' : e.store === 'PLAY_STORE' ? 'android' : null
   if (!platform) return { kind: 'skip', reason: 'store' }

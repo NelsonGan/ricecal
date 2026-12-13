@@ -68,7 +68,11 @@ export async function handleRequest(
 
   const plan = await buildTikTokEvents(event, env)
   if (plan.kind === 'skip') {
-    console.log(JSON.stringify({ type: event.type, outcome: 'skipped', reason: plan.reason }))
+    const line = JSON.stringify({ type: event.type, outcome: 'skipped', reason: plan.reason })
+    // A conversion with no app user is one RevenueCat should never send, and
+    // acknowledging it loses it, so it is logged where the error pull finds it.
+    if (plan.reason === 'no_user') console.error(line)
+    else console.log(line)
     // 200: RevenueCat must not retry an event we chose not to send.
     return json({ ok: true, sent: 0, skipped: plan.reason })
   }

@@ -8,7 +8,11 @@ export type RevenueCatEvent = {
   /** RevenueCat's event id, unique per event and kept across retries. */
   id: string
   type: string
-  appUserId: string
+  /**
+   * Absent on a TRANSFER, which names `transferred_from` and `transferred_to`
+   * instead, so it is not required here: the event type decides first.
+   */
+  appUserId: string | null
   environment: string
   store: string
   periodType: string | null
@@ -45,7 +49,7 @@ export function parseWebhook(body: unknown): RevenueCatEvent | null {
   const id = str(e.id)
   const type = str(e.type)
   const appUserId = str(e.app_user_id)
-  if (!id || !type || !appUserId) return null
+  if (!id || !type) return null
 
   const attributes: Record<string, string> = {}
   const raw = e.subscriber_attributes
