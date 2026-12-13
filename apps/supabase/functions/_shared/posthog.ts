@@ -82,7 +82,7 @@ export type Generation = {
   /**
    * True when the fallback answers because the primary failed in this same
    * call. False for the primary, and for the fallback when the primary was
-   * never asked (switched off, or the BYOK breaker tripped). With `attempt`, it
+   * switched off. With `attempt`, it
    * tells a fallback from a retry.
    */
   isBackupModel?: boolean
