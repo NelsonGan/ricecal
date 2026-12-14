@@ -60,11 +60,17 @@ const answer = (content: string, usage?: unknown) => () =>
   Response.json({ choices: [{ message: { content }, finish_reason: 'stop' }], usage })
 const failure = (status: number) => () => new Response('nope', { status })
 
-Deno.test('Haiku prefers Anthropic and permits provider fallback, with no temperature', () => {
-  assertEquals(PRIMARY_ROUTE?.model, 'anthropic/claude-haiku-5.5')
-  assertEquals(PRIMARY_ROUTE?.provider, { order: ['anthropic'], allow_fallbacks: true })
-  assertEquals(PRIMARY_ROUTE?.temperature, undefined)
-  assertEquals(FALLBACK_ROUTE.model, 'qwen/qwen3.7-flash')
+const haiku = FALLBACK_ROUTE
+
+Deno.test('Muse Ember 1.1 uses minimal reasoning and Haiku is the fallback', () => {
+  assertEquals(PRIMARY_ROUTE, {
+    model: 'meta/muse-ember-1.1:free',
+    temperature: 0.2,
+    reasoning: { effort: 'minimal' },
+  })
+  assertEquals(FALLBACK_ROUTE.model, 'anthropic/claude-haiku-5.5')
+  assertEquals(requestBody(PRIMARY_ROUTE as ModelRoute, [], 300).max_tokens, 1024)
+  assertEquals(requestBody(FALLBACK_ROUTE, [], 300).max_tokens, 300)
 })
 
 Deno.test('a primary that answers is the only request made', async () => {
@@ -72,8 +78,8 @@ Deno.test('a primary that answers is the only request made', async () => {
   assertEquals(result, { ok: 1 })
   assertEquals(sent.length, 1)
   assertEquals(sent[0].model, PRIMARY_ROUTE?.model)
-  assertEquals(sent[0].provider, { order: ['anthropic'], allow_fallbacks: true })
-  assertEquals('temperature' in sent[0], false)
+  assertEquals(sent[0].provider, undefined)
+  assertEquals(sent[0].temperature, 0.2)
 })
 
 for (const [label, first] of [
@@ -82,7 +88,7 @@ for (const [label, first] of [
   ['an unparseable', answer('not json')],
   ['an empty', answer('')],
 ] as const) {
-  Deno.test(`${label} primary goes to the fallback, which is sent no provider preference`, async () => {
+  Deno.test(`${label} primary goes to the fallback, which prefers Anthropic`, async () => {
     const { result, sent, generations } = await withAnswers([first, answer('{"ok":2}')])
     assertEquals(result, { ok: 2 })
     assertEquals(
@@ -93,8 +99,8 @@ for (const [label, first] of [
       sent.map((body) => body.model),
       [PRIMARY_ROUTE?.model, FALLBACK_ROUTE.model],
     )
-    assertEquals('provider' in sent[1], false)
-    assertEquals(sent[1].temperature, 0.2)
+    assertEquals(sent[1].provider, { order: ['anthropic'], allow_fallbacks: true })
+    assertEquals(sent[1].temperature, undefined)
   })
 }
 
@@ -124,7 +130,7 @@ Deno.test('any Anthropic model prefers our key, whichever route it is on', () =>
   assertEquals(routeFor('anthropic/claude-sonnet-5.5', 0.2), {
     model: 'anthropic/claude-sonnet-5.5',
     provider: { order: ['anthropic'], allow_fallbacks: true },
-    instruction: PRIMARY_ROUTE?.instruction,
+    instruction: haiku.instruction,
   })
   assertEquals(routeFor('qwen/qwen3.7-flash', 0.2), {
     model: 'qwen/qwen3.7-flash',
@@ -132,35 +138,35 @@ Deno.test('any Anthropic model prefers our key, whichever route it is on', () =>
   })
 })
 
-Deno.test('only the primary is told to answer in JSON alone, in a cached system prompt', () => {
+Deno.test('the Anthropic fallback is told to answer in JSON alone, in a cached system prompt', () => {
   const messages = [
     { role: 'system', content: 'Prompt.' },
     { role: 'user', content: 'x' },
   ]
   const before = structuredClone(messages)
-  const primary = requestBody(PRIMARY_ROUTE as ModelRoute, messages, 100, true).messages as Array<{
+  const cached = requestBody(haiku, messages, 100, true).messages as Array<{
     content: unknown
   }>
-  const fallback = requestBody(FALLBACK_ROUTE, messages, 100, true).messages
+  const muse = requestBody(PRIMARY_ROUTE as ModelRoute, messages, 100, true).messages
   // Building either body leaves the caller's messages as they were.
   assertEquals(messages, before)
   // The whole system prompt, instruction included, is the one cached block, so
   // every call of a kind shares the prefix; the meal's own message follows it.
-  assertEquals(primary[0].content, [
+  assertEquals(cached[0].content, [
     {
       type: 'text',
-      text: `Prompt.\n\n${PRIMARY_ROUTE?.instruction}`,
+      text: `Prompt.\n\n${haiku.instruction}`,
       cache_control: { type: 'ephemeral', ttl: '1h' },
     },
   ])
-  assertEquals(primary[1], messages[1])
-  // Qwen takes no cache_control, so it is sent the messages as given.
-  assertEquals(fallback, before)
+  assertEquals(cached[1], messages[1])
+  // Muse takes no cache_control, so it is sent the messages as given.
+  assertEquals(muse, before)
   // A call not worth caching sends the system prompt as plain text.
-  const uncached = requestBody(PRIMARY_ROUTE as ModelRoute, messages, 100).messages as Array<{
+  const uncached = requestBody(haiku, messages, 100).messages as Array<{
     content: unknown
   }>
-  assertEquals(uncached[0].content, `Prompt.\n\n${PRIMARY_ROUTE?.instruction}`)
+  assertEquals(uncached[0].content, `Prompt.\n\n${haiku.instruction}`)
 })
 
 Deno.test('the JSON is found after a paragraph of working, or inside a fence', () => {
@@ -428,10 +434,10 @@ Deno.test('an unparseable primary answer logs its shape before the fallback', as
 
 Deno.test('a frequent call caches its system prompt, a once-a-day one does not', async () => {
   const system = (sent: Sent[]) =>
-    (sent[0] as unknown as { messages: Array<{ content: unknown }> }).messages[0].content
-  const frequent = await withAnswers([answer('{"ok":1}')], 'analyse_photo')
+    (sent[1] as unknown as { messages: Array<{ content: unknown }> }).messages[0].content
+  const frequent = await withAnswers([failure(429), answer('{"ok":1}')], 'analyse_photo')
   assertEquals(Array.isArray(system(frequent.sent)), true)
-  const rare = await withAnswers([answer('{"ok":1}')], 'describe_recipe')
+  const rare = await withAnswers([failure(429), answer('{"ok":1}')], 'describe_recipe')
   assertEquals(typeof system(rare.sent), 'string')
 })
 
