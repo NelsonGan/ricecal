@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useIdentity, useProfile, useSeeAnnouncement } from '@/data'
 import { track } from '@/lib/analytics'
-import { reportError } from '@/lib/errors'
+import { neverArrived, reportError } from '@/lib/errors'
 import {
   requestLocationPermission,
   setLocationsEnabled,
@@ -200,8 +200,13 @@ export function AnnouncementCard({
     see.mutate(
       claims,
       // Unclaimed, so the card comes back on a later launch and tries again.
+      // Reported only when the server refused it: a request lost on the way
+      // is the phone's network (see `neverArrived`).
       {
-        onError: (error) => reportError(error, { scope: 'announcement_seen', id: announcement.id }),
+        onError: (error) => {
+          if (!neverArrived(error))
+            reportError(error, { scope: 'announcement_seen', id: announcement.id })
+        },
       },
     )
   }

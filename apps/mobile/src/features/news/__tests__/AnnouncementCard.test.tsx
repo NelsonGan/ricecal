@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import { Platform } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { track } from '@/lib/analytics'
+import { reportError } from '@/lib/errors'
 import { act, fireEvent, render, screen } from '@/test-utils'
 import { AnnouncementCard as Card } from '../AnnouncementCard'
 import { ANNOUNCEMENTS } from '../announcements'
@@ -14,7 +15,10 @@ const mockSetLocations = jest.fn()
 const mockAskLocation = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('@/lib/analytics', () => ({ track: jest.fn() }))
-jest.mock('@/lib/errors', () => ({ reportError: jest.fn() }))
+jest.mock('@/lib/errors', () => ({
+  ...jest.requireActual('@/lib/errors'),
+  reportError: jest.fn(),
+}))
 jest.mock('@/data', () => ({
   useProfile: () => ({ data: mockProfile }),
   useSeeAnnouncement: () => ({ mutate: mockSee }),
@@ -118,6 +122,33 @@ it('marks it seen from the list too, the first time, and never again', async () 
   await presented()
   expect(track).toHaveBeenCalledWith('Announcement Shown', expect.anything())
   expect(mockSee).not.toHaveBeenCalled()
+})
+
+/** What supabase-js hands back for a request that never arrived: the fetch's own error, caught. */
+const lost = {
+  message: 'Error: fetch failed: The network connection was lost.',
+  details: '',
+  hint: '',
+  code: '',
+}
+
+it('reports a seen-mark the server refused, but not one that never arrived', async () => {
+  await render(<AnnouncementCard announcement={feed} source="launch" onClose={jest.fn()} />)
+  await presented()
+  const { onError } = mockSee.mock.calls[0][1]
+
+  // Unclaimed either way, so the card comes back and tries again; a dropped
+  // connection is the phone's network, which lib/network.ts already reports
+  // when the host stays out of reach.
+  onError(lost)
+  expect(reportError).not.toHaveBeenCalled()
+
+  const refused = { message: 'permission denied for function see_announcements', code: '42501' }
+  onError(refused)
+  expect(reportError).toHaveBeenCalledWith(refused, {
+    scope: 'announcement_seen',
+    id: feed.id,
+  })
 })
 
 it('counts the button, closes, and opens Edit profile once the card has gone', async () => {
