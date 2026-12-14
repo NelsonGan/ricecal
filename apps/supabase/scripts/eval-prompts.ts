@@ -70,11 +70,17 @@ async function call(system: string, user: string, maxTokens: number): Promise<un
     ],
     maxTokens,
   )
-  // The proxy accepts the chat messages as separate fields. Forward all the
-  // production settings, including the model's reasoning and token budget.
-  const { messages, ...settings } = sent
+  // The proxy takes the system prompt as sent, the route's instruction
+  // included, so Haiku is graded on what it is asked in production. It is sent
+  // the same provider preference and credit fallback as production.
   const body = ENDPOINT
-    ? { ...settings, system: systemText(messages[0] as { content: unknown }), user }
+    ? {
+        system: systemText(sent.messages[0] as { content: unknown }),
+        user,
+        max_tokens: maxTokens,
+        model: ROUTE.model,
+        ...(ROUTE.provider ? { provider: ROUTE.provider } : {}),
+      }
     : sent
 
   // Running a whole suite fires more requests a minute than a scan ever will,

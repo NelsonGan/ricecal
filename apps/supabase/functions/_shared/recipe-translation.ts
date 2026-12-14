@@ -175,7 +175,7 @@ export type TranslationMockSteer = { fail?: boolean }
 
 /**
  * The recipe in `language`, or null when no model could say it in time.
- * Muse, then Haiku, each given no more than is left before `deadline`.
+ * Haiku, then Qwen, each given no more than is left before `deadline`.
  */
 export async function translateRecipe(
   source: TranslationSource,
