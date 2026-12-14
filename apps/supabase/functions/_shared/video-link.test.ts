@@ -736,7 +736,9 @@ Deno.test('a video file goes to Muse Ember, then MiMo, then the caption', async 
   eq(second.asked.join(), 'meta/muse-ember,xiaomi/mimo-v2.6-flash', 'MiMo after Muse')
   eq(second.analysedFrom, 'video', 'still from the video')
 
-  const neither = await watchWith(file, (m) => (m.startsWith('anthropic/') ? laksa() : garbled()))
+  const neither = await watchWith(file, (m) =>
+    m === 'meta/muse-ember-1.1:free' ? laksa() : garbled(),
+  )
   eq(neither.asked.slice(0, 2).join(), 'meta/muse-ember,xiaomi/mimo-v2.6-flash', 'each asked once')
   eq(neither.asked.length, 3, 'then one caption call, no second go at either')
   eq(neither.analysedFrom, 'caption', 'the caption answers')

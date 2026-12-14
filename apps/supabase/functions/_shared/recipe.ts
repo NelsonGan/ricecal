@@ -399,7 +399,9 @@ export const DESCRIBE_RECIPE_PROMPT =
   'a kilo of meat feeds 4 to 6. ' +
   RECIPE_STEPS +
   ' Write the steps from what they told you. If they described no method, write ' +
-  'the ordinary way the dish is cooked. ' +
+  'the ordinary way the dish is cooked. Keep each step under 140 characters. ' +
+  'For ingredients you infer, combine small seasonings into one measured spice ' +
+  'mix so the list fits within 15 entries. Keep every ingredient the cook named. ' +
   // The escape hatch, fenced. Read loosely it swallowed real cooking: "Coq au
   // vin, feeds 6" came back as the empty answer, because naming a dish and
   // listing nothing looked like describing no food.
