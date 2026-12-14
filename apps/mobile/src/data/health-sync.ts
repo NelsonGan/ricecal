@@ -6,7 +6,7 @@ import { createMMKV } from 'react-native-mmkv'
 
 import { setPersonProps, track } from '@/lib/analytics'
 import type { TablesInsert } from '@/lib/database.types'
-import { reportError } from '@/lib/errors'
+import { neverArrived, reportError } from '@/lib/errors'
 import type {
   AccessResult,
   ActivityDayReading,
@@ -266,13 +266,13 @@ export function workoutIdentities(workouts: readonly WorkoutReading[]) {
 }
 
 /**
- * A request that failed on its way, before any answer. supabase-js turns
- * anything thrown on the client into status 0, and Expo's fetch words its own
- * transport failures "fetch failed: <the platform's reason>". Both are needed:
- * status 0 alone would also hide a client-side bug.
+ * A request that failed on its way, before any answer: supabase-js turns
+ * anything thrown on the client into status 0, and `neverArrived` reads the
+ * fetch's own words. Both are needed: status 0 alone would also hide a
+ * client-side bug.
  */
-function neverArrived(status: number, error: { message?: string }): boolean {
-  return status === 0 && (error.message ?? '').includes('fetch failed')
+function lostOnTheWay(status: number, error: unknown): boolean {
+  return status === 0 && neverArrived(error)
 }
 
 /**
@@ -354,7 +354,7 @@ async function persist(
       })
       if (error) {
         if (
-          !neverArrived(status, error) &&
+          !lostOnTheWay(status, error) &&
           !tokenExpired(status, error) &&
           !sentWithoutToken(status, error) &&
           !accountChanged(error)
