@@ -209,7 +209,7 @@ const FIRST_VIDEO_TIMEOUT_MS = 30_000
 const VIDEO_TIMEOUT_MS = 45_000
 
 /**
- * The caption route's worst case: Muse's 15 s, then Haiku's 25 s and its one
+ * The caption route's worst case: Haiku's 15 s, then Qwen's 25 s and its one
  * retry. The video route never eats into it, so a stalled video model still
  * leaves a recipe possible inside the function's 150 s wall clock.
  */

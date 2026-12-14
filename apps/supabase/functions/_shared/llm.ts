@@ -219,7 +219,12 @@ export type Interpretation =
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 const CALL_TIMEOUT_MS = 25_000
-// Leave time for the fallback inside the client deadline.
+/**
+ * Shorter for the primary, so a Haiku that hangs leaves the fallback its full
+ * time. Haiku writes about 250 tokens a second: the longest recipe measured
+ * (1,425 tokens) took 6s, and the largest ceiling here (3,000) would take about
+ * 13s. One that has said nothing by 15s is not coming.
+ */
 const PRIMARY_TIMEOUT_MS = 15_000
 
 /**
@@ -260,29 +265,31 @@ const ANTHROPIC_FIRST = { order: ['anthropic'], allow_fallbacks: true }
 const JSON_ALONE =
   'Reply with the JSON object alone: no reasoning, explanation or markdown before or after it.'
 
-const MUSE_EMBER = 'meta/muse-ember-1.1:free'
-
 /** The route for `model`, with what an Anthropic model needs added to it. Exported for its test. */
 export function routeFor(model: string, temperature: number): ModelRoute {
-  if (model === MUSE_EMBER) return { model, temperature, reasoning: { effort: 'minimal' } }
   return model.startsWith('anthropic/')
     ? { model, provider: ANTHROPIC_FIRST, instruction: JSON_ALONE }
     : { model, temperature }
 }
 
 /**
- * The model every call asks first: Muse Ember 1.1.
+ * The model every call asks first: Claude Haiku 5.5, preferring our Anthropic key.
  * `OPENROUTER_BYOK_MODEL=off` sends every call to the fallback, with no deploy.
  */
 // Trimmed and case-folded for the switch, and an empty secret counts as off: a
 // secret saved as "" or "OFF" would otherwise name a model that does not exist,
 // and every call would pay a failed request before reaching the fallback.
-const byokModel = (Deno.env.get('OPENROUTER_BYOK_MODEL') ?? MUSE_EMBER).trim()
+const byokModel = (Deno.env.get('OPENROUTER_BYOK_MODEL') ?? 'anthropic/claude-haiku-5.5').trim()
 export const PRIMARY_ROUTE: ModelRoute | null =
   !byokModel || byokModel.toLowerCase() === 'off' ? null : routeFor(byokModel, 0.2)
 
+/**
+ * What answers when the primary fails: the Qwen vision model that was the only
+ * model until Haiku, paid for from OpenRouter credits. Overridable because slugs
+ * shift as OpenRouter renames deployments.
+ */
 export const FALLBACK_ROUTE: ModelRoute = routeFor(
-  Deno.env.get('OPENROUTER_MODEL') ?? 'anthropic/claude-haiku-5.5',
+  Deno.env.get('OPENROUTER_MODEL') ?? 'qwen/qwen3.7-flash',
   0.2,
 )
 
@@ -716,9 +723,7 @@ export function requestBody(
     ...(route.provider ? { provider: route.provider } : {}),
     // Claude routes use prompt caching regardless of billing source.
     messages: cache && route.provider ? cachedSystem(instructed) : instructed,
-    // Muse shares this budget with mandatory reasoning. At 300 tokens a
-    // nutrition estimate ended halfway through the JSON object.
-    max_tokens: route.model === MUSE_EMBER ? Math.max(maxTokens, 1024) : maxTokens,
+    max_tokens: maxTokens,
     ...(route.temperature === undefined ? {} : { temperature: route.temperature }),
     response_format: { type: 'json_object' },
     // Off, not merely low. qwen3.7-flash reasons by default, which cost
@@ -840,8 +845,6 @@ export async function chatJSON(
   }
 
   const request = async (route: ModelRoute, generation: Generation): Promise<unknown> => {
-    const bodyToSend = requestBody(route, sent, maxTokens, CACHED_SPANS.has(span))
-    generation.maxTokens = bodyToSend.max_tokens
     const res = await fetch(OPENROUTER_URL, {
       method: 'POST',
       signal: AbortSignal.timeout(
@@ -855,7 +858,7 @@ export async function chatJSON(
         'HTTP-Referer': 'https://ricecal.app',
         'X-Title': 'RiceCal',
       },
-      body: JSON.stringify(bodyToSend),
+      body: JSON.stringify(requestBody(route, sent, maxTokens, CACHED_SPANS.has(span))),
     })
     generation.httpStatus = res.status
     if (!res.ok) {
