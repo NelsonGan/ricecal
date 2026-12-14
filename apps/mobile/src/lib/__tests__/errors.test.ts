@@ -31,6 +31,10 @@ it('does not count an answer from the server, or anything else', () => {
   expect(neverArrived({ message: 'permission denied for function x', code: '42501' })).toBe(false)
   // A server message that mentions a failed fetch is still an answer.
   expect(neverArrived({ message: 'upstream fetch failed', code: 'P0001' })).toBe(false)
+  // A body that is not JSON comes back with no code and the body as its message.
+  expect(neverArrived({ message: '<html>502 Bad Gateway: fetch failed upstream</html>' })).toBe(
+    false,
+  )
   expect(neverArrived(new Error('Expected a row, got none'))).toBe(false)
   expect(neverArrived(null)).toBe(false)
   expect(neverArrived(undefined)).toBe(false)

@@ -38,14 +38,15 @@ export function reportError(error: unknown, context: ErrorContext = {}): void {
  * Whether a supabase-js request failed on its way, before any answer. It hands
  * back what the fetch threw as an error with no code, whose message is
  * "<name>: <message>", and Expo's fetch words its own transport failures
- * "fetch failed: <the platform's reason>". An answer from the server always
- * carries a code, so one that happens to mention a failed fetch still counts.
+ * "fetch failed: <the platform's reason>" (Node's says "fetch failed"). Matched
+ * at the start, because an answer whose body is not JSON (a gateway's 502 page)
+ * also comes back with no code and the body as its message.
  * lib/network.ts reports a host that stays out of reach; one lost request is
  * the phone's network, not news.
  */
 export function neverArrived(error: unknown): boolean {
   const { message, code } = (error ?? {}) as { message?: unknown; code?: unknown }
-  return !code && typeof message === 'string' && message.includes('fetch failed')
+  return !code && typeof message === 'string' && /^(?:\w+: )?fetch failed\b/.test(message)
 }
 
 /**
