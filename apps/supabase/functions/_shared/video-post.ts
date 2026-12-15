@@ -777,7 +777,10 @@ export function recipeLinks(caption: string): URL[] {
       const url = new URL(match[0].replace(/[).,!?;:]+$/, ''))
       if (url.protocol !== 'https:' && url.protocol !== 'http:') continue
       if (!hasSafePortAndAuth(url)) continue
-      if (!isFetchableHost(url.hostname) || NOT_RECIPE_HOSTS.test(url.hostname)) continue
+      // Without its trailing dots, as `isFetchableHost` reads it, so
+      // `instagram.com.` is still a platform rather than a recipe page.
+      const host = url.hostname.replace(/\.+$/, '')
+      if (!isFetchableHost(host) || NOT_RECIPE_HOSTS.test(host)) continue
       // A bare domain is a shop or a home page; a recipe has a path.
       if (url.pathname.length <= 1) continue
       out.push(url)

@@ -387,6 +387,12 @@ Deno.test('only public recipe pages a caption links to are fetched', async () =>
     0,
     'no fully qualified local link is a candidate',
   )
+  // Nor does a platform written that way take a recipe link's place.
+  const fqdn = recipeLinks(
+    'https://instagram.com./p/x https://tiktok.com./@a/video/1 https://www.marionskitchen.com/rendang/',
+  )
+  eq(fqdn.length, 1, 'fully qualified platform links are not candidates')
+  eq(fqdn[0]?.hostname, 'www.marionskitchen.com', 'the recipe link is kept')
 
   // A recipe site that redirects into the private network is not followed.
   const fetcher = (() =>
