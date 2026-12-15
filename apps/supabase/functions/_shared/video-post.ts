@@ -752,9 +752,12 @@ const NOT_RECIPE_HOSTS =
  * Whether a host may be fetched. Public DNS names only: no IP literals, no
  * single-label names and nothing local, because the URL came out of a stranger's
  * caption and this function runs on our network.
+ *
+ * Trailing dots are dropped first: `localhost.` is `localhost` written fully
+ * qualified, and with the dot it ended in neither suffix the checks below know.
  */
 export function isFetchableHost(hostname: string): boolean {
-  const host = hostname.toLowerCase()
+  const host = hostname.toLowerCase().replace(/\.+$/, '')
   if (!host.includes('.')) return false
   if (/^[\d.]+$/.test(host) || host.includes(':') || host.startsWith('[')) return false
   if (/(?:^|\.)(?:localhost|local|internal|lan|home|arpa)$/.test(host)) return false
@@ -774,7 +777,10 @@ export function recipeLinks(caption: string): URL[] {
       const url = new URL(match[0].replace(/[).,!?;:]+$/, ''))
       if (url.protocol !== 'https:' && url.protocol !== 'http:') continue
       if (!hasSafePortAndAuth(url)) continue
-      if (!isFetchableHost(url.hostname) || NOT_RECIPE_HOSTS.test(url.hostname)) continue
+      // Without its trailing dots, as `isFetchableHost` reads it, so
+      // `instagram.com.` is still a platform rather than a recipe page.
+      const host = url.hostname.replace(/\.+$/, '')
+      if (!isFetchableHost(host) || NOT_RECIPE_HOSTS.test(host)) continue
       // A bare domain is a shop or a home page; a recipe has a path.
       if (url.pathname.length <= 1) continue
       out.push(url)
