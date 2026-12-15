@@ -897,7 +897,14 @@ export default {
           if (request.method !== 'POST') {
             return json({ ok: false, error: 'POST only' }, 405)
           }
-          const body = (await request.json()) as Record<string, unknown>
+          // A body that is not a JSON object is the caller's mistake: answered
+          // 400 here rather than thrown into the 500 "query failed" below,
+          // which is logged as if D1 had failed.
+          const parsed: unknown = await request.json().catch(() => null)
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return json({ ok: false, error: 'body must be a JSON object' }, 400)
+          }
+          const body = parsed as Record<string, unknown>
           const code = productBarcode(body.barcode)
           if (!code) return json({ ok: false, error: 'not a usable barcode' }, 400)
           if (!body.name || typeof body.kcal !== 'number') {

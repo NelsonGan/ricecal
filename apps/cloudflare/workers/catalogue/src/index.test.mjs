@@ -81,6 +81,27 @@ test('/product still refuses a barcode that is not one', async () => {
   }
 })
 
+// A body that is not an object is the caller's mistake, answered 400 like a bad
+// barcode. It used to throw on `body.barcode` and come back 500 "query failed",
+// logged as if D1 had failed.
+test('/product refuses a body that is not a JSON object with a 400, not a 500', async () => {
+  for (const body of ['null', '{not json', '', '"9556001234567"', '[]']) {
+    const env = { CATALOGUE_TOKEN: 'service-secret', DB: fakeDb() }
+    const request = new Request('https://catalogue.test/product', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${env.CATALOGUE_TOKEN}`,
+        'content-type': 'application/json',
+      },
+      body,
+    })
+    const res = await worker.fetch(request, env, { waitUntil() {} })
+    assert.equal(res.status, 400, JSON.stringify(body))
+    assert.equal((await res.json()).ok, false)
+    assert.equal(env.DB.bound.length, 0)
+  }
+})
+
 /** An edge cache that keeps what it is given, as `caches.default` does. */
 function fakeEdgeCache() {
   const stored = new Map()
