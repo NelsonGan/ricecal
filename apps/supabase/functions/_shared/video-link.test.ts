@@ -375,6 +375,19 @@ Deno.test('only public recipe pages a caption links to are fetched', async () =>
   eq(isFetchableHost('10.0.0.1'), false, 'an IP')
   eq(isFetchableHost('metadata.google.internal'), false, 'an internal name')
 
+  // A trailing dot is the same name written fully qualified, so it gets the
+  // same answer rather than slipping past the suffix check.
+  eq(isFetchableHost('localhost.'), false, 'localhost, fully qualified')
+  eq(isFetchableHost('metadata.google.internal.'), false, 'an internal name, fully qualified')
+  eq(isFetchableHost('printer.local..'), false, 'a local name with two dots')
+  eq(isFetchableHost('www.marionskitchen.com.'), true, 'a public name, fully qualified')
+  eq(
+    recipeLinks('https://localhost./admin https://metadata.google.internal./computeMetadata/v1')
+      .length,
+    0,
+    'no fully qualified local link is a candidate',
+  )
+
   // A recipe site that redirects into the private network is not followed.
   const fetcher = (() =>
     Promise.resolve(
