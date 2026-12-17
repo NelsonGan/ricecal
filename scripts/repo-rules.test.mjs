@@ -197,7 +197,8 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
   // somebody dispatches this job by hand, which is why nothing else may send
   // one: no other workflow, no package script a `pnpm` habit could run, no
   // helper script, and not a merge. Docs and skills may name the commands;
-  // nothing that runs may.
+  // nothing that runs may. `ota.yml` changes a sent update's rollout, also
+  // only by hand, and is checked below.
   const changing = /hot-updater\s+(deploy|bundle\s+(update|enable|promote))\b/
   const runnable = tracked.filter(
     (path) =>
@@ -215,7 +216,10 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
       ? read(path)
       : execFileSync('git', ['show', `:${path}`], { cwd: root, encoding: 'utf8' })
   const offenders = runnable.filter(
-    (path) => path !== '.github/workflows/deploy.yml' && changing.test(contents(path)),
+    (path) =>
+      path !== '.github/workflows/deploy.yml' &&
+      path !== '.github/workflows/ota.yml' &&
+      changing.test(contents(path)),
   )
   assert.deepEqual(offenders, [], 'ship updates from deploy.yml\'s "ota" job only')
 
@@ -241,6 +245,15 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
   assert.equal(deploys.length, 1, 'one `hot-updater deploy` in deploy.yml')
   assert.ok(job.includes('hot-updater deploy'), 'the deploy is in the `ota` job')
   assert.doesNotMatch(code, /hot-updater\s+bundle\s+(update|enable|promote)\b/)
+
+  // ota.yml: dispatched by hand from main only, in the `ota` environment, and
+  // never a deploy, so it can change a rollout but cannot send an update.
+  const manage = read('.github/workflows/ota.yml')
+  assert.match(manage, /^on:\n {2}workflow_dispatch:\n(?: {4}.*\n|\n)*(?! )/m)
+  assert.doesNotMatch(manage, /^ {2}(push|pull_request|schedule|workflow_run):/m)
+  assert.match(manage, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m)
+  assert.match(manage, /^ {4}environment: ota$/m)
+  assert.doesNotMatch(manage, /\b(hu|hot-updater)\s+deploy\b/)
 
   // A store build always takes `production`, so a test channel's updates can
   // never reach a customer, and it refuses to build without the client key.

@@ -11924,24 +11924,45 @@ a bundle, or dispatch `deploy.yml` with `ota` (AGENTS.md).
 
 ### What a merge ships
 
-**A merge never sends an update.** Updates go out only by hand, from the
-Actions tab: run **CI / CD** on `main` with profile `ota`, a platform (or
-`all`), and a rollout (1 to 100, `100` by default).
+**A merge never sends an update.** A merge to `main` that changes the app
+(anything but `apps/cloudflare`, `apps/web`, `apps/app-studio`, Markdown, and
+the repository's tooling: `.github`, `.githooks`, `.agents`, `.claude`,
+`.codex` and `scripts`; `deploy.yml`'s `paths-ignore`) is a
+store build and submit of both platforms, **Production · App**, as it was
+before HotUpdater. After each submit that succeeded, **Production ·
+Register** runs `native-build import` on that binary, so a later `ota`
+dispatch can reach it. Money2Time's CI / CD works the same way.
 
-On a merge, `deploy.yml`'s **Release · Plan** asks HotUpdater, per platform,
-whether a store build with this commit's native fingerprint is registered on
-`production` (`.github/scripts/release-plan.sh`, `hot-updater native-build
-find`):
+Updates go out only by hand, from the Actions tab: run **CI / CD** on `main`
+with profile `ota`, a platform (or `all`), and a rollout (1 to 100, `100` by
+default), or from a terminal:
 
-| Found | What runs |
-|---|---|
-| Yes | Nothing. The change reaches phones when somebody dispatches `ota`, or with the next store build. The run's summary says so |
-| No (a native change, or the first run) | **Production · App**: the store build and submit, as before. After a submit that succeeded, **Register the build for updates** runs `native-build import`, so a later `ota` dispatch can reach it |
+```bash
+gh workflow run deploy.yml -f profile=ota -f platform=all
+gh workflow run deploy.yml -f profile=ota -f platform=android -f rollout=20
+```
 
-An `ota` dispatch asks the same question and runs **Production · Update** for
-each platform found: the JavaScript goes out as an update, signed, offered to
-the rollout's share of devices. A platform with no store build for this
-fingerprint fails the run, since an update would reach nobody.
+**Release · Plan** then asks HotUpdater, per platform, whether a store build
+with this commit's native fingerprint is registered on `production`
+(`.github/scripts/release-plan.sh`, `hot-updater native-build find`), and runs
+**Production · Update** for each platform found: the JavaScript goes out as an
+update, signed, offered to the rollout's share of devices. A platform with no
+store build for this fingerprint fails the run, since an update would reach
+nobody: that commit needs a store build first. A build counts once it is
+submitted, not once it is approved, so if a store rejects one, cut a new store
+build before dispatching an update.
+
+The store binary reaches **Production · Register** sealed
+(`.github/scripts/store-build-handoff.sh`, with the public key in
+`.github/keys/store-build-handoff.pem`): this repository is public, and anyone
+signed in to GitHub can download its run artifacts. Only the `ota`
+environment holds the key that opens it. If Register fails after a good submit, re-run it;
+importing twice changes nothing. Once the sealed artifact has expired (three
+days), import the submitted binary by hand from `apps/mobile`, with the
+fingerprint it was built with:
+`HOT_UPDATER_IMPORT_FINGERPRINT=$(jq -r .ios.hash fingerprint.json) npx
+hot-updater native-build import <ipa or aab> --channel production` (`.android.hash`
+for Android).
 
 Both Plan and the deploy itself compare the commit with the newest enabled
 update on `production` for each platform (`.github/scripts/ota-pending.sh`), so
@@ -11993,9 +12014,10 @@ by version, `patches/`, the native files of `modules/`, and
 `fingerprint.extraSources` in `apps/mobile/hot-updater.config.ts`, which adds
 the app config and its plugins, the widget, watch and share targets, the
 Firebase files, the icons and the splash, and `eas.json`. A change to any of them
-is a new fingerprint and so a store build. So is raising `version` in app.json,
-which is how to ask for a release, and raising `fingerprint.nativeVersion`,
-which is how to force one for a native change none of those can see.
+is a new fingerprint, which no binary in the store has, so it reaches phones
+only through the store build its merge cuts; an `ota` dispatch of it fails. So
+does raising `version` in app.json, and raising `fingerprint.nativeVersion`,
+which is how to mark a native change none of those can see.
 
 `pnpm check` runs `pnpm fingerprint:check`, which fails when `fingerprint.json`
 is stale and rewrites it: commit the new one. An update never reaches 1.0.0 or
@@ -12049,9 +12071,19 @@ install id; the app sends no user id.
 
 ### Rolling out and rolling back
 
-From `apps/mobile`, with `.env.hotupdater` there (a copy of the main checkout's
-`.secrets/ricecal-ota.env`). Each of these changes what phones run, so each is
-the rule at the top.
+From GitHub, with no credentials on the laptop (`ota.yml`, main only, the same
+workflow Money2Time has). Every action but `list` changes what phones run, so
+each is the rule at the top.
+
+```bash
+gh workflow run ota.yml -f action=list -f platform=ios
+gh workflow run ota.yml -f action=rollout -f bundle_id=<id or v12> -f platform=ios -f percent=100
+gh workflow run ota.yml -f action=disable -f bundle_id=<id or v12> -f platform=ios   # roll back
+gh workflow run ota.yml -f action=enable -f bundle_id=<id or v12> -f platform=ios
+```
+
+The same from `apps/mobile`, with `.env.hotupdater` there (a copy of the main
+checkout's `.secrets/ricecal-ota.env`):
 
 ```bash
 npx hot-updater bundle list -c production          # reading is always fine
@@ -12066,8 +12098,8 @@ seconds (the cache below); a phone acts on it at its next check, which is its
 next launch or its next return to the app after 30 minutes. It then moves to
 the newest older enabled bundle, or to the store build's own bundle when none is
 left, and reloads into it (a step back is always forced). A rollout started below
-100% (the `ota` dispatch's `rollout`) is raised with `bundle update` on the same
-ID; nothing raises it by itself.
+100% (the `ota` dispatch's `rollout`) is raised with `ota.yml`'s `rollout` (or
+`bundle update`) on the same ID; nothing raises it by itself.
 
 **Each scope's catalog holds every enabled release and is capped at 256 KiB.**
 A deploy that would pass it fails, naming the channel. The update job runs
@@ -12109,8 +12141,10 @@ delete <id>`), then `storage prune`.
 | R2 | `ricecal-ota` (APAC): bundles, content-addressed assets, patches, and the registered store binaries |
 | Worker secret | `FILE_URL_SECRET`, which signs download URLs |
 | Client key | `ricecal-app-client`, in the EAS `production` environment as `EXPO_PUBLIC_HOT_UPDATER_API_KEY` (Sensitive) |
-| CLI token | Account-owned API token `ricecal-ota-cli`: D1 Write and object read/write on `ricecal-ota`. The R2 key pair is its id and the SHA-256 of its value. GitHub secrets `HOT_UPDATER_CLOUDFLARE_API_TOKEN`, `_R2_ACCESS_KEY_ID`, `_R2_SECRET_ACCESS_KEY`, beside the existing `CLOUDFLARE_ACCOUNT_ID` |
+| CLI token | Account-owned API token `ricecal-ota-cli`: D1 Write and object read/write on `ricecal-ota`. The R2 key pair is its id and the SHA-256 of its value. GitHub secrets `HOT_UPDATER_CLOUDFLARE_API_TOKEN`, `_R2_ACCESS_KEY_ID`, `_R2_SECRET_ACCESS_KEY` in the `ota` environment (the update and register jobs and `ota.yml`); the account id is the repository secret `CLOUDFLARE_ACCOUNT_ID` |
+| Read token | Account-owned API token `ricecal-ota CI: D1 read (deploy.yml plan)`: D1 Read only. Repository secret `OTA_D1_READ_TOKEN`, given to Plan on an `ota` dispatch from `main` only; the main checkout's `.secrets/ricecal-ota-d1-read.env` |
 | Signing key | RSA 4096. GitHub secret `HOT_UPDATER_BUNDLE_SIGNING_KEY` in the `ota` environment, which only `main` can deploy from and only the update job uses; the main checkout's `.secrets/ricecal-ota-bundle-signing-key.pem` |
+| Store-build hand-off key | RSA 4096. GitHub secret `STORE_BUILD_HANDOFF_KEY` in the `ota` environment, which opens the sealed binary Register imports; its public half is `.github/keys/store-build-handoff.pem`, its private half the main checkout's `.secrets/ricecal-store-build-handoff-key.pem` |
 
 The Worker is HotUpdater's own server (`createHotUpdater` from
 `@hot-updater/server`) with the plugins its managed Worker runs (`insights`,
