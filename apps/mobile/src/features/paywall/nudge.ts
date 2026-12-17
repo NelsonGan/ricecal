@@ -18,6 +18,15 @@ const storage = createMMKV({ id: 'ricecal-paywall' })
 const key = (userId: string) => `seen:${userId}`
 
 /**
+ * Marks made this run that a full disk would not let us write down. MMKV
+ * throws from `set` when the phone has no room left, and these are written
+ * from the paywall's mount effect and the nudge's timer, where a throw closes
+ * the app. Held here instead; the next launch reads the disk again.
+ */
+const unsavedSeen = new Map<string, number>()
+const unsavedMilestones = new Set<string>()
+
+/**
  * How long the app leaves somebody alone after showing them the price, from
  * any route. A milestone reached inside it waits for it to pass, and is still
  * owed then if it still holds.
@@ -25,7 +34,12 @@ const key = (userId: string) => `seen:${userId}`
 export const NUDGE_INTERVAL_MS = 2 * 24 * 60 * 60 * 1000
 
 export function markPaywallSeen(userId: string, now: number = Date.now()): void {
-  storage.set(key(userId), now)
+  try {
+    storage.set(key(userId), now)
+    unsavedSeen.delete(userId)
+  } catch {
+    unsavedSeen.set(userId, now)
+  }
 }
 
 /**
@@ -35,7 +49,7 @@ export function markPaywallSeen(userId: string, now: number = Date.now()): void 
  * `now` is a parameter so the boundary is testable without moving the clock.
  */
 export function paywallDue(userId: string, now: number = Date.now()): boolean {
-  const seen = storage.getNumber(key(userId))
+  const seen = unsavedSeen.get(userId) ?? storage.getNumber(key(userId))
   if (seen === undefined) return true
   // A clock that has gone backwards reads as "seen in the future" and would
   // otherwise silence the offer until the phone caught up.
@@ -49,8 +63,16 @@ export type Milestone = 'nudge_streak' | 'nudge_goal'
 const milestoneKey = (userId: string, milestone: Milestone) => `milestone:${milestone}:${userId}`
 
 export function markMilestone(userId: string, milestone: Milestone): void {
-  storage.set(milestoneKey(userId, milestone), true)
+  try {
+    storage.set(milestoneKey(userId, milestone), true)
+  } catch {
+    unsavedMilestones.add(milestoneKey(userId, milestone))
+  }
 }
+
+const milestoneMarked = (userId: string, milestone: Milestone) =>
+  unsavedMilestones.has(milestoneKey(userId, milestone)) ||
+  (storage.getBoolean(milestoneKey(userId, milestone)) ?? false)
 
 /**
  * Has a weigh-in reached the goal weight, from the side it started on?
@@ -84,13 +106,13 @@ export function milestoneDue(
 ): Milestone | null {
   if (
     facts.streakDays >= facts.streakGoal &&
-    !storage.getBoolean(milestoneKey(userId, 'nudge_streak'))
+    !milestoneMarked(userId, 'nudge_streak')
   )
     return 'nudge_streak'
   if (
     facts.weighIns &&
     reachedGoal(facts.weighIns, facts.targetKg) &&
-    !storage.getBoolean(milestoneKey(userId, 'nudge_goal'))
+    !milestoneMarked(userId, 'nudge_goal')
   )
     return 'nudge_goal'
   return null

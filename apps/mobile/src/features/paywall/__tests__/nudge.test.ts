@@ -78,3 +78,27 @@ describe('milestoneDue', () => {
     expect(milestoneDue('m2', { ...facts, streakDays: 6, weighIns: undefined })).toBe(null)
   })
 })
+
+describe('on a full disk', () => {
+  // MMKV throws from `set` when the phone has no room left. The paywall marks
+  // itself seen from a mount effect, the first screen after onboarding, and
+  // the nudge marks both from a timer; a throw in either closes the app.
+  const mmkv = jest.requireMock('react-native-mmkv') as { __failWrites: (on: boolean) => void }
+  const { milestoneDue, markMilestone } = jest.requireActual<typeof import('../nudge')>('../nudge')
+  afterEach(() => mmkv.__failWrites(false))
+
+  it('marks the paywall seen without throwing, and stays quiet for the run', () => {
+    mmkv.__failWrites(true)
+
+    expect(() => markPaywallSeen('full-disk', NOW)).not.toThrow()
+    expect(paywallDue('full-disk', NOW + 1)).toBe(false)
+  })
+
+  it('marks a milestone without throwing, and does not offer it twice in the run', () => {
+    const facts = { streakDays: 7, streakGoal: 7, targetKg: 60 }
+    mmkv.__failWrites(true)
+
+    expect(() => markMilestone('full-disk-milestone', 'nudge_streak')).not.toThrow()
+    expect(milestoneDue('full-disk-milestone', facts)).toBeNull()
+  })
+})
