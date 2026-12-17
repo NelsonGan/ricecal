@@ -11988,7 +11988,7 @@ dispatching again or re-running a failed job is safe:
 A disabled update does not count, so dispatching a rolled back commit sends it
 again. An `ota` run waits for the one before it rather than cancelling it, and
 neither a merge nor a store build cancels one. GitHub keeps only one waiting
-run per group, though: a third dispatch replaces the one still waiting, so
+job per group, though: a third dispatch replaces the one still waiting, so
 check that one asked for nothing the newer one does not.
 
 A lookup that fails, or answers anything but one build or none, fails the run;

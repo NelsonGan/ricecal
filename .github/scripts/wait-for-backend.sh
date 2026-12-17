@@ -121,12 +121,12 @@ check_cloudflare() {
       fi
       job_line=$answer
       if [ "$job_line" = success ]; then verdict=ok; break; fi
-      ended="the schema job of cloudflare.yml on ${sha:0:7}: ${job_line:-did not run}"
+      [ -n "$ended" ] || ended="the schema job of cloudflare.yml on ${sha:0:7}: ${job_line:-did not run}"
     elif [ "$conclusion" = success ]; then
       verdict=ok
       break
     else
-      ended="cloudflare.yml on ${sha:0:7}: $conclusion"
+      [ -n "$ended" ] || ended="cloudflare.yml on ${sha:0:7}: $conclusion"
     fi
   done <<< "$runs"
 
