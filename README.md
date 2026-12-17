@@ -11934,14 +11934,22 @@ build with this commit's native fingerprint is registered on `production`
 | Yes | **Production · Update**: the JavaScript goes out as an update, signed, offered to every device (a dispatch can ask for fewer). No store build |
 | No (a native change, or the first run) | **Production · App**: the store build and submit, as before. After a submit that succeeded, **Register the build for updates** runs `native-build import`, so the next merge with the same fingerprint is an update |
 
-A lookup that fails fails the run; it never reads as "not found". The update job
-waits for Test, then for the backend (`.github/scripts/wait-for-backend.sh`: the
-**Supabase Preview** check on the commit, and the **Cloudflare · Deploy** checks
-when the push changed `apps/cloudflare`), so the deploy order holds even though
-an update is out in minutes. It pulls the EAS `production` environment into
+A lookup that fails, or answers anything but one build or none, fails the run;
+it never reads as "not found". Before it, Plan waits for the newest D1 schema
+change to have migrated, because HotUpdater refuses to read an older schema. The
+update job waits for Test, then for the backend
+(`.github/scripts/wait-for-backend.sh`): the **Supabase Preview** check on this
+commit, and the **Cloudflare · D1 schema** and every **Cloudflare · Deploy**
+check on the newest commit that changed `apps/cloudflare`, which may be an
+earlier push whose own release the next one cancelled. So the deploy order holds
+even though an update is out in minutes. It pulls the EAS `production` environment into
 `.env.local` before bundling, because Babel inlines every `EXPO_PUBLIC_` value and
-an update has to carry exactly the store build's, and it refuses an environment
-without the OTA client key or with analytics switched off.
+an update has to carry exactly the store build's. Both the update job and the
+store build check that environment first (`.github/scripts/check-ota-env.sh`):
+no `EXPO_PUBLIC_HOT_UPDATER_URL` override, no test channel, analytics on, and a
+client key the server accepts right now, asked the way a phone asks. A binary or
+an update that cannot reach the update server could only be fixed by another
+store release.
 
 iOS still needs somebody to submit a TestFlight build in App Store Connect. Until
 they do, updates for the new fingerprint wait for that build and reach nobody,
@@ -11978,13 +11986,18 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   later), it asks the server, downloads any update in the background and stages
   it. Coming back to the app asks again, at most every 30 minutes. A staged
   update runs at the next cold start.
-- Two things reload the running app as soon as they are staged: an update
-  deployed with `-f` (force), and a step back after `bundle disable`, which
-  HotUpdater's protocol always marks forced.
+- Two things reload the running app sooner: an update deployed with `-f`
+  (force), and a step back after `bundle disable`, which HotUpdater's protocol
+  always marks forced. A reload loses whatever is only on screen, a meal half
+  described for one, so even these reload only when they are staged within 10
+  seconds of the app opening or coming back; otherwise at the next return to
+  the app.
 - A staged update starts on probation. If it crashes, or the app is killed
   before its first screen twice, the next start puts the previous bundle back
-  and that artifact is never installed on that phone again (automatic
-  rollback). A crash after the first screen does not roll back; a native check
+  and keeps that artifact in a crash history so it is not installed there
+  again (automatic rollback). The history holds the last ten, so disable a
+  release known to be bad as well, or an old one can come back once ten more
+  have crashed. A crash after the first screen does not roll back; a native check
   on the next launch fetches whatever fix has been deployed.
 - Every bundle is RSA-signed in CI, and the binary embeds the public key
   (`apps/mobile/keys/public-key.pem`, through the `@hot-updater/expo` config
@@ -12141,9 +12154,11 @@ import` finds an Android build's fingerprint by collecting every 64-character
 hex string in its dex, and refuses when there is more than one. This app's dex
 has eleven others (certificate pins in its dependencies), so 1.2.5 refuses every
 Android store build. The patch lets the caller name the fingerprint in
-`HOT_UPDATER_IMPORT_FINGERPRINT`, and takes it only when the binary contains
-it; CI sets it from `hot-updater fingerprint hash -p <platform>`, the command
-the native build ran to embed it. On an upgrade, check whether the release
+`HOT_UPDATER_IMPORT_FINGERPRINT`; when it does, that is the only fingerprint
+import accepts, on either platform, and only when the binary contains it, so a
+build made from other native inputs is refused rather than registered. CI sets
+it from `hot-updater fingerprint hash -p <platform>`, the command the native
+build ran to embed it, and checks the registered build carries it. On an upgrade, check whether the release
 reads the fingerprint some other way, and drop the patch if it does; otherwise
 `pnpm patch` it again, as pnpm refuses a patch that no longer applies.
 

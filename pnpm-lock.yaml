@@ -9,7 +9,7 @@ overrides:
 
 patchedDependencies:
   '@hot-updater/protocol@1.2.5':
-    hash: 5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f
+    hash: 7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab
     path: patches/@hot-updater__protocol@1.2.5.patch
   '@shopify/react-native-skia@2.14.0':
     hash: 9c355a35db20adffe366abe29e0ee6ff85163bb865fd43adfd41252ab6f9cc72
@@ -14032,7 +14032,7 @@ snapshots:
     dependencies:
       '@hot-updater/cli-tools': 1.2.5
       '@hot-updater/plugin-core': 1.2.5
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       execa: 9.5.2
       fast-xml-parser: 5.7.2
       jszip: 3.10.1
@@ -14046,7 +14046,7 @@ snapshots:
     dependencies:
       '@hot-updater/cli-tools': 1.2.5
       '@hot-updater/plugin-core': 1.2.5
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       execa: 9.5.2
       fast-xml-parser: 5.12.1
     transitivePeerDependencies:
@@ -14060,7 +14060,7 @@ snapshots:
   '@hot-updater/cli-tools@1.2.5':
     dependencies:
       '@hot-updater/plugin-core': 1.2.5
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       '@hot-updater/server': 1.2.5
       oxc-parser: 0.141.0
       oxc-transform: 0.141.0
@@ -14075,7 +14075,7 @@ snapshots:
     dependencies:
       '@hot-updater/cli-tools': 1.2.5
       '@hot-updater/plugin-core': 1.2.5
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       '@hot-updater/server': 1.2.5
       '@hot-updater/storage-s3': 1.2.5
       cloudflare: 4.2.0
@@ -14094,7 +14094,7 @@ snapshots:
       '@fontsource-variable/inter': 5.3.2
       '@hot-updater/bsdiff': 1.2.5
       '@hot-updater/plugin-core': 1.2.5
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       '@hot-updater/server': 1.2.5
       '@tailwindcss/vite': 4.3.5(vite@8.3.0(@types/node@26.1.2)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(yaml@2.9.0))
       '@tanstack/react-devtools': 0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -14215,31 +14215,31 @@ snapshots:
 
   '@hot-updater/plugin-core@1.2.5':
     dependencies:
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       es-toolkit: 1.54.0
       mime: 4.1.2
       verkit: 0.4.0
 
   '@hot-updater/plugin-insights@1.2.5(@hot-updater/plugin-core@1.2.5)':
     dependencies:
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
     optionalDependencies:
       '@hot-updater/plugin-core': 1.2.5
 
   '@hot-updater/plugin-remote-config@1.2.5(@hot-updater/plugin-core@1.2.5)':
     dependencies:
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       verkit: 0.4.0
     optionalDependencies:
       '@hot-updater/plugin-core': 1.2.5
 
-  '@hot-updater/protocol@1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)': {}
+  '@hot-updater/protocol@1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)': {}
 
   '@hot-updater/react-native@1.2.5(@hot-updater/plugin-core@1.2.5)(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@hot-updater/plugin-insights': 1.2.5(@hot-updater/plugin-core@1.2.5)
       '@hot-updater/plugin-remote-config': 1.2.5(@hot-updater/plugin-core@1.2.5)
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       react: 19.3.0
       react-native: 0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0)
       use-sync-external-store: 1.5.0(react@19.3.0)
@@ -14252,7 +14252,7 @@ snapshots:
       '@hot-updater/plugin-core': 1.2.5
       '@hot-updater/plugin-insights': 1.2.5(@hot-updater/plugin-core@1.2.5)
       '@hot-updater/plugin-remote-config': 1.2.5(@hot-updater/plugin-core@1.2.5)
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       rou3: 0.7.9
       verkit: 0.4.0
 
@@ -15656,9 +15656,7 @@ snapshots:
       metro-runtime: 0.87.1
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-colors@0.79.6': {}
 
@@ -19462,7 +19460,7 @@ snapshots:
       '@hot-updater/cli-tools': 1.2.5
       '@hot-updater/console': 1.2.5(@hot-updater/cli-tools@1.2.5)(@tanstack/query-core@5.108.7)(@tanstack/router-core@1.172.0)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(@vitejs/plugin-rsc@0.5.38(react-dom@19.3.0(react@19.3.0))(react-server-dom-webpack@19.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(webpack@5.112.2(esbuild@0.28.2)(postcss@8.5.24)))(react@19.3.0)(vite@8.3.0(@types/node@26.1.2)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(yaml@2.9.0)))(babel-plugin-react-compiler@1.0.0)(chokidar@5.0.0)(csstype@3.2.3)(date-fns@4.4.0)(dotenv@17.4.2)(esbuild@0.28.2)(jiti@2.6.1)(lru-cache@11.5.2)(miniflare@4.20260722.0)(react-dom@19.3.0(react@19.3.0))(react-is@19.3.1)(react@19.3.0)(redux@5.0.1)(rolldown@1.2.16)(vite@8.3.0(@types/node@26.1.2)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(yaml@2.9.0))(webpack@5.112.2(esbuild@0.28.2)(postcss@8.5.24))(wrangler@4.152.0(@types/node@26.1.2))
       '@hot-updater/plugin-core': 1.2.5
-      '@hot-updater/protocol': 1.2.5(patch_hash=5df8d0b960748611d8e7888fc526c483432569c0700e4d7478616b8b76494f4f)
+      '@hot-updater/protocol': 1.2.5(patch_hash=7ef3ec6e65403dd9c29c9deb46146928c78f78562424320fa273b5c229ba10ab)
       '@hot-updater/server': 1.2.5
       '@iarna/toml': 2.2.5
       jiti: 2.6.1

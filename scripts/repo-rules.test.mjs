@@ -204,7 +204,10 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
         /(^|\/)package\.json$/.test(path) ||
         /^(scripts|apps\/[^/]+\/scripts)\//.test(path)) &&
       !path.endsWith('.test.mjs') &&
-      !path.includes('node_modules/'),
+      !path.includes('node_modules/') &&
+      // repo-rules.yml checks out only part of the tree; `pnpm check` runs
+      // this on all of it, so a file absent here is still covered there.
+      existsSync(join(root, path)),
   )
   const offenders = runnable.filter(
     (path) => path !== '.github/workflows/deploy.yml' && changing.test(read(path)),

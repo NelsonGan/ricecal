@@ -18,7 +18,7 @@ dist
 # HotUpdater's CLI credentials (README: Over-the-air updates): its D1 and R2
 # token and the bundle signing key. Its only copy outside the console that
 # issued it is `.secrets/ricecal-ota.env`.
-.env.hotupdater
+.env.hotupdater*
 # Only the public half of the bundle signing key belongs in the repo, and the
 # app's config plugin reads it from `keys/public-key.pem`. Anything else put
 # in a `keys/` folder is assumed private.

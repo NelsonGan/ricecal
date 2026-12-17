@@ -14,11 +14,14 @@ import { setRunningBundle } from './ota-identity'
  * here waits on the network before the first screen. Once the app is up and
  * the thread is idle it asks the server, downloads any update in the
  * background and stages it. A staged update runs at the next cold start.
- * Two things reload the running app as soon as they are staged: an update
- * deployed as forced (`hot-updater deploy -f`), and a step back after the
- * running bundle was disabled (`hot-updater bundle disable`), which
- * HotUpdater's protocol always marks forced, since a disabled bundle is one
- * somebody decided should not run.
+ * Two things reload the running app sooner: an update deployed as forced
+ * (`hot-updater deploy -f`), and a step back after the running bundle was
+ * disabled (`hot-updater bundle disable`), which HotUpdater's protocol always
+ * marks forced, since a disabled bundle is one somebody decided should not
+ * run. Even they never pull the app out from under somebody: a reload throws
+ * away whatever is only on screen (a meal being described, a form half
+ * filled), so it happens only when the app has just opened or come back, and
+ * otherwise waits for the next time it does.
  *
  * The native side does the rest without this file: it starts a newly staged
  * bundle on probation, and when that launch crashes or never draws its first
@@ -42,6 +45,18 @@ const API_KEY = env.EXPO_PUBLIC_HOT_UPDATER_API_KEY || ''
 
 /** How often coming back to the app may ask again. Launches always ask. */
 export const FOREGROUND_CHECK_INTERVAL_MS = 30 * 60 * 1000
+
+/**
+ * How soon after the app opens or comes back a forced update may still
+ * reload it: about the time the first check takes, and too short for anybody
+ * to have started something they would lose.
+ */
+export const FORCED_RELOAD_WINDOW_MS = 10 * 1000
+
+/** When the app last opened or came back to the front. */
+let activeSince = Date.now()
+/** A forced update is staged and waits for the app to come back. */
+let reloadOnReturn = false
 
 /**
  * An update check that fails because the phone is offline, or the request
@@ -89,7 +104,8 @@ function createClient() {
       // Insights (launches, downloads, crashes that rolled back) go to our
       // own Worker, keyed by a random install id. No user id is ever set.
       // A development build checks nothing, so it reports nothing either.
-      plugins: __DEV__ ? [] : [insights()],
+      // Without a key the server would refuse its reports anyway.
+      plugins: __DEV__ || !API_KEY ? [] : [insights()],
       onError: reportUpdateFailure,
       onNotifyAppReady(result) {
         if (result.status !== 'RECOVERED') return
@@ -147,7 +163,9 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
         reportUpdateFailure(new Error(`[ota] could not stage ${update.id}`))
         return
       }
-      if (update.shouldForceUpdate) await client.reload()
+      if (!update.shouldForceUpdate) return
+      if (Date.now() - activeSince < FORCED_RELOAD_WINDOW_MS) await client.reload()
+      else reloadOnReturn = true
     } catch (error) {
       reportUpdateFailure(error)
     } finally {
@@ -157,8 +175,17 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
   return inFlight
 }
 
-/** The foreground check, at most once per interval. `now` is for tests. */
+/**
+ * Coming back to the app: a forced update that was waiting reloads now, before
+ * anything new is on screen; otherwise it asks again, at most once per
+ * interval. `now` is for tests.
+ */
 export function checkOnForeground(now: number = Date.now()): Promise<void> {
+  activeSince = now
+  if (reloadOnReturn && hotUpdater) {
+    reloadOnReturn = false
+    return hotUpdater.reload().catch(reportUpdateFailure)
+  }
   if (now - lastCheckAt < FOREGROUND_CHECK_INTERVAL_MS) return Promise.resolve()
   return checkForUpdate(now)
 }
@@ -190,9 +217,11 @@ export function startUpdateChecks(): void {
 }
 
 /** For tests: forget the clock and the listener. */
-export function resetUpdateChecksForTest(): void {
+export function resetUpdateChecksForTest(now: number = Date.now()): void {
   started = false
   lastCheckAt = 0
   inFlight = null
   reportedThisLaunch = false
+  activeSince = now
+  reloadOnReturn = false
 }

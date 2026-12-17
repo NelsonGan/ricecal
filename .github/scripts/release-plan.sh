@@ -50,10 +50,19 @@ shipped() {
     echo "::error::The $1 store build lookup failed, so this run cannot tell an update from a store build." >&2
     return 1
   fi
-  if ! jq -er 'if type == "object" and has("nativeBuild") and (.nativeBuild == null or (.nativeBuild | type) == "object")
-               then (if .nativeBuild == null then "no" else "yes" end)
-               else error("unexpected answer") end' <<< "$found"; then
-    echo "::error::The $1 store build lookup answered something other than a build or none: $found" >&2
+  # Exactly one JSON document, for the platform and channel asked about, whose
+  # `nativeBuild` is none or a build with an id. Anything else is not an
+  # answer, and guessing from it would cut a store build or send an update
+  # nobody receives.
+  if ! jq -ser --arg platform "$1" '
+      if length == 1 and (.[0] | type) == "object"
+         and .[0].platform == $platform and .[0].channel == "production"
+         and (.[0] | has("nativeBuild"))
+         and (.[0].nativeBuild == null
+              or ((.[0].nativeBuild | type) == "object" and (.[0].nativeBuild.id | type) == "string"))
+      then (if .[0].nativeBuild == null then "no" else "yes" end)
+      else error("unexpected answer") end' <<< "$found"; then
+    echo "::error::The $1 store build lookup answered something other than one build or none: $found" >&2
     return 1
   fi
 }

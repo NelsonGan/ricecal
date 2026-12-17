@@ -264,14 +264,19 @@ jobs:
       (github.event_name == 'push' && github.ref == 'refs/heads/main')
       || (github.event_name == 'workflow_dispatch' && github.event.inputs.profile != 'development')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
+      # For "Wait for the OTA database's schema".
+      checks: read
     outputs:
       store: ${{ steps.plan.outputs.store }}
       ota: ${{ steps.plan.outputs.ota }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # For the schema wait below, which finds the newest D1 change.
+          fetch-depth: 0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - uses: actions/setup-node@v4
         with:
@@ -284,13 +289,24 @@ jobs:
       - if: github.event_name == 'push' || github.event.inputs.profile == 'ota'
         run: pnpm install --frozen-lockfile
 
+      # The lookup reads the OTA server's D1, and HotUpdater refuses to read a
+      # schema older than its own. A merge that upgrades HotUpdater changes
+      # both, so it waits for the migration `cloudflare.yml` applies.
+      - name: Wait for the OTA database's schema
+        if: github.event_name == 'push' || github.event.inputs.profile == 'ota'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-backend.sh schema
+
       - name: Decide each platform
         id: plan
         shell: bash
-        # Reads D1 only; the lookup needs no R2 key and no signing key.
+        # Reads D1 only; the lookup needs no R2 key and no signing key, and
+        # only main is given even the D1 token. A store build dispatched from a
+        # branch looks nothing up, and an update can only go out from main.
         env:
-          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
+          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN || '' }}
         run: |
           .github/scripts/release-plan.sh \
             "${{ github.event_name == 'push' && 'push' || 'dispatch' }}" \
@@ -694,6 +710,22 @@ jobs:
           fi
           echo "file=./build/ricecal-${{ matrix.platform }}-${{ matrix.profile }}.$ext" >> "$GITHUB_OUTPUT"
 
+      # The binary inlines the production environment's OTA client key and
+      # server, and a store build that cannot reach the update server could
+      # never be corrected over the air, nor could any update to its
+      # fingerprint. So the same check the update job makes runs here, on the
+      # same environment the build is about to read, before forty minutes are
+      # spent on it. The file is deleted straight after.
+      - name: Check the production environment reaches the update server
+        if: matrix.profile == 'production'
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f "$RUNNER_TEMP/production.env"' EXIT
+          eas env:pull production --non-interactive --path "$RUNNER_TEMP/production.env" > /dev/null
+          ../../.github/scripts/check-ota-env.sh "$RUNNER_TEMP/production.env"
+
       # `--local` builds on the runner rather than queueing on EAS: no wait for a
       # shared queue, and no per-build charge. The trade is that the runner has to
       # carry the whole native toolchain, which is what the caches above are for.
@@ -949,7 +981,9 @@ jobs:
           result=$(npx --no-install hot-updater native-build import \
             "${{ steps.output.outputs.file }}" --channel production --json | tail -n 1)
           echo "$result"
-          jq -e '.ok == true and .nativeBuild.id != null' <<< "$result" > /dev/null || {
+          jq -e --arg fp "$HOT_UPDATER_IMPORT_FINGERPRINT" --arg platform "${{ matrix.platform }}" \
+            '.ok == true and .nativeBuild.id != null and .build.fingerprintHash == $fp
+             and .build.platform == $platform and .build.channel == "production"' <<< "$result" > /dev/null || {
             echo "::error::The build went to the store but was not registered for updates, so merges keep cutting store builds until it is. Re-run this job, or run the import by hand (README: Over-the-air updates)."; exit 1; }
 
   # The over-the-air update (README: Over-the-air updates), for each platform
@@ -1001,9 +1035,8 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          # The whole history, so the commit before this push is here whatever
-          # it is: `wait-for-backend.sh` compares the two to see whether a
-          # Worker changed, and fails rather than guess when it cannot.
+          # The whole history: `wait-for-backend.sh` finds the newest commit
+          # that changed a Worker, which may be older than this push.
           fetch-depth: 0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - uses: actions/setup-node@v4
@@ -1037,28 +1070,7 @@ jobs:
         run: |
           set -euo pipefail
           eas env:pull production --non-interactive --path .env.local
-          if grep -q '^EXPO_PUBLIC_HOT_UPDATER_URL=' .env.local; then
-            echo "::error::EXPO_PUBLIC_HOT_UPDATER_URL is set in the production environment; production updates only ever talk to https://ota.ricecal.app."; exit 1
-          fi
-          if grep -Eq '^EXPO_PUBLIC_(ANALYTICS|GA4)_ENABLED=false' .env.local; then
-            echo "::error::The production environment switches analytics off, which a store build would not."; exit 1
-          fi
-          if grep -q '^HOT_UPDATER_CHANNEL=' .env.local; then
-            echo "::error::HOT_UPDATER_CHANNEL is set in the production environment."; exit 1
-          fi
-          key=$(sed -n 's/^EXPO_PUBLIC_HOT_UPDATER_API_KEY=//p' .env.local | tail -n 1 | tr -d '"')
-          if [ -z "$key" ]; then
-            echo "::error::EXPO_PUBLIC_HOT_UPDATER_API_KEY is not in the EAS production environment."; exit 1
-          fi
-          echo "::add-mask::$key"
-          # The update check a phone would make, for a scope that has no catalog
-          # (a fingerprint of zeros): 404 with HotUpdater's no-catalog header
-          # when the key is accepted, 401 when it is not.
-          status=$(curl -s -o /dev/null -D "$RUNNER_TEMP/probe" -w '%{http_code}' -H "x-api-key: $key" \
-            "https://ota.ricecal.app/release-catalogs/fingerprint/ios/cHJvZHVjdGlvbg/$(printf '0%.0s' $(seq 64))")
-          if ! { [ "$status" = 200 ] || { [ "$status" = 404 ] && grep -qi '^x-hot-updater-catalog: none' "$RUNNER_TEMP/probe"; }; }; then
-            echo "::error::The update server answered $status to the production client key, so phones taking this update could not ask for the next one."; exit 1
-          fi
+          ../../.github/scripts/check-ota-env.sh .env.local
           grep -q '^POSTHOG_CLI_API_KEY=..' .env.local || {
             echo "::error::POSTHOG_CLI_API_KEY is not in the EAS production environment, so the update's crashes would be unreadable."; exit 1; }
 
@@ -1082,7 +1094,6 @@ jobs:
       - name: Wait for the backend to deploy
         env:
           GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before || 'HEAD~1' }}
         run: .github/scripts/wait-for-backend.sh
 
       - name: Deploy

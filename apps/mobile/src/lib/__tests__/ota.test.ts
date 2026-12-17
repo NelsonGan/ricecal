@@ -38,13 +38,25 @@ function load({
     // `EXPO_PUBLIC_` values are inlined when a module is transformed, so the
     // key is given through the module rather than `process.env`.
     jest.doMock('../env', () => ({ env: { EXPO_PUBLIC_HOT_UPDATER_API_KEY: apiKey } }))
-    if (sdkThrows) {
-      // What HotUpdater's `TurboModuleRegistry.getEnforcing` does in a binary
-      // built without its native module.
-      jest.doMock('@hot-updater/react-native', () => {
+    // Registered on every load, because `doMock` outlives the isolated
+    // registry: one case's throwing SDK would otherwise reach the next.
+    jest.doMock('@hot-updater/react-native', () => {
+      if (sdkThrows) {
+        // What HotUpdater's `TurboModuleRegistry.getEnforcing` does in a
+        // binary built without its native module.
         throw new Error("TurboModuleRegistry.getEnforcing(...): 'HotUpdater' could not be found")
-      })
-    }
+      }
+      const client = {
+        checkForUpdate: jest.fn(() => Promise.resolve(null)),
+        reload: jest.fn(() => Promise.resolve()),
+        getBundleId: jest.fn(() => '00000000-0000-7000-8000-000000000000'),
+        getReleaseLabel: jest.fn(() => null),
+      }
+      return {
+        HotUpdater: { init: jest.fn(() => client) },
+        insights: jest.fn(() => ({ id: 'insights' })),
+      }
+    })
     loaded = {
       sdk: sdkThrows ? { HotUpdater: { init: jest.fn() } } : require('@hot-updater/react-native'),
       errors: require('../errors'),
@@ -220,4 +232,30 @@ it('loads and asks nothing in a binary without the native module, instead of fai
   await expect(ota.checkForUpdate()).resolves.toBeUndefined()
   expect(() => ota.startUpdateChecks()).not.toThrow()
   expect(identity.otaProperties()).toEqual({})
+})
+
+it('defers a forced reload that lands after the app has been open a while, to the next return', async () => {
+  const { ota, client } = load()
+  const opened = Date.now()
+  ota.resetUpdateChecksForTest(opened)
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(opened + ota.FORCED_RELOAD_WINDOW_MS + 1)
+  try {
+    client.checkForUpdate.mockResolvedValueOnce(
+      update({ status: 'ROLLBACK', shouldForceUpdate: true }),
+    )
+    await ota.checkForUpdate(opened)
+    expect(client.reload).not.toHaveBeenCalled()
+
+    await ota.checkOnForeground(opened + 60_000)
+    expect(client.reload).toHaveBeenCalledTimes(1)
+    // Reloading was the whole of that return: nothing is asked twice.
+    expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+it('sends no Insights from a build without the client key', () => {
+  const { init } = load({ apiKey: '' })
+  expect(init.mock.calls.at(-1)[0].plugins).toHaveLength(0)
 })
