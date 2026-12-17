@@ -112,8 +112,8 @@ test('the App Studio API only listens on this Mac', () => {
 })
 
 test('a new migration does not drop or rename what a released app reads', () => {
-  // Every released binary keeps calling the backend, and an OTA cannot reach
-  // it. Add, default and keep answering; renaming is deleting. When a removal
+  // Every released binary keeps calling the backend, and an OTA reaches only
+  // binaries with its native fingerprint, never the ones already out. Add, default and keep answering; renaming is deleting. When a removal
   // really is safe (nothing released reads it any more), say so on the line:
   //   alter table t drop column c; -- allow-breaking: 1.0.x stopped reading c
   const cutoff = '20261204020751' // migrations up to here predate this check
@@ -144,8 +144,9 @@ test('a new migration does not drop or rename what a released app reads', () => 
 
 test('app.json keeps the settings each SDK upgrade tried to change', () => {
   const app = JSON.parse(read('apps/mobile/app.json')).expo
-  // Without it, Expo reads the installed react-dom as a web build and `eas
-  // update` fails exporting a platform the app does not have.
+  // Without it, Expo reads the installed react-dom as a web build, and every
+  // export (the CI Bundle job, an OTA deploy) fails on a platform the app does
+  // not have.
   assert.deepEqual(app.platforms, ['ios', 'android'])
   // "light" pins the whole app, and Appearance reports light in dark mode.
   assert.equal(app.userInterfaceStyle, 'automatic')
@@ -189,4 +190,59 @@ test('the website pins its Cloudflare betas exactly and does not install next', 
   }
   // vinext shims every next/* import; a real `next` would shadow the shims.
   assert.equal(deps.next, undefined)
+})
+
+test('only the update job in deploy.yml ships an over-the-air update', () => {
+  // AGENTS.md: never push a hot update unasked. A merge to main ships one
+  // through this job, which is why nothing else may: no other workflow, no
+  // package script a `pnpm` habit could run, no helper script. Docs and
+  // skills may name the commands; nothing that runs may.
+  const changing = /hot-updater\s+(deploy|bundle\s+(update|enable|promote))\b/
+  const runnable = tracked.filter(
+    (path) =>
+      (/^\.github\/(workflows|scripts)\//.test(path) ||
+        /(^|\/)package\.json$/.test(path) ||
+        /^(scripts|apps\/[^/]+\/scripts)\//.test(path)) &&
+      !path.endsWith('.test.mjs') &&
+      !path.includes('node_modules/'),
+  )
+  // repo-rules.yml checks out only part of the tree, and a pull request that
+  // touches only the website or the App Studio runs nothing else, so a file
+  // the checkout left out is read from git rather than skipped.
+  const contents = (path) =>
+    existsSync(join(root, path))
+      ? read(path)
+      : execFileSync('git', ['show', `:${path}`], { cwd: root, encoding: 'utf8' })
+  const offenders = runnable.filter(
+    (path) => path !== '.github/workflows/deploy.yml' && changing.test(contents(path)),
+  )
+  assert.deepEqual(offenders, [], 'ship updates from deploy.yml\'s "ota" job only')
+
+  // In deploy.yml, only in the job that runs from main, in the `ota`
+  // environment (the only place the signing key is), and once.
+  const workflow = read('.github/workflows/deploy.yml')
+  const job = workflow.slice(workflow.indexOf('\n  ota:\n'), workflow.indexOf('\n  dev-build:\n'))
+  assert.ok(job.length > 0, 'deploy.yml has an `ota` job before `dev-build`')
+  assert.match(job, /^\s+environment: ota$/m)
+  assert.match(job, /github\.ref != 'refs\/heads\/main'/)
+  // Comments may name the command; only a line that runs it counts.
+  const code = workflow
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+  const deploys = code.match(/hot-updater\s+deploy\b/g) ?? []
+  assert.equal(deploys.length, 1, 'one `hot-updater deploy` in deploy.yml')
+  assert.ok(job.includes('hot-updater deploy'), 'the deploy is in the `ota` job')
+  assert.doesNotMatch(code, /hot-updater\s+bundle\s+(update|enable|promote)\b/)
+
+  // A store build always takes `production`, so a test channel's updates can
+  // never reach a customer, and it refuses to build without the client key.
+  const config = read('apps/mobile/app.config.ts')
+  assert.match(config, /HOT_UPDATER_CHANNEL=\$\{channel\} is set for a production build/)
+  assert.match(config, /EXPO_PUBLIC_HOT_UPDATER_API_KEY is not set for this production build/)
+  const plugin = JSON.parse(read('apps/mobile/app.json')).expo.plugins.find(
+    (p) => Array.isArray(p) && p[0] === '@hot-updater/expo',
+  )
+  assert.equal(plugin?.[1]?.channel, 'production')
+  assert.equal(plugin?.[1]?.publicKeyPath, './keys/public-key.pem', 'bundles stay signed')
 })

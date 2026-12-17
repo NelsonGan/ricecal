@@ -70,6 +70,14 @@ rather than the bump**. `ricecal#140` made every merge to `main` submit Android
 straight to production, so several builds ship under one version number and
 "merged after the bump" no longer means "not in the store".
 
+Since the switch to HotUpdater (README: Over-the-air updates) a merge that
+changes no native input reaches phones as an over-the-air update instead of a
+store build, so people can have a change long before any store note mentions
+it. The note still describes the store build: everything merged since the last
+note is in the next one, whether it already arrived over the air or not.
+`npx hot-updater bundle list -c production` in `apps/mobile` lists what went
+out that way; reading it is fine, changing a bundle is not part of this skill.
+
 ```sh
 gplay status --package com.nelsongan.ricecal        # production track's version code
 asc versions list --app 6795558595 --output table   # iOS App Store versions
@@ -318,8 +326,8 @@ Attribution footers are whatever the session was told to use.
   directory you are in. From `apps/app-studio`, write `<rev>:./src/...`, or the
   file is not found and the loop above prints nothing.
 - **A note-only PR ships no build.** `deploy.yml` ignores `apps/app-studio/**`,
-  so merging the note does not cut a store release; the note waits in the file
-  until someone uploads it.
+  so merging the note cuts no store release and sends no over-the-air update;
+  the note waits in the file until someone uploads it.
 - **`git log --grep='(#135)'` matches the squash subject**, which is how a PR
   number becomes a sha. A merge commit that is not a squash (there are a few
   early ones) has no `(#N)`, so a subject without one is normal and needs

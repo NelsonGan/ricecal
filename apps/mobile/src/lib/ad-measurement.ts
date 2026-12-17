@@ -150,7 +150,8 @@ export function decideAdMeasurement(input: {
 /**
  * The build's variant as `posthog.ts`'s `appVariant` reads it, without
  * importing that file and the native PostHog client with it: a release build
- * with analytics off is the internal `preview` profile.
+ * with analytics off is an internal build made by hand (the `preview` value
+ * outlived the EAS profile of that name).
  */
 function releaseVariant(): string {
   if (env.EXPO_PUBLIC_ANALYTICS_ENABLED === 'false') return 'preview'

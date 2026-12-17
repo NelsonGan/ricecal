@@ -12,7 +12,8 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
-    "check": "turbo typecheck test lint && biome check . && pnpm test:repo && pnpm functions:check",
+    "check": "turbo typecheck test lint && biome check . && pnpm test:repo && pnpm functions:check && pnpm fingerprint:check",
+    "fingerprint:check": "node apps/mobile/scripts/check-fingerprint.mjs",
     "test:repo": "node --test scripts/*.test.mjs",
     "functions:check": "sh apps/supabase/scripts/functions-check.sh",
     "db:start": "supabase start --workdir apps",
@@ -56,6 +57,9 @@
     "eval:refine": "node --no-warnings apps/supabase/scripts/refine-eval.mjs"
   },
   "pnpm": {
+    "overrides": {
+      "expo-updates": "-"
+    },
     "onlyBuiltDependencies": [
       "@shopify/react-native-skia",
       "dtrace-provider",
@@ -66,7 +70,8 @@
     "patchedDependencies": {
       "@shopify/react-native-skia@2.14.0": "patches/@shopify__react-native-skia@2.14.0.patch",
       "expo-camera@58.0.12": "patches/expo-camera@58.0.12.patch",
-      "react-native-nitro-modules@0.36.3": "patches/react-native-nitro-modules@0.36.3.patch"
+      "react-native-nitro-modules@0.36.3": "patches/react-native-nitro-modules@0.36.3.patch",
+      "@hot-updater/protocol@1.2.5": "patches/@hot-updater__protocol@1.2.5.patch"
     }
   },
   "devDependencies": {

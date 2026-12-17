@@ -29,6 +29,11 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+# The OTA bundle signing key's folder (README: Over-the-air updates): only its
+# public half, which the app embeds, belongs in the repo. Whatever else is put
+# there is assumed private, whatever its extension.
+/keys/*
+!/keys/public-key.pem
 
 # local env files
 .env.local*
@@ -40,5 +45,3 @@ yarn-error.*
 # generated native folders
 /ios
 /android
-
-

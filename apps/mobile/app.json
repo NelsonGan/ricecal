@@ -8,9 +8,6 @@
     "platforms": ["ios", "android"],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
     "ios": {
       "bundleIdentifier": "com.nelsongan.ricecal",
       "googleServicesFile": "./GoogleService-Info.plist",
@@ -180,7 +177,14 @@
       ],
       "./plugins/withShareExtension",
       "./plugins/withWidgets",
-      "./plugins/withWatch"
+      "./plugins/withWatch",
+      [
+        "@hot-updater/expo",
+        {
+          "channel": "production",
+          "publicKeyPath": "./keys/public-key.pem"
+        }
+      ]
     ],
     "extra": {
       "router": {},
@@ -188,9 +192,6 @@
         "projectId": "f32771ad-76f4-47ed-b88b-b342f6b20de2"
       }
     },
-    "owner": "nelsong",
-    "updates": {
-      "url": "https://u.expo.dev/f32771ad-76f4-47ed-b88b-b342f6b20de2"
-    }
+    "owner": "nelsong"
   }
 }

@@ -28,8 +28,12 @@ things depending on the paths the diff touches. Say which ones apply, in plain
 words, wherever the reviewer will look before merging:
 
 - `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below:
-  `deploy.yml` builds and submits a new app to both stores. Changes under
-  `apps/supabase` also apply their migrations and redeploy every edge function.
+  `deploy.yml` ships the app on each platform, as an over-the-air update to
+  every phone on a store build with the same native fingerprint, or, when the
+  native side changed (`apps/mobile/fingerprint.json` moved), as a new store
+  build and submit. Say which, from whether the PR changes `fingerprint.json`.
+  Changes under `apps/supabase` also apply their migrations and redeploy every
+  edge function.
 - `apps/cloudflare/**`: `cloudflare.yml` applies the D1 schema, then deploys the
   Workers. No app build.
 - `apps/web/**`: the **Web** workflow (`web.yml`) checks, builds and deploys
@@ -71,6 +75,6 @@ Add another section only when needed for a reviewer to make a decision, such as 
 
 ## Publish and verify
 
-Use a concise title about the result. End the body with `<!-- describes <sha> -->`, the full SHA of the commit you just pushed: `node .github/scripts/check-pr-body.mjs <number>` and the PR title and description CI check fail while it names an older commit, on wording about review rounds, on an image that is not an uploaded attachment, and on a table row with the wrong number of cells. Write the exact body to a temporary file and use `gh pr create --body-file` or `gh pr edit --body-file`, or pass a structured body to an available tool. Existing authorization to create or update the PR is sufficient; the skill does not authorize merging or deploying.
+Use a concise title about the result. End the body with `<!-- describes <sha> -->`, the full SHA of the commit you just pushed: `node .github/scripts/check-pr-body.mjs <number>` and the PR title and description CI check fail while it names an older commit, on wording about review rounds, on an image that is not an uploaded attachment, and on a table row with the wrong number of cells. Write the exact body to a temporary file and use `gh pr create --body-file` or `gh pr edit --body-file`, or pass a structured body to an available tool. Existing authorization to create or update the PR is sufficient; the skill does not authorize merging, deploying or pushing an over-the-air update (AGENTS.md).
 
 Read the published title and body back to verify formatting, links, and accuracy. Return the PR link.

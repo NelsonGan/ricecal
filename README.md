@@ -44,6 +44,7 @@ project works is here.
 - [The website](#the-website)
 - [The App Studio](#the-app-studio)
 - [Deploying](#deploying)
+- [Over-the-air updates](#over-the-air-updates)
 - [Testing](#testing)
 - [Rules you must not break](#rules-you-must-not-break)
 - [Traps](#traps)
@@ -8880,12 +8881,15 @@ still reach both profiles.
 [Firebase persisted user properties](https://firebase.google.com/docs/reference/android/com/google/firebase/analytics/FirebaseAnalytics#setUserProperty(java.lang.String,%20java.lang.String)).
 
 No product analytics is sent to PostHog or GA4 in development or from an
-internal `preview` build. The preview profile keeps the release identifiers so
-store prices work, then sets `EXPO_PUBLIC_ANALYTICS_ENABLED=false` and
-`EXPO_PUBLIC_GA4_ENABLED=false`. A preview build still reports its crashes to
-PostHog error tracking, as it did to Sentry, tagged `app_variant: preview` (any
-release build with analytics switched off) so the test-account filter keeps
-them out of production reports; it sends no events and records no replays.
+internal release build: one made by hand to try something (an update on the
+`ota-test` channel, a purchase walk), which keeps the release identifiers so
+store prices work and sets `EXPO_PUBLIC_ANALYTICS_ENABLED=false` and
+`EXPO_PUBLIC_GA4_ENABLED=false` in its `.env.local`. Such a build still
+reports its crashes to PostHog error tracking, tagged `app_variant: preview`
+(the value any release build with analytics switched off carries; the EAS
+`preview` profile that used to make these builds is gone) so the test-account
+filter keeps them out of production reports; it sends no events and records no
+replays.
 A development build sends to PostHog only with `EXPO_PUBLIC_POSTHOG_DEV=1`, for
 verifying a change end to end; those events carry `app_variant: development`,
 which the project's test-account filter hides. Firebase remembers runtime
@@ -8893,9 +8897,10 @@ collection settings across launches, so JavaScript writes both the disabled and
 enabled states at startup. Collection is disabled before clearing the user ID
 and native revenue marker, then enabled for production. If cleanup fails,
 collection stays disabled and the failure is reported to error tracking.
-Production omits the flag and enables collection. A hand-run `eas update` gets
-none of the build-profile variables, so it has to set both flags itself (see
-[By hand](#by-hand)).
+Production omits the flag and enables collection. An over-the-air update is
+bundled in CI from the EAS `production` environment, so it carries exactly the
+store build's values, and the deploy refuses an environment that turns either
+flag off (see [Over-the-air updates](#over-the-air-updates)).
 
 The Firebase project is the existing `ricecal` Google Cloud project. It is linked
 to GA4 property **RiceCal** (`553863111`) in Analytics account
@@ -8923,7 +8928,7 @@ custom dimensions and 11 custom metrics include app and website parameters.
 explorations cover onboarding, meal logging and purchase conversion. The
 independent Google Play revenue import was removed on 2026-10-02 so it cannot
 count a second copy of RevenueCat purchases or renewals. The unused
-internal-traffic filter is inactive because preview builds never send to this
+internal-traffic filter is inactive because internal builds never send to this
 property.
 
 The public privacy policy (`apps/web`, `/privacy`) names PostHog and Google Analytics,
@@ -9096,7 +9101,9 @@ This table is the source of truth for the tracking contract. Update it in the sa
 The app event table lists custom payload keys. PostHog also adds its SDK-managed
 platform, device, app version, `$session_id` and identity, and the app registers
 `app_variant` (`production`, `preview`, `simulator` or `development`) on every
-event, re-registered after every identity reset. Those
+event, re-registered after every identity reset, beside `ota_bundle_id` and,
+while an update is running, `ota_release` (the JavaScript this launch runs; see
+[Over-the-air updates](#over-the-air-updates)). Those
 SDK fields are not extra permitted diary fields. Firebase adds its own
 app/device/session context. `entitled` is a PostHog super property and a GA4
 user property after a known entitlement answer; early events can lack it. It is
@@ -9369,7 +9376,7 @@ click reached no store, which today means a desktop or an iPad.
 
 The mobile startup queue holds **50 operations**, not 50 guaranteed events: an
 identify plus email profile write consumes two slots. It exists in memory and
-is not a durable offline ledger. Disabled development/preview builds do not queue
+is not a durable offline ledger. Disabled development and internal builds do not queue
 production tracking. Once registered, each provider serializes its own work.
 An identity failure retries before later work, which is dropped if the account
 cannot be confirmed. SDK completion is not a destination ingestion receipt.
@@ -9396,14 +9403,14 @@ is recording.
 | --- | --- | --- |
 | Uncaught JavaScript errors and unhandled rejections | `errorTracking.autocapture` in `posthog.ts` | Fatal errors are handed to the native SDK, which persists them before the process dies |
 | Native crashes | `nativeCrashes` (iOS signals and Mach exceptions; Android Java/Kotlin), `androidNdkCrashes` | Through `@posthog/react-native-plugin`, reported on the next launch. These reports carry no `app_variant` (the native layer sends them before JavaScript registers it), so tell an internal build's native crash apart by `$app_version` and `$app_build` |
-| Caught errors | `reportError(error, context)` from `src/lib/errors.ts` | Analytics provider failures (`analytics_provider`, `analytics_operation`); a health sync's workout reconcile refused by the server (`scope: health_reconcile`, `provider`), which leaves that pass's duplicates in place, except a token that expired on the way (401 "JWT expired"), a request sent with no signed-in token (401 `42501`) or one sent for an account the phone has since left (403 `42501` "Health account changed"); announcement seen-marks (`scope: announcement_seen`, `id`), except a request that never arrived (`neverArrived`: no code and a message that starts with the fetch's "fetch failed"); context is short scalars only |
-| Warnings | `reportMessage(text)` | The captcha diagnostics in `features/auth/turnstile.tsx`, sent with `$exception_level: warning` |
+| Caught errors | `reportError(error, context)` from `src/lib/errors.ts` | Analytics provider failures (`analytics_provider`, `analytics_operation`); a health sync's workout reconcile refused by the server (`scope: health_reconcile`, `provider`), which leaves that pass's duplicates in place, except a token that expired on the way (401 "JWT expired"), a request sent with no signed-in token (401 `42501`) or one sent for an account the phone has since left (403 `42501` "Health account changed"); announcement seen-marks (`scope: announcement_seen`, `id`), except a request that never arrived (`neverArrived`: no code and a message that starts with the fetch's "fetch failed"); an update check, download or stage that failed (`scope: ota`), at most one a launch and never for a network that is down (`src/lib/ota.ts`); context is short scalars only |
+| Warnings | `reportMessage(text)` | The captcha diagnostics in `features/auth/turnstile.tsx`, sent with `$exception_level: warning`; `[ota] an update crashed at launch and was rolled back` (`scope: ota`, `ota_failed_bundle`, `ota_restored_bundle`), once on the launch after HotUpdater put the previous bundle back |
 | A host that stays silent while the phone says it is online | `reportNetworkFailure` in `src/lib/network.ts`, called from the Supabase client's `guardedFetch` | Warning `[network] could not reach <host>`, filed when a request sent after a lost one is lost too, with no answer from that host in between (`noteResponse`) and within five minutes. Once per host per launch, never while offline. Context: `network_path` (first three segments, no query string), `network_reason` (the platform's own text from the error Expo's `fetch` threw, native frame removed), `network_type`, `network_reachable`, `network_down_ms` (since the first lost request) |
 | Edge functions | Their own logs | The functions are not instrumented for errors; their model calls are, as AI events |
 
 A `before_send` hook sends an identical exception once per five minutes and no
 more than 25 distinct ones in that window, so a render loop cannot spend the
-month's allowance. Preview builds report exceptions too (tagged
+month's allowance. Internal release builds report exceptions too (tagged
 `app_variant: preview`). Console output and request URLs are never captured: the catalogue query string
 carries the typed search and the photos URLs carry R2 signatures, which is why
 Sentry's breadcrumb filter existed. PostHog captures no network breadcrumbs at all.
@@ -9439,11 +9446,21 @@ key, "RiceCal EAS symbol upload", scoped to error tracking: write and
 organization: read), beside `POSTHOG_CLI_PROJECT_ID=659954`. Sensitive rather
 than secret because production builds run `eas build --local` on GitHub
 Actions, where secret variables are not readable during config resolution.
-Development, simulator and preview builds have no key and skip the upload; a
+Development, simulator and internal builds have no key and skip the upload; a
 local `pnpm ios` is unchanged. Check a release build's log for `Upload summary`
-and `dSYM upload complete`. Store builds have OTA updates on the `production`
-channel; an `eas update` there would need `posthog-cli hermes upload` run on its
-export for readable stacks.
+and `dSYM upload complete`.
+
+**An over-the-air update uploads its own maps.** HotUpdater's source map
+plugins cover Sentry, Datadog and BugSnag, not PostHog, so
+`withPostHogSourceMaps` in `apps/mobile/hot-updater.config.ts` does what the
+Xcode and Gradle steps do: after each platform's bundle is built and before
+anything is uploaded, `posthog-cli hermes clone` copies the debug id from the
+packager map onto the Hermes map and `posthog-cli hermes upload` sends it, as
+release `com.nelsongan.ricecal` and the `version` in app.json, the coordinates
+the store build uses. It runs where `POSTHOG_CLI_API_KEY` is set, which is the
+CI deploy (it pulls the EAS `production` environment); a failed upload fails
+the deploy. The maps never go to R2. Check the update job's log for `Upload
+summary` per platform.
 
 ### Session replay
 
@@ -9659,8 +9676,8 @@ revenue owner.
 | Account email | Person `email` | RevenueCat `$email`; excluded from GA4 | `identifyUser` / `identifyPurchaser`; support lookup only. Unset on account deletion |
 | Firebase installation ID | Not used | RevenueCat `$firebaseAppInstanceId` | Native Firebase `getAppInstanceId`; never a UUID, email, fabricated value or Firebase app ID |
 | PostHog account ID | Same Supabase UUID | RevenueCat `$posthogUserId` | Identified production account, uploaded with the other analytics attributes through RevenueCat's attributes endpoint (the SDK has no setter) |
-| TikTok marker | Not used | RevenueCat custom attribute `tiktok_app_id`; not sent to GA4 | `getTikTokAttribution` in `src/lib/tiktok-app-events.ts`, uploaded in the same attributes request. The TikTok App ID, set where TikTok app events started and identified the account (the SDK sends `Identify` with the SHA-256 of the uuid), deleted (`null`) in a consent region, left alone in development, preview, Play pre-launch and builds without the App Secret. The ad-conversions Worker relays only for customers with it. On iOS it also triggers `collectDeviceIdentifiers` (`$ip`, `$idfv`), once per launch together with Meta's |
-| Meta anonymous install ID | Not used | RevenueCat `$fbAnonId`; not sent to GA4 | `getMetaAttribution` in `src/lib/meta-app-events.ts`, uploaded in the same attributes request, never through the SDK setter. Set where Meta app events started, deleted (`null`) in a consent region, left alone in development, preview and Play pre-launch. Write-once in RevenueCat: a resend answers 400 with code 8215 for that key, counted as delivered. On iOS `collectDeviceIdentifiers` adds `$ip` and `$idfv`; never on Android |
+| TikTok marker | Not used | RevenueCat custom attribute `tiktok_app_id`; not sent to GA4 | `getTikTokAttribution` in `src/lib/tiktok-app-events.ts`, uploaded in the same attributes request. The TikTok App ID, set where TikTok app events started and identified the account (the SDK sends `Identify` with the SHA-256 of the uuid), deleted (`null`) in a consent region, left alone in development, internal release builds, Play pre-launch and builds without the App Secret. The ad-conversions Worker relays only for customers with it. On iOS it also triggers `collectDeviceIdentifiers` (`$ip`, `$idfv`), once per launch together with Meta's |
+| Meta anonymous install ID | Not used | RevenueCat `$fbAnonId`; not sent to GA4 | `getMetaAttribution` in `src/lib/meta-app-events.ts`, uploaded in the same attributes request, never through the SDK setter. Set where Meta app events started, deleted (`null`) in a consent region, left alone in development, internal release builds and Play pre-launch. Write-once in RevenueCat: a resend answers 400 with code 8215 for that key, counted as delivered. On iOS `collectDeviceIdentifiers` adds `$ip` and `$idfv`; never on Android |
 | `onboarded` | Person boolean | GA4 user-property string | Onboarding success, then profile sync; whether an onboarding timestamp exists. Profile deduplication includes account UUID |
 | `onboarded_at` | Person timestamp string | GA4 user-property string | Onboarding success/profile sync; undefined values are omitted, not cleared within the same account. Firebase clears the previous account's value at a switch |
 | `plan_direction` | Person `lose`, `gain`, `maintain` | GA4 user-property string | Onboarding success only; inferred locally from weights with a 0.5 kg neutral band. Not refreshed when goals/weight change later |
@@ -9672,6 +9689,8 @@ revenue owner.
 | `scan_experiment` | Person `two` or `control` | GA4 user-property string; not sent to RevenueCat | `useAnalyticsIdentity`, from `scan_experiment()` (the server's arm). Sent once per account and install, only for accounts in the free-scan experiment, so its presence means enrolled. The experiment closed on 2 December 2026, so no account made since has it. A support override (`free_scan_overrides`) leaves it as it was. Firebase clears it at an account switch |
 | `entitled` | Super property on every custom event | GA4 user property | After a real entitlement answer for the current account; account switches clear the preceding answer. No false value while offline with unknown status |
 | `app_variant` | Super property | Not sent | Registered at client start and after every reset, from the build (`production`, `preview`, `simulator`, `development`) |
+| `ota_bundle_id` | Super property, on events and exceptions | Not sent | The HotUpdater bundle this launch runs, read once at launch before any check (`src/lib/ota-identity.ts`): an update's ID as `hot-updater bundle show` takes it, or the store build's own built-in bundle ID. Registered with `app_variant` at start and after every reset |
+| `ota_release` | Super property, on events and exceptions | Not sent | That update's label (`12` for `v12`); absent on the built-in bundle |
 | `revenuecat_revenue_enabled` | Not sent | Firebase default event parameter, 0 or 1 | Starts at 0; set to 1 only after HTTP 200 acknowledges this account's current installation attribute |
 | `rc_subscription_status` | RevenueCat-managed person property | Integration-owned parameters | Updated by every RevenueCat server event; never written by the app |
 
@@ -9707,7 +9726,7 @@ Verified 2026-10-12; credentials remain in the dashboards and local ignored file
 | iOS native revenue rules | `in_app_purchase` and prefix `app_store_`, each AND `revenuecat_revenue_enabled = 1`; preserve original name in `legacy_event_name`, rename to `ricecal_store_revenue_observed` |
 | Android native revenue rule | `in_app_purchase` AND `revenuecat_revenue_enabled = 1`; same preserve/rename action; separate Google Play import removed |
 | EAS environment | `production`: `POSTHOG_CLI_API_KEY` (sensitive) and `POSTHOG_CLI_PROJECT_ID`. `EXPO_PUBLIC_MIXPANEL_TOKEN`, `EXPO_PUBLIC_SENTRY_DSN` and `SENTRY_AUTH_TOKEN` are deleted from every environment once this migration is on `main` (code before it requires them) |
-| Dev / preview builds | Product analytics disabled by `EXPO_PUBLIC_ANALYTICS_ENABLED=false`; GA4 additionally disabled by its existing flag. Preview builds keep PostHog error tracking, tagged `app_variant: preview` |
+| Dev / internal builds | Product analytics disabled by `EXPO_PUBLIC_ANALYTICS_ENABLED=false`; GA4 additionally disabled by its existing flag. Internal release builds keep PostHog error tracking, tagged `app_variant: preview` |
 | Backend entitlement webhook | Existing Supabase `revenuecat` function preserved; sandbox entitlements follow `REVENUECAT_SANDBOX_SUBSCRIBERS` policy independently of analytics sandbox exclusion |
 | Meta app | `RiceCal` (app ID `1630451268851565`) in business portfolio `RiceCal` (`1168453825764086`). Automatic in-app purchase logging off on both platforms; see [Meta app events](#meta-app-events) |
 | RevenueCat → Meta Ads | Conversions API to dataset `RiceCal App` (`2130055047647256`); "Send events when ATT consent is not authorized" on; default event names; gross revenue; funnel events off; token stored only in RevenueCat |
@@ -9766,8 +9785,9 @@ from Money2Time, which has run it since 1.9.1.
   with [TikTok app events](#tiktok-app-events)):
   - the bundle is a development one (set `EXPO_PUBLIC_META_APP_EVENTS_DEV=1` to
     send from one, with the SDK's request logging on);
-  - the build is any release build other than the store's (`preview`, any
-    `APP_VARIANT` other than `production`), which only testers install;
+  - the build is any release build other than the store's (`app_variant:
+    preview`, any `APP_VARIANT` other than `production`), which only testers
+    install;
   - the device is a Google Play pre-launch test device (Firebase Test Lab,
     read from `@react-native-firebase/app`; a failed check counts as a real
     device);
@@ -9828,7 +9848,7 @@ from Money2Time, which has run it since 1.9.1.
     decides it each launch: where Meta app events started it is the module's
     `getAnonymousId()`; in the EEA, UK and Switzerland it is deleted (`null`),
     so somebody who moved there stops reaching Meta from their next signed-in
-    launch there; in development, preview and Play pre-launch builds it is left
+    launch there; in development, internal and Play pre-launch builds it is left
     alone. The deletion needs that launch: renewals RevenueCat reports from its
     servers before it (someone who moved and never opens the app) still reach
     Meta, and `$ip` and `$idfv` already collected stay on the customer. The
@@ -9976,7 +9996,7 @@ the SIM, network and time zone.
   module scope, right after `startMetaAppEvents()`, under the same rule
   (`src/lib/ad-measurement.ts`): not in development bundles (unless
   `EXPO_PUBLIC_TIKTOK_APP_EVENTS_DEV=1`, which also turns on the SDK's debug
-  mode, so TikTok files the events as test events), preview builds, Play
+  mode, so TikTok files the events as test events), internal release builds, Play
   pre-launch devices, or where the device's region, SIM, network or time zone
   is in the EEA, the UK or Switzerland (the list under Meta app events). The
   SDK does nothing before `start()`: a launch that does not start sends TikTok
@@ -10027,7 +10047,7 @@ the SIM, network and time zone.
   - It relays only customers whose `tiktok_app_id` attribute is set, which
     `syncAnalyticsAttributes` sets to the TikTok App ID where TikTok app events
     started and identified the account, deletes (`null`) in a consent region,
-    and leaves alone in development, preview, Play pre-launch and builds
+    and leaves alone in development, internal, Play pre-launch and builds
     without the App Secret. The store country is checked again against a copy
     of the consent list (`src/consent-regions.ts`; `ad-measurement.test.ts`
     keeps the two equal), and family sharing is skipped.
@@ -11714,9 +11734,12 @@ CI does the first arrow: `cloudflare.yml` runs the schema job before the deploy
 job and stops if it fails. The Supabase half happens on merge as well, through
 the Supabase GitHub integration rather than a workflow in this repo: production's
 default branch tracks git `main`, so a merge applies new migrations and then
-redeploys every edge function, within a minute or so. The app ships through EAS
-from the same merge, and a store build takes far longer than that, so in practice
-the order holds. `supabase functions deploy` is for a hotfix between merges. Make
+redeploys every edge function, within a minute or so. The app ships from the same
+merge, as a store build, which takes far longer than that, or as an over-the-air
+update, which is minutes and so waits for this commit's Cloudflare deploy and the
+Supabase integration's check before it goes out (`wait-for-backend.sh`; see
+[Over-the-air updates](#over-the-air-updates)). `supabase functions deploy` is
+for a hotfix between merges. Make
 every step backwards compatible so the window is survivable rather than merely
 short.
 
@@ -11729,10 +11752,12 @@ actually taken, which is the next section.
 The app is live. Every binary that has shipped goes on calling this backend, and
 nothing in the repo can stop it or fix it in place:
 
-- `runtimeVersion` is the `appVersion` policy, so an `eas update` only reaches
-  phones running the same `version` in `app.json`. A user still on 1.0.0 cannot
-  be patched over the air. They get the fix when they update from the store, if
-  they ever do.
+- An over-the-air update reaches only store builds with its native
+  fingerprint (see [Over-the-air updates](#over-the-air-updates)), and nothing
+  built before HotUpdater: every binary up to the last `expo-updates` one runs
+  the JavaScript it shipped with for ever. A user still on 1.0.0 cannot be
+  patched over the air. They get the fix when they update from the store, if
+  they ever do, and a phone can sit on an old update or skip one.
 - Nothing checks who is asking. There is no minimum-version gate, no version
   header, no kill switch, so the server cannot refuse an old client or tell it
   to go and update.
@@ -11856,24 +11881,14 @@ pnpm exec wrangler d1 execute ricecal-d1-food-catalogue --remote \
 ```
 
 To point the app at an uploaded version, its URL has to be in place when the
-bundle is exported: Babel inlines `EXPO_PUBLIC_CATALOGUE_URL` into the bundle at
-that moment, so the device and the native build have no say. For a hand-run
-`eas update`, **do not export the URL and pass `--environment`**: EAS downloads
-that environment and assigns it over the process, so the bundle quietly talks
-to production and nothing errors. Pull the environment to a file, edit it, and
-publish without `--environment`:
-
-```bash
-cd apps/mobile
-eas env:pull development                        # writes .env.local
-# in .env.local: EXPO_PUBLIC_CATALOGUE_URL=<the version's URL>,
-# EXPO_PUBLIC_ANALYTICS_ENABLED=false, EXPO_PUBLIC_GA4_ENABLED=false
-eas update --branch me --message "catalogue test"
-```
-
-An update export gets none of the build-profile variables in `eas.json`, so the
-two analytics flags have to be set in that file by hand, or the update sends
-test traffic to PostHog and GA4 as production.
+bundle is built: Babel inlines `EXPO_PUBLIC_CATALOGUE_URL` into the bundle at
+that moment, so the device and the native build have no say. Put it in
+`apps/mobile/.env.local` and run a dev client against your own Metro (`pnpm
+start`), which is the way to try a branch on a device. A release build on the
+`ota-test` channel (see [Over-the-air updates](#over-the-air-updates), "Trying
+an update on a device") takes the same file, with
+`EXPO_PUBLIC_ANALYTICS_ENABLED=false` and `EXPO_PUBLIC_GA4_ENABLED=false` beside
+it so test traffic never reaches PostHog and GA4 as production.
 
 ---
 
@@ -11881,7 +11896,7 @@ test traffic to PostHog and GA4 as production.
 
 | Path changed | What runs | Where it is described |
 |---|---|---|
-| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check` and a store build side by side, then the submit once both passed | this section |
+| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then per platform an over-the-air update when a store build has this commit's native fingerprint, otherwise a store build beside the check and the submit once both passed | [Over-the-air updates](#over-the-air-updates) |
 | `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function | this section |
 | `apps/cloudflare/**` | `cloudflare.yml`: D1 schema, then the Workers | [The food catalogue](#the-food-catalogue) |
 | `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web`; no store build | [The website, Deployment](#the-website) |
@@ -11893,6 +11908,272 @@ and, beside it, its Bundle job (the app's JavaScript through Metro for both
 platforms) unless the PR touches only `apps/web` or `apps/app-studio`. **Web**,
 **App Studio** and **Cloudflare** run when their own folder changes. No check is
 required on `main`.
+
+## Over-the-air updates
+
+The app's JavaScript and assets reach phones without a store release, through
+[HotUpdater](https://hot-updater.dev) 1.2.5 self-hosted on Cloudflare. It
+replaced `expo-updates` and EAS Update on 2026-12-17. EAS still builds and
+submits the binaries.
+
+**The rule that comes first: an agent never pushes a hot update unasked.**
+Unless the person it works for asks in that conversation, it does not run
+`hot-updater deploy`, change a bundle's rollout, enable, promote or force-update
+a bundle, or dispatch `deploy.yml` with `ota` (AGENTS.md). A merge to `main` can
+ship an update to every phone, so this is the same rule as never merging or
+pushing to `main` unasked.
+
+### What a merge ships
+
+`deploy.yml`'s **Release · Plan** asks HotUpdater, per platform, whether a store
+build with this commit's native fingerprint is registered on `production`
+(`.github/scripts/release-plan.sh`, `hot-updater native-build find`):
+
+| Found | What runs |
+|---|---|
+| Yes | **Production · Update**: the JavaScript goes out as an update, signed, offered to every device (a dispatch can ask for fewer). No store build |
+| No (a native change, or the first run) | **Production · App**: the store build and submit, as before. After a submit that succeeded, **Register the build for updates** runs `native-build import`, so the next merge with the same fingerprint is an update |
+
+A lookup that fails, or answers anything but one build or none, fails the run;
+it never reads as "not found". Before it, Plan waits for the newest D1 schema
+change to have migrated (the same `cloudflare.yml` run), because HotUpdater
+refuses to read an older schema. The
+update job waits for Test, then for the backend
+(`.github/scripts/wait-for-backend.sh`): the **Supabase Preview** check on this
+commit, and a successful `cloudflare.yml` run on `main` that includes the newest
+change to `apps/cloudflare` (its schema job and every Worker's deploy). That
+change may be an earlier push whose own release the next one cancelled, so the
+run is found from GitHub Actions rather than from this push. So the deploy order
+holds even though an update is out in minutes. It pulls the EAS `production` environment into
+`.env.local` before bundling, because Babel inlines every `EXPO_PUBLIC_` value and
+an update has to carry exactly the store build's. Both the update job and the
+store build check that environment first (`.github/scripts/check-ota-env.sh`):
+no `EXPO_PUBLIC_HOT_UPDATER_URL` override, no test channel, analytics on, and a
+well-formed client key the server accepts right now, asked the way a phone asks. A binary or
+an update that cannot reach the update server could only be fixed by another
+store release.
+
+iOS still needs somebody to submit a TestFlight build in App Store Connect. Until
+they do, updates for the new fingerprint wait for that build and reach nobody,
+and phones on the old binary keep the last update for their own fingerprint.
+Android's builds go to the production track as before.
+
+### What needs a store build
+
+The **fingerprint** (`apps/mobile/fingerprint.json`, committed) decides. It
+hashes what JavaScript can call: React Native, every autolinked native package
+by version, `patches/`, the native files of `modules/`, and
+`fingerprint.extraSources` in `apps/mobile/hot-updater.config.ts`, which adds
+the app config and its plugins, the widget, watch and share targets, the
+Firebase files, the icons and the splash, and `eas.json`. A change to any of them
+is a new fingerprint and so a store build. So is raising `version` in app.json,
+which is how to ask for a release, and raising `fingerprint.nativeVersion`,
+which is how to force one for a native change none of those can see.
+
+`pnpm check` runs `pnpm fingerprint:check`, which fails when `fingerprint.json`
+is stale and rewrites it: commit the new one. An update never reaches 1.0.0 or
+any build from before HotUpdater; see
+[The store holds copies of the app you cannot recall](#the-store-holds-copies-of-the-app-you-cannot-recall).
+Apple's 2.5.2 and Play's device and network abuse policy still apply to what an
+update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-review)).
+
+### What the app does
+
+`src/lib/ota.ts`. **An update never stands between a person and the app.**
+
+- A launch runs the JavaScript already on the phone: the store build's own, or
+  the last update that started cleanly. Nothing waits on the network before the
+  first screen, and there is no loading screen (`hotUpdater.wrap` is not used).
+- After the root layout has committed and the thread is idle (at most 3 s
+  later), it asks the server, downloads any update in the background and stages
+  it. Coming back to the app asks again, at most every 30 minutes. A staged
+  update runs at the next cold start.
+- Two things reload the running app sooner: an update deployed with `-f`
+  (force), and a step back after `bundle disable`, which HotUpdater's protocol
+  always marks forced. A reload loses whatever is only on screen, a meal half
+  described for one, and an app brought back from the background still has
+  it on screen, so even these reload only when they are staged within 10
+  seconds of a cold launch; found later, they wait for the next cold start like
+  any other update.
+- A staged update starts on probation. If it crashes, or the app is killed
+  before its first screen twice, the next start puts the previous bundle back
+  and keeps that artifact in a crash history so it is not installed there
+  again (automatic rollback). The history holds the last ten, so disable a
+  release known to be bad as well, or an old one can come back once ten more
+  have crashed. A crash after the first screen does not roll back; a native check
+  on the next launch fetches whatever fix has been deployed.
+- Every bundle is RSA-signed in CI, and the binary embeds the public key
+  (`apps/mobile/keys/public-key.pem`, through the `@hot-updater/expo` config
+  plugin), so a phone installs nothing the private key did not sign, whatever
+  R2 or the Worker serves.
+- The first update after a store install patches the binary's own bundle
+  (`.bsdiff`, about 0.8 MB against a 12 MB Hermes bundle) and reuses every
+  asset already in the app; later ones patch the last update.
+- Development builds ask nothing. A build without the client key
+  (`EXPO_PUBLIC_HOT_UPDATER_API_KEY`) asks nothing; `app.config.ts` refuses a
+  production EAS build without it, and refuses `HOT_UPDATER_CHANNEL` there.
+
+PostHog gets `ota_bundle_id` and `ota_release` on every event and exception
+(see [Canonical identity and profile table](#canonical-identity-and-profile-table)),
+a warning when an update rolled back, and source maps for every update (see
+[Error tracking](#error-tracking)). The update server's own Insights count
+launches, downloads, applies and rollbacks per release, keyed by a random
+install id; the app sends no user id.
+
+### Rolling out and rolling back
+
+From `apps/mobile`, with `.env.hotupdater` there (a copy of the main checkout's
+`.secrets/ricecal-ota.env`). Each of these changes what phones run, so each is
+the rule at the top.
+
+```bash
+npx hot-updater bundle list -c production          # reading is always fine
+npx hot-updater bundle disable <id> -y              # roll back: phones step back at their next check
+npx hot-updater bundle enable <id> -y               # undo a disable
+npx hot-updater bundle update <id> --rollout-cohort-count 250 -y  # 25% (counts of 1000)
+npx hot-updater insights failures -p ios -c production
+```
+
+After `bundle disable` the server answers with the new catalog within about 15
+seconds (the cache below); a phone acts on it at its next check, which is its
+next launch or its next return to the app after 30 minutes. It then moves to
+the newest older enabled bundle, or to the store build's own bundle when none is
+left, and reloads into it (a step back is always forced). A rollout started below
+100% is raised with `bundle update` on the same ID; nothing raises it by itself.
+
+**Each scope's catalog holds every enabled release and is capped at 256 KiB.**
+A deploy that would pass it fails, naming the channel. The update job runs
+`hot-updater doctor`, which warns (`RELEASE_CATALOG_NEAR_LIMIT`) at 80%; then
+disable releases older than the last few with `bundle disable`, and reclaim
+their files with `npx hot-updater storage prune`.
+
+### Trying an update on a device
+
+Never on `production`, and only when asked. A release build on a channel no
+store build uses takes updates nobody else gets:
+
+```bash
+cd apps/mobile   # .env.local: the local values, EXPO_PUBLIC_ANALYTICS_ENABLED=false,
+                 # EXPO_PUBLIC_GA4_ENABLED=false, EXPO_PUBLIC_HOT_UPDATER_API_KEY
+APP_VARIANT=simulator HOT_UPDATER_CHANNEL=ota-test npx expo prebuild -p ios --clean
+(cd ios && pod install && xcodebuild -workspace RiceCal.xcworkspace -scheme RiceCal \
+  -configuration Release -sdk iphonesimulator -derivedDataPath /tmp/ota-dd CODE_SIGNING_ALLOWED=NO build)
+npx hot-updater native-build import /tmp/ota-dd/Build/Products/Release-iphonesimulator/RiceCal.app
+npx hot-updater deploy -p ios -c ota-test -m "what this tries"
+```
+
+Android is the same with `HOT_UPDATER_CHANNEL=ota-test npx expo prebuild -p
+android --clean`, `./gradlew :app:assembleRelease` in `android/`, and the import
+given the fingerprint (see the patch under "Upgrading HotUpdater"):
+`HOT_UPDATER_IMPORT_FINGERPRINT=$(npx hot-updater fingerprint hash -p android)
+npx hot-updater native-build import android/app/build/outputs/apk/release/app-release.apk`.
+
+A Debug build never updates. Afterwards disable and delete the bundles
+(`bundle delete <id> -y` takes a disabled one) and the build (`native-build
+delete <id>`), then `storage prune`.
+
+### The server
+
+| Resource | Name |
+|---|---|
+| Worker | `ricecal-ota` at `https://ota.ricecal.app` (`apps/cloudflare/workers/ota`), deployed by `cloudflare.yml` like the others |
+| D1 | `ricecal-d1-ota` (APAC). Schema: HotUpdater's migrations in `apps/cloudflare/d1/ota/migrations`, applied by the schema job with `wrangler d1 migrations apply` |
+| R2 | `ricecal-ota` (APAC): bundles, content-addressed assets, patches, and the registered store binaries |
+| Worker secret | `FILE_URL_SECRET`, which signs download URLs |
+| Client key | `ricecal-app-client`, in the EAS `production` environment as `EXPO_PUBLIC_HOT_UPDATER_API_KEY` (Sensitive) |
+| CLI token | Account-owned API token `ricecal-ota-cli`: D1 Write and object read/write on `ricecal-ota`. The R2 key pair is its id and the SHA-256 of its value. GitHub secrets `HOT_UPDATER_CLOUDFLARE_API_TOKEN`, `_R2_ACCESS_KEY_ID`, `_R2_SECRET_ACCESS_KEY`, beside the existing `CLOUDFLARE_ACCOUNT_ID` |
+| Signing key | RSA 4096. GitHub secret `HOT_UPDATER_BUNDLE_SIGNING_KEY` in the `ota` environment, which only `main` can deploy from and only the update job uses; the main checkout's `.secrets/ricecal-ota-bundle-signing-key.pem` |
+
+The Worker is HotUpdater's own server (`createHotUpdater` from
+`@hot-updater/server`) with the plugins its managed Worker runs (`insights`,
+`apiKeys`, `remoteConfig`), kept in the repo rather than deployed by
+`hot-updater init`. Only the client handler is mounted, behind the client key;
+the admin API is not reachable at all, and there is no hosted Console. The CLI
+and a local `npx hot-updater console` reach D1 and R2 with the CLI token.
+
+**Caching.** Workers Cache (`cache` in its wrangler.jsonc) answers in front of
+the Worker, in two tiers:
+
+- The update check is HotUpdater's `CDN-Cache-Control`: 5 seconds fresh, 5 more
+  stale while it revalidates, varied on the client key, plus a 5-second memo in
+  each isolate. The server answers with a deploy or a disable within about 15
+  seconds with nothing to purge (phones see it at their next check), and a busy
+  scope reads D1 a few times a minute. A
+  scope with no updates yet is a cached 404 too.
+- Downloads are this Worker's own `/files/<hmac>/<key>` URLs
+  (`src/files.ts`), cached a year, `immutable`. HotUpdater's managed Worker hands
+  out presigned R2 S3 URLs instead, which no Cloudflare cache sits in front of.
+  Every object is written once under a content hash or a fresh UUIDv7 and never
+  rewritten, which is what makes `immutable` true. The URL carries no expiry,
+  because it is the cache key: an HMAC of the key that only the server can make,
+  and only for files it is serving, so the store binaries in the same bucket
+  cannot be fetched by guessing. `cross_version_cache` keeps the files cached
+  across Worker deploys. A cached file is served without the Worker running,
+  so rotating `FILE_URL_SECRET` does not take back a URL already cached: purge
+  the Worker's cache too when that matters.
+- Insights reports are written before the `204`, not in `waitUntil`: the app
+  retries a report the server could not write, and a report written after the
+  answer would be lost without anybody knowing. Nothing waits on them.
+
+Measured from Kuala Lumpur on 2026-12-17:
+
+| What | Result |
+|---|---|
+| Update check, warm (1 s apart) | p50 32 ms, p95 64 ms; 32 HIT, 7 UPDATING (stale while revalidating), 1 MISS of 40 |
+| Update check, cold (16 s apart, past fresh and stale, so the Worker answers) | p50 78 ms, p95 85 ms; 14 EXPIRED (revalidated), 1 UPDATING of 15 |
+| 20.7 MB archive, first fetch | 1.04 s, MISS |
+| Same, cached | 0.31 to 0.52 s, HIT, 28 to 31 ms to first byte |
+| Same from R2's S3 endpoint (the managed Worker's way) | 0.40 to 0.52 s, 57 to 70 ms to first byte |
+| 0.76 MB patch | 50 to 62 ms, HIT, already cached by the phone's own download |
+
+Next to the APAC bucket the two download paths are about equal; the edge cache
+is for everyone farther from Singapore, and halves the time to first byte here.
+
+**Cost.** In the 30 days to 2026-12-17 the store app had about 420 people a day
+(330 to 500), 2,121 in the month (1,366 iOS, 749 Android) and 31,000 sessions
+(PostHog, `app_variant: production`). That is roughly 60,000 to 90,000 Worker
+requests a month (a check per launch and per return after 30 minutes, cached
+ones included, a launch report a day, a few per update downloaded) and about
+36 D1 rows written per active device a day by Insights, about 450,000 a month,
+plus about 40 per device per update. The account's Workers Paid plan includes
+10 million requests and 50 million D1 rows written a month, and R2's free tier
+10 GB and a million writes; R2 egress is free. The update server costs nothing
+on top of the $5 a month already paid.
+
+### Upgrading HotUpdater
+
+Every `hot-updater` and `@hot-updater/*` package is pinned to one exact version
+(`apps/cloudflare/workers/ota/src/migrations.test.mjs` fails otherwise). To
+upgrade: raise them together in `apps/mobile` and the Worker, copy
+`@hot-updater/cloudflare/worker/migrations/*.sql` into
+`apps/cloudflare/d1/ota/migrations` (the same test fails until you do), match
+the Worker's `compatibility_date` to the package's `worker/wrangler.json`, and
+read the release notes for native changes: a native change in
+`@hot-updater/react-native` moves the fingerprint and ships as a store build. A
+merge then migrates D1 before it deploys the Worker, as for every database.
+
+**One patch to carry, `patches/@hot-updater__protocol@1.2.5.patch`.** `native-build
+import` finds an Android build's fingerprint by collecting every 64-character
+hex string in its dex, and refuses when there is more than one. This app's dex
+has eleven others (certificate pins in its dependencies), so 1.2.5 refuses every
+Android store build. The patch lets the caller name the fingerprint in
+`HOT_UPDATER_IMPORT_FINGERPRINT`; when it does, that is the only fingerprint
+import accepts, on either platform, and only when the binary contains it, so a
+build made from other native inputs is refused rather than registered. CI sets
+it from `hot-updater fingerprint hash -p <platform>`, the command the native
+build ran to embed it, and checks the registered build carries it. On an upgrade, check whether the release
+reads the fingerprint some other way, and drop the patch if it does; otherwise
+`pnpm patch` it again, as pnpm refuses a patch that no longer applies.
+
+### The switch from `expo-updates`
+
+Production never received an EAS update (the `production` branch is empty; only
+the old pull request previews published any), so the store builds made with
+`expo-updates`, 1.5.0 and everything before it, lose nothing: they keep running
+the JavaScript they shipped with until people update from the store. The first
+merge after the switch has no registered build, so it cuts store builds for both
+platforms; their submits register the first fingerprints, and updates start
+from the merge after.
 
 ## Testing
 
@@ -11949,8 +12230,9 @@ nothing under them can name a cache.
 **A version range must not send a warm Gradle cache to the network.** Gradle
 lists the versions in a range again once its list is a day old, and the
 restored cache always is.
-expo-updates' Bouncy Castle asks for bcprov `[1.81,1.82)`, so every Android
-release fetched that one list from Maven Central. When the request failed,
+expo-updates' Bouncy Castle asked for bcprov `[1.81,1.82)` (expo-updates is gone
+since the switch to HotUpdater, but the plugin stays for the next range), so
+every Android release fetched that one list from Maven Central. When the request failed,
 Gradle switched Maven Central off for the rest of the build. Two of the three
 Android releases on 27 and 28 November 2026 failed that way ("Could not
 resolve org.bouncycastle:bcprov-jdk15to18:[1.81,1.82)"), and CI's log never
@@ -13070,8 +13352,9 @@ config flip in an SDK upgrade.
 
 **`platforms` in app.json keeps web out.** SDK 58's router needs `react-dom`,
 and Expo reads an installed `react-dom` as "this app has a web build". An
-`eas update` exports every platform the app declares, so it then failed on a
-missing `react-native-web`. `"platforms": ["ios", "android"]` says what the app is.
+export (`eas update` then, the CI Bundle job and an OTA deploy now) bundles
+every platform the app declares, so it then failed on a missing
+`react-native-web`. `"platforms": ["ios", "android"]` says what the app is.
 
 **A purchase cannot be tested with the real store, and the flow that could not be
 run is the one that was broken.** Apple's sandbox wants a sandbox Apple ID on a

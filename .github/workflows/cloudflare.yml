@@ -137,18 +137,28 @@ jobs:
       # against a database already shaped that way and additive against one that
       # is not — which is what lets a new table ship with the code that reads it
       # instead of being remembered separately.
+      #
+      # A database whose schema is versioned migrations instead (the OTA
+      # server's, `d1/ota`, which HotUpdater ships as migrations with `ALTER
+      # TABLE` in them) has a `migrations/` folder and a `wrangler.jsonc` that
+      # names it. Wrangler records each migration it applied in the database
+      # and runs only the new ones, so this is a no-op once they are in.
       - name: Apply every D1 schema
         shell: bash
         run: |
           set -euo pipefail
           for dir in apps/cloudflare/d1/*/; do
-            [ -f "$dir/schema.sql" ] || continue
             # The name is declared beside the schema rather than derived from the
             # directory, so the folder can read as English while the value sent to
             # Cloudflare stays the literal one.
             name=$(jq -er '.database_name' "$dir/d1.json")
-            echo "→ $name"
-            pnpm dlx wrangler@4.158.0 d1 execute "$name" --remote --yes --file "$dir/schema.sql"
+            if [ -f "$dir/schema.sql" ]; then
+              echo "→ $name"
+              pnpm dlx wrangler@4.158.0 d1 execute "$name" --remote --yes --file "$dir/schema.sql"
+            elif [ -d "$dir/migrations" ]; then
+              echo "→ $name (migrations)"
+              CI=1 pnpm dlx wrangler@4.158.0 d1 migrations apply "$name" --remote --cwd "$dir"
+            fi
           done
 
   deploy:

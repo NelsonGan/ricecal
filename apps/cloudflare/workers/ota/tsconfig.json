@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2022"],
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    // Imports carry their `.ts` extension, so the node tests (`*.test.mjs`,
+    // run with Node's type stripping) can import `files.ts` exactly as the
+    // Worker does.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src/**/*.ts"]
+}

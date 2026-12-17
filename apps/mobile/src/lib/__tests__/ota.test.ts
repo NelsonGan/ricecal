@@ -1,0 +1,261 @@
+import { AppState } from 'react-native'
+
+/**
+ * The update flow's promises: it never runs in development or without a key,
+ * never reloads unless the update is forced, never runs two checks at once,
+ * throttles the foreground check, and reports a failure once a launch and a
+ * dead network never.
+ */
+
+const wasDev = __DEV__
+
+type Client = {
+  checkForUpdate: jest.Mock
+  reload: jest.Mock
+  getBundleId: jest.Mock
+  getReleaseLabel: jest.Mock
+}
+
+function load({
+  dev = false,
+  apiKey = 'client-key',
+  sdkThrows = false,
+}: {
+  dev?: boolean
+  apiKey?: string
+  sdkThrows?: boolean
+} = {}) {
+  // @ts-expect-error The bundler global is writable only in tests.
+  global.__DEV__ = dev
+  type Loaded = {
+    ota: typeof import('../ota')
+    identity: typeof import('../ota-identity')
+    errors: typeof import('../errors')
+    sdk: { HotUpdater: { init: jest.Mock } }
+  }
+  let loaded = undefined as Loaded | undefined
+  jest.isolateModules(() => {
+    // `EXPO_PUBLIC_` values are inlined when a module is transformed, so the
+    // key is given through the module rather than `process.env`.
+    jest.doMock('../env', () => ({ env: { EXPO_PUBLIC_HOT_UPDATER_API_KEY: apiKey } }))
+    // Registered on every load, because `doMock` outlives the isolated
+    // registry: one case's throwing SDK would otherwise reach the next.
+    jest.doMock('@hot-updater/react-native', () => {
+      if (sdkThrows) {
+        // What HotUpdater's `TurboModuleRegistry.getEnforcing` does in a
+        // binary built without its native module.
+        throw new Error("TurboModuleRegistry.getEnforcing(...): 'HotUpdater' could not be found")
+      }
+      const client = {
+        checkForUpdate: jest.fn(() => Promise.resolve(null)),
+        reload: jest.fn(() => Promise.resolve()),
+        getBundleId: jest.fn(() => '00000000-0000-7000-8000-000000000000'),
+        getReleaseLabel: jest.fn(() => null),
+      }
+      return {
+        HotUpdater: { init: jest.fn(() => client) },
+        insights: jest.fn(() => ({ id: 'insights' })),
+      }
+    })
+    loaded = {
+      sdk: sdkThrows ? { HotUpdater: { init: jest.fn() } } : require('@hot-updater/react-native'),
+      errors: require('../errors'),
+      identity: require('../ota-identity'),
+      ota: require('../ota'),
+    }
+  })
+  if (!loaded) throw new Error('the modules did not load')
+  const { ota, identity, errors, sdk } = loaded
+  const client = sdk.HotUpdater.init.mock.results.at(-1)?.value as Client
+  const reporter = jest.fn()
+  errors.registerErrorReporter(reporter)
+  return { ota, identity, client, reporter, init: sdk.HotUpdater.init }
+}
+
+afterEach(() => {
+  // @ts-expect-error Restore the development guard for other cases.
+  global.__DEV__ = wasDev
+  jest.clearAllMocks()
+})
+
+function update(
+  overrides: Partial<{ shouldForceUpdate: boolean; staged: boolean; status: string }> = {},
+) {
+  return {
+    id: '0199aaaa-0000-7000-8000-000000000001',
+    status: overrides.status ?? 'UPDATE',
+    shouldForceUpdate: overrides.shouldForceUpdate ?? false,
+    updateBundle: jest.fn(() => Promise.resolve(overrides.staged ?? true)),
+  }
+}
+
+it('sends the client key, and Insights only from a release build', () => {
+  const { init } = load()
+  const options = init.mock.calls.at(-1)[0]
+  expect(options.baseURL).toBe('https://ota.ricecal.app')
+  expect(options.requestHeaders).toEqual({ 'x-api-key': 'client-key' })
+  expect(options.plugins).toHaveLength(1)
+
+  const dev = load({ dev: true }).init.mock.calls.at(-1)[0]
+  expect(dev.plugins).toHaveLength(0)
+})
+
+it('records the bundle running at launch for PostHog', () => {
+  const { identity } = load()
+  expect(identity.otaProperties()).toEqual({
+    ota_bundle_id: '00000000-0000-7000-8000-000000000000',
+  })
+})
+
+it('stages an update for the next launch without reloading', async () => {
+  const { ota, client } = load()
+  const found = update()
+  client.checkForUpdate.mockResolvedValueOnce(found)
+  await ota.checkForUpdate()
+  expect(client.checkForUpdate).toHaveBeenCalledWith({ updateStrategy: 'fingerprint' })
+  expect(found.updateBundle).toHaveBeenCalledTimes(1)
+  expect(client.reload).not.toHaveBeenCalled()
+})
+
+it('reloads only for a forced update, and only once it is staged', async () => {
+  const { ota, client } = load()
+  client.checkForUpdate.mockResolvedValueOnce(update({ shouldForceUpdate: true, staged: false }))
+  await ota.checkForUpdate()
+  expect(client.reload).not.toHaveBeenCalled()
+
+  client.checkForUpdate.mockResolvedValueOnce(update({ shouldForceUpdate: true }))
+  await ota.checkForUpdate()
+  expect(client.reload).toHaveBeenCalledTimes(1)
+})
+
+it('reloads for a step back after a disable, which the protocol marks forced', async () => {
+  const { ota, client } = load()
+  client.checkForUpdate.mockResolvedValueOnce(
+    update({ status: 'ROLLBACK', shouldForceUpdate: true }),
+  )
+  await ota.checkForUpdate()
+  expect(client.reload).toHaveBeenCalledTimes(1)
+})
+
+it('asks nothing in development or without a key', async () => {
+  for (const options of [{ dev: true }, { apiKey: '' }]) {
+    const { ota, client } = load(options)
+    await ota.checkForUpdate()
+    ota.startUpdateChecks()
+    expect(client.checkForUpdate).not.toHaveBeenCalled()
+  }
+})
+
+it('runs one check at a time', async () => {
+  const { ota, client } = load()
+  let answer: (value: null) => void = () => {}
+  client.checkForUpdate.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve
+    }),
+  )
+  const first = ota.checkForUpdate()
+  const second = ota.checkForUpdate()
+  expect(second).toBe(first)
+  answer(null)
+  await first
+  expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
+})
+
+it('asks again on the foreground only once the interval has passed', async () => {
+  const { ota, client } = load()
+  await ota.checkForUpdate(1_000)
+  await ota.checkOnForeground(1_000 + ota.FOREGROUND_CHECK_INTERVAL_MS - 1)
+  expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
+  await ota.checkOnForeground(1_000 + ota.FOREGROUND_CHECK_INTERVAL_MS)
+  expect(client.checkForUpdate).toHaveBeenCalledTimes(2)
+})
+
+it('checks after launch on an idle thread and on coming back, never before', async () => {
+  jest.useFakeTimers()
+  const listeners: ((state: string) => void)[] = []
+  const subscribe = jest
+    .spyOn(AppState, 'addEventListener')
+    .mockImplementation((_type, listener) => {
+      listeners.push(listener as (state: string) => void)
+      return { remove: jest.fn() } as never
+    })
+  try {
+    const { ota, client } = load()
+    ota.startUpdateChecks()
+    expect(client.checkForUpdate).not.toHaveBeenCalled()
+    await jest.runOnlyPendingTimersAsync()
+    expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
+    expect(listeners).toHaveLength(1)
+  } finally {
+    subscribe.mockRestore()
+    jest.useRealTimers()
+  }
+})
+
+it('reports a failure once a launch, and a dead network never', async () => {
+  const { ota, client, reporter } = load()
+  client.checkForUpdate.mockRejectedValueOnce(new TypeError('Network request failed'))
+  await ota.checkForUpdate()
+  expect(reporter).not.toHaveBeenCalled()
+
+  client.checkForUpdate.mockRejectedValueOnce(new Error('Signature verification failed'))
+  await ota.checkForUpdate()
+  client.checkForUpdate.mockRejectedValueOnce(new Error('Signature verification failed'))
+  await ota.checkForUpdate()
+  expect(reporter).toHaveBeenCalledTimes(1)
+  expect(reporter.mock.calls[0][1]).toEqual({ scope: 'ota' })
+})
+
+it('files a launch that rolled back as a warning', () => {
+  const { init, reporter } = load()
+  const { onNotifyAppReady } = init.mock.calls.at(-1)[0]
+  onNotifyAppReady({ status: 'UNCHANGED' })
+  expect(reporter).not.toHaveBeenCalled()
+  onNotifyAppReady({
+    status: 'RECOVERED',
+    fromBundleId: 'artifact-bad',
+    toBundleId: 'artifact-good',
+    fromReleaseId: 'release-bad',
+  })
+  expect(reporter).toHaveBeenCalledTimes(1)
+  expect(reporter.mock.calls[0][1]).toMatchObject({
+    $exception_level: 'warning',
+    ota_failed_bundle: 'release-bad',
+    ota_restored_bundle: 'artifact-good',
+  })
+})
+
+it('loads and asks nothing in a binary without the native module, instead of failing launch', async () => {
+  const { ota, identity } = load({ sdkThrows: true })
+  expect(ota.hotUpdater).toBeNull()
+  await expect(ota.checkForUpdate()).resolves.toBeUndefined()
+  expect(() => ota.startUpdateChecks()).not.toThrow()
+  expect(identity.otaProperties()).toEqual({})
+})
+
+it('leaves a forced update found after the launch window for the next cold start', async () => {
+  const { ota, client } = load()
+  const launched = Date.now()
+  ota.resetUpdateChecksForTest(launched)
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(launched + ota.FORCED_RELOAD_WINDOW_MS + 1)
+  try {
+    const found = update({ status: 'ROLLBACK', shouldForceUpdate: true })
+    client.checkForUpdate.mockResolvedValueOnce(found)
+    await ota.checkForUpdate(launched)
+    expect(found.updateBundle).toHaveBeenCalledTimes(1)
+    expect(client.reload).not.toHaveBeenCalled()
+
+    // Coming back, even past the check interval, never reloads either: a
+    // draft left on screen is still there.
+    await ota.checkOnForeground(launched + ota.FOREGROUND_CHECK_INTERVAL_MS + 1)
+    expect(client.reload).not.toHaveBeenCalled()
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+it('sends no Insights from a build without the client key', () => {
+  const { init } = load({ apiKey: '' })
+  expect(init.mock.calls.at(-1)[0].plugins).toHaveLength(0)
+})

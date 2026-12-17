@@ -95,6 +95,25 @@ jest.mock('expo-store-review', () => ({
   storeUrl: jest.fn(() => null),
 }))
 
+/**
+ * HotUpdater's SDK reads its native module the moment `HotUpdater.init` runs,
+ * which `src/lib/ota.ts` does at module scope, and `startup.ts` imports that.
+ * A client that never finds an update, on the built-in bundle; `ota.test.ts`
+ * gives `checkForUpdate` the answers it needs.
+ */
+jest.mock('@hot-updater/react-native', () => {
+  const client = {
+    checkForUpdate: jest.fn(() => Promise.resolve(null)),
+    reload: jest.fn(() => Promise.resolve()),
+    getBundleId: jest.fn(() => '00000000-0000-7000-8000-000000000000'),
+    getReleaseLabel: jest.fn(() => null),
+  }
+  return {
+    HotUpdater: { init: jest.fn(() => client) },
+    insights: jest.fn(() => ({ id: 'insights' })),
+  }
+})
+
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(() => ({ play: jest.fn(), remove: jest.fn() })),
   setAudioModeAsync: jest.fn(() => Promise.resolve()),

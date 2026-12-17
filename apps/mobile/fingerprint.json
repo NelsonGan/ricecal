@@ -1,0 +1,2211 @@
+{
+  "ios": {
+    "engine": "hot-updater/interface@1",
+    "hash": "131d44f50e9d5ad4ecdbbd20080b1caff400c0385988ecf6747949fb641e40f7",
+    "sources": [
+      {
+        "type": "contents",
+        "id": "dependency:@expo/dom-webview",
+        "contents": "@expo/dom-webview@58.0.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "676d724f3edb56e9621dddf9562882406efc13c1cccf8287997516d7af6179bc"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@expo/log-box",
+        "contents": "@expo/log-box@58.0.13",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "c278cb0f33a4ed8cca5cebf2b7576f2319cf66a6c3705bbb712f704629484b8b"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@hot-updater/react-native",
+        "contents": "@hot-updater/react-native@1.2.5",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "b5b1a726a77563724df80bcd946d7eb039791e8520a04590b9e85df58cbac589"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@kingstinct/react-native-healthkit",
+        "contents": "@kingstinct/react-native-healthkit@14.0.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "62e550dafcdb6d49d3e6239bd216afb3d3790b8b94ab2bbade5a7819ed5146a0"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@posthog/react-native-plugin",
+        "contents": "@posthog/react-native-plugin@2.12.7",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "bdbb52848fb6e45f860483044a9772bc0c8831e1251435c64554eae4f0f51d7a"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-community/netinfo",
+        "contents": "@react-native-community/netinfo@12.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "36017dfcab0b968688c1c7a605e1259b1ec58cbe901154c2c622a56e7289842e"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-firebase/analytics",
+        "contents": "@react-native-firebase/analytics@26.4.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "566b769c8bccc4aba92ef02061e844eabf46c3861117a0ad0845279ed81157e5"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-firebase/app",
+        "contents": "@react-native-firebase/app@26.4.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "3479d2b0caadf0c1697ebfa5c18563f82d869cfb8d219fe56e95e928296134fb"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-google-signin/google-signin",
+        "contents": "@react-native-google-signin/google-signin@16.1.4",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "ebf7dff739079dbb52cb667289a09b646c2bb1b940d16d18cac2b9ad94eb520c"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-masked-view/masked-view",
+        "contents": "@react-native-masked-view/masked-view@0.3.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "7e13cc992f97d1911e24fb215d06cf0feb6e87c32567872369ed43b66a2c353c"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@shopify/react-native-skia",
+        "contents": "@shopify/react-native-skia@2.14.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "8e965404f88bbc93a20e80ddb37095f64df6cf9d46a44609a80569ec5015bfda"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo",
+        "contents": "expo@58.0.19",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "13b0276e283fbdbc55a4f15dfc1c16cdb8e92e0e2d0b1c7de32ede117fec8a1d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-apple-authentication",
+        "contents": "expo-apple-authentication@58.0.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "11073d066fd566a5bb8f495183e874834541280303927b772e1ebd18b9b3ad3c"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-application",
+        "contents": "expo-application@58.1.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "152cdb08f00fa6cb69598e725c1403366d353753e4e92ead763001e6cde68f60"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-asset",
+        "contents": "expo-asset@58.0.18",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "10ae08f7f16ba8692dca909190e20b2a19112018c06607af54d1f9799c2b7cd7"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-audio",
+        "contents": "expo-audio@58.0.12",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "d282a2a26d52511f413847b2a8608779456bb6e32415bc976b10cb4b48b618e2"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-camera",
+        "contents": "expo-camera@58.0.12",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "74a30f0b335c139f43485f5c881f94dcda98800d761e62c6353ecaa098aa6021"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-clipboard",
+        "contents": "expo-clipboard@58.0.4",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "06b9bbfb81298ee555e132622a49438743445bfcb06483530bef6476bec4e3b8"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-constants",
+        "contents": "expo-constants@58.0.13",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "f903784ff368122bd047cf6e35f9609a2782d06b98030054b9d3aca061a7c4e7"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-dev-client",
+        "contents": "expo-dev-client@58.0.15",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "ccb7db8a595ad5091aad5e05a8d3843445a854d17ea69d11fb18d9ff78c648aa"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-dev-launcher",
+        "contents": "expo-dev-launcher@58.0.15",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "c45ae102e64d717934f060c93bb7446015f96f0518c90abc441688e9a4b9445d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-dev-menu",
+        "contents": "expo-dev-menu@58.0.11",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "f4db32c01ef6e2534297ca4588a5d8d77d1f540aa197a9f40768e937a8747346"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-dev-menu-interface",
+        "contents": "expo-dev-menu-interface@58.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "ccb86c5bc03ff26eb5f4e78ea63cd7fd1fb2a01d7ecec17997c2e4bda0011b86"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-device",
+        "contents": "expo-device@58.0.5",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "a4b917359b97f16464179c7a1c3fb15c76695260a63afe4fc63c7e57f425eaf0"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-file-system",
+        "contents": "expo-file-system@58.0.11",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "09cc19b146620d746db1a47145a74b8621d3ba6a9b577f38dd2a8a3432cc78df"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-font",
+        "contents": "expo-font@58.0.10",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "8f23222921ec24417713ec7a073da723c7c063815354db8fab4dbf23596f2078"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-glass-effect",
+        "contents": "expo-glass-effect@58.0.5",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "ae981a12f91a2bfb9b874ca79fb95505f887ee579b907f8aaa1e01dd69a0803e"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-haptics",
+        "contents": "expo-haptics@58.0.7",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "60c2486aca876d72d923a0ec1cc86657c27a154b04d46df58767e91604524110"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-image",
+        "contents": "expo-image@58.0.17",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "235b20146d95aea083053de5991023fdac82faa2d8d26103ffedce247c3d00ca"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-image-manipulator",
+        "contents": "expo-image-manipulator@58.0.15",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "16c8f029940b12a7c5ac88d8e437eddcf8fd3ee51e4019ee06ab9bec0b3139fe"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-image-picker",
+        "contents": "expo-image-picker@58.0.10",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "722b539910524940658602b36f695aba0c3fdfe985aad8cd79012c39149014ee"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-json-utils",
+        "contents": "expo-json-utils@58.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "637797e43b557188ebfd41231f2dc39ffd7da68de4cdfa9fdc05fdb27b5fa575"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-keep-awake",
+        "contents": "expo-keep-awake@58.0.3",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "930d8c6fd0d27ccb8bd37052fcce8f8b2229fad985d710d316c00822eacf3614"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-linking",
+        "contents": "expo-linking@58.0.14",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "781da0447025e3593749f9231bd518b2f593be10d99366147b0e6092eed606a8"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-localization",
+        "contents": "expo-localization@58.0.5",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "39459403701f8b7bac4dff177656122b9a7fe911ed639cc5e7088a5588757188"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-location",
+        "contents": "expo-location@58.0.22",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "83110f34f2ac084cdd3af5b525a82c252825ca9e05dc90594ee6c4582d03f27d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-manifests",
+        "contents": "expo-manifests@58.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "261e2d8f42c2406e51f2fdcbf5a0fd3aadb367741c535848a01ae2bb63596c2a"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-media-library",
+        "contents": "expo-media-library@58.0.12",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "c0ab31a2f7007efa3d0f24986e6d6c0df882495643e7c76bc1cf89dfb72426b0"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-modules-core",
+        "contents": "expo-modules-core@58.0.26",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "edc25eefc40817cb76e6fdab0d6fa9a275c8fc0aeb7bb66554a53b09f1aa8f29"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-modules-jsi",
+        "contents": "expo-modules-jsi@58.0.19",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "555a83937e0903c9556c74a9602a7bd153c108f0b53bbe1f055ebc3d39c013b9"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-notifications",
+        "contents": "expo-notifications@58.1.6",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "e8e62555bdb217d8329518a99c0a03719d47122a473cfb1f71cd75be3f8e1625"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-router",
+        "contents": "expo-router@58.0.26",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "098b76ba129377692906cf5b8a02cc6840411bf8bce9a23c64144acbe59013dd"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-secure-store",
+        "contents": "expo-secure-store@58.0.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "82da81d0207b5322dd4071b1fb78967d2505ff942269766c412018d043c950b8"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-splash-screen",
+        "contents": "expo-splash-screen@58.0.11",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "7d42f19dbc5a85905c73eaa475fe4a18a86e765013d6221e63131d78bfeb742c"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-status-bar",
+        "contents": "expo-status-bar@58.0.4",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "912602c8067b0122fe970856df9284bdc5652df727a52f39ed3d4cc0dd52d00a"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-store-review",
+        "contents": "expo-store-review@58.0.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "2576c0716ab41bd1965be5fee1a048b0aa4d7e36249a93121b053e83fea263d2"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-updates-interface",
+        "contents": "expo-updates-interface@58.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "48006c85d3feaa45675e44203647d38aa1c9b3daa5bad3a7ad075ca22a514415"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-gesture-handler",
+        "contents": "react-native-gesture-handler@3.3.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "bfeac06f1d3fa2496991fba69820c3b7d9e11291ed352341560234497635673e"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-keyboard-controller",
+        "contents": "react-native-keyboard-controller@1.22.7",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "bfcee2c6bc1f9c211c64408c21f603c39ff08e04d0c71bc7185d3a5ecc5a5608"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-maps",
+        "contents": "react-native-maps@1.29.11",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "6c7422600c35a4ada127492b197b93b66673f87a21145d7df868fb9913f90544"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-mmkv",
+        "contents": "react-native-mmkv@4.3.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "cfa137b4ab26397f8a56d8f0bc777a7a8e37fbfd51ea453ba3ddd8f6a4b12567"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-nitro-modules",
+        "contents": "react-native-nitro-modules@0.36.3",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "77e77bc88873353684737661f4c68e0dfb14426dc02b36eb089250d4e1a338d3"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-purchases",
+        "contents": "react-native-purchases@10.4.4",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "5f2d4d537787daf5c54af74e78cd692d42e3113f8b9f27927ddfcc6a1d66d559"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-reanimated",
+        "contents": "react-native-reanimated@4.7.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "627b02d676cd4e3b4ff7cbcf4d3b959fb01e7c03368ba3a1e5bff75f0677109f"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-safe-area-context",
+        "contents": "react-native-safe-area-context@5.10.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "fd67665fbd51d6e94c7f54d3fbf16a04a9ce790b3faedb9504a06ac286cb6450"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-screens",
+        "contents": "react-native-screens@4.30.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "edb409ecfeecb99e602af522ab5034af791c2b31f3777f0fe0e7d9004c08debd"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-webview",
+        "contents": "react-native-webview@14.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "b6e313fdebf1d901e6145efa1f59e14fb8eeabfd40593615382222bbb09ebf9d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-worklets",
+        "contents": "react-native-worklets@0.13.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "2c15fee1dc2024b563f81fedccd66bce660c24a279f3fd12bdb0ee607657d97b"
+      },
+      {
+        "type": "contents",
+        "id": "expo-module-config:meta-app-events",
+        "contents": "{\"coreFeatures\":null,\"listed\":true,\"section\":{\"appDelegateSubscribers\":[\"MetaAppEventsAppDelegate\"],\"modules\":[\"MetaAppEventsModule\"]}}",
+        "reasons": [
+          "local-dependency-expo-module"
+        ],
+        "hash": "0ae784431e49c3eacd62752119a391f4197d6b27b2c408eac5c3111a8d1fe1d0"
+      },
+      {
+        "type": "contents",
+        "id": "expo-module-config:ricecal-watch",
+        "contents": "{\"coreFeatures\":null,\"listed\":true,\"section\":{\"appDelegateSubscribers\":[\"RiceCalWatchAppDelegate\"],\"modules\":[\"RiceCalWatchModule\"]}}",
+        "reasons": [
+          "local-dependency-expo-module"
+        ],
+        "hash": "710cebed3ebf3b6a20758d41acbc4243d0d4c1f6f4a4725e28380e115925d857"
+      },
+      {
+        "type": "contents",
+        "id": "expo-module-config:ricecal-widgets",
+        "contents": "{\"coreFeatures\":null,\"listed\":true,\"section\":{\"modules\":[\"RiceCalWidgetsModule\"]}}",
+        "reasons": [
+          "local-dependency-expo-module"
+        ],
+        "hash": "40cb6b45408728d7aaad2b206b990e502bd33db8f328649dbe60d30c5b40ede4"
+      },
+      {
+        "type": "contents",
+        "id": "expo-module-config:tiktok-app-events",
+        "contents": "{\"coreFeatures\":null,\"listed\":true,\"section\":{\"modules\":[\"TikTokAppEventsModule\"]}}",
+        "reasons": [
+          "local-dependency-expo-module"
+        ],
+        "hash": "13f2e7bcc0117a457e3dcbbfd63859482be6cb38d16237c0d6923f4d6b31f0c6"
+      },
+      {
+        "type": "contents",
+        "id": "nativeVersion",
+        "contents": "1",
+        "reasons": [
+          "config"
+        ],
+        "hash": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+      },
+      {
+        "type": "contents",
+        "id": "runtime",
+        "contents": "react-native@0.88.0",
+        "reasons": [
+          "runtime"
+        ],
+        "hash": "8567d0f15502ee96839e4fbd9ca5dd2f72a882e794756216a883c2504a2f2443"
+      },
+      {
+        "type": "contents",
+        "id": "setting:expo.jsEngine",
+        "contents": "hermes",
+        "reasons": [
+          "native-setting"
+        ],
+        "hash": "8cfde6efdfc4ed5ab1f6acbbd1ba49bf31932f84d0a4c090eb41c7d151e8b180"
+      },
+      {
+        "type": "file",
+        "filePath": "../../patches/@shopify__react-native-skia@2.14.0.patch",
+        "reasons": [
+          "native-dependency-patch"
+        ],
+        "hash": "9c355a35db20adffe366abe29e0ee6ff85163bb865fd43adfd41252ab6f9cc72"
+      },
+      {
+        "type": "file",
+        "filePath": "../../patches/expo-camera@58.0.12.patch",
+        "reasons": [
+          "native-dependency-patch"
+        ],
+        "hash": "9e54b0ec5fd5742c0c6b2aa105f07971cdbc86a0adc2fa4ad6df664004f11734"
+      },
+      {
+        "type": "file",
+        "filePath": "../../patches/react-native-nitro-modules@0.36.3.patch",
+        "reasons": [
+          "native-dependency-patch"
+        ],
+        "hash": "661f68b5b5ef7bf88313b0911d0eeac1f6572f392b4d3ff9fc015c9224000c30"
+      },
+      {
+        "type": "file",
+        "filePath": "GoogleService-Info.plist",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "a90e6c095111caaa1b97169a2ea75b936d70db5663276c802a18d293a3fa505c"
+      },
+      {
+        "type": "file",
+        "filePath": "app.config.ts",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "47e5a4b3862b6897f2aa4d7f8885fd58ce47c62da54f10fe9e8139ba584c2c4e"
+      },
+      {
+        "type": "file",
+        "filePath": "app.json",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "30d79b542d7776ab891407259fb320d7d78497f72174acbd1af43306d1e0c12f"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/android-icon-foreground.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "dd32571ff6b07927551c0603792627df2dd5f642e19cde12240b99c81e19c04b"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/android-icon-monochrome.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "617d09b2f83134c5f60d27749eead4c4cf848de14275d93cef8f38900e7c33bf"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/icon-dark.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "3e49b0e99442eb9e2ef450f4f8ad5382dae9138617a300b545807203e103e742"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/icon-tinted.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "607a1349e98ef57f9d644a7c59853d5c2680c062e0a60357bd298532e813aa50"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/icon.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "81fe9f05fee1e3402f971c8b3a1098cb0365392fa2ecf189e9af93a2388ab90e"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/splash-banner-dark.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "272e80c1818351bdaa3ea3adbf500577be3440fb865a0f9077643b338c88f5d9"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/splash-banner.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "e081c7a92f17c459f7f9886d0eb7fcc0a75147ec30d47a34437c0d5ae3aae257"
+      },
+      {
+        "type": "file",
+        "filePath": "eas.json",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "398a25bb711dcd522915ef6732b2a891eef80087629830a6848af60781d6aa48"
+      },
+      {
+        "type": "file",
+        "filePath": "firebase.json",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "6c706534213ca11cf076b4bc17482f333bbf41b94f43ef31de310a846e083c4e"
+      },
+      {
+        "type": "file",
+        "filePath": "google-services.json",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "6f51f6a356388047153dd47a1a6ebe585e9d5a4bad506a89a397415f0e74280c"
+      },
+      {
+        "type": "file",
+        "filePath": "keys/public-key.pem",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "4578f0c72512acc393e6341f4eeacff5fdad5b6bdc619ccf7e81ccb6394b0027"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/meta-app-events/ios/MetaAppEvents.podspec",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "c67b0cdf2eb505243e919e7f2850d9b3bf74f7e67b6026db62797b180fd6030c"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/meta-app-events/ios/MetaAppEventsModule.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "1966f8de39e31cf73121e18b42a8794e1765b48b07641149690861b6eb35e6cb"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-watch/ios/RiceCalWatchAppDelegate.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "7e9a2eb8a88bb77ec5ec519252cedd0bfdbbf745fbd5b5ec1b7a5f55b830a224"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-watch/ios/RiceCalWatchBridge.podspec",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "de6fbe9b70c710c491a79e4e6681b0ce51398d4b631b6c34b21cb5f227e062d0"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-watch/ios/RiceCalWatchLink.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "7dcb31fbf8dd3dbd97d414c6c6e7310d7b03413a3a31a1247fa54b2dde7f2937"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-watch/ios/RiceCalWatchModule.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "cf88a4565b7ab0a0b0e22b6d1b85b30340a7ec74b3881e3d925044532970ffd6"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/RiceCalWidgetBridge.podspec",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "c2985c0de4e814c93cbb2c052b99e0594b1c24c3a7be818826f762ff90ca1ffe"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/RiceCalWidgetStore.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "442296a079ddd3eea089104a88a92584d26f7c173e1c6ac8be0a477d69dac665"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/RiceCalWidgetsModule.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "59533efcb89f086693e6d4f591f0ce03fb22bc9d3ac87f896e1c97b250de97d8"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/WorkoutActivityAttributes.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "415da4f8fe64fb7c726de3e955f366d5f59d74b844c49db69c723dd063d3f71e"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/WorkoutActivityController.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "b8ee04aa6f17fde151be2b9af0493db328a930687e3572daf739e0315f79b4d3"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/tiktok-app-events/ios/TikTokAppEvents.podspec",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "2fda881ba8ce2d1edd0e11f1e0e1bea26e691117631f9f0cba4d749f891468c3"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/tiktok-app-events/ios/TikTokAppEventsModule.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "0d6c31ff8d1e8407605ca4b86d2f88856a5c44d9a9d1550867183d735fa53ee0"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/exerciseArt.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "e5522a35590c48324ed6b86f0892a69420c716eddd9ae3b00c63dd79894d6731"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withFirebaseConfigure.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "15a5d48ef9a2b999ab0d9e74f6119e329ceada3da39a3878ca4c6fdef7e8b29b"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withMetaAppEvents.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "3885b50ee2ceaade6e90b1049e421cc2dcc4090045d6868ba2b90b6709da7b89"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withShareExtension.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "a812e2ce4cdc5dd23745b9752d87cac0916a6a60544d6f068c6d96f7f5211df0"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withTrustedVersionLists.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "43d646e99a6755946b292b667135b8ea95b2e4d56e1871743cd78922bc12e646"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withWatch.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "a493a6a86b3ef0073542636b16aeb31a74246d284f5cd6b44cb67182f6f60d07"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withWidgets.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "8493be750a725cc87b409da7fd9086552ef24576cb9686f044e4a575b1d29a0a"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withoutAppleSignIn.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "4976a11a1c868a8dd44b3711d74aeff841992111bc342aaddb0b88af791d9e77"
+      },
+      {
+        "type": "file",
+        "filePath": "share/ios/ShareViewController.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "8e6d712cef1289ab32bcba961f76ef5dd324a943a6a730a0dea5398814362f61"
+      },
+      {
+        "type": "file",
+        "filePath": "share/ios/SharedLink.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "fec2797d032a3724bbd2ad4add2f6b84ad124725b486cc5e9e761fa6c6984747"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/Labels.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "2caaba5b965db8f8366ae99e2cc6236046cd66e779e4109d384d2953a9eebc00"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/PhoneLink.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "3d59657b2cc0608e7f456c402cd01b1872294b99b725cf1b80841b239f957f1b"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/RiceCalWatchApp.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "c4a47722c65aba1b5b2e9b454ba25e4ceca90a863fc358e2e3036a56bb1b0aca"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/StartView.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "ec4b66b0de280ef0942fc21dc3169cf0b21ac47e01918530bdda309804a65c42"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/WatchProtocol.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "817e1e7285b37b93e938de631ff4c6849a739b9f6094176f99848897c66a409e"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/WatchStore.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "0886e36fb1ac6063c0e206efcf8ef8123eec0c99be5a3dc8770d66bee76c9cc4"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/WorkoutRecorder.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "6e1a16181c5b6905e89fddffa4d277c8aa3dddb2da7ce92edf8bcae565e9d5f4"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/WorkoutView.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "0d1477d23bcf0c1165bebbd4b51a7d793931cfd593dcf3781772ed782a665210"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/AddWaterIntent.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "ce71b91d54c562ebff396618cf191a3ab2b0e912073ffab52eef178a2e67f946"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/DayWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "dc27690db12bbb57e1a4a1cdb92eca76deeba504438094dfe5f9beee03be589f"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/KcalWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "d92c120813fb73f997e9337d43538add4106b96e9e027bafad71a5f4544daf6c"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/QuickLogWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "05217b50f79b7967b2989111e620265c2112285c503608d17981484e71aaeace"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/RiceCalWidgetBundle.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "ba1f94ef38562cfc60cc7dc54865d922219a0a02af37d054251b2b2a66cbf8e8"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/TodayWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "b91f524aa0c48634a3bcdb737190e67f4459d1cc3892704605cc9e6524519fe6"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WaterWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "f3b00774e0e919b4728ac9d71c00bc0c4feb9bc7ccaf077f89c01e9ddb32f156"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WeightWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "6cee8b626eed94cd2a3a79f711e6791db95bcc3d3a3f74d689d9be02825c5399"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WidgetPieces.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "b0b22767823bff7873687ec3164da1797ea0af302323d23cae9ac0f10f6c3015"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WidgetProvider.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "bb33c5203c3dbef1a96be59acbe1e42982af661cc719e0774aa9aa9493b11969"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WidgetSnapshot.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "131e37f123433663b98a662ac2b6e123674c85a47efc134d761c95f2a85a03c5"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WidgetTheme.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "4aec8b968917bad33701d58d443d74746582504c54869a598653eb2e7abbaa8e"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WorkoutActionIntent.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "0010318501601ea846ad5d393aa05f1d1acef9085c2077bb0b457937876604eb"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WorkoutLiveActivity.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "1f2bef98913b3c601c4f02d915943e365eee235729e50872d12c079af03aebde"
+      }
+    ]
+  },
+  "android": {
+    "engine": "hot-updater/interface@1",
+    "hash": "d5fae2b0bf8ab02c56b24e47c8bd7fc9a1464ba1a9dba23ae6ad8d3e239edc85",
+    "sources": [
+      {
+        "type": "contents",
+        "id": "dependency:@expo/dom-webview",
+        "contents": "@expo/dom-webview@58.0.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "676d724f3edb56e9621dddf9562882406efc13c1cccf8287997516d7af6179bc"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@expo/log-box",
+        "contents": "@expo/log-box@58.0.13",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "c278cb0f33a4ed8cca5cebf2b7576f2319cf66a6c3705bbb712f704629484b8b"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@hot-updater/react-native",
+        "contents": "@hot-updater/react-native@1.2.5",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "b5b1a726a77563724df80bcd946d7eb039791e8520a04590b9e85df58cbac589"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@posthog/react-native-plugin",
+        "contents": "@posthog/react-native-plugin@2.12.7",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "bdbb52848fb6e45f860483044a9772bc0c8831e1251435c64554eae4f0f51d7a"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-community/netinfo",
+        "contents": "@react-native-community/netinfo@12.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "36017dfcab0b968688c1c7a605e1259b1ec58cbe901154c2c622a56e7289842e"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-firebase/analytics",
+        "contents": "@react-native-firebase/analytics@26.4.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "566b769c8bccc4aba92ef02061e844eabf46c3861117a0ad0845279ed81157e5"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-firebase/app",
+        "contents": "@react-native-firebase/app@26.4.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "3479d2b0caadf0c1697ebfa5c18563f82d869cfb8d219fe56e95e928296134fb"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-google-signin/google-signin",
+        "contents": "@react-native-google-signin/google-signin@16.1.4",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "ebf7dff739079dbb52cb667289a09b646c2bb1b940d16d18cac2b9ad94eb520c"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-masked-view/masked-view",
+        "contents": "@react-native-masked-view/masked-view@0.3.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "7e13cc992f97d1911e24fb215d06cf0feb6e87c32567872369ed43b66a2c353c"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@shopify/react-native-skia",
+        "contents": "@shopify/react-native-skia@2.14.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "8e965404f88bbc93a20e80ddb37095f64df6cf9d46a44609a80569ec5015bfda"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo",
+        "contents": "expo@58.0.19",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "13b0276e283fbdbc55a4f15dfc1c16cdb8e92e0e2d0b1c7de32ede117fec8a1d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-application",
+        "contents": "expo-application@58.1.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "152cdb08f00fa6cb69598e725c1403366d353753e4e92ead763001e6cde68f60"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-asset",
+        "contents": "expo-asset@58.0.18",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "10ae08f7f16ba8692dca909190e20b2a19112018c06607af54d1f9799c2b7cd7"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-audio",
+        "contents": "expo-audio@58.0.12",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "d282a2a26d52511f413847b2a8608779456bb6e32415bc976b10cb4b48b618e2"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-camera",
+        "contents": "expo-camera@58.0.12",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "74a30f0b335c139f43485f5c881f94dcda98800d761e62c6353ecaa098aa6021"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-clipboard",
+        "contents": "expo-clipboard@58.0.4",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "06b9bbfb81298ee555e132622a49438743445bfcb06483530bef6476bec4e3b8"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-constants",
+        "contents": "expo-constants@58.0.13",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "f903784ff368122bd047cf6e35f9609a2782d06b98030054b9d3aca061a7c4e7"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-dev-client",
+        "contents": "expo-dev-client@58.0.15",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "ccb7db8a595ad5091aad5e05a8d3843445a854d17ea69d11fb18d9ff78c648aa"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-dev-launcher",
+        "contents": "expo-dev-launcher@58.0.15",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "c45ae102e64d717934f060c93bb7446015f96f0518c90abc441688e9a4b9445d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-dev-menu",
+        "contents": "expo-dev-menu@58.0.11",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "f4db32c01ef6e2534297ca4588a5d8d77d1f540aa197a9f40768e937a8747346"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-dev-menu-interface",
+        "contents": "expo-dev-menu-interface@58.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "ccb86c5bc03ff26eb5f4e78ea63cd7fd1fb2a01d7ecec17997c2e4bda0011b86"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-device",
+        "contents": "expo-device@58.0.5",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "a4b917359b97f16464179c7a1c3fb15c76695260a63afe4fc63c7e57f425eaf0"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-file-system",
+        "contents": "expo-file-system@58.0.11",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "09cc19b146620d746db1a47145a74b8621d3ba6a9b577f38dd2a8a3432cc78df"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-font",
+        "contents": "expo-font@58.0.10",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "8f23222921ec24417713ec7a073da723c7c063815354db8fab4dbf23596f2078"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-haptics",
+        "contents": "expo-haptics@58.0.7",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "60c2486aca876d72d923a0ec1cc86657c27a154b04d46df58767e91604524110"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-image",
+        "contents": "expo-image@58.0.17",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "235b20146d95aea083053de5991023fdac82faa2d8d26103ffedce247c3d00ca"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-image-loader",
+        "contents": "expo-image-loader@58.0.3",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "fbe5c67ebdbb384d6893be26d84937d100635542f4a17372222613440dd669f7"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-image-manipulator",
+        "contents": "expo-image-manipulator@58.0.15",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "16c8f029940b12a7c5ac88d8e437eddcf8fd3ee51e4019ee06ab9bec0b3139fe"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-image-picker",
+        "contents": "expo-image-picker@58.0.10",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "722b539910524940658602b36f695aba0c3fdfe985aad8cd79012c39149014ee"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-json-utils",
+        "contents": "expo-json-utils@58.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "637797e43b557188ebfd41231f2dc39ffd7da68de4cdfa9fdc05fdb27b5fa575"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-keep-awake",
+        "contents": "expo-keep-awake@58.0.3",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "930d8c6fd0d27ccb8bd37052fcce8f8b2229fad985d710d316c00822eacf3614"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-linking",
+        "contents": "expo-linking@58.0.14",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "781da0447025e3593749f9231bd518b2f593be10d99366147b0e6092eed606a8"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-localization",
+        "contents": "expo-localization@58.0.5",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "39459403701f8b7bac4dff177656122b9a7fe911ed639cc5e7088a5588757188"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-location",
+        "contents": "expo-location@58.0.22",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "83110f34f2ac084cdd3af5b525a82c252825ca9e05dc90594ee6c4582d03f27d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-manifests",
+        "contents": "expo-manifests@58.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "261e2d8f42c2406e51f2fdcbf5a0fd3aadb367741c535848a01ae2bb63596c2a"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-media-library",
+        "contents": "expo-media-library@58.0.12",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "c0ab31a2f7007efa3d0f24986e6d6c0df882495643e7c76bc1cf89dfb72426b0"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-modules-core",
+        "contents": "expo-modules-core@58.0.26",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "edc25eefc40817cb76e6fdab0d6fa9a275c8fc0aeb7bb66554a53b09f1aa8f29"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-notifications",
+        "contents": "expo-notifications@58.1.6",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "e8e62555bdb217d8329518a99c0a03719d47122a473cfb1f71cd75be3f8e1625"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-router",
+        "contents": "expo-router@58.0.26",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "098b76ba129377692906cf5b8a02cc6840411bf8bce9a23c64144acbe59013dd"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-secure-store",
+        "contents": "expo-secure-store@58.0.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "82da81d0207b5322dd4071b1fb78967d2505ff942269766c412018d043c950b8"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-splash-screen",
+        "contents": "expo-splash-screen@58.0.11",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "7d42f19dbc5a85905c73eaa475fe4a18a86e765013d6221e63131d78bfeb742c"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-status-bar",
+        "contents": "expo-status-bar@58.0.4",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "912602c8067b0122fe970856df9284bdc5652df727a52f39ed3d4cc0dd52d00a"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-store-review",
+        "contents": "expo-store-review@58.0.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "2576c0716ab41bd1965be5fee1a048b0aa4d7e36249a93121b053e83fea263d2"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:expo-updates-interface",
+        "contents": "expo-updates-interface@58.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "48006c85d3feaa45675e44203647d38aa1c9b3daa5bad3a7ad075ca22a514415"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-gesture-handler",
+        "contents": "react-native-gesture-handler@3.3.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "bfeac06f1d3fa2496991fba69820c3b7d9e11291ed352341560234497635673e"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-health-connect",
+        "contents": "react-native-health-connect@4.1.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "c95a0b261a1ea5fe1072c400da193763f75948248eb14e7b79138a7b80ddc8b9"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-keyboard-controller",
+        "contents": "react-native-keyboard-controller@1.22.7",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "bfcee2c6bc1f9c211c64408c21f603c39ff08e04d0c71bc7185d3a5ecc5a5608"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-maps",
+        "contents": "react-native-maps@1.29.11",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "6c7422600c35a4ada127492b197b93b66673f87a21145d7df868fb9913f90544"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-mmkv",
+        "contents": "react-native-mmkv@4.3.2",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "cfa137b4ab26397f8a56d8f0bc777a7a8e37fbfd51ea453ba3ddd8f6a4b12567"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-nitro-modules",
+        "contents": "react-native-nitro-modules@0.36.3",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "77e77bc88873353684737661f4c68e0dfb14426dc02b36eb089250d4e1a338d3"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-purchases",
+        "contents": "react-native-purchases@10.4.4",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "5f2d4d537787daf5c54af74e78cd692d42e3113f8b9f27927ddfcc6a1d66d559"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-reanimated",
+        "contents": "react-native-reanimated@4.7.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "627b02d676cd4e3b4ff7cbcf4d3b959fb01e7c03368ba3a1e5bff75f0677109f"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-safe-area-context",
+        "contents": "react-native-safe-area-context@5.10.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "fd67665fbd51d6e94c7f54d3fbf16a04a9ce790b3faedb9504a06ac286cb6450"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-screens",
+        "contents": "react-native-screens@4.30.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "edb409ecfeecb99e602af522ab5034af791c2b31f3777f0fe0e7d9004c08debd"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-webview",
+        "contents": "react-native-webview@14.0.1",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "b6e313fdebf1d901e6145efa1f59e14fb8eeabfd40593615382222bbb09ebf9d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:react-native-worklets",
+        "contents": "react-native-worklets@0.13.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "2c15fee1dc2024b563f81fedccd66bce660c24a279f3fd12bdb0ee607657d97b"
+      },
+      {
+        "type": "contents",
+        "id": "expo-module-config:meta-app-events",
+        "contents": "{\"coreFeatures\":null,\"listed\":true,\"section\":{\"modules\":[\"expo.modules.metaappevents.MetaAppEventsModule\"]}}",
+        "reasons": [
+          "local-dependency-expo-module"
+        ],
+        "hash": "32abcee7db36f1bd5e23e545092f35ca787b406d6773195d096da0ff2ab9207c"
+      },
+      {
+        "type": "contents",
+        "id": "expo-module-config:ricecal-share",
+        "contents": "{\"coreFeatures\":null,\"listed\":true,\"section\":{\"modules\":[]}}",
+        "reasons": [
+          "local-dependency-expo-module"
+        ],
+        "hash": "3597bfed5362bcb4db28ae204cc2b082ef44c9b7bda5bbe9cc172f2b32642adc"
+      },
+      {
+        "type": "contents",
+        "id": "expo-module-config:ricecal-widgets",
+        "contents": "{\"coreFeatures\":null,\"listed\":true,\"section\":{\"modules\":[\"expo.modules.ricecalwidgets.RiceCalWidgetsModule\"]}}",
+        "reasons": [
+          "local-dependency-expo-module"
+        ],
+        "hash": "82a77a64d032188e1403c75efd705a45164228cb7cef7177d9f788575131c97b"
+      },
+      {
+        "type": "contents",
+        "id": "expo-module-config:tiktok-app-events",
+        "contents": "{\"coreFeatures\":null,\"listed\":true,\"section\":{\"modules\":[\"expo.modules.tiktokappevents.TikTokAppEventsModule\"]}}",
+        "reasons": [
+          "local-dependency-expo-module"
+        ],
+        "hash": "f0b81043d6318d92dd7993e9d9bee74d8a9877159ccabbdaa53321978e8e6568"
+      },
+      {
+        "type": "contents",
+        "id": "nativeVersion",
+        "contents": "1",
+        "reasons": [
+          "config"
+        ],
+        "hash": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+      },
+      {
+        "type": "contents",
+        "id": "runtime",
+        "contents": "react-native@0.88.0",
+        "reasons": [
+          "runtime"
+        ],
+        "hash": "8567d0f15502ee96839e4fbd9ca5dd2f72a882e794756216a883c2504a2f2443"
+      },
+      {
+        "type": "contents",
+        "id": "setting:expo.jsEngine",
+        "contents": "hermes",
+        "reasons": [
+          "native-setting"
+        ],
+        "hash": "8cfde6efdfc4ed5ab1f6acbbd1ba49bf31932f84d0a4c090eb41c7d151e8b180"
+      },
+      {
+        "type": "file",
+        "filePath": "../../patches/@shopify__react-native-skia@2.14.0.patch",
+        "reasons": [
+          "native-dependency-patch"
+        ],
+        "hash": "9c355a35db20adffe366abe29e0ee6ff85163bb865fd43adfd41252ab6f9cc72"
+      },
+      {
+        "type": "file",
+        "filePath": "../../patches/expo-camera@58.0.12.patch",
+        "reasons": [
+          "native-dependency-patch"
+        ],
+        "hash": "9e54b0ec5fd5742c0c6b2aa105f07971cdbc86a0adc2fa4ad6df664004f11734"
+      },
+      {
+        "type": "file",
+        "filePath": "../../patches/react-native-nitro-modules@0.36.3.patch",
+        "reasons": [
+          "native-dependency-patch"
+        ],
+        "hash": "661f68b5b5ef7bf88313b0911d0eeac1f6572f392b4d3ff9fc015c9224000c30"
+      },
+      {
+        "type": "file",
+        "filePath": "GoogleService-Info.plist",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "a90e6c095111caaa1b97169a2ea75b936d70db5663276c802a18d293a3fa505c"
+      },
+      {
+        "type": "file",
+        "filePath": "app.config.ts",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "47e5a4b3862b6897f2aa4d7f8885fd58ce47c62da54f10fe9e8139ba584c2c4e"
+      },
+      {
+        "type": "file",
+        "filePath": "app.json",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "30d79b542d7776ab891407259fb320d7d78497f72174acbd1af43306d1e0c12f"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/android-icon-foreground.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "dd32571ff6b07927551c0603792627df2dd5f642e19cde12240b99c81e19c04b"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/android-icon-monochrome.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "617d09b2f83134c5f60d27749eead4c4cf848de14275d93cef8f38900e7c33bf"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/icon-dark.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "3e49b0e99442eb9e2ef450f4f8ad5382dae9138617a300b545807203e103e742"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/icon-tinted.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "607a1349e98ef57f9d644a7c59853d5c2680c062e0a60357bd298532e813aa50"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/icon.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "81fe9f05fee1e3402f971c8b3a1098cb0365392fa2ecf189e9af93a2388ab90e"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/splash-banner-dark.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "272e80c1818351bdaa3ea3adbf500577be3440fb865a0f9077643b338c88f5d9"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/splash-banner.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "e081c7a92f17c459f7f9886d0eb7fcc0a75147ec30d47a34437c0d5ae3aae257"
+      },
+      {
+        "type": "file",
+        "filePath": "eas.json",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "398a25bb711dcd522915ef6732b2a891eef80087629830a6848af60781d6aa48"
+      },
+      {
+        "type": "file",
+        "filePath": "firebase.json",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "6c706534213ca11cf076b4bc17482f333bbf41b94f43ef31de310a846e083c4e"
+      },
+      {
+        "type": "file",
+        "filePath": "google-services.json",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "6f51f6a356388047153dd47a1a6ebe585e9d5a4bad506a89a397415f0e74280c"
+      },
+      {
+        "type": "file",
+        "filePath": "keys/public-key.pem",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "4578f0c72512acc393e6341f4eeacff5fdad5b6bdc619ccf7e81ccb6394b0027"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/meta-app-events/android/build.gradle",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "c27d4eb1491d7af4da1e6d1afa5d0fd84f8078b4f3e561b9655e26eee79ef55f"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/meta-app-events/android/src/main/java/expo/modules/metaappevents/MetaAppEventsModule.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "9f791589819ca379c56bc126aa2c50ad45e90675c1133a6a9f08fbce5324b76c"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-share/android/build.gradle",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "8bbb4a651601fa2cb5c01610f58f3c19fb58104cfabbca5cca20d90929079861"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-share/android/src/main/java/expo/modules/ricecalshare/RiceCalSharePackage.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "7e83d87490535b2fe58af0157921d72a06c9f3c601ced54451b7dba643505bd1"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-share/android/src/main/java/expo/modules/ricecalshare/ShareIntent.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "d79d14983b62a9a3cbd3d4b30ce91fe04830c4197d686fa8dce28c87d3481bd8"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-share/android/src/main/java/expo/modules/ricecalshare/ShareLink.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "cd537d269a9aa32e48f387e8b02a5d40a9d023820c92c471bb56d94b628686ad"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/build.gradle",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "8e58af9b9da2bcfb65daa27295ace13bff2674cc7083148f8b1661ef495b5942"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/MidnightReceiver.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "a08cb17b9ec092e9e80b1669b1720a58f111e219505cdffb2fa7d69d91d96ecf"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/Providers.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "a65050d9f9732e7831d5e3f0fc651f322972835a5568ecc6bb776cd16691751d"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/RiceCalWidgetsModule.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "a7cde22b85c6ebc1225d3157294f5e550778a45d9a805dd4bcf947d5d4ca24bb"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/WaterActionReceiver.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "5854da61d709ca893d873892eb142ca8658c3be302c25061029fc609b0f25a5b"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/WidgetBitmaps.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "ee2f5687c7aa5c505d6da67df9ab9a2b6dd878c3d5f944be6ce88d0229ccec27"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/WidgetRenderer.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "b2b72cf51cae6eb9ac1dd6b8dc0527fe805dd9e3115c05e0771c698f9a051e7e"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/WidgetSnapshot.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "de12fdad88fdb3fbe532867add74f8348976f233daa614e3130c85f9e349a187"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/WidgetStore.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "81aec2926cac9796c7415625e68c881bea56c4a8b8f16dd26fec6a05bd95a611"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/tiktok-app-events/android/build.gradle",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "c1c68cdaa354b21067cb8cb7100b47e4b2c1fec2d9bd7decac72b52dda838c64"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/tiktok-app-events/android/src/main/java/expo/modules/tiktokappevents/TikTokAppEventsModule.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "6962c7d012f75449d90bb5972d1728b6dbc5e85449d04cad2edddca26b6510d4"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/exerciseArt.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "e5522a35590c48324ed6b86f0892a69420c716eddd9ae3b00c63dd79894d6731"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withFirebaseConfigure.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "15a5d48ef9a2b999ab0d9e74f6119e329ceada3da39a3878ca4c6fdef7e8b29b"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withMetaAppEvents.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "3885b50ee2ceaade6e90b1049e421cc2dcc4090045d6868ba2b90b6709da7b89"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withShareExtension.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "a812e2ce4cdc5dd23745b9752d87cac0916a6a60544d6f068c6d96f7f5211df0"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withTrustedVersionLists.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "43d646e99a6755946b292b667135b8ea95b2e4d56e1871743cd78922bc12e646"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withWatch.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "a493a6a86b3ef0073542636b16aeb31a74246d284f5cd6b44cb67182f6f60d07"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withWidgets.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "8493be750a725cc87b409da7fd9086552ef24576cb9686f044e4a575b1d29a0a"
+      },
+      {
+        "type": "file",
+        "filePath": "plugins/withoutAppleSignIn.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "4976a11a1c868a8dd44b3711d74aeff841992111bc342aaddb0b88af791d9e77"
+      },
+      {
+        "type": "file",
+        "filePath": "share/ios/ShareViewController.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "8e6d712cef1289ab32bcba961f76ef5dd324a943a6a730a0dea5398814362f61"
+      },
+      {
+        "type": "file",
+        "filePath": "share/ios/SharedLink.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "fec2797d032a3724bbd2ad4add2f6b84ad124725b486cc5e9e761fa6c6984747"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/Labels.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "2caaba5b965db8f8366ae99e2cc6236046cd66e779e4109d384d2953a9eebc00"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/PhoneLink.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "3d59657b2cc0608e7f456c402cd01b1872294b99b725cf1b80841b239f957f1b"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/RiceCalWatchApp.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "c4a47722c65aba1b5b2e9b454ba25e4ceca90a863fc358e2e3036a56bb1b0aca"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/StartView.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "ec4b66b0de280ef0942fc21dc3169cf0b21ac47e01918530bdda309804a65c42"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/WatchProtocol.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "817e1e7285b37b93e938de631ff4c6849a739b9f6094176f99848897c66a409e"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/WatchStore.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "0886e36fb1ac6063c0e206efcf8ef8123eec0c99be5a3dc8770d66bee76c9cc4"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/WorkoutRecorder.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "6e1a16181c5b6905e89fddffa4d277c8aa3dddb2da7ce92edf8bcae565e9d5f4"
+      },
+      {
+        "type": "file",
+        "filePath": "watch/ios/WorkoutView.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "0d1477d23bcf0c1165bebbd4b51a7d793931cfd593dcf3781772ed782a665210"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/AddWaterIntent.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "ce71b91d54c562ebff396618cf191a3ab2b0e912073ffab52eef178a2e67f946"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/DayWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "dc27690db12bbb57e1a4a1cdb92eca76deeba504438094dfe5f9beee03be589f"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/KcalWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "d92c120813fb73f997e9337d43538add4106b96e9e027bafad71a5f4544daf6c"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/QuickLogWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "05217b50f79b7967b2989111e620265c2112285c503608d17981484e71aaeace"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/RiceCalWidgetBundle.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "ba1f94ef38562cfc60cc7dc54865d922219a0a02af37d054251b2b2a66cbf8e8"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/TodayWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "b91f524aa0c48634a3bcdb737190e67f4459d1cc3892704605cc9e6524519fe6"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WaterWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "f3b00774e0e919b4728ac9d71c00bc0c4feb9bc7ccaf077f89c01e9ddb32f156"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WeightWidget.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "6cee8b626eed94cd2a3a79f711e6791db95bcc3d3a3f74d689d9be02825c5399"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WidgetPieces.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "b0b22767823bff7873687ec3164da1797ea0af302323d23cae9ac0f10f6c3015"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WidgetProvider.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "bb33c5203c3dbef1a96be59acbe1e42982af661cc719e0774aa9aa9493b11969"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WidgetSnapshot.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "131e37f123433663b98a662ac2b6e123674c85a47efc134d761c95f2a85a03c5"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WidgetTheme.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "4aec8b968917bad33701d58d443d74746582504c54869a598653eb2e7abbaa8e"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WorkoutActionIntent.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "0010318501601ea846ad5d393aa05f1d1acef9085c2077bb0b457937876604eb"
+      },
+      {
+        "type": "file",
+        "filePath": "widgets/ios/WorkoutLiveActivity.swift",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "1f2bef98913b3c601c4f02d915943e365eee235729e50872d12c079af03aebde"
+      }
+    ]
+  },
+  "inputs": {
+    "adapter": "expo",
+    "fingerprintPackage": "@hot-updater/expo",
+    "extraSources": [
+      "app.json",
+      "app.config.ts",
+      "eas.json",
+      "plugins/**",
+      "widgets/**",
+      "watch/**",
+      "share/**",
+      "GoogleService-Info.plist",
+      "google-services.json",
+      "firebase.json",
+      "assets/icon*.png",
+      "assets/android-icon-*.png",
+      "assets/splash-banner*.png",
+      "./keys/public-key.pem"
+    ],
+    "nativeVersion": 1
+  }
+}

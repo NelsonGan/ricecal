@@ -1,0 +1,16 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // `migrations.test.mjs` reads the D1 migrations beside this Worker and the
+    // app's manifest (one HotUpdater version everywhere), so an edit to either
+    // has to run the tests again rather than replay a cached pass.
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/cloudflare/d1/ota/**",
+        "$TURBO_ROOT$/apps/mobile/package.json"
+      ]
+    }
+  }
+}
