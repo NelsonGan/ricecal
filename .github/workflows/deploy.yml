@@ -2,16 +2,16 @@ name: CI / CD
 
 # Adapted from the money2time workflow of the same name. Three paths, one file:
 #
-# - **push to main** → a release of both platforms, each the way `plan`
-#   decides (README: Over-the-air updates, "What a merge ships"): an
-#   over-the-air update when a store build with this commit's native
-#   fingerprint is registered, otherwise a store build and its submit.
+# - **push to main** → a store build and its submit for each platform whose
+#   native fingerprint no registered store build has, the way `plan` decides
+#   (README: Over-the-air updates, "What a merge ships"). Where one has it, a
+#   push releases nothing: a push never sends an over-the-air update.
 # - **pull_request** → Test only. A PR publishes nothing: no update, no
 #   Worker version, no build. To try a branch on a device, run it from a dev
 #   client against your own Metro.
 # - **workflow_dispatch** → one platform or both. `production` builds for the
-#   store; `ota` deploys an update from main, and is the one an agent never
-#   runs unless asked (AGENTS.md); `development` takes the cloud dev-client
+#   store; `ota` deploys an update from main, the only way one goes out, and
+#   is the one an agent never runs unless asked (AGENTS.md); `development` takes the cloud dev-client
 #   path. With `submit` off a store build stops after building, from any
 #   branch: the only way to try a change to the store build before it is on
 #   main.
@@ -93,16 +93,25 @@ on:
         type: boolean
         default: true
 
-# Everything that can reach people shares one group per ref, under the name it
-# has always had: a release and a dispatch on main must never both reach the
-# stores or the update server, and neither must two releases, one of them
-# started before this file last changed. An `ota` dispatch is in it. A
-# dispatch that cannot (a development build, or a store build with `submit`
-# off; see WILL_SUBMIT) gets a group of its own per platform, so that trying
-# iOS does not cancel a try of Android, or a release.
+# Everything that reaches a store shares one group per ref, under the name it
+# has always had: two store releases must never both submit, one of them
+# started before this file last changed, and the newer one replaces the older.
+# A dispatch that cannot reach a store (a development build, or a store build
+# with `submit` off; see WILL_SUBMIT) gets a group of its own per platform, so
+# that trying iOS does not cancel a try of Android, or a release.
+#
+# An `ota` dispatch has a group of its own too, and is never cancelled: it is
+# started by hand, so a merge landing behind it must not stop it halfway
+# through a deploy, and it must not cancel a store build forty minutes in.
+# A second one waits for the first; a third replaces the one waiting, since
+# GitHub keeps one waiting run per group, so check that the replaced one asked
+# for nothing the third does not. A commit already sent is not sent again, and
+# one older than what phones have is refused (`ota-pending.sh`). A store build and an update can run together: one
+# registers a binary, the other sends JavaScript to the binaries already
+# registered.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.profile == 'development' || (github.event.inputs.profile == 'production' && github.event.inputs.submit == 'false')) && format('-build-only-{0}', github.event.inputs.platform) || '' }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && ((github.event.inputs.profile == 'development' || (github.event.inputs.profile == 'production' && github.event.inputs.submit == 'false')) && format('-build-only-{0}', github.event.inputs.platform) || (github.event.inputs.profile == 'ota' && '-ota' || '')) || '' }}
+  cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'ota') }}
 
 env:
   # The one place the EAS CLI's version is written. The store build's cache of
@@ -247,8 +256,10 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo export --platform ios --platform android --output-dir "$RUNNER_TEMP/expo-export"
 
-  # Decides how each platform's release goes out: an over-the-air update, or
-  # a store build (`.github/scripts/release-plan.sh` says how). It needs the
+  # Decides how each platform's release goes out: a store build, an
+  # over-the-air update (an `ota` dispatch only), or, on a push whose native
+  # fingerprint is already in the store, nothing
+  # (`.github/scripts/release-plan.sh` says how). It needs the
   # app's packages for HotUpdater's CLI, which computes this commit's native
   # fingerprint, and the OTA server's D1 to look it up in.
   #
@@ -323,6 +334,8 @@ jobs:
         env:
           HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
           HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN || '' }}
+          # For an `ota` dispatch's check against what phones already have.
+          ROLLOUT: ${{ inputs.rollout }}
         run: |
           .github/scripts/release-plan.sh \
             "${{ github.event_name == 'push' && 'push' || 'dispatch' }}" \
@@ -956,18 +969,18 @@ jobs:
             --non-interactive
 
       # Tells the OTA server this native fingerprint is in the store, which is
-      # what makes the next merge with the same native interface an update
-      # instead of another store build (`plan`). It also makes the binary's own
-      # bundle the base the next update patches from, so a fresh install
-      # downloads a patch rather than the whole bundle.
+      # what lets an `ota` dispatch reach this binary, and what makes the next
+      # merges with the same native interface cut no store build (`plan`). It
+      # also makes the binary's own bundle the base the next update patches
+      # from, so a fresh install downloads a patch rather than the whole bundle.
       #
       # Only after a submit that succeeded. Registered before it, a build the
-      # store never took would turn the next merges into updates that reach
-      # nobody, and the native change would wait for somebody to notice. If
-      # this step fails after a good submit, run it again ("Re-run failed
-      # jobs" builds again; README: Over-the-air updates has the command by
-      # hand): until it runs, merges keep going to the store, which is slow
-      # but correct.
+      # store never took would make the next merges release nothing, and the
+      # native change would wait, unshipped, for somebody to notice. If this
+      # step fails after a good submit, run it again ("Re-run failed jobs"
+      # builds again; README: Over-the-air updates has the command by hand).
+      # Importing a build twice changes nothing. Until it runs, merges keep
+      # going to the store, which is slow but correct.
       #
       # `--channel` because Android's manifest names the channel as a string
       # resource, which import cannot read, and it is `production` for every
@@ -1002,10 +1015,10 @@ jobs:
              and .build.platform == $platform and .build.channel == "production"' <<< "$result" > /dev/null || {
             echo "::error::The build went to the store but was not registered for updates, so merges keep cutting store builds until it is. Re-run this job, or run the import by hand (README: Over-the-air updates)."; exit 1; }
 
-  # The over-the-air update (README: Over-the-air updates), for each platform
-  # `plan` found a store build for. Signed, with its source maps in PostHog,
-  # to `production`, offered to `rollout` percent of devices (all of them on
-  # a push). Each phone downloads it in the background and runs it at its
+  # The over-the-air update (README: Over-the-air updates), only ever from an
+  # `ota` dispatch on main, for each platform `plan` found a store build for.
+  # A push never runs it. Signed, with its source maps in PostHog, to
+  # `production`, offered to `rollout` percent of devices. Each phone downloads it in the background and runs it at its
   # next launch; one that crashes on it before the first screen goes back to
   # the bundle it had.
   #
@@ -1014,7 +1027,9 @@ jobs:
   ota:
     name: Production · Update (${{ needs.plan.outputs.ota }})
     needs: plan
-    if: needs.plan.outputs.ota != ''
+    # The plan only fills `ota` on a dispatch; this says so twice, so that a
+    # change to the plan cannot turn a merge into an update to every phone.
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'ota' && needs.plan.outputs.ota != ''
     runs-on: ubuntu-latest
     # Two waits of up to 30 minutes each, then bundling and uploading both
     # platforms, so a slow wait ends with its own error rather than the job's.
@@ -1032,11 +1047,11 @@ jobs:
     # them never see them.
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      # A push offers every device the update: a bundle that crashes at launch
-      # is rolled back on each phone by itself, and a rollout left at 10% is a
-      # manual step that gets forgotten, as the Android track's note below says
-      # of staged store rollouts. A dispatch can ask for fewer.
-      ROLLOUT: ${{ github.event_name == 'workflow_dispatch' && inputs.rollout || '100' }}
+      # The dispatch's own choice, every device by default: a bundle that
+      # crashes at launch is rolled back on each phone by itself, and a rollout
+      # left at 10% is a manual step that gets forgotten, as the Android
+      # track's note above says of staged store rollouts.
+      ROLLOUT: ${{ inputs.rollout }}
     steps:
       - name: Verify branch
         if: github.ref != 'refs/heads/main'
@@ -1130,7 +1145,17 @@ jobs:
           OTA_SOURCE_MAPS: required
         run: |
           set -euo pipefail
+          # `ota-pending.sh` finds a sent update by this suffix.
           message="$(git log -1 --format=%s) (${GITHUB_SHA::7})"
+          # Plan checked this too, but "Re-run failed jobs" does not run Plan
+          # again, and another dispatch may have deployed since. Only the
+          # platforms this commit has not been sent to; refuses one where a
+          # newer update is out, which this one would replace.
+          PLATFORMS=$(../../.github/scripts/ota-pending.sh "$PLATFORMS")
+          if [ -z "$PLATFORMS" ]; then
+            echo "This commit's update is already out on every platform asked for; nothing to send."
+            exit 0
+          fi
           # Both platforms in one call commit in one transaction; one platform
           # when only it has a store build with this fingerprint.
           if [ "$PLATFORMS" = "ios android" ]; then platform_args=(); else platform_args=(-p "$PLATFORMS"); fi

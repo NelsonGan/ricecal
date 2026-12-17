@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Decides, per platform, how a commit reaches people: an over-the-air update
-# or a store build (README: Over-the-air updates, "What a merge ships").
+# Decides, per platform, how a commit reaches people: a store build, an
+# over-the-air update, or neither (README: Over-the-air updates, "What a merge
+# ships").
 #
 #   release-plan.sh <push|dispatch> <profile> <ios|android|all>
 #
@@ -8,12 +9,16 @@
 #   store  the store build matrix (a JSON array, possibly empty)
 #   ota    the platforms to deploy over the air ("ios android", "ios", "")
 #
-# A push to main asks HotUpdater, per platform, whether a store build with this
-# commit's native fingerprint is registered on `production`
-# (`native-build find`). CI registers every store build it submits
-# (`native-build import`, after the submit), so "found" means a binary with
-# this exact native interface has gone to the store and this commit's
-# JavaScript can reach it as an update. Not found means the native side
+# Both a push and an `ota` dispatch ask HotUpdater, per platform, whether a
+# store build with this commit's native fingerprint is registered on
+# `production` (`native-build find`). CI registers every store build it submits
+# (`native-build import`, after the submit), so "found" means a binary with this
+# exact native interface has gone to the store and this commit's JavaScript can
+# reach it as an update.
+#
+# A push never sends an update: updates go out only when somebody dispatches
+# `ota`. So on a push, found means nothing to release (the change waits for
+# that dispatch or the next store build), and not found means the native side
 # changed (or nothing has registered yet, as on the first run): build for the
 # store, as every merge did before.
 #
@@ -22,6 +27,9 @@
 #
 # A dispatch builds what it was asked for: `production` builds for the store,
 # `ota` deploys over the air and fails if there is no store build to reach.
+# An `ota` dispatch then drops each platform that already has this commit's
+# update, and refuses one that has a newer one (`ota-pending.sh`), so a
+# repeat stops here rather than after the update job's waits.
 # `development` never comes here.
 set -euo pipefail
 
@@ -69,15 +77,19 @@ shipped() {
 
 store=()
 ota=()
+held=()
 for p in "${platforms[@]}"; do
   if [ "$event" = dispatch ] && [ "$profile" = production ]; then
     store+=("$(store_entry "$p")")
     continue
   fi
   if ! answer=$(shipped "$p"); then exit 1; fi
-  if [ "$answer" = yes ]; then
+  if [ "$answer" = yes ] && [ "$event" = dispatch ]; then
     echo "$p: a store build has this fingerprint, so it goes over the air."
     ota+=("$p")
+  elif [ "$answer" = yes ]; then
+    echo "$p: a store build has this fingerprint, so nothing is released. Dispatch this workflow with profile ota to send it as an update."
+    held+=("$p")
   elif [ "$event" = dispatch ]; then
     echo "::error::No store build on production has this commit's $p fingerprint, so an update would reach nobody. Build for the store instead (profile: production)."
     exit 1
@@ -86,6 +98,25 @@ for p in "${platforms[@]}"; do
     store+=("$(store_entry "$p")")
   fi
 done
+
+if [ "$event" = dispatch ] && [ "${#ota[@]}" -gt 0 ]; then
+  if ! pending=$(cd apps/mobile && ../../.github/scripts/ota-pending.sh "${ota[*]}"); then exit 1; fi
+  read -r -a ota <<< "$pending"
+  if [ "${#ota[@]}" -eq 0 ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "### Nothing sent: this commit's update is already out on every platform asked for" >> "$GITHUB_STEP_SUMMARY"
+  fi
+fi
+
+# Said where the run's page shows it, so a merge that released nothing does
+# not read as a release that went missing.
+if [ "${#held[@]}" -gt 0 ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo "### No update sent for ${held[*]}"
+    echo
+    echo "This commit's native fingerprint matches a store build, so it needs no store build, and updates are sent only by hand:"
+    echo "run **CI / CD** from \`main\` with profile \`ota\` (README: Over-the-air updates)."
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
 
 {
   echo "store=[$(IFS=,; echo "${store[*]-}")]"

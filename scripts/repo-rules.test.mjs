@@ -193,10 +193,11 @@ test('the website pins its Cloudflare betas exactly and does not install next', 
 })
 
 test('only the update job in deploy.yml ships an over-the-air update', () => {
-  // AGENTS.md: never push a hot update unasked. A merge to main ships one
-  // through this job, which is why nothing else may: no other workflow, no
-  // package script a `pnpm` habit could run, no helper script. Docs and
-  // skills may name the commands; nothing that runs may.
+  // AGENTS.md: never push a hot update unasked. Updates go out only when
+  // somebody dispatches this job by hand, which is why nothing else may send
+  // one: no other workflow, no package script a `pnpm` habit could run, no
+  // helper script, and not a merge. Docs and skills may name the commands;
+  // nothing that runs may.
   const changing = /hot-updater\s+(deploy|bundle\s+(update|enable|promote))\b/
   const runnable = tracked.filter(
     (path) =>
@@ -218,11 +219,17 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
   )
   assert.deepEqual(offenders, [], 'ship updates from deploy.yml\'s "ota" job only')
 
-  // In deploy.yml, only in the job that runs from main, in the `ota`
-  // environment (the only place the signing key is), and once.
+  // In deploy.yml, only in the job that runs from main, on an `ota` dispatch
+  // and never on a push, in the `ota` environment (the only place the signing
+  // key is), and once.
   const workflow = read('.github/workflows/deploy.yml')
   const job = workflow.slice(workflow.indexOf('\n  ota:\n'), workflow.indexOf('\n  dev-build:\n'))
   assert.ok(job.length > 0, 'deploy.yml has an `ota` job before `dev-build`')
+  assert.match(
+    job,
+    /^ {4}if: github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.profile == 'ota' && /m,
+    'the `ota` job runs only on an `ota` dispatch, so a merge never sends an update',
+  )
   assert.match(job, /^\s+environment: ota$/m)
   assert.match(job, /github\.ref != 'refs\/heads\/main'/)
   // Comments may name the command; only a line that runs it counts.
