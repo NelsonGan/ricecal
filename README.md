@@ -12018,10 +12018,12 @@ npx hot-updater bundle update <id> --rollout-cohort-count 250 -y  # 25% (counts 
 npx hot-updater insights failures -p ios -c production
 ```
 
-`bundle disable` reaches phones within about 15 seconds of the command (the
-cache below), and each moves to the newest older enabled bundle, or to the store
-build's own bundle when none is left. A rollout started below 100% is raised
-with `bundle update` on the same ID; nothing raises it by itself.
+After `bundle disable` the server answers with the new catalog within about 15
+seconds (the cache below); a phone acts on it at its next check, which is its
+next launch or its next return to the app after 30 minutes. It then moves to
+the newest older enabled bundle, or to the store build's own bundle when none is
+left, and reloads into it (a step back is always forced). A rollout started below
+100% is raised with `bundle update` on the same ID; nothing raises it by itself.
 
 **Each scope's catalog holds every enabled release and is capped at 256 KiB.**
 A deploy that would pass it fails, naming the channel. The update job runs
@@ -12043,6 +12045,12 @@ APP_VARIANT=simulator HOT_UPDATER_CHANNEL=ota-test npx expo prebuild -p ios --cl
 npx hot-updater native-build import /tmp/ota-dd/Build/Products/Release-iphonesimulator/RiceCal.app
 npx hot-updater deploy -p ios -c ota-test -m "what this tries"
 ```
+
+Android is the same with `HOT_UPDATER_CHANNEL=ota-test npx expo prebuild -p
+android --clean`, `./gradlew :app:assembleRelease` in `android/`, and the import
+given the fingerprint (see the patch under "Upgrading HotUpdater"):
+`HOT_UPDATER_IMPORT_FINGERPRINT=$(npx hot-updater fingerprint hash -p android)
+npx hot-updater native-build import android/app/build/outputs/apk/release/app-release.apk`.
 
 A Debug build never updates. Afterwards disable and delete the bundles
 (`bundle delete <id> -y` takes a disabled one) and the build (`native-build
@@ -12072,8 +12080,9 @@ the Worker, in two tiers:
 
 - The update check is HotUpdater's `CDN-Cache-Control`: 5 seconds fresh, 5 more
   stale while it revalidates, varied on the client key, plus a 5-second memo in
-  each isolate. A deploy or a disable reaches phones within about 15 seconds
-  with nothing to purge, and a busy scope reads D1 a few times a minute. A
+  each isolate. The server answers with a deploy or a disable within about 15
+  seconds with nothing to purge (phones see it at their next check), and a busy
+  scope reads D1 a few times a minute. A
   scope with no updates yet is a cached 404 too.
 - Downloads are this Worker's own `/files/<hmac>/<key>` URLs
   (`src/files.ts`), cached a year, `immutable`. HotUpdater's managed Worker hands
@@ -12083,7 +12092,9 @@ the Worker, in two tiers:
   because it is the cache key: an HMAC of the key that only the server can make,
   and only for files it is serving, so the store binaries in the same bucket
   cannot be fetched by guessing. `cross_version_cache` keeps the files cached
-  across Worker deploys.
+  across Worker deploys. A cached file is served without the Worker running,
+  so rotating `FILE_URL_SECRET` does not take back a URL already cached: purge
+  the Worker's cache too when that matters.
 - Insights reports are written before the `204`, not in `waitUntil`: the app
   retries a report the server could not write, and a report written after the
   answer would be lost without anybody knowing. Nothing waits on them.
@@ -12124,6 +12135,17 @@ the Worker's `compatibility_date` to the package's `worker/wrangler.json`, and
 read the release notes for native changes: a native change in
 `@hot-updater/react-native` moves the fingerprint and ships as a store build. A
 merge then migrates D1 before it deploys the Worker, as for every database.
+
+**One patch to carry, `patches/@hot-updater__protocol@1.2.5.patch`.** `native-build
+import` finds an Android build's fingerprint by collecting every 64-character
+hex string in its dex, and refuses when there is more than one. This app's dex
+has eleven others (certificate pins in its dependencies), so 1.2.5 refuses every
+Android store build. The patch lets the caller name the fingerprint in
+`HOT_UPDATER_IMPORT_FINGERPRINT`, and takes it only when the binary contains
+it; CI sets it from `hot-updater fingerprint hash -p <platform>`, the command
+the native build ran to embed it. On an upgrade, check whether the release
+reads the fingerprint some other way, and drop the patch if it does; otherwise
+`pnpm patch` it again, as pnpm refuses a patch that no longer applies.
 
 ### The switch from `expo-updates`
 

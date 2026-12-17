@@ -42,12 +42,23 @@ const accountId = process.env.HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID ?? ''
  * serializer put in the packager map onto the Hermes map, then uploads that,
  * under the same release coordinates the store build uses.
  *
- * Only where `POSTHOG_CLI_API_KEY` is set, which is the CI deploy (it pulls
- * the EAS `production` environment). A failed upload fails the deploy, as it
- * fails a store build: an update whose crashes nobody can read is not one to
- * ship. The maps never reach R2; the build adapter keeps them local.
+ * It runs where PostHog's credentials are: `POSTHOG_CLI_API_KEY` in the
+ * environment, or in `.env.local` beside this file, which is where the CI
+ * deploy puts them (it pulls the EAS `production` environment there; the CLI
+ * is pointed at the file, because nothing loads it into this process). CI also
+ * sets `OTA_SOURCE_MAPS=required`, and then credentials that are nowhere fail
+ * the deploy, as does a failed upload, as both fail a store build: an update
+ * whose crashes nobody can read is not one to ship. A local test deploy has
+ * neither and uploads nothing. The maps never reach R2; the build adapter
+ * keeps them local.
  */
 type BuildAdapterFactory = ReturnType<typeof expo>
+
+const DOTENV = '.env.local'
+const hasPostHogKey = (dotenv: string) =>
+  Boolean(process.env.POSTHOG_CLI_API_KEY?.trim()) ||
+  (existsSync(dotenv) && /^POSTHOG_CLI_API_KEY=\S/m.test(readFileSync(dotenv, 'utf8')))
+
 function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactory {
   return (context) => {
     const adapter = factory(context)
@@ -55,7 +66,15 @@ function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactor
       ...adapter,
       async build(options) {
         const result = await adapter.build(options)
-        if (!process.env.POSTHOG_CLI_API_KEY?.trim()) return result
+        const dotenv = join(context.cwd, DOTENV)
+        if (!hasPostHogKey(dotenv)) {
+          if (process.env.OTA_SOURCE_MAPS === 'required') {
+            throw new Error(
+              `OTA_SOURCE_MAPS=required, but POSTHOG_CLI_API_KEY is neither in the environment nor in ${DOTENV}.`,
+            )
+          }
+          return result
+        }
         const app = JSON.parse(readFileSync(join(context.cwd, 'app.json'), 'utf8')).expo
         const bundle = join(result.buildPath, `index.${options.platform}.bundle`)
         const release = [
@@ -65,7 +84,11 @@ function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactor
           app.version,
         ]
         const run = (args: string[]) =>
-          execFileSync('posthog-cli', args, { stdio: 'inherit', env: process.env })
+          execFileSync('posthog-cli', args, {
+            stdio: 'inherit',
+            // Read only when the key is not already in the environment.
+            env: { ...process.env, POSTHOG_CLI_DOTENV_FILE: dotenv },
+          })
         run([
           'hermes',
           'clone',

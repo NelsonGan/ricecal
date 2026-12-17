@@ -1,4 +1,4 @@
-import { HotUpdater, insights } from '@hot-updater/react-native'
+import type * as HotUpdaterSdk from '@hot-updater/react-native'
 import { AppState } from 'react-native'
 
 import { env } from './env'
@@ -63,7 +63,25 @@ function reportUpdateFailure(error: unknown): void {
   reportError(error, { scope: 'ota' })
 }
 
+/**
+ * Required rather than imported: the SDK reaches for its native module the
+ * moment it is evaluated (`TurboModuleRegistry.getEnforcing`), so in a binary
+ * without it an import would throw before any `try` here could catch it, and
+ * take the root layout down with it.
+ */
+function loadSdk(): typeof HotUpdaterSdk | null {
+  try {
+    return require('@hot-updater/react-native') as typeof HotUpdaterSdk
+  } catch (error) {
+    if (__DEV__) console.warn('[ota] HotUpdater is unavailable in this binary', error)
+    return null
+  }
+}
+
 function createClient() {
+  const sdk = loadSdk()
+  if (!sdk) return null
+  const { HotUpdater, insights } = sdk
   try {
     return HotUpdater.init({
       baseURL: BASE_URL,

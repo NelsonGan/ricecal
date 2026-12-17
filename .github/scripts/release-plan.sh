@@ -39,14 +39,23 @@ store_entry() {
   esac
 }
 
-# "yes" when a registered store build has this commit's fingerprint, "no"
-# when none has. Called on its own line and not inside an `if`, because bash
-# suspends `set -e` inside a condition, and a lookup that failed there would
-# quietly read as "no".
+# Prints "yes" when a registered store build has this commit's fingerprint
+# and "no" when none has, and exits non-zero for anything else. Bash clears
+# `set -e` inside a command substitution and inside a condition, so neither
+# the lookup's status nor the parse is left to it: each is checked here, and
+# the caller checks this function's status the same way.
 shipped() {
   local found
-  found=$(cd apps/mobile && npx --no-install hot-updater native-build find -p "$1" -c production --json)
-  jq -er 'if .nativeBuild == null then "no" else "yes" end' <<< "$found"
+  if ! found=$(cd apps/mobile && npx --no-install hot-updater native-build find -p "$1" -c production --json); then
+    echo "::error::The $1 store build lookup failed, so this run cannot tell an update from a store build." >&2
+    return 1
+  fi
+  if ! jq -er 'if type == "object" and has("nativeBuild") and (.nativeBuild == null or (.nativeBuild | type) == "object")
+               then (if .nativeBuild == null then "no" else "yes" end)
+               else error("unexpected answer") end' <<< "$found"; then
+    echo "::error::The $1 store build lookup answered something other than a build or none: $found" >&2
+    return 1
+  fi
 }
 
 store=()
@@ -56,7 +65,7 @@ for p in "${platforms[@]}"; do
     store+=("$(store_entry "$p")")
     continue
   fi
-  answer=$(shipped "$p")
+  if ! answer=$(shipped "$p"); then exit 1; fi
   if [ "$answer" = yes ]; then
     echo "$p: a store build has this fingerprint, so it goes over the air."
     ota+=("$p")

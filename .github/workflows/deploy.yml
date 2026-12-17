@@ -81,7 +81,7 @@ on:
           - ota
           - development
       rollout:
-        description: ota only. Percent of devices offered the update (1-100). Raise it later as README: Over-the-air updates says
+        description: 'ota only: percent of devices offered the update, 1 to 100. Raise it later as the README says (Over-the-air updates)'
         type: string
         default: '100'
       xcode:
@@ -270,9 +270,6 @@ jobs:
     outputs:
       store: ${{ steps.plan.outputs.store }}
       ota: ${{ steps.plan.outputs.ota }}
-    env:
-      HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -290,6 +287,10 @@ jobs:
       - name: Decide each platform
         id: plan
         shell: bash
+        # Reads D1 only; the lookup needs no R2 key and no signing key.
+        env:
+          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
         run: |
           .github/scripts/release-plan.sh \
             "${{ github.event_name == 'push' && 'push' || 'dispatch' }}" \
@@ -322,13 +323,6 @@ jobs:
       # Whether this run ends in a store. A push always does. A dispatch does
       # when it asks to; this job only ever builds the production profile.
       WILL_SUBMIT: ${{ github.event_name != 'workflow_dispatch' || (inputs.submit && inputs.profile == 'production') }}
-      # For "Register the build for updates", after the submit. Read lazily by
-      # `apps/mobile/hot-updater.config.ts`, so nothing before that step uses
-      # them, and the build itself never sees the bundle signing key.
-      HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
-      HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
-      HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
       # No POSTHOG_CLI_API_KEY here on purpose.
       #
       # When that key is set, app.config.ts adds PostHog's Expo plugin, which
@@ -930,12 +924,33 @@ jobs:
       # `--channel` because Android's manifest names the channel as a string
       # resource, which import cannot read, and it is `production` for every
       # build this job submits anyway (`app.config.ts` refuses another).
+      #
+      # HOT_UPDATER_IMPORT_FINGERPRINT is the fingerprint this checkout computes,
+      # the same command the native build ran to embed it. An Android dex holds
+      # other SHA-256 strings (certificate pins), and HotUpdater 1.2.5 refuses
+      # to guess among them; `patches/@hot-updater__protocol@1.2.5.patch` lets
+      # import take the named one, and only when the binary does contain it.
+      #
+      # The OTA server's credentials are this step's alone: the build never
+      # sees them, and this job never has the bundle signing key at all.
       - name: Register the build for updates
         if: env.WILL_SUBMIT == 'true'
         working-directory: apps/mobile
+        shell: bash
+        env:
+          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
+          HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
         run: |
-          npx --no-install hot-updater native-build import \
-            "${{ steps.output.outputs.file }}" --channel production --json | tail -n 1
+          set -euo pipefail
+          HOT_UPDATER_IMPORT_FINGERPRINT=$(npx --no-install hot-updater fingerprint hash -p ${{ matrix.platform }} | tail -n 1)
+          export HOT_UPDATER_IMPORT_FINGERPRINT
+          result=$(npx --no-install hot-updater native-build import \
+            "${{ steps.output.outputs.file }}" --channel production --json | tail -n 1)
+          echo "$result"
+          jq -e '.ok == true and .nativeBuild.id != null' <<< "$result" > /dev/null || {
+            echo "::error::The build went to the store but was not registered for updates, so merges keep cutting store builds until it is. Re-run this job, or run the import by hand (README: Over-the-air updates)."; exit 1; }
 
   # The over-the-air update (README: Over-the-air updates), for each platform
   # `plan` found a store build for. Signed, with its source maps in PostHog,
@@ -960,13 +975,11 @@ jobs:
       # For the two waits, which read this run's jobs and the commit's checks.
       actions: read
       checks: read
+    # The OTA server's credentials and the signing key are given to the steps
+    # that use them, not the job, so the install steps and the actions before
+    # them never see them.
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
-      HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
-      HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
-      HOT_UPDATER_BUNDLE_SIGNING_KEY: ${{ secrets.HOT_UPDATER_BUNDLE_SIGNING_KEY }}
       # A push offers every device the update: a bundle that crashes at launch
       # is rolled back on each phone by itself, and a rollout left at 10% is a
       # manual step that gets forgotten, as the Android track's note below says
@@ -988,8 +1001,10 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          # The commit before this push, to see whether it changed a Worker.
-          fetch-depth: 2
+          # The whole history, so the commit before this push is here whatever
+          # it is: `wait-for-backend.sh` compares the two to see whether a
+          # Worker changed, and fails rather than guess when it cannot.
+          fetch-depth: 0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - uses: actions/setup-node@v4
         with:
@@ -1009,21 +1024,43 @@ jobs:
       # The bundle has to be built with exactly the values the store build was:
       # Babel inlines every `EXPO_PUBLIC_` value into it. They live in the EAS
       # `production` environment, so they are pulled from there rather than
-      # copied into this file. An update bundled without the OTA client key
-      # would leave every phone that took it unable to ask for the next one, so
-      # the deploy stops here without it, and without product analytics on.
-      - name: Pull the production environment
+      # copied into this file.
+      #
+      # An update that cannot reach the update server leaves every phone that
+      # takes it unable to fetch the next one, the fix included. So the deploy
+      # stops unless the bundle will talk to `https://ota.ricecal.app` (no
+      # `EXPO_PUBLIC_HOT_UPDATER_URL` override) with a key that server accepts
+      # right now, and unless analytics are on and no test channel is set.
+      - name: Pull and check the production environment
         working-directory: apps/mobile
+        shell: bash
         run: |
+          set -euo pipefail
           eas env:pull production --non-interactive --path .env.local
-          grep -q '^EXPO_PUBLIC_HOT_UPDATER_API_KEY=..' .env.local || {
-            echo "::error::EXPO_PUBLIC_HOT_UPDATER_API_KEY is not in the EAS production environment."; exit 1; }
+          if grep -q '^EXPO_PUBLIC_HOT_UPDATER_URL=' .env.local; then
+            echo "::error::EXPO_PUBLIC_HOT_UPDATER_URL is set in the production environment; production updates only ever talk to https://ota.ricecal.app."; exit 1
+          fi
           if grep -Eq '^EXPO_PUBLIC_(ANALYTICS|GA4)_ENABLED=false' .env.local; then
             echo "::error::The production environment switches analytics off, which a store build would not."; exit 1
           fi
           if grep -q '^HOT_UPDATER_CHANNEL=' .env.local; then
             echo "::error::HOT_UPDATER_CHANNEL is set in the production environment."; exit 1
           fi
+          key=$(sed -n 's/^EXPO_PUBLIC_HOT_UPDATER_API_KEY=//p' .env.local | tail -n 1 | tr -d '"')
+          if [ -z "$key" ]; then
+            echo "::error::EXPO_PUBLIC_HOT_UPDATER_API_KEY is not in the EAS production environment."; exit 1
+          fi
+          echo "::add-mask::$key"
+          # The update check a phone would make, for a scope that has no catalog
+          # (a fingerprint of zeros): 404 with HotUpdater's no-catalog header
+          # when the key is accepted, 401 when it is not.
+          status=$(curl -s -o /dev/null -D "$RUNNER_TEMP/probe" -w '%{http_code}' -H "x-api-key: $key" \
+            "https://ota.ricecal.app/release-catalogs/fingerprint/ios/cHJvZHVjdGlvbg/$(printf '0%.0s' $(seq 64))")
+          if ! { [ "$status" = 200 ] || { [ "$status" = 404 ] && grep -qi '^x-hot-updater-catalog: none' "$RUNNER_TEMP/probe"; }; }; then
+            echo "::error::The update server answered $status to the production client key, so phones taking this update could not ask for the next one."; exit 1
+          fi
+          grep -q '^POSTHOG_CLI_API_KEY=..' .env.local || {
+            echo "::error::POSTHOG_CLI_API_KEY is not in the EAS production environment, so the update's crashes would be unreadable."; exit 1; }
 
       # The same CLI the store build's PostHog step installs, for the update's
       # source maps (`withPostHogSourceMaps` in hot-updater.config.ts).
@@ -1051,9 +1088,19 @@ jobs:
       - name: Deploy
         id: deploy
         working-directory: apps/mobile
+        shell: bash
         env:
           PLATFORMS: ${{ needs.plan.outputs.ota }}
+          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
+          HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          HOT_UPDATER_BUNDLE_SIGNING_KEY: ${{ secrets.HOT_UPDATER_BUNDLE_SIGNING_KEY }}
+          # `withPostHogSourceMaps` uploads each platform's maps with the
+          # PostHog credentials in `.env.local`, and fails the deploy without them.
+          OTA_SOURCE_MAPS: required
         run: |
+          set -euo pipefail
           message="$(git log -1 --format=%s) (${GITHUB_SHA::7})"
           # Both platforms in one call commit in one transaction; one platform
           # when only it has a store build with this fingerprint.
@@ -1065,6 +1112,12 @@ jobs:
       - name: Doctor
         if: always() && steps.deploy.outcome == 'success'
         working-directory: apps/mobile
+        env:
+          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
+          HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          HOT_UPDATER_BUNDLE_SIGNING_KEY: ${{ secrets.HOT_UPDATER_BUNDLE_SIGNING_KEY }}
         run: npx --no-install hot-updater doctor --server-base-url https://ota.ricecal.app
 
   dev-build:

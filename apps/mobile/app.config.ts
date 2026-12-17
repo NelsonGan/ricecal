@@ -175,9 +175,10 @@ function withGoogleMapsKey(cfg: ExpoConfig): ExpoConfig {
  * no store build uses (`ota-test`), so nothing deployed to try it can reach a
  * customer and nothing customers get reaches it.
  *
- * A production EAS build refuses both a test channel and a missing client
- * key. The second matters as much: a store build without the key never asks
- * for updates, so it could only ever be fixed by another store release.
+ * A production EAS build refuses a test channel, a missing client key and an
+ * update server other than ota.ricecal.app. The last two matter as much as the
+ * first: a store build that cannot ask our server for updates could only ever
+ * be fixed by another store release.
  */
 const HOT_UPDATER_PLUGIN = '@hot-updater/expo'
 
@@ -189,6 +190,11 @@ function withUpdateChannel(cfg: ExpoConfig): ExpoConfig {
     }
     if (!process.env.EXPO_PUBLIC_HOT_UPDATER_API_KEY?.trim()) {
       throw new Error('EXPO_PUBLIC_HOT_UPDATER_API_KEY is not set for this production build.')
+    }
+    // A store build that asks another server for updates could never be
+    // corrected over the air. The override exists for a local `wrangler dev`.
+    if (process.env.EXPO_PUBLIC_HOT_UPDATER_URL?.trim()) {
+      throw new Error('EXPO_PUBLIC_HOT_UPDATER_URL is set for a production build.')
     }
   }
   if (!channel) return cfg

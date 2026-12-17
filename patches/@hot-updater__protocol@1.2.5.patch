@@ -1,0 +1,42 @@
+diff --git a/dist/native-artifact.cjs b/dist/native-artifact.cjs
+index 599d7e55623eaa918b2116422b803087a9d0411f..6550c364f6a083e78e5e24debb8c7facf3a32e05 100644
+--- a/dist/native-artifact.cjs
++++ b/dist/native-artifact.cjs
+@@ -1324,7 +1324,15 @@ const checkNativeArtifact = (info, { updateStrategy, appIds = [], embeddedBundle
+ 	if (updateStrategy === "fingerprint") {
+ 		const [fingerprint, ...others] = info.fingerprintCandidates;
+ 		if (fingerprint === void 0) refuse("NO_FINGERPRINT", "The native artifact holds no fingerprint for the configured update strategy. Embed the fingerprint from fingerprint.json in the release build.");
+-		else if (others.length > 0) refuse("AMBIGUOUS_FINGERPRINT", `The app's code holds several SHA-256 strings (${info.fingerprintCandidates.join(", ")}), so which is its fingerprint can't be told.`);
++		else if (others.length > 0) {
++			// RiceCal patch (README: Over-the-air updates, "Upgrading HotUpdater"):
++			// an Android dex holds other SHA-256 strings (certificate pins), so
++			// the caller may name the fingerprint the build computed, which must
++			// be one of the candidates.
++			const expected = typeof process !== "undefined" ? process.env.HOT_UPDATER_IMPORT_FINGERPRINT : void 0;
++			if (expected && info.fingerprintCandidates.includes(expected)) fingerprintHash = expected;
++			else refuse("AMBIGUOUS_FINGERPRINT", `The app's code holds several SHA-256 strings (${info.fingerprintCandidates.join(", ")}), so which is its fingerprint can't be told.`);
++		}
+ 		else fingerprintHash = fingerprint;
+ 	} else if (info.appVersion === null) refuse("NO_APP_VERSION", `The app has no ${info.platform === "ios" ? "CFBundleShortVersionString" : "versionName"}, which the appVersion strategy updates by.`);
+ 	else if (isUnreadable(info.appVersion)) refuse("NO_APP_VERSION", `The app's ${info.appVersion.unreadable}.`);
+diff --git a/dist/native-artifact.mjs b/dist/native-artifact.mjs
+index 60a6e091a9a2ced01e2acd353b3b7504c8dd6c69..28cc4c5345ab6eb18e6789b081532954f20bc72e 100644
+--- a/dist/native-artifact.mjs
++++ b/dist/native-artifact.mjs
+@@ -1323,7 +1323,15 @@ const checkNativeArtifact = (info, { updateStrategy, appIds = [], embeddedBundle
+ 	if (updateStrategy === "fingerprint") {
+ 		const [fingerprint, ...others] = info.fingerprintCandidates;
+ 		if (fingerprint === void 0) refuse("NO_FINGERPRINT", "The native artifact holds no fingerprint for the configured update strategy. Embed the fingerprint from fingerprint.json in the release build.");
+-		else if (others.length > 0) refuse("AMBIGUOUS_FINGERPRINT", `The app's code holds several SHA-256 strings (${info.fingerprintCandidates.join(", ")}), so which is its fingerprint can't be told.`);
++		else if (others.length > 0) {
++			// RiceCal patch (README: Over-the-air updates, "Upgrading HotUpdater"):
++			// an Android dex holds other SHA-256 strings (certificate pins), so
++			// the caller may name the fingerprint the build computed, which must
++			// be one of the candidates.
++			const expected = typeof process !== "undefined" ? process.env.HOT_UPDATER_IMPORT_FINGERPRINT : void 0;
++			if (expected && info.fingerprintCandidates.includes(expected)) fingerprintHash = expected;
++			else refuse("AMBIGUOUS_FINGERPRINT", `The app's code holds several SHA-256 strings (${info.fingerprintCandidates.join(", ")}), so which is its fingerprint can't be told.`);
++		}
+ 		else fingerprintHash = fingerprint;
+ 	} else if (info.appVersion === null) refuse("NO_APP_VERSION", `The app has no ${info.platform === "ios" ? "CFBundleShortVersionString" : "versionName"}, which the appVersion strategy updates by.`);
+ 	else if (isUnreadable(info.appVersion)) refuse("NO_APP_VERSION", `The app's ${info.appVersion.unreadable}.`);

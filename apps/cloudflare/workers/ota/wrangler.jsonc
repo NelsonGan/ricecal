@@ -52,5 +52,7 @@
   // Secret, set with `wrangler secret put FILE_URL_SECRET` and never
   // committed: 32 random bytes, hex, that sign the `/files/` URLs. Without it
   // update checks still answer, and every download answers 503. Rotating it
-  // ends every URL already handed out, which the next check replaces.
+  // ends every URL the Worker would check; one already in the edge cache is
+  // served without the Worker running, so purge the cache too to take those
+  // back. The next update check hands out new ones either way.
 }

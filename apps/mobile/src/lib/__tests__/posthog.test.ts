@@ -1,5 +1,12 @@
 import { createMMKV } from 'react-native-mmkv'
-import { allowedEvent, exceptionAllowed, postHogAnalytics, startReplayForLaunch } from '../posthog'
+import { setRunningBundle } from '../ota-identity'
+import {
+  allowedEvent,
+  exceptionAllowed,
+  postHogAnalytics,
+  registerBuildProperties,
+  startReplayForLaunch,
+} from '../posthog'
 
 jest.mock('posthog-react-native', () => ({ PostHog: jest.fn() }))
 
@@ -19,6 +26,7 @@ function fakePostHog(distinctId = 'user-1') {
       identify: (...args: unknown[]) => void calls.push(['identify', ...args]),
       reset: () => void calls.push(['reset']),
       register: async (...args: unknown[]) => void calls.push(['register', ...args]),
+      unregister: async (...args: unknown[]) => void calls.push(['unregister', ...args]),
       getDistinctId: () => distinctId,
       setPersonProperties: (...args: unknown[]) => void calls.push(['set', ...args]),
       unsetPersonProperties: (...args: unknown[]) => void calls.push(['unset', ...args]),
@@ -127,5 +135,23 @@ it('keeps the build variant on events after a sign-out reset', () => {
   const fake = fakePostHog()
   // biome-ignore lint/suspicious/noExplicitAny: a partial SDK double
   postHogAnalytics(fake.sdk as any).reset()
-  expect(fake.calls).toEqual([['reset'], ['register', { app_variant: 'development' }]])
+  expect(fake.calls).toEqual([
+    ['reset'],
+    ['register', { app_variant: 'development' }],
+    ['unregister', 'ota_release'],
+  ])
+})
+
+it('stamps the running update, and drops a release label PostHog kept once back on the built-in bundle', () => {
+  const fake = fakePostHog()
+  setRunningBundle({ bundleId: 'release-12', release: 12 })
+  registerBuildProperties(fake.sdk)
+  setRunningBundle({ bundleId: 'built-in', release: null })
+  registerBuildProperties(fake.sdk)
+  setRunningBundle(null)
+  expect(fake.calls).toEqual([
+    ['register', { app_variant: 'development', ota_bundle_id: 'release-12', ota_release: 12 }],
+    ['register', { app_variant: 'development', ota_bundle_id: 'built-in' }],
+    ['unregister', 'ota_release'],
+  ])
 })

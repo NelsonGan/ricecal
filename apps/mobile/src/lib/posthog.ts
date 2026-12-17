@@ -51,6 +51,19 @@ export function buildProperties(): Record<string, string | number> {
   return { app_variant: appVariant(), ...otaProperties() }
 }
 
+/**
+ * Registers `buildProperties`. PostHog keeps super properties on the handset
+ * and merges each registration into them, so a launch back on the store
+ * build's own bundle, which has no release, also has to remove the
+ * `ota_release` an earlier update left there.
+ */
+export function registerBuildProperties(posthog: Pick<PostHog, 'register' | 'unregister'>) {
+  const properties = buildProperties()
+  const registered = posthog.register(properties)
+  if (!('ota_release' in properties)) void posthog.unregister('ota_release').catch(() => {})
+  return registered
+}
+
 /** The `$` events the app relies on; any other SDK event is dropped as a backstop. */
 const ALLOWED_SDK_EVENTS: ReadonlySet<string> = new Set([
   '$identify',
@@ -179,7 +192,7 @@ export function initPostHog(): PostHog | null {
       capturePushNotificationOpened: false,
       flushInterval: 30000,
     })
-    client.register(buildProperties())
+    void registerBuildProperties(client)
   } catch (error) {
     client = null
     if (__DEV__) console.warn('[posthog] initialization failed', error)
@@ -243,7 +256,7 @@ export function postHogAnalytics(posthog: PostHog): AnalyticsClient {
       posthog.reset()
       // Reset clears super properties too, and without this a development
       // build's events after a sign-out would pass the test-account filter.
-      void posthog.register(buildProperties())
+      void registerBuildProperties(posthog)
     },
     registerSuperProperties(properties) {
       return posthog.register(properties as Parameters<PostHog['register']>[0])

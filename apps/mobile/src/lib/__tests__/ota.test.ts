@@ -16,7 +16,15 @@ type Client = {
   getReleaseLabel: jest.Mock
 }
 
-function load({ dev = false, apiKey = 'client-key' }: { dev?: boolean; apiKey?: string } = {}) {
+function load({
+  dev = false,
+  apiKey = 'client-key',
+  sdkThrows = false,
+}: {
+  dev?: boolean
+  apiKey?: string
+  sdkThrows?: boolean
+} = {}) {
   // @ts-expect-error The bundler global is writable only in tests.
   global.__DEV__ = dev
   type Loaded = {
@@ -30,8 +38,15 @@ function load({ dev = false, apiKey = 'client-key' }: { dev?: boolean; apiKey?: 
     // `EXPO_PUBLIC_` values are inlined when a module is transformed, so the
     // key is given through the module rather than `process.env`.
     jest.doMock('../env', () => ({ env: { EXPO_PUBLIC_HOT_UPDATER_API_KEY: apiKey } }))
+    if (sdkThrows) {
+      // What HotUpdater's `TurboModuleRegistry.getEnforcing` does in a binary
+      // built without its native module.
+      jest.doMock('@hot-updater/react-native', () => {
+        throw new Error("TurboModuleRegistry.getEnforcing(...): 'HotUpdater' could not be found")
+      })
+    }
     loaded = {
-      sdk: require('@hot-updater/react-native'),
+      sdk: sdkThrows ? { HotUpdater: { init: jest.fn() } } : require('@hot-updater/react-native'),
       errors: require('../errors'),
       identity: require('../ota-identity'),
       ota: require('../ota'),
@@ -197,4 +212,12 @@ it('files a launch that rolled back as a warning', () => {
     ota_failed_bundle: 'release-bad',
     ota_restored_bundle: 'artifact-good',
   })
+})
+
+it('loads and asks nothing in a binary without the native module, instead of failing launch', async () => {
+  const { ota, identity } = load({ sdkThrows: true })
+  expect(ota.hotUpdater).toBeNull()
+  await expect(ota.checkForUpdate()).resolves.toBeUndefined()
+  expect(() => ota.startUpdateChecks()).not.toThrow()
+  expect(identity.otaProperties()).toEqual({})
 })

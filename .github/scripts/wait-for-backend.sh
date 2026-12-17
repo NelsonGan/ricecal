@@ -5,35 +5,52 @@
 # functions, then the app (README: Deploying).
 #
 # A store build took long enough that the order held by itself. An update is
-# out in minutes, so the update job runs this first:
+# out in minutes, so the update job runs this first. It waits for:
 #
 # - "Supabase Preview", the Supabase GitHub integration's check, which it
 #   posts on every commit to main once it has applied the migrations and
 #   redeployed the edge functions.
-# - When the push changed `apps/cloudflare`, every "Cloudflare · D1 schema"
-#   and "Cloudflare · Deploy <worker>" check of this commit (`cloudflare.yml`).
+# - When the push changed `apps/cloudflare`, "Cloudflare · D1 schema" and one
+#   "Cloudflare · Deploy <worker>" per directory under
+#   `apps/cloudflare/workers`, the checks `cloudflare.yml` runs for it.
 #
-# Any of them failing stops the update: the app would call a backend that is
-# not there. A check that never appears times out the same way.
+# Every one of them has to pass. Failed, cancelled or skipped stops the update:
+# the app would call a backend that is not there. A check that never appears
+# times out the same way.
 #
-# Needs GH_TOKEN with `checks: read`, and BEFORE, the commit before the push.
+# Needs GH_TOKEN with `checks: read`, BEFORE (the commit before the push) and
+# the history between the two (the update job checks out with fetch-depth 0).
 set -uo pipefail
 
 timeout=${WAIT_TIMEOUT_SECONDS:-1800}
 deadline=$(( $(date +%s) + timeout ))
 url="repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100"
 
-cloudflare=0
-if git diff --name-only "${BEFORE:-HEAD~1}" "$GITHUB_SHA" -- apps/cloudflare .github/workflows/cloudflare.yml 2>/dev/null | grep -q .; then
-  cloudflare=1
-  echo "This push changed apps/cloudflare, so its Cloudflare deploy comes first."
+expected=("Supabase Preview")
+# A diff that cannot be computed is not an empty one: without it nobody knows
+# whether a Worker changed, so stop instead of assuming it did not.
+if ! changed=$(git diff --name-only "${BEFORE:-HEAD~1}" "$GITHUB_SHA" -- apps/cloudflare .github/workflows/cloudflare.yml); then
+  echo "::error::Could not compare ${BEFORE:-HEAD~1} with $GITHUB_SHA, so whether this push changed a Worker is unknown."
+  exit 1
 fi
+if [ -n "$changed" ]; then
+  echo "This push changed apps/cloudflare, so its Cloudflare deploy comes first."
+  # Found the way cloudflare.yml finds them, so a new Worker is waited for
+  # without an edit here.
+  expected+=("Cloudflare · D1 schema")
+  while IFS= read -r worker; do
+    expected+=("Cloudflare · Deploy $worker")
+  done < <(find apps/cloudflare/workers -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort)
+fi
+echo "Waiting for: ${expected[*]}"
 
 api_failures=0
 while :; do
   if runs=$(gh api "$url" --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv'); then
     api_failures=0
   else
+    # One failed call is not a failed check; five in a row (about a minute)
+    # is not going to recover.
     api_failures=$((api_failures + 1))
     if [ "$api_failures" -ge 5 ]; then
       echo "::error::Could not read this commit's checks from the GitHub API five times in a row."
@@ -42,31 +59,35 @@ while :; do
     runs=""
   fi
 
-  # The newest run of each name, as GitHub lists them newest first.
-  wanted=$(awk -F'\t' -v cf="$cloudflare" '
-    $1 == "Supabase Preview" || (cf == 1 && ($1 == "Cloudflare · D1 schema" || $1 ~ /^Cloudflare · Deploy /)) {
-      if (!seen[$1]++) print
-    }' <<< "$runs")
+  pending=()
+  passed=()
+  for name in "${expected[@]}"; do
+    # The newest run of a name: GitHub lists them newest first.
+    line=$(awk -F'\t' -v n="$name" '$1 == n' <<< "$runs" | head -n 1)
+    if [ -z "$line" ]; then
+      pending+=("$name (not started)")
+      continue
+    fi
+    IFS=$'\t' read -r _ status conclusion <<< "$line"
+    if [ "$status" != completed ]; then
+      pending+=("$name")
+    elif [ "$conclusion" = success ]; then
+      passed+=("$name")
+    else
+      echo "::error::$name did not pass ($conclusion), so the update is not sent."
+      exit 1
+    fi
+  done
 
-  failed=$(awk -F'\t' '$2 == "completed" && $3 != "success" && $3 != "skipped" { print $1 " (" $3 ")" }' <<< "$wanted")
-  if [ -n "$failed" ]; then
-    echo "::error::The backend did not deploy, so the update is not sent: $failed"
-    exit 1
-  fi
-
-  pending=$(awk -F'\t' '$2 != "completed" { print $1 }' <<< "$wanted")
-  have_supabase=$(awk -F'\t' '$1 == "Supabase Preview"' <<< "$wanted")
-  have_cloudflare=$(awk -F'\t' '$1 ~ /^Cloudflare · Deploy /' <<< "$wanted")
-  if [ -z "$pending" ] && [ -n "$have_supabase" ] && { [ "$cloudflare" -eq 0 ] || [ -n "$have_cloudflare" ]; }; then
-    echo "Deployed:"
-    cut -f1 <<< "$wanted" | sed 's/^/  /'
+  if [ "${#pending[@]}" -eq 0 ]; then
+    echo "Deployed: ${passed[*]}."
     exit 0
   fi
 
   if [ "$(date +%s)" -ge "$deadline" ]; then
-    echo "::error::Still waiting for the backend after $timeout seconds:${pending:+ $pending}${have_supabase:- Supabase Preview has not appeared}"
+    echo "::error::Still waiting for the backend after $timeout seconds: ${pending[*]}"
     exit 1
   fi
-  echo "Waiting for the backend${pending:+: $(tr '\n' ' ' <<< "$pending")}..."
+  echo "Waiting for ${pending[*]}..."
   sleep 15
 done
