@@ -264,7 +264,8 @@ jobs:
       (github.event_name == 'push' && github.ref == 'refs/heads/main')
       || (github.event_name == 'workflow_dispatch' && github.event.inputs.profile != 'development')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The schema wait's own deadline (20 minutes, below) plus the install.
+    timeout-minutes: 40
     permissions:
       contents: read
       # For "Wait for the OTA database's schema", which reads cloudflare.yml's
@@ -274,30 +275,43 @@ jobs:
     outputs:
       store: ${{ steps.plan.outputs.store }}
       ota: ${{ steps.plan.outputs.ota }}
+    env:
+      # Whether this run looks anything up. A store build on dispatch decides
+      # nothing, so it skips Node, the install and the waits altogether.
+      LOOKS_UP: ${{ github.event_name == 'push' || github.event.inputs.profile == 'ota' }}
     steps:
+      # An update goes out from main only, and only main is given the lookup's
+      # credentials, so say so here rather than fail later on a lookup.
+      - name: Verify branch
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'ota' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Only main can be deployed over the air (got ${{ github.ref }})."
+          exit 1
       - uses: actions/checkout@v4
         with:
           # For the schema wait below, which finds the newest D1 change.
           fetch-depth: 0
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-      - uses: actions/setup-node@v4
+      - if: env.LOOKS_UP == 'true'
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - if: env.LOOKS_UP == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
           cache-dependency-path: |
             pnpm-lock.yaml
             pnpm-workspace.yaml
-      # A store build on dispatch decides nothing, so it skips the install.
-      - if: github.event_name == 'push' || github.event.inputs.profile == 'ota'
+      - if: env.LOOKS_UP == 'true'
         run: pnpm install --frozen-lockfile
 
       # The lookup reads the OTA server's D1, and HotUpdater refuses to read a
       # schema older than its own. A merge that upgrades HotUpdater changes
       # both, so it waits for the migration `cloudflare.yml` applies.
       - name: Wait for the OTA database's schema
-        if: github.event_name == 'push' || github.event.inputs.profile == 'ota'
+        if: env.LOOKS_UP == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          WAIT_TIMEOUT_SECONDS: 1200
         run: .github/scripts/wait-for-backend.sh schema
 
       - name: Decide each platform
@@ -1002,7 +1016,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.ota != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Two waits of up to 30 minutes each, then bundling and uploading both
+    # platforms, so a slow wait ends with its own error rather than the job's.
+    timeout-minutes: 90
     # Its own environment, the only place the bundle signing key is a secret,
     # so no other job or workflow can read it.
     environment: ota

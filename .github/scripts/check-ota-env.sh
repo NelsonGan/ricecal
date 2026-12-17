@@ -28,7 +28,7 @@ if grep -q '^HOT_UPDATER_CHANNEL=' "$file"; then
   echo "::error::HOT_UPDATER_CHANNEL is set in the production environment."
   exit 1
 fi
-if grep -Eq '^EXPO_PUBLIC_(ANALYTICS|GA4)_ENABLED=false' "$file"; then
+if grep -Eiq '^EXPO_PUBLIC_(ANALYTICS|GA4)_ENABLED=["'"'"']?false["'"'"']?[[:space:]]*$' "$file"; then
   echo "::error::The production environment switches analytics off, which a store build would not."
   exit 1
 fi

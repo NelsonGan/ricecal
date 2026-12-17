@@ -9,11 +9,9 @@
     "skipLibCheck": true,
     "noEmit": true,
     "isolatedModules": true,
-    // Imports carry their `.ts` extension, which is what lets this Worker
-    // import `_shared/icon-match.ts` out of the Supabase half rather than
-    // keeping a second copy of a 1,400 line table. The catalogue Worker does
-    // the same in the other direction — its `src/text.ts` is imported by the
-    // catalogue loader in `apps/supabase/scripts`.
+    // Imports carry their `.ts` extension, so the node tests (`*.test.mjs`,
+    // run with Node's type stripping) can import `files.ts` exactly as the
+    // Worker does.
     "allowImportingTsExtensions": true
   },
   "include": ["src/**/*.ts"]

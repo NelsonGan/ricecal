@@ -30,9 +30,10 @@ import { setRunningBundle } from './ota-identity'
  * screen it puts the previous bundle back on the next start and never
  * installs that one again (automatic rollback).
  *
- * Imported for its side effect at the top of `app/_layout.tsx`, before
- * PostHog starts: `HotUpdater.init` has to run once at module scope, and the
- * bundle id it reports first is the one PostHog stamps on every event.
+ * Loaded through `startup.ts`, which `app/_layout.tsx` imports at module
+ * scope, and so before PostHog starts: `HotUpdater.init` has to run once at
+ * module scope, and the bundle id it reports first is the one PostHog stamps
+ * on every event. `startup.ts` imports it ahead of `posthog.ts` for that.
  */
 
 /** The OTA Worker (apps/cloudflare/workers/ota). Overridable for a local `wrangler dev`. */
