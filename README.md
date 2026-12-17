@@ -11926,7 +11926,8 @@ a bundle, or dispatch `deploy.yml` with `ota` (AGENTS.md).
 **A merge never sends an update.** A merge to `main` that changes the app
 (anything but `apps/cloudflare`, `apps/web`, `apps/app-studio`, Markdown, and
 the repository's tooling: `.github`, `.githooks`, `.agents`, `.claude`,
-`.codex` and `scripts`; `deploy.yml`'s `paths-ignore`) is a
+`.codex` and `scripts`: `NON_APP_PATHS` in `deploy.yml`, which `plan` checks
+against the push's own diff) is a
 store build and submit of both platforms, **Production · App**, as it was
 before HotUpdater. After each submit that succeeded, **Production ·
 Register** runs `native-build import` on that binary, so a later `ota`
@@ -11936,9 +11937,12 @@ Two app merges close together each get a run, and neither cancels the other's
 run as a whole. The newer store build of a platform replaces the older one
 (`deploy`'s concurrency), and a run whose commit `main` has already moved past
 with another app change builds nothing (`plan`, `.github/scripts/newer-app-change.sh`),
-since the newer run ships its changes too. A build that already reached the
-store is therefore always registered: Register is never cancelled by a newer
-merge. If a newer store build cuts an older one off during its submit,
+since the newer run ships its changes too. The store build checks that again
+after building, right before it submits, and then also waits for the backend
+(below), so an app never reaches a store before the code it calls. A build that
+already reached the store is therefore always registered: Register is never
+cancelled by a newer merge, and it fails, rather than skip, when it cannot find
+the build job. If a newer store build cuts an older one off during its submit,
 Register fails rather than guess whether the store got it; check App Store
 Connect or Play, and import that binary by hand (below) if it is there.
 

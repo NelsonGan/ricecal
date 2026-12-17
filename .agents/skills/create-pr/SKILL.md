@@ -36,7 +36,7 @@ words, wherever the reviewer will look before merging:
   edge function.
 - Markdown anywhere, `.github`, `.githooks`, `.agents`, `.claude`, `.codex`
   and the root `scripts/`: a merge of only these cuts no store build
-  (`deploy.yml`'s `paths-ignore`).
+  (`NON_APP_PATHS` in `deploy.yml`).
 - `apps/cloudflare/**`: `cloudflare.yml` applies the D1 schema, then deploys the
   Workers. No app build.
 - `apps/web/**`: the **Web** workflow (`web.yml`) checks, builds and deploys
