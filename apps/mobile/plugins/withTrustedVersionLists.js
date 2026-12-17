@@ -4,7 +4,7 @@ const { WarningAggregator, withProjectBuildGradle } = require('expo/config-plugi
  * Lets Gradle trust the version lists already in its cache, so a store build on
  * a warm cache never asks Maven Central which versions of a range exist.
  *
- * A range (bcprov `[1.81,1.82)`, from expo-updates) is listed again after 24
+ * A range (bcprov `[1.81,1.82)`, from expo-updates when it was installed) is listed again after 24
  * hours by default, and CI's Gradle cache is older than that, so every release
  * made that one request and failed whenever it did. README, "What CI keeps
  * between runs", has the rest.

@@ -29,6 +29,9 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+# The public half of the OTA bundle signing key, which the app embeds
+# (README: Over-the-air updates). The private half never comes near the repo.
+!/keys/public-key.pem
 
 # local env files
 .env.local*
@@ -40,5 +43,4 @@ yarn-error.*
 # generated native folders
 /ios
 /android
-
 

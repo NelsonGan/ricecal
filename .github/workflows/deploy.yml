@@ -2,14 +2,19 @@ name: CI / CD
 
 # Adapted from the money2time workflow of the same name. Three paths, one file:
 #
-# - **push to main** → production build for both platforms, then submit.
-# - **pull_request** → Test only. A PR publishes nothing: no `eas update`, no
-#   Worker version, no preview comment. To try a branch on a device, run it
-#   from a dev client against your own Metro.
-# - **workflow_dispatch** → one platform or both, any profile; `development`
-#   takes the cloud dev-client path instead of the store one. With `submit`
-#   off it builds and stops, from any branch: the only way to try a change to
-#   the store build before it is on main.
+# - **push to main** → a release of both platforms, each the way `plan`
+#   decides (README: Over-the-air updates, "What a merge ships"): an
+#   over-the-air update when a store build with this commit's native
+#   fingerprint is registered, otherwise a store build and its submit.
+# - **pull_request** → Test only. A PR publishes nothing: no update, no
+#   Worker version, no build. To try a branch on a device, run it from a dev
+#   client against your own Metro.
+# - **workflow_dispatch** → one platform or both. `production` builds for the
+#   store; `ota` deploys an update from main, and is the one an agent never
+#   runs unless asked (AGENTS.md); `development` takes the cloud dev-client
+#   path. With `submit` off a store build stops after building, from any
+#   branch: the only way to try a change to the store build before it is on
+#   main.
 #
 # The Worker deploy is not here — it lives in `cloudflare.yml`, which runs on
 # main when `apps/cloudflare/**` changes, and putting it here too would deploy
@@ -23,7 +28,7 @@ name: CI / CD
 
 run-name: >-
   ${{ github.event_name == 'pull_request' && format('PR · #{0}', github.event.number)
-   || github.event_name == 'workflow_dispatch' && format('Manual · {0}/{1}{2}', github.event.inputs.platform, github.event.inputs.profile, (github.event.inputs.submit == 'false' || github.event.inputs.profile != 'production') && ' · build only' || '')
+   || github.event_name == 'workflow_dispatch' && format('Manual · {0}/{1}{2}', github.event.inputs.platform, github.event.inputs.profile, (github.event.inputs.profile == 'development' || (github.event.inputs.profile == 'production' && github.event.inputs.submit == 'false')) && ' · build only' || '')
    || github.ref == 'refs/heads/main' && 'Production Release'
    || format('Branch · {0}', github.ref_name) }}
 
@@ -68,13 +73,17 @@ on:
           - android
           - all
       profile:
-        description: EAS profile
+        description: production (store build), ota (update from main), development (dev client)
         type: choice
         default: production
         options:
           - production
-          - preview
+          - ota
           - development
+      rollout:
+        description: ota only. Percent of devices offered the update (1-100). Raise it later as README: Over-the-air updates says
+        type: string
+        default: '100'
       xcode:
         description: Xcode version (iOS only, e.g. 27.0) — blank uses the pinned version
         type: string
@@ -84,14 +93,15 @@ on:
         type: boolean
         default: true
 
-# Everything that can submit shares one group per ref, under the name it has
-# always had: a release and a dispatch on main must never both reach the
-# stores, and neither must two releases, one of them started before this file
-# last changed. A dispatch that cannot submit (`submit` off, or a profile other
-# than production; see WILL_SUBMIT) gets a group of its own per platform, so
-# that trying iOS does not cancel a try of Android, or a release.
+# Everything that can reach people shares one group per ref, under the name it
+# has always had: a release and a dispatch on main must never both reach the
+# stores or the update server, and neither must two releases, one of them
+# started before this file last changed. An `ota` dispatch is in it. A
+# dispatch that cannot (a development build, or a store build with `submit`
+# off; see WILL_SUBMIT) gets a group of its own per platform, so that trying
+# iOS does not cancel a try of Android, or a release.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.submit == 'false' || github.event.inputs.profile != 'production') && format('-build-only-{0}', github.event.inputs.platform) || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.profile == 'development' || (github.event.inputs.profile == 'production' && github.event.inputs.submit == 'false')) && format('-build-only-{0}', github.event.inputs.platform) || '' }}
   cancel-in-progress: true
 
 env:
@@ -237,46 +247,64 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo export --platform ios --platform android --output-dir "$RUNNER_TEMP/expo-export"
 
-  # The store build does not wait for Test. It starts beside it and waits for
-  # it only before submitting (see "Wait for Test" in `deploy`), so the two
-  # minutes Test takes are spent while the build is compiling, not before. A
-  # commit whose Test fails is still built, and the build is thrown away: it
-  # takes a build number, and nothing reaches either store.
+  # Decides how each platform's release goes out: an over-the-air update, or
+  # a store build (`.github/scripts/release-plan.sh` says how). It needs the
+  # app's packages for HotUpdater's CLI, which computes this commit's native
+  # fingerprint, and the OTA server's D1 to look it up in.
+  #
+  # Neither the store build nor the update waits for Test to start. The store
+  # build starts beside it and waits for it only before submitting (see "Wait
+  # for Test" in `deploy`), so the two minutes Test takes are spent while the
+  # build is compiling, not before. A commit whose Test fails is still built,
+  # and the build is thrown away: it takes a build number, and nothing
+  # reaches either store. The update waits for Test before it deploys.
   plan:
-    name: Production · Plan
+    name: Release · Plan
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main')
       || (github.event_name == 'workflow_dispatch' && github.event.inputs.profile != 'development')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     outputs:
-      include: ${{ steps.matrix.outputs.include }}
+      store: ${{ steps.plan.outputs.store }}
+      ota: ${{ steps.plan.outputs.ota }}
+    env:
+      HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
     steps:
-      - name: Resolve build matrix
-        id: matrix
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
+      # A store build on dispatch decides nothing, so it skips the install.
+      - if: github.event_name == 'push' || github.event.inputs.profile == 'ota'
+        run: pnpm install --frozen-lockfile
+
+      - name: Decide each platform
+        id: plan
         shell: bash
-        env:
-          # A push builds both platforms for production; a dispatch builds what
-          # it was asked for.
-          PLATFORM: ${{ github.event_name == 'push' && 'all' || inputs.platform }}
-          PROFILE: ${{ github.event_name == 'push' && 'production' || inputs.profile }}
         run: |
-          ios="{\"platform\":\"ios\",\"label\":\"iOS\",\"os\":\"xcode-27\",\"profile\":\"$PROFILE\"}"
-          android="{\"platform\":\"android\",\"label\":\"Android\",\"os\":\"ubuntu-latest\",\"profile\":\"$PROFILE\"}"
-          case "$PLATFORM" in
-            ios) include="[$ios]" ;;
-            android) include="[$android]" ;;
-            *) include="[$ios,$android]" ;;
-          esac
-          echo "include=$include" >> "$GITHUB_OUTPUT"
+          .github/scripts/release-plan.sh \
+            "${{ github.event_name == 'push' && 'push' || 'dispatch' }}" \
+            "${{ github.event_name == 'push' && 'production' || inputs.profile }}" \
+            "${{ github.event_name == 'push' && 'all' || inputs.platform }}"
 
   deploy:
     name: Production · App (${{ matrix.label }} · ${{ matrix.profile }})
     needs: plan
+    if: needs.plan.outputs.store != '[]'
     strategy:
       # One platform failing should not cancel the other's 40-minute build.
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.include) }}
+        include: ${{ fromJSON(needs.plan.outputs.store) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     permissions:
@@ -292,10 +320,15 @@ jobs:
       # build ever misbehaves in native code that did not change.
       COMPILER_CACHE: compiled-1
       # Whether this run ends in a store. A push always does. A dispatch does
-      # when it asks to and builds the production profile, which is the only
-      # one `eas.json` has a submit profile for: a preview build has nowhere
-      # to be submitted to.
+      # when it asks to; this job only ever builds the production profile.
       WILL_SUBMIT: ${{ github.event_name != 'workflow_dispatch' || (inputs.submit && inputs.profile == 'production') }}
+      # For "Register the build for updates", after the submit. Read lazily by
+      # `apps/mobile/hot-updater.config.ts`, so nothing before that step uses
+      # them, and the build itself never sees the bundle signing key.
+      HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
+      HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
       # No POSTHOG_CLI_API_KEY here on purpose.
       #
       # When that key is set, app.config.ts adds PostHog's Expo plugin, which
@@ -879,6 +912,160 @@ jobs:
             --profile ${{ matrix.profile }} \
             --path ${{ steps.output.outputs.file }} \
             --non-interactive
+
+      # Tells the OTA server this native fingerprint is in the store, which is
+      # what makes the next merge with the same native interface an update
+      # instead of another store build (`plan`). It also makes the binary's own
+      # bundle the base the next update patches from, so a fresh install
+      # downloads a patch rather than the whole bundle.
+      #
+      # Only after a submit that succeeded. Registered before it, a build the
+      # store never took would turn the next merges into updates that reach
+      # nobody, and the native change would wait for somebody to notice. If
+      # this step fails after a good submit, run it again ("Re-run failed
+      # jobs" builds again; README: Over-the-air updates has the command by
+      # hand): until it runs, merges keep going to the store, which is slow
+      # but correct.
+      #
+      # `--channel` because Android's manifest names the channel as a string
+      # resource, which import cannot read, and it is `production` for every
+      # build this job submits anyway (`app.config.ts` refuses another).
+      - name: Register the build for updates
+        if: env.WILL_SUBMIT == 'true'
+        working-directory: apps/mobile
+        run: |
+          npx --no-install hot-updater native-build import \
+            "${{ steps.output.outputs.file }}" --channel production --json | tail -n 1
+
+  # The over-the-air update (README: Over-the-air updates), for each platform
+  # `plan` found a store build for. Signed, with its source maps in PostHog,
+  # to `production`, offered to `rollout` percent of devices (all of them on
+  # a push). Each phone downloads it in the background and runs it at its
+  # next launch; one that crashes on it before the first screen goes back to
+  # the bundle it had.
+  #
+  # An agent never dispatches this, or runs `hot-updater deploy`, unless the
+  # person it works for asked in that conversation (AGENTS.md).
+  ota:
+    name: Production · Update (${{ needs.plan.outputs.ota }})
+    needs: plan
+    if: needs.plan.outputs.ota != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Its own environment, the only place the bundle signing key is a secret,
+    # so no other job or workflow can read it.
+    environment: ota
+    permissions:
+      contents: read
+      # For the two waits, which read this run's jobs and the commit's checks.
+      actions: read
+      checks: read
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
+      HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+      HOT_UPDATER_BUNDLE_SIGNING_KEY: ${{ secrets.HOT_UPDATER_BUNDLE_SIGNING_KEY }}
+      # A push offers every device the update: a bundle that crashes at launch
+      # is rolled back on each phone by itself, and a rollout left at 10% is a
+      # manual step that gets forgotten, as the Android track's note below says
+      # of staged store rollouts. A dispatch can ask for fewer.
+      ROLLOUT: ${{ github.event_name == 'workflow_dispatch' && inputs.rollout || '100' }}
+    steps:
+      - name: Verify branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Only main can be deployed over the air (got ${{ github.ref }})."
+          exit 1
+
+      - name: Check the rollout
+        run: |
+          case "$ROLLOUT" in
+            [1-9] | [1-9][0-9] | 100) echo "Offering the update to $ROLLOUT% of devices." ;;
+            *) echo "::error::rollout must be a whole number from 1 to 100 (got \"$ROLLOUT\")."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          # The commit before this push, to see whether it changed a Worker.
+          fetch-depth: 2
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
+      - run: pnpm install --frozen-lockfile
+
+      - name: Set up EAS CLI
+        uses: expo/expo-github-action@9da89d3617bb88139671bad31b09c65714c2ee06 # 9.0.1
+        with:
+          eas-version: ${{ env.EAS_CLI_VERSION }}
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      # The bundle has to be built with exactly the values the store build was:
+      # Babel inlines every `EXPO_PUBLIC_` value into it. They live in the EAS
+      # `production` environment, so they are pulled from there rather than
+      # copied into this file. An update bundled without the OTA client key
+      # would leave every phone that took it unable to ask for the next one, so
+      # the deploy stops here without it, and without product analytics on.
+      - name: Pull the production environment
+        working-directory: apps/mobile
+        run: |
+          eas env:pull production --non-interactive --path .env.local
+          grep -q '^EXPO_PUBLIC_HOT_UPDATER_API_KEY=..' .env.local || {
+            echo "::error::EXPO_PUBLIC_HOT_UPDATER_API_KEY is not in the EAS production environment."; exit 1; }
+          if grep -Eq '^EXPO_PUBLIC_(ANALYTICS|GA4)_ENABLED=false' .env.local; then
+            echo "::error::The production environment switches analytics off, which a store build would not."; exit 1
+          fi
+          if grep -q '^HOT_UPDATER_CHANNEL=' .env.local; then
+            echo "::error::HOT_UPDATER_CHANNEL is set in the production environment."; exit 1
+          fi
+
+      # The same CLI the store build's PostHog step installs, for the update's
+      # source maps (`withPostHogSourceMaps` in hot-updater.config.ts).
+      - name: Install the PostHog CLI
+        run: npm install --global @posthog/cli@0.18.10
+
+      # Test is the gate in front of both stores, and it is the gate here.
+      - name: Wait for Test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-jobs.sh Test
+
+      # Deploy the schema first, then the code that reads it: D1, then the
+      # Workers, then the edge functions, then the app. A store build takes
+      # long enough that this held by itself; an update is minutes, so it
+      # waits for this commit's Cloudflare deploy, when it changed a Worker, and
+      # for the Supabase integration's check on this commit, which runs every
+      # migration and redeploys every edge function.
+      - name: Wait for the backend to deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before || 'HEAD~1' }}
+        run: .github/scripts/wait-for-backend.sh
+
+      - name: Deploy
+        id: deploy
+        working-directory: apps/mobile
+        env:
+          PLATFORMS: ${{ needs.plan.outputs.ota }}
+        run: |
+          message="$(git log -1 --format=%s) (${GITHUB_SHA::7})"
+          # Both platforms in one call commit in one transaction; one platform
+          # when only it has a store build with this fingerprint.
+          if [ "$PLATFORMS" = "ios android" ]; then platform_args=(); else platform_args=(-p "$PLATFORMS"); fi
+          npx --no-install hot-updater deploy "${platform_args[@]}" -c production -r "$ROLLOUT" -m "$message"
+
+      # Each scope's catalog has a size limit (256 KiB), and every enabled
+      # release counts. Doctor warns at 80%; the README says what to disable.
+      - name: Doctor
+        if: always() && steps.deploy.outcome == 'success'
+        working-directory: apps/mobile
+        run: npx --no-install hot-updater doctor --server-base-url https://ota.ricecal.app
 
   dev-build:
     name: Dev · Build (${{ github.event.inputs.platform }})

@@ -10,6 +10,9 @@ import { registerRevenueAnalytics } from './analytics/revenue'
 import { env } from './env'
 import { registerErrorReporter, reportError } from './errors'
 import { registerFeatureFlags } from './feature-flags'
+// Before PostHog: loading `ota.ts` runs `HotUpdater.init` and records which
+// bundle this launch runs, which `initPostHog` stamps on every event.
+import { startUpdateChecks } from './ota'
 import {
   initPostHog,
   postHogAnalytics,
@@ -137,9 +140,9 @@ function reportAnalyticsFailure(
 let foregroundListener: ReturnType<typeof AppState.addEventListener> | null = null
 
 async function initAnalytics() {
-  // A preview build uses the release bundle id so the real store can price its
-  // products. It is still an internal build, and EAS sets this flag to keep its
-  // taps out of the production property. Firebase persists a runtime override,
+  // An internal release build uses the release bundle id so the real store can
+  // price its products. It is still an internal build, and its `.env.local`
+  // sets this flag to keep its taps out of the production property. Firebase persists a runtime override,
   // so startup must write false as deliberately as it writes true.
   const ga4Enabled =
     env.EXPO_PUBLIC_ANALYTICS_ENABLED !== 'false' &&
@@ -151,7 +154,7 @@ async function initAnalytics() {
   } catch (error) {
     reportAnalyticsFailure('Firebase', 'initialization', error)
   }
-  // Product analytics only where it is sent; a preview build has PostHog for
+  // Product analytics only where it is sent; an internal build has PostHog for
   // its crashes but sends no events and records no replays.
   const posthog = sending() ? initPostHog() : null
 
@@ -190,6 +193,12 @@ export async function initPurchases() {
 /** Call once, as early as possible in the root layout. */
 export async function initServices() {
   initErrorTracking()
+  // Before the awaits below, so a purchases or analytics failure can never
+  // stop the app looking for the update that fixes it. It costs the launch
+  // nothing: this runs in the root layout's effect, after the first screen
+  // has committed, and the check itself waits for an idle thread, downloads
+  // in the background and applies at the next launch.
+  startUpdateChecks()
   await initPurchases()
   await initAnalytics()
 

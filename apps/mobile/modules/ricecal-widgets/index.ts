@@ -15,8 +15,8 @@ export { WIDGET_KINDS } from './src/types'
  *
  * Two shipping cases find it absent or incomplete, which is why every call is
  * optional twice over (`native?.thing?.()`): a dev client built before this
- * module landed, and an over-the-air update, where `expo-updates` ships JS
- * without the binary under it. Guarding only the module turns the second into
+ * module landed, and an over-the-air update, which ships JS without the
+ * binary under it. Guarding only the module turns the second into
  * "undefined is not a function" on the first render of the root layout.
  */
 type Native = {

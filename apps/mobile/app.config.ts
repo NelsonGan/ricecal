@@ -120,7 +120,7 @@ function withEasExtension(cfg: ExpoConfig): ExpoConfig {
  * the build uploads its source map and debug symbols. The upload needs a
  * personal API key, which exists only in the EAS `production` environment, so
  * the plugin that adds the upload steps is applied only when that key is there:
- * local, simulator, preview and development builds keep building exactly as
+ * local, simulator, internal and development builds keep building exactly as
  * before. `eas-build-post-install` in package.json installs the CLI it calls
  * under the same condition.
  */
@@ -168,6 +168,40 @@ function withGoogleMapsKey(cfg: ExpoConfig): ExpoConfig {
   }
 }
 
+/**
+ * Over-the-air updates (README: Over-the-air updates). Every build embeds the
+ * channel it takes updates from, `production` as app.json says. A local
+ * release build made to try an update sets `HOT_UPDATER_CHANNEL` to a channel
+ * no store build uses (`ota-test`), so nothing deployed to try it can reach a
+ * customer and nothing customers get reaches it.
+ *
+ * A production EAS build refuses both a test channel and a missing client
+ * key. The second matters as much: a store build without the key never asks
+ * for updates, so it could only ever be fixed by another store release.
+ */
+const HOT_UPDATER_PLUGIN = '@hot-updater/expo'
+
+function withUpdateChannel(cfg: ExpoConfig): ExpoConfig {
+  const channel = process.env.HOT_UPDATER_CHANNEL?.trim()
+  if (process.env.EAS_BUILD_PROFILE === 'production') {
+    if (channel && channel !== 'production') {
+      throw new Error(`HOT_UPDATER_CHANNEL=${channel} is set for a production build.`)
+    }
+    if (!process.env.EXPO_PUBLIC_HOT_UPDATER_API_KEY?.trim()) {
+      throw new Error('EXPO_PUBLIC_HOT_UPDATER_API_KEY is not set for this production build.')
+    }
+  }
+  if (!channel) return cfg
+  return {
+    ...cfg,
+    plugins: (cfg.plugins ?? []).map((plugin) =>
+      Array.isArray(plugin) && plugin[0] === HOT_UPDATER_PLUGIN
+        ? [HOT_UPDATER_PLUGIN, { ...plugin[1], channel }]
+        : plugin,
+    ),
+  }
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const merged: ExpoConfig = {
     ...baseConfig,
@@ -182,7 +216,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
   }
 
-  const mapped = withGoogleMapsKey(merged)
+  const mapped = withUpdateChannel(withGoogleMapsKey(merged))
   if (IS_SIMULATOR_VARIANT)
     return withPostHogSymbolUpload(withEasExtension(applySimulatorVariant(mapped)))
   return withPostHogSymbolUpload(withEasExtension(mapped))

@@ -23,6 +23,8 @@ const raw = {
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   EXPO_PUBLIC_TURNSTILE_SITE_KEY: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY,
   EXPO_PUBLIC_TURNSTILE_ORIGIN: process.env.EXPO_PUBLIC_TURNSTILE_ORIGIN,
+  EXPO_PUBLIC_HOT_UPDATER_URL: process.env.EXPO_PUBLIC_HOT_UPDATER_URL,
+  EXPO_PUBLIC_HOT_UPDATER_API_KEY: process.env.EXPO_PUBLIC_HOT_UPDATER_API_KEY,
 }
 
 /**
@@ -84,8 +86,8 @@ const schema = {
    */
   EXPO_PUBLIC_RC_TEST_STORE_KEY: optional(text),
   /**
-   * Production sends to the live Firebase property by default. Preview builds
-   * keep the release identifiers so store products work, but set this to false
+   * Production sends to the live Firebase property by default. Internal
+   * release builds keep the release identifiers so store products work, but set this to false
    * so an internal purchase walk does not become product behaviour.
    */
   EXPO_PUBLIC_GA4_ENABLED: optional(oneOf('true', 'false')),
@@ -142,6 +144,22 @@ const schema = {
    * fetched; nothing is served from it.
    */
   EXPO_PUBLIC_TURNSTILE_ORIGIN: text,
+  /**
+   * The OTA update server (README: Over-the-air updates). Optional: unset is
+   * `https://ota.ricecal.app`, and a build points it at `wrangler dev` only to
+   * try a change to the Worker.
+   */
+  EXPO_PUBLIC_HOT_UPDATER_URL: optional(text),
+  /**
+   * The OTA server's client key, sent as `x-api-key`. In the EAS `production`
+   * environment (visibility Sensitive, as an `EXPO_PUBLIC_` value is inlined
+   * into the bundle) and in `.env.local` for a local release build. Optional
+   * and may be empty: without it the app never asks for updates.
+   * `app.config.ts` refuses a production build without it, and the OTA
+   * deploy in CI refuses to bundle without it, because an update bundled
+   * without it would leave every phone that took it unable to ask again.
+   */
+  EXPO_PUBLIC_HOT_UPDATER_API_KEY: optional(anyText),
 } satisfies Record<keyof typeof raw, Check<string | undefined>>
 
 /** What each check guarantees, read off the checks so the two cannot drift. */

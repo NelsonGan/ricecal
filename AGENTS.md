@@ -15,13 +15,20 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
 ## What no check can catch
 
 - **The app is released, so the backend can only be extended.** A store binary
-  calls Supabase and the Workers forever, and no OTA reaches an older version.
-  Add fields, keep answering with the old ones, default anything new; never
-  narrow an enum, constraint, RLS policy or response shape. Ask what 1.0.0 does
-  when it meets your change.
+  calls Supabase and the Workers forever. An OTA update reaches only binaries
+  with its native fingerprint, never 1.0.0 or anything before HotUpdater, and
+  a phone can skip updates. Add fields, keep answering with the old ones,
+  default anything new; never narrow an enum, constraint, RLS policy or
+  response shape. Ask what 1.0.0 does when it meets your change.
 - **Deploy the schema first, then the code that reads it:** D1 schema, Worker,
-  edge functions, app. A merge to `main` deploys all of them and cuts a store
-  build, so never merge or push to `main` unasked.
+  edge functions, app. A merge to `main` deploys all of them and ships the app,
+  as an OTA update or a store build, so never merge or push to `main` unasked.
+- **Never push a hot update unasked.** Unless the user asks for it in this
+  conversation, do not run `hot-updater deploy`, change a bundle's rollout,
+  enable, promote or force-update a bundle, or dispatch `deploy.yml` with
+  `ota`. That rule and the one above are the same rule: a merge to `main` can
+  be an OTA to every phone. When asked to try an update on a device, deploy to a
+  channel no store build uses, such as `ota-test`, never to `production`.
 - **The database is declarative.** Edit `apps/supabase/schemas/*.sql` and run
   `pnpm db:diff <name>`. Never hand-write a migration or apply SQL through a
   dashboard or MCP server.
@@ -88,6 +95,12 @@ imports it.
   `subscriptions.status` to `expired`, look, and put it back; write the restore
   down first. Restart the app rather than reloading: the subscription query is
   persisted, so a reload shows the old answer.
+
+**Over-the-air updates** (README: Over-the-air updates). The CLI runs from
+`apps/mobile` with `.env.hotupdater` there, a copy of the main checkout's
+`.secrets/ricecal-ota.env`: the D1 and R2 token, the account id and the bundle
+signing key. Reading is free (`bundle list`, `native-build find`, `insights`,
+`doctor`); everything that changes what a phone runs is the rule above.
 
 **Payments.** RevenueCat (MCP), App Store Connect (`asc`), Google Play (`gplay`).
 - When a purchase fails, check the store, not RevenueCat: a product "active" in

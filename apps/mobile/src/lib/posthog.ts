@@ -6,6 +6,7 @@ import type { AnalyticsClient, PersonProps } from './analytics'
 import { env } from './env'
 import type { ErrorReporter } from './errors'
 import type { FeatureFlagSource } from './feature-flags'
+import { otaProperties } from './ota-identity'
 import {
   POSTHOG_HOST,
   POSTHOG_PROJECT_TOKEN,
@@ -29,7 +30,8 @@ import {
 
 /**
  * `development`, `preview`, `simulator` or `production`. Any release build with
- * product analytics switched off is internal (the `preview` profile), so it
+ * product analytics switched off is internal (made by hand to try something;
+ * the EAS `preview` profile that named the value is gone), so it
  * reports as `preview` and the test-account filter keeps its crashes out of
  * production.
  */
@@ -38,6 +40,15 @@ export function appVariant(): string {
   if (env.EXPO_PUBLIC_ANALYTICS_ENABLED === 'false') return 'preview'
   const variant = Constants.expoConfig?.extra?.appVariant
   return typeof variant === 'string' && variant ? variant : 'production'
+}
+
+/**
+ * On every event and exception, and registered again after every identity
+ * reset: the build (`app_variant`) and the JavaScript it is running
+ * (`ota_bundle_id`, `ota_release`; README: Over-the-air updates).
+ */
+export function buildProperties(): Record<string, string | number> {
+  return { app_variant: appVariant(), ...otaProperties() }
 }
 
 /** The `$` events the app relies on; any other SDK event is dropped as a backstop. */
@@ -92,7 +103,7 @@ function beforeSend(event: CaptureEvent | null): CaptureEvent | null {
 
 /**
  * Whether PostHog runs at all. Every release build, including the internal
- * `preview` builds that send no product analytics (`EXPO_PUBLIC_ANALYTICS_ENABLED`
+ * release builds that send no product analytics (`EXPO_PUBLIC_ANALYTICS_ENABLED`
  * gates those in `client.ts`): their crashes are still worth seeing, as they
  * were in Sentry, and `app_variant: preview` keeps them out of production
  * reports. Development only with `EXPO_PUBLIC_POSTHOG_DEV=1`.
@@ -168,7 +179,7 @@ export function initPostHog(): PostHog | null {
       capturePushNotificationOpened: false,
       flushInterval: 30000,
     })
-    client.register({ app_variant: appVariant() })
+    client.register(buildProperties())
   } catch (error) {
     client = null
     if (__DEV__) console.warn('[posthog] initialization failed', error)
@@ -232,7 +243,7 @@ export function postHogAnalytics(posthog: PostHog): AnalyticsClient {
       posthog.reset()
       // Reset clears super properties too, and without this a development
       // build's events after a sign-out would pass the test-account filter.
-      void posthog.register({ app_variant: appVariant() })
+      void posthog.register(buildProperties())
     },
     registerSuperProperties(properties) {
       return posthog.register(properties as Parameters<PostHog['register']>[0])

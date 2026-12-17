@@ -21,8 +21,8 @@
   // `EXPO_PUBLIC_CATALOGUE_URL` is inlined into the bundle at export time, so a
   // build already on somebody's phone goes on asking for whatever hostname it
   // was built against, whatever we do here. That set is empty today: nothing
-  // has shipped, and a dev client takes its JS from Metro or from an
-  // `eas update` on a channel that still receives them, so an update moves it.
+  // has shipped, and a dev client takes its JS from Metro, so an update moves
+  // it.
   // The first build to reach a store ends that for good, and this hostname
   // would then have to stay open for as long as anybody declined to upgrade.
   //
