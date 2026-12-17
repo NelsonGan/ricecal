@@ -2,19 +2,23 @@ name: CI / CD
 
 # Adapted from the money2time workflow of the same name. Three paths, one file:
 #
-# - **push to main** → a store build and its submit for each platform whose
-#   native fingerprint no registered store build has, the way `plan` decides
-#   (README: Over-the-air updates, "What a merge ships"). Where one has it, a
-#   push releases nothing: a push never sends an over-the-air update.
+# - **push to main** → a store build and its submit for both platforms, and
+#   `register` records each submitted binary for over-the-air updates. A push
+#   never sends an update (README: Over-the-air updates, "What a merge
+#   ships").
 # - **pull_request** → Test only. A PR publishes nothing: no update, no
 #   Worker version, no build. To try a branch on a device, run it from a dev
 #   client against your own Metro.
 # - **workflow_dispatch** → one platform or both. `production` builds for the
 #   store; `ota` deploys an update from main, the only way one goes out, and
-#   is the one an agent never runs unless asked (AGENTS.md); `development` takes the cloud dev-client
-#   path. With `submit` off a store build stops after building, from any
-#   branch: the only way to try a change to the store build before it is on
-#   main.
+#   is the one an agent never runs unless asked (AGENTS.md); `development`
+#   takes the cloud dev-client path. With `submit` off a store build stops
+#   after building, from any branch: the only way to try a change to the
+#   store build before it is on main. `ota.yml` lists updates and changes a
+#   rollout, or disables one, afterwards.
+#
+# Money2Time's CI / CD ships the same way: a store build on every app merge,
+# an update only from an `ota` dispatch, and the same `ota.yml`.
 #
 # The Worker deploy is not here — it lives in `cloudflare.yml`, which runs on
 # main when `apps/cloudflare/**` changes, and putting it here too would deploy
@@ -46,11 +50,21 @@ on:
     #
     # The website and the App Studio are the same case: neither is in the
     # app's bundle. `web.yml` deploys the website, and the studio deploys
-    # nothing.
+    # nothing. Nor are the docs, the repository's own tooling (CI, agent
+    # instructions, git hooks, `scripts/`) or this workflow, so a merge of
+    # only those cuts no store build either, as in Money2Time (`NON_APP_PATHS`
+    # there). Dispatch `production` to try a change to the store build.
     paths-ignore:
       - 'apps/cloudflare/**'
       - 'apps/web/**'
       - 'apps/app-studio/**'
+      - '.github/**'
+      - '.githooks/**'
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - 'scripts/**'
+      - '**/*.md'
   # Unlike a Worker, the website and the App Studio are checked by their own
   # workflows (`web.yml`, `app-studio.yml`), so a pull request that touches
   # only them skips this one. A pull request that touches anything else as
@@ -89,7 +103,7 @@ on:
         type: string
         default: ''
       submit:
-        description: Submit the build to the store (off builds only, and may run from any branch)
+        description: 'Submit the build to the store. Off: build only, which may run from any branch'
         type: boolean
         default: true
 
@@ -106,9 +120,9 @@ on:
 # A second one waits for the first; a third replaces the one waiting, since
 # GitHub keeps one waiting run per group, so check that the replaced one asked
 # for nothing the third does not. A commit already sent is not sent again, and
-# one older than what phones have is refused (`ota-pending.sh`). A store build and an update can run together: one
-# registers a binary, the other sends JavaScript to the binaries already
-# registered.
+# one older than what phones have is refused (`ota-pending.sh`). A store build
+# and an update can run together: one registers a binary, the other sends
+# JavaScript to the binaries already registered.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && ((github.event.inputs.profile == 'development' || (github.event.inputs.profile == 'production' && github.event.inputs.submit == 'false')) && format('-build-only-{0}', github.event.inputs.platform) || (github.event.inputs.profile == 'ota' && '-ota' || '')) || '' }}
   cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'ota') }}
@@ -256,12 +270,12 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo export --platform ios --platform android --output-dir "$RUNNER_TEMP/expo-export"
 
-  # Decides how each platform's release goes out: a store build, an
-  # over-the-air update (an `ota` dispatch only), or, on a push whose native
-  # fingerprint is already in the store, nothing
-  # (`.github/scripts/release-plan.sh` says how). It needs the
-  # app's packages for HotUpdater's CLI, which computes this commit's native
-  # fingerprint, and the OTA server's D1 to look it up in.
+  # Decides how each platform's release goes out: a store build (every push,
+  # and a `production` dispatch) or an over-the-air update (an `ota` dispatch
+  # only; `.github/scripts/release-plan.sh` says how). Only an `ota` dispatch
+  # looks anything up: it needs the app's packages for HotUpdater's CLI, which
+  # computes this commit's native fingerprint, and the OTA server's D1 to look
+  # it up in.
   #
   # Neither the store build nor the update waits for Test to start. The store
   # build starts beside it and waits for it only before submitting (see "Wait
@@ -287,9 +301,9 @@ jobs:
       store: ${{ steps.plan.outputs.store }}
       ota: ${{ steps.plan.outputs.ota }}
     env:
-      # Whether this run looks anything up. A store build on dispatch decides
-      # nothing, so it skips Node, the install and the waits altogether.
-      LOOKS_UP: ${{ github.event_name == 'push' || github.event.inputs.profile == 'ota' }}
+      # Whether this run looks anything up. A store build decides nothing, so
+      # it skips Node, the install and the waits altogether.
+      LOOKS_UP: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'ota' }}
     steps:
       # An update goes out from main only, and only main is given the lookup's
       # credentials, so say so here rather than fail later on a lookup.
@@ -300,8 +314,10 @@ jobs:
           exit 1
       - uses: actions/checkout@v4
         with:
-          # For the schema wait below, which finds the newest D1 change.
-          fetch-depth: 0
+          # For the schema wait below, which finds the newest D1 change, and
+          # `ota-pending.sh`, which compares commits. A store build needs only
+          # this commit.
+          fetch-depth: ${{ env.LOOKS_UP == 'true' && '0' || '1' }}
       - if: env.LOOKS_UP == 'true'
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - if: env.LOOKS_UP == 'true'
@@ -328,12 +344,12 @@ jobs:
       - name: Decide each platform
         id: plan
         shell: bash
-        # Reads D1 only; the lookup needs no R2 key and no signing key, and
-        # only main is given even the D1 token. A store build dispatched from a
-        # branch looks nothing up, and an update can only go out from main.
+        # Reads D1 only, with a D1 Read token that cannot write anything, given
+        # only to an `ota` dispatch on main. The write token, the R2 keys and
+        # the signing key are in the `ota` environment, which this job is not.
         env:
-          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
-          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN || '' }}
+          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ env.LOOKS_UP == 'true' && github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ env.LOOKS_UP == 'true' && github.ref == 'refs/heads/main' && secrets.OTA_D1_READ_TOKEN || '' }}
           # For an `ota` dispatch's check against what phones already have.
           ROLLOUT: ${{ inputs.rollout }}
         run: |
@@ -958,6 +974,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/wait-for-jobs.sh Test
 
+      # The binary goes to `register`, which records it for updates in the
+      # `ota` environment, so this job never holds the OTA server's
+      # credentials. Sealed (.github/scripts/store-build-handoff.sh) because
+      # this repository is public, and anyone signed in to GitHub can download
+      # its run artifacts. Kept before the submit, so a submit that succeeded
+      # always has its binary; `register` imports it only when this job's
+      # "Submit build" step succeeded, so a build the store never took is never
+      # registered.
+      - name: Seal the build for registration
+        if: env.WILL_SUBMIT == 'true'
+        run: .github/scripts/store-build-handoff.sh seal "apps/mobile/${{ steps.output.outputs.file }}" "$RUNNER_TEMP/handoff"
+
+      - name: Keep the sealed build for registration
+        if: env.WILL_SUBMIT == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-build-${{ matrix.platform }}
+          path: ${{ runner.temp }}/handoff
+          retention-days: 3
+          if-no-files-found: error
+          # "Re-run failed jobs" seals the rebuilt binary under the same name.
+          overwrite: true
+
+      # `register` finds this step by its name.
       - name: Submit build
         if: env.WILL_SUBMIT == 'true'
         working-directory: apps/mobile
@@ -968,52 +1008,121 @@ jobs:
             --path ${{ steps.output.outputs.file }} \
             --non-interactive
 
-      # Tells the OTA server this native fingerprint is in the store, which is
-      # what lets an `ota` dispatch reach this binary, and what makes the next
-      # merges with the same native interface cut no store build (`plan`). It
-      # also makes the binary's own bundle the base the next update patches
-      # from, so a fresh install downloads a patch rather than the whole bundle.
-      #
-      # Only after a submit that succeeded. Registered before it, a build the
-      # store never took would make the next merges release nothing, and the
-      # native change would wait, unshipped, for somebody to notice. If this
-      # step fails after a good submit, run it again ("Re-run failed jobs"
-      # builds again; README: Over-the-air updates has the command by hand).
-      # Importing a build twice changes nothing. Until it runs, merges keep
-      # going to the store, which is slow but correct.
-      #
+  # Tells the OTA server each submitted binary's native fingerprint is in the
+  # store (`native-build import`), which is what lets an `ota` dispatch reach
+  # it (`plan`). It also makes the binary's own bundle the base the next
+  # update patches from, so a fresh install downloads a patch rather than the
+  # whole bundle. Money2Time's `register` does the same job.
+  #
+  # In the `ota` environment, which only main can use and which holds the OTA
+  # server's write token, its R2 keys and the key that opens the sealed
+  # binary. Each platform looks for its own artifact, so one platform's failed
+  # build leaves the other's registration. Importing a build twice changes
+  # nothing, so "Re-run failed jobs" is safe; until it succeeds, an `ota`
+  # dispatch for that fingerprint is refused, which is slow but correct.
+  register:
+    name: Production · Register (${{ matrix.label }})
+    needs: [plan, deploy]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.store != '[]'
+      && (github.event_name == 'push' || (inputs.profile == 'production' && inputs.submit))
+      && github.ref == 'refs/heads/main'
+    environment: ota
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # To find and download this run's sealed build.
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.store) }}
+    steps:
+      # Registers exactly the builds that were submitted: this platform's
+      # store build job is read back, and only a "Submit build" step that
+      # succeeded counts (the latest attempt of each job, so "Re-run failed
+      # jobs" sees the build it re-ran). A submitted build whose sealed copy is
+      # missing, expired or cannot be downloaded fails the job, so a binary in
+      # the store is never silently left unregistered.
+      - name: Fetch the sealed build
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: store-build-${{ matrix.platform }}
+          JOB: Production · App (${{ matrix.label }} · ${{ matrix.profile }})
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3 4 5; do
+            if submitted=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
+                --jq '[.jobs[] | select(.name == env.JOB) | .steps[] | select(.name == "Submit build") | .conclusion] | first // "none"'); then break; fi
+            [ "$attempt" -eq 5 ] && { echo "::error::Could not read this run's jobs."; exit 1; }
+            sleep 10
+          done
+          if [ "$submitted" != success ]; then
+            echo "$JOB did not submit a build (Submit build: $submitted), so there is nothing to register."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for attempt in 1 2 3 4 5; do
+            if gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n "$NAME" -D "$RUNNER_TEMP/sealed"; then
+              echo "found=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            rm -rf "$RUNNER_TEMP/sealed"
+            sleep 15
+          done
+          echo "::error::The ${{ matrix.platform }} build went to the store, but $NAME could not be downloaded (expired after 3 days?), so it is not registered. Import it by hand (README: Over-the-air updates, \"What a merge ships\"), or cut a new store build."
+          exit 1
+
+      - if: steps.artifact.outputs.found == 'true'
+        uses: actions/checkout@v4
+      - if: steps.artifact.outputs.found == 'true'
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - if: steps.artifact.outputs.found == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
+      - if: steps.artifact.outputs.found == 'true'
+        run: pnpm install --frozen-lockfile
+
       # `--channel` because Android's manifest names the channel as a string
       # resource, which import cannot read, and it is `production` for every
-      # build this job submits anyway (`app.config.ts` refuses another).
+      # build `deploy` submits anyway (`app.config.ts` refuses another).
       #
-      # HOT_UPDATER_IMPORT_FINGERPRINT is the fingerprint this checkout computes,
-      # the same command the native build ran to embed it. An Android dex holds
-      # other SHA-256 strings (certificate pins), and HotUpdater 1.2.5 refuses
-      # to guess among them; `patches/@hot-updater__protocol@1.2.5.patch` lets
-      # import take the named one, and only when the binary does contain it.
-      #
-      # The OTA server's credentials are this step's alone: the build never
-      # sees them, and this job never has the bundle signing key at all.
+      # HOT_UPDATER_IMPORT_FINGERPRINT is this commit's fingerprint from
+      # fingerprint.json, which every store build embeds and `pnpm check`
+      # keeps current. An Android dex holds other SHA-256 strings (certificate
+      # pins), and HotUpdater 1.2.5 refuses to guess among them;
+      # `patches/@hot-updater__protocol@1.2.5.patch` lets import take the named
+      # one, and only when the binary does contain it.
       - name: Register the build for updates
-        if: env.WILL_SUBMIT == 'true'
+        if: steps.artifact.outputs.found == 'true'
         working-directory: apps/mobile
         shell: bash
         env:
+          PLATFORM: ${{ matrix.platform }}
+          STORE_BUILD_HANDOFF_KEY: ${{ secrets.STORE_BUILD_HANDOFF_KEY }}
           HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
           HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
           HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
-          HOT_UPDATER_IMPORT_FINGERPRINT=$(npx --no-install hot-updater fingerprint hash -p ${{ matrix.platform }} | tail -n 1)
+          file=$(../../.github/scripts/store-build-handoff.sh open "$RUNNER_TEMP/sealed" "$RUNNER_TEMP/store-build")
+          HOT_UPDATER_IMPORT_FINGERPRINT=$(jq -er ".${PLATFORM}.hash" fingerprint.json)
           export HOT_UPDATER_IMPORT_FINGERPRINT
-          result=$(npx --no-install hot-updater native-build import \
-            "${{ steps.output.outputs.file }}" --channel production --json | tail -n 1)
+          result=$(npx --no-install hot-updater native-build import "$file" --channel production --json | tail -n 1)
+          rm -rf "$RUNNER_TEMP/store-build" "$RUNNER_TEMP/sealed"
           echo "$result"
-          jq -e --arg fp "$HOT_UPDATER_IMPORT_FINGERPRINT" --arg platform "${{ matrix.platform }}" \
+          jq -e --arg fp "$HOT_UPDATER_IMPORT_FINGERPRINT" --arg platform "$PLATFORM" \
             '.ok == true and .nativeBuild.id != null and .build.fingerprintHash == $fp
              and .build.platform == $platform and .build.channel == "production"' <<< "$result" > /dev/null || {
-            echo "::error::The build went to the store but was not registered for updates, so merges keep cutting store builds until it is. Re-run this job, or run the import by hand (README: Over-the-air updates)."; exit 1; }
+            echo "::error::The build went to the store but was not registered for updates, so an \`ota\` dispatch for it is refused until it is. Re-run this job, or run the import by hand (README: Over-the-air updates)."; exit 1; }
 
   # The over-the-air update (README: Over-the-air updates), only ever from an
   # `ota` dispatch on main, for each platform `plan` found a store build for.

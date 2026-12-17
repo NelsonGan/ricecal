@@ -28,13 +28,15 @@ things depending on the paths the diff touches. Say which ones apply, in plain
 words, wherever the reviewer will look before merging:
 
 - `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below:
-  when the native side changed (`apps/mobile/fingerprint.json` moved),
-  `deploy.yml` cuts a new store build and submits it. Otherwise the merge ships
-  nothing to phones: an over-the-air update goes out only when somebody
-  dispatches `deploy.yml` with `ota` afterwards. Say which, from whether the PR
-  changes `fingerprint.json`.
+  `deploy.yml` cuts a new store build of both platforms and submits it. An
+  over-the-air update goes out only when somebody dispatches `deploy.yml` with
+  `ota` afterwards, and only when `apps/mobile/fingerprint.json` did not move
+  (a native change can reach phones only through the store).
   Changes under `apps/supabase` also apply their migrations and redeploy every
   edge function.
+- Markdown anywhere, `.github`, `.githooks`, `.agents`, `.claude`, `.codex`
+  and the root `scripts/`: a merge of only these cuts no store build
+  (`deploy.yml`'s `paths-ignore`).
 - `apps/cloudflare/**`: `cloudflare.yml` applies the D1 schema, then deploys the
   Workers. No app build.
 - `apps/web/**`: the **Web** workflow (`web.yml`) checks, builds and deploys
