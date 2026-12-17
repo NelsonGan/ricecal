@@ -20,8 +20,10 @@ import { setRunningBundle } from './ota-identity'
  * marks forced, since a disabled bundle is one somebody decided should not
  * run. Even they never pull the app out from under somebody: a reload throws
  * away whatever is only on screen (a meal being described, a form half
- * filled), so it happens only when the app has just opened or come back, and
- * otherwise waits for the next time it does.
+ * filled), and an app brought back from the background still has that on
+ * screen. So they reload only within moments of a cold launch, before anybody
+ * can have started anything; found later, they wait for the next cold start
+ * like any other update.
  *
  * The native side does the rest without this file: it starts a newly staged
  * bundle on probation, and when that launch crashes or never draws its first
@@ -47,16 +49,14 @@ const API_KEY = env.EXPO_PUBLIC_HOT_UPDATER_API_KEY || ''
 export const FOREGROUND_CHECK_INTERVAL_MS = 30 * 60 * 1000
 
 /**
- * How soon after the app opens or comes back a forced update may still
- * reload it: about the time the first check takes, and too short for anybody
- * to have started something they would lose.
+ * How soon after a cold launch a forced update may still reload the app:
+ * about the time the first check takes, and too short for anybody to have
+ * started something they would lose.
  */
 export const FORCED_RELOAD_WINDOW_MS = 10 * 1000
 
-/** When the app last opened or came back to the front. */
-let activeSince = Date.now()
-/** A forced update is staged and waits for the app to come back. */
-let reloadOnReturn = false
+/** When this JavaScript started running: the cold launch, or the last reload. */
+let launchedAt = Date.now()
 
 /**
  * An update check that fails because the phone is offline, or the request
@@ -163,9 +163,11 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
         reportUpdateFailure(new Error(`[ota] could not stage ${update.id}`))
         return
       }
-      if (!update.shouldForceUpdate) return
-      if (Date.now() - activeSince < FORCED_RELOAD_WINDOW_MS) await client.reload()
-      else reloadOnReturn = true
+      // Staged either way; only a forced one, found straight after a cold
+      // launch, runs now rather than at the next one.
+      if (update.shouldForceUpdate && Date.now() - launchedAt < FORCED_RELOAD_WINDOW_MS) {
+        await client.reload()
+      }
     } catch (error) {
       reportUpdateFailure(error)
     } finally {
@@ -175,17 +177,8 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
   return inFlight
 }
 
-/**
- * Coming back to the app: a forced update that was waiting reloads now, before
- * anything new is on screen; otherwise it asks again, at most once per
- * interval. `now` is for tests.
- */
+/** Coming back to the app asks again, at most once per interval. `now` is for tests. */
 export function checkOnForeground(now: number = Date.now()): Promise<void> {
-  activeSince = now
-  if (reloadOnReturn && hotUpdater) {
-    reloadOnReturn = false
-    return hotUpdater.reload().catch(reportUpdateFailure)
-  }
   if (now - lastCheckAt < FOREGROUND_CHECK_INTERVAL_MS) return Promise.resolve()
   return checkForUpdate(now)
 }
@@ -222,6 +215,5 @@ export function resetUpdateChecksForTest(now: number = Date.now()): void {
   lastCheckAt = 0
   inFlight = null
   reportedThisLaunch = false
-  activeSince = now
-  reloadOnReturn = false
+  launchedAt = now
 }

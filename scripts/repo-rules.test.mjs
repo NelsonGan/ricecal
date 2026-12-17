@@ -204,13 +204,17 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
         /(^|\/)package\.json$/.test(path) ||
         /^(scripts|apps\/[^/]+\/scripts)\//.test(path)) &&
       !path.endsWith('.test.mjs') &&
-      !path.includes('node_modules/') &&
-      // repo-rules.yml checks out only part of the tree; `pnpm check` runs
-      // this on all of it, so a file absent here is still covered there.
-      existsSync(join(root, path)),
+      !path.includes('node_modules/'),
   )
+  // repo-rules.yml checks out only part of the tree, and a pull request that
+  // touches only the website or the App Studio runs nothing else, so a file
+  // the checkout left out is read from git rather than skipped.
+  const contents = (path) =>
+    existsSync(join(root, path))
+      ? read(path)
+      : execFileSync('git', ['show', `:${path}`], { cwd: root, encoding: 'utf8' })
   const offenders = runnable.filter(
-    (path) => path !== '.github/workflows/deploy.yml' && changing.test(read(path)),
+    (path) => path !== '.github/workflows/deploy.yml' && changing.test(contents(path)),
   )
   assert.deepEqual(offenders, [], 'ship updates from deploy.yml\'s "ota" job only')
 

@@ -11936,18 +11936,20 @@ build with this commit's native fingerprint is registered on `production`
 
 A lookup that fails, or answers anything but one build or none, fails the run;
 it never reads as "not found". Before it, Plan waits for the newest D1 schema
-change to have migrated, because HotUpdater refuses to read an older schema. The
+change to have migrated (the same `cloudflare.yml` run), because HotUpdater
+refuses to read an older schema. The
 update job waits for Test, then for the backend
 (`.github/scripts/wait-for-backend.sh`): the **Supabase Preview** check on this
-commit, and the **Cloudflare · D1 schema** and every **Cloudflare · Deploy**
-check on the newest commit that changed `apps/cloudflare`, which may be an
-earlier push whose own release the next one cancelled. So the deploy order holds
-even though an update is out in minutes. It pulls the EAS `production` environment into
+commit, and a successful `cloudflare.yml` run on `main` that includes the newest
+change to `apps/cloudflare` (its schema job and every Worker's deploy). That
+change may be an earlier push whose own release the next one cancelled, so the
+run is found from GitHub Actions rather than from this push. So the deploy order
+holds even though an update is out in minutes. It pulls the EAS `production` environment into
 `.env.local` before bundling, because Babel inlines every `EXPO_PUBLIC_` value and
 an update has to carry exactly the store build's. Both the update job and the
 store build check that environment first (`.github/scripts/check-ota-env.sh`):
 no `EXPO_PUBLIC_HOT_UPDATER_URL` override, no test channel, analytics on, and a
-client key the server accepts right now, asked the way a phone asks. A binary or
+well-formed client key the server accepts right now, asked the way a phone asks. A binary or
 an update that cannot reach the update server could only be fixed by another
 store release.
 
@@ -11989,9 +11991,10 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
 - Two things reload the running app sooner: an update deployed with `-f`
   (force), and a step back after `bundle disable`, which HotUpdater's protocol
   always marks forced. A reload loses whatever is only on screen, a meal half
-  described for one, so even these reload only when they are staged within 10
-  seconds of the app opening or coming back; otherwise at the next return to
-  the app.
+  described for one, and an app brought back from the background still has
+  it on screen, so even these reload only when they are staged within 10
+  seconds of a cold launch; found later, they wait for the next cold start like
+  any other update.
 - A staged update starts on probation. If it crashes, or the app is killed
   before its first screen twice, the next start puts the previous bundle back
   and keeps that artifact in a crash history so it is not installed there

@@ -33,9 +33,18 @@ if grep -Eq '^EXPO_PUBLIC_(ANALYTICS|GA4)_ENABLED=false' "$file"; then
   exit 1
 fi
 
-key=$(sed -n 's/^EXPO_PUBLIC_HOT_UPDATER_API_KEY=//p' "$file" | tail -n 1 | tr -d '"')
-if [ -z "$key" ]; then
+raw=$(sed -n 's/^EXPO_PUBLIC_HOT_UPDATER_API_KEY=//p' "$file" | tail -n 1)
+if [ -z "$raw" ]; then
   echo "::error::EXPO_PUBLIC_HOT_UPDATER_API_KEY is not in the production environment."
+  exit 1
+fi
+# The file may quote the value; the binary gets what is inside. A key is made
+# of URL-safe characters only, so anything else means the value the probe
+# would send and the value the app would carry could differ: refuse it.
+key=$raw
+if [[ $key == \"*\" ]]; then key=${key:1:${#key}-2}; fi
+if ! [[ $key =~ ^[A-Za-z0-9_-]{16,}$ ]]; then
+  echo "::error::EXPO_PUBLIC_HOT_UPDATER_API_KEY is not a client key HotUpdater issues (letters, digits, - and _ only)."
   exit 1
 fi
 echo "::add-mask::$key"

@@ -234,22 +234,22 @@ it('loads and asks nothing in a binary without the native module, instead of fai
   expect(identity.otaProperties()).toEqual({})
 })
 
-it('defers a forced reload that lands after the app has been open a while, to the next return', async () => {
+it('leaves a forced update found after the launch window for the next cold start', async () => {
   const { ota, client } = load()
-  const opened = Date.now()
-  ota.resetUpdateChecksForTest(opened)
-  const clock = jest.spyOn(Date, 'now').mockReturnValue(opened + ota.FORCED_RELOAD_WINDOW_MS + 1)
+  const launched = Date.now()
+  ota.resetUpdateChecksForTest(launched)
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(launched + ota.FORCED_RELOAD_WINDOW_MS + 1)
   try {
-    client.checkForUpdate.mockResolvedValueOnce(
-      update({ status: 'ROLLBACK', shouldForceUpdate: true }),
-    )
-    await ota.checkForUpdate(opened)
+    const found = update({ status: 'ROLLBACK', shouldForceUpdate: true })
+    client.checkForUpdate.mockResolvedValueOnce(found)
+    await ota.checkForUpdate(launched)
+    expect(found.updateBundle).toHaveBeenCalledTimes(1)
     expect(client.reload).not.toHaveBeenCalled()
 
-    await ota.checkOnForeground(opened + 60_000)
-    expect(client.reload).toHaveBeenCalledTimes(1)
-    // Reloading was the whole of that return: nothing is asked twice.
-    expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
+    // Coming back, even past the check interval, never reloads either: a
+    // draft left on screen is still there.
+    await ota.checkOnForeground(launched + ota.FOREGROUND_CHECK_INTERVAL_MS + 1)
+    expect(client.reload).not.toHaveBeenCalled()
   } finally {
     clock.mockRestore()
   }

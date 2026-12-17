@@ -188,7 +188,7 @@ function withUpdateChannel(cfg: ExpoConfig): ExpoConfig {
     if (channel && channel !== 'production') {
       throw new Error(`HOT_UPDATER_CHANNEL=${channel} is set for a production build.`)
     }
-    if (!process.env.EXPO_PUBLIC_HOT_UPDATER_API_KEY?.trim()) {
+    if (!/^[A-Za-z0-9_-]{16,}$/.test(process.env.EXPO_PUBLIC_HOT_UPDATER_API_KEY ?? '')) {
       throw new Error('EXPO_PUBLIC_HOT_UPDATER_API_KEY is not set for this production build.')
     }
     // A store build that asks another server for updates could never be
