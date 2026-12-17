@@ -8254,7 +8254,10 @@ and a weigh-in first reaching the goal weight from the side the oldest reading
 started on. Both read queries Today and the widgets already hold, so it asks the
 server for nothing. Every paywall resets the clock, so the rule the user
 experiences is "at most one paywall every two days", and a milestone reached
-inside it is offered on a later launch if it still holds.
+inside it is offered on a later launch if it still holds. Both marks live in
+MMKV; on a full disk a failed write is kept for that run only (a throw there
+closed the app on the paywall after onboarding), so until there is room the
+clock and the milestones start again on each launch.
 
 The milestones ran alone for November 2026 (#257), on the argument that people
 who have just built the habit convert better. The standing offer was half the

@@ -94,6 +94,16 @@ describe('on a full disk', () => {
     expect(paywallDue('full-disk', NOW + 1)).toBe(false)
   })
 
+  it('lets a later write that lands replace the held time', () => {
+    mmkv.__failWrites(true)
+    markPaywallSeen('full-disk-later', NOW)
+    mmkv.__failWrites(false)
+    markPaywallSeen('full-disk-later', NOW + NUDGE_INTERVAL_MS / 2)
+
+    // Counted from the later, saved showing, not the held one.
+    expect(paywallDue('full-disk-later', NOW + NUDGE_INTERVAL_MS)).toBe(false)
+  })
+
   it('marks a milestone without throwing, and does not offer it twice in the run', () => {
     const facts = { streakDays: 7, streakGoal: 7, targetKg: 60 }
     mmkv.__failWrites(true)
