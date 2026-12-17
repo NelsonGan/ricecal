@@ -39,32 +39,16 @@ run-name: >-
 on:
   push:
     branches: [main]
-    # A Worker-only commit changes no JS, so there is nothing here to build or
-    # publish — and left unfiltered it would archive and SUBMIT a new binary to
-    # the stores for a change the app never sees. `.github/workflows/cloudflare.yml`
-    # is what runs instead.
+    # Every push to main runs, and `plan` decides from the push's own diff
+    # whether it can reach the app (NON_APP_PATHS below), as Money2Time's
+    # `changes` job does. A Worker-, website-, App Studio-, docs- or
+    # tooling-only merge then cuts no store build.
     #
-    # Push only, deliberately. A pull_request filtered the same way would let a
-    # Cloudflare-only PR merge without `pnpm check` ever running on it, and that
-    # job also covers the Worker's own lint and the scripts that import from it.
-    #
-    # The website and the App Studio are the same case: neither is in the
-    # app's bundle. `web.yml` deploys the website, and the studio deploys
-    # nothing. Nor are the docs, the repository's own tooling (CI, agent
-    # instructions, git hooks, `scripts/`) or this workflow, so a merge of
-    # only those cuts no store build either, as in Money2Time (`NON_APP_PATHS`
-    # there). Dispatch `production` to try a change to the store build.
-    paths-ignore:
-      - 'apps/cloudflare/**'
-      - 'apps/web/**'
-      - 'apps/app-studio/**'
-      - '.github/**'
-      - '.githooks/**'
-      - '.agents/**'
-      - '.claude/**'
-      - '.codex/**'
-      - 'scripts/**'
-      - '**/*.md'
+    # Not a `paths-ignore` here, which this was: GitHub reads only the first
+    # 300 changed files against a path filter, so a push of 300 store
+    # screenshots and one app change could start no run at all, and the run
+    # before it would stand down for that app change (`plan`), so nothing would
+    # ship.
   # Unlike a Worker, the website and the App Studio are checked by their own
   # workflows (`web.yml`, `app-studio.yml`), so a pull request that touches
   # only them skips this one. A pull request that touches anything else as
@@ -107,30 +91,41 @@ on:
         type: boolean
         default: true
 
-# Everything that reaches a store shares one group per ref, under the name it
-# has always had: two store releases must never both submit, one of them
-# started before this file last changed, and the newer one replaces the older.
-# A dispatch that cannot reach a store (a development build, or a store build
-# with `submit` off; see WILL_SUBMIT) gets a group of its own per platform, so
-# that trying iOS does not cancel a try of Android, or a release.
+# Only pull request runs cancel each other here, as in Money2Time. A push to
+# main, and every dispatch, gets a group of its own. This was one group per
+# ref, so a newer merge cancelled the whole older run, its Production ·
+# Register with it: a build that had already reached the store then went
+# unregistered, without a word, and no update could reach it. The jobs that
+# must not overlap have their own groups instead:
 #
-# An `ota` dispatch has a group of its own too, and is never cancelled: it is
-# started by hand, so a merge landing behind it must not stop it halfway
-# through a deploy, and it must not cancel a store build forty minutes in.
-# A second one waits for the first; a third replaces the one waiting, since
-# GitHub keeps one waiting run per group, so check that the replaced one asked
-# for nothing the third does not. A commit already sent is not sent again, and
-# one older than what phones have is refused (`ota-pending.sh`). A store build
-# and an update can run together: one registers a binary, the other sends
-# JavaScript to the binaries already registered.
+# - `deploy`: one per platform and profile, and the newer store build cancels
+#   the older one. A build-only dispatch has a group of its own, so trying a
+#   build does not cancel a release. A push whose commit main has already moved
+#   past with another app change stands down in `plan` instead, so an older
+#   run never cancels the build of newer code.
+# - `ota`: one, never cancelled. It is started by hand, so a merge landing
+#   behind it must not stop it halfway through a deploy. A second dispatch
+#   waits for the first; a third replaces the one waiting, since GitHub keeps
+#   one waiting job per group, so check that the replaced one asked for nothing
+#   the third does not. A commit already sent is not sent again, and one older
+#   than what phones have is refused (`ota-pending.sh`). A store build and an
+#   update can run together: one registers a binary, the other sends
+#   JavaScript to the binaries already registered.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && ((github.event.inputs.profile == 'development' || (github.event.inputs.profile == 'production' && github.event.inputs.submit == 'false')) && format('-build-only-{0}', github.event.inputs.platform) || (github.event.inputs.profile == 'ota' && '-ota' || '')) || '' }}
-  cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'ota') }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 env:
   # The one place the EAS CLI's version is written. The store build's cache of
   # its local build plugin is named after it too.
   EAS_CLI_VERSION: 27.5.0
+  # What a push to main may change without cutting a store build: a Worker
+  # (cloudflare.yml deploys it), the website (web.yml), the App Studio, the
+  # docs, and the repository's own tooling (CI, agent instructions, git hooks,
+  # `scripts/`). Anything else, a path nobody listed included, is an app
+  # change. Read by `plan`, for the push's own diff and for its check for a
+  # newer app change on main. Money2Time's has the same shape.
+  NON_APP_PATHS: '^(apps/cloudflare/|apps/web/|apps/app-studio/|\.github/|\.githooks/|\.agents/|\.claude/|\.codex/|scripts/)|(^|/)[^/]*\.md$'
 
 jobs:
   # This job was `ci.yml`, folded in so `pnpm check` runs once per PR rather than
@@ -298,8 +293,9 @@ jobs:
       actions: read
       checks: read
     outputs:
-      store: ${{ steps.plan.outputs.store }}
+      store: ${{ steps.plan.outputs.store || '[]' }}
       ota: ${{ steps.plan.outputs.ota }}
+      release: ${{ steps.newer.outputs.release || 'true' }}
     env:
       # Whether this run looks anything up. A store build decides nothing, so
       # it skips Node, the install and the waits altogether.
@@ -341,8 +337,41 @@ jobs:
           WAIT_TIMEOUT_SECONDS: 1200
         run: .github/scripts/wait-for-backend.sh schema
 
+      # A push cuts a store build only when it changes something outside
+      # NON_APP_PATHS. The push's own range (it may hold several commits),
+      # fetched without blobs; when that cannot be read, it counts as an app
+      # change, so an unreadable diff always builds. core.quotePath=false, or
+      # git quotes a non-ASCII path and no NON_APP_PATHS prefix matches it.
+      # Each grep writes to a file rather than a pipe: under pipefail a reader that stops early hands its
+      # writer's SIGPIPE to the `if` on a big diff, which reads as "no app
+      # change" (Money2Time lost a release to that once).
+      - name: Classify the push
+        id: changes
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -uo pipefail
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
+            || ! git fetch --quiet --depth=1 --filter=blob:none origin "$BEFORE" \
+            || ! git -c core.quotePath=false diff --name-only --no-renames "$BEFORE" HEAD > "$RUNNER_TEMP/changed.txt"; then
+            echo "The push's changes could not be read; treating it as an app change."
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          grep -vE "$NON_APP_PATHS" "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/app.txt" || true
+          if [ -s "$RUNNER_TEMP/app.txt" ]; then
+            echo "App changes:"; sed 's/^/  /' "$RUNNER_TEMP/app.txt"
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing in this push reaches the app, so no store build:"; sed 's/^/  /' "$RUNNER_TEMP/changed.txt"
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Decide each platform
         id: plan
+        if: steps.changes.outputs.app != 'false'
         shell: bash
         # Reads D1 only, with a D1 Read token that cannot write anything, given
         # only to an `ota` dispatch on main. The write token, the R2 keys and
@@ -358,10 +387,38 @@ jobs:
             "${{ github.event_name == 'push' && 'production' || inputs.profile }}" \
             "${{ github.event_name == 'push' && 'all' || inputs.platform }}"
 
+      # Pushes no longer cancel each other's runs (see `concurrency` at the
+      # top), so two app merges close together both get here. Whichever store
+      # build starts last cancels the other (`deploy`'s concurrency), so if
+      # this older run got there after the newer one, it would cancel the build
+      # of the newer code. When main has already moved on with an app change,
+      # the newer run ships this commit too, and this one stands down. Last in
+      # this job, so the window before `deploy` starts is seconds. Fails open:
+      # a store build is always safe to cut. Money2Time's `plan` does the same.
+      - name: Check for a newer app change on main
+        id: newer
+        if: github.event_name == 'push' && steps.changes.outputs.app != 'false'
+        shell: bash
+        run: |
+          rc=0
+          .github/scripts/newer-app-change.sh || rc=$?
+          case $rc in
+            0) echo "Its own run ships them with this commit; standing down."; echo "release=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "release=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Could not compare with main; releasing."; echo "release=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+
   deploy:
     name: Production · App (${{ matrix.label }} · ${{ matrix.profile }})
     needs: plan
-    if: needs.plan.outputs.store != '[]'
+    if: needs.plan.outputs.release == 'true' && needs.plan.outputs.store != '[]'
+    # A newer store build of the same platform and profile replaces this one.
+    # Job-level, so a newer merge cancels only this build, never the older
+    # run's `register`. A build-only dispatch has a group of its own, so trying
+    # a build on main does not cancel a release.
+    concurrency:
+      group: store-build-${{ github.ref }}-${{ matrix.platform }}-${{ matrix.profile }}${{ github.event_name == 'workflow_dispatch' && github.event.inputs.submit == 'false' && '-build-only' || '' }}
+      cancel-in-progress: true
     strategy:
       # One platform failing should not cancel the other's 40-minute build.
       fail-fast: false
@@ -371,8 +428,10 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      # For "Wait for Test", which reads this run's jobs.
+      # For "Wait for Test", which reads this run's jobs, and the backend wait,
+      # which reads cloudflare.yml's runs and this commit's checks.
       actions: read
+      checks: read
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       # The one place the Xcode pin is written (see "Select Xcode").
@@ -974,6 +1033,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/wait-for-jobs.sh Test
 
+      # Two last checks before anything reaches a store, after the build's
+      # twenty minutes, and only for a build that will be submitted. Money2Time's store build
+      # does the same.
+      #
+      # main has moved past this commit with another app change: that run
+      # builds and submits this commit's changes too, so this one does not
+      # submit. Normally the newer run has already cancelled this build; this
+      # catches the rest, such as "Re-run failed jobs" on an older run, whose
+      # build cancelled the newer one's and must not ship older code in its
+      # place (dispatch the newest run again then). Fails open, like `plan`: a
+      # store build is always safe to submit, and a newer one supersedes it.
+      - name: Check that main has not moved on
+        id: fresh
+        if: env.WILL_SUBMIT == 'true'
+        shell: bash
+        run: |
+          rc=0
+          .github/scripts/newer-app-change.sh || rc=$?
+          case $rc in
+            0) echo "::warning::main has newer app changes, and its own run submits them with this commit's, so this build is not submitted."; echo "submit=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "submit=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::warning::Could not compare this commit with main; submitting."; echo "submit=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      # The backend this commit calls must be live before the app that calls
+      # it reaches a store: Supabase Preview on this commit and a successful `cloudflare.yml` run that includes the newest Cloudflare change (.github/scripts/wait-for-backend.sh). A build usually takes long enough
+      # that this finds it deployed. The history it reads is fetched first
+      # (without blobs), since this job checks out one commit.
+      - name: Wait for the backend to deploy
+        if: env.WILL_SUBMIT == 'true' && steps.fresh.outputs.submit == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIT_TIMEOUT_SECONDS: 1200
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            git fetch --quiet --unshallow --filter=blob:none origin
+          fi
+          .github/scripts/wait-for-backend.sh
+
       # The binary goes to `register`, which records it for updates in the
       # `ota` environment, so this job never holds the OTA server's
       # credentials. Sealed (.github/scripts/store-build-handoff.sh) because
@@ -983,11 +1081,11 @@ jobs:
       # "Submit build" step succeeded, so a build the store never took is never
       # registered.
       - name: Seal the build for registration
-        if: env.WILL_SUBMIT == 'true'
+        if: env.WILL_SUBMIT == 'true' && steps.fresh.outputs.submit == 'true'
         run: .github/scripts/store-build-handoff.sh seal "apps/mobile/${{ steps.output.outputs.file }}" "$RUNNER_TEMP/handoff"
 
       - name: Keep the sealed build for registration
-        if: env.WILL_SUBMIT == 'true'
+        if: env.WILL_SUBMIT == 'true' && steps.fresh.outputs.submit == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: store-build-${{ matrix.platform }}
@@ -999,7 +1097,7 @@ jobs:
 
       # `register` finds this step by its name.
       - name: Submit build
-        if: env.WILL_SUBMIT == 'true'
+        if: env.WILL_SUBMIT == 'true' && steps.fresh.outputs.submit == 'true'
         working-directory: apps/mobile
         run: |
           eas submit \
@@ -1024,7 +1122,8 @@ jobs:
     name: Production · Register (${{ matrix.label }})
     needs: [plan, deploy]
     if: >-
-      !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.store != '[]'
+      !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true'
+      && needs.plan.outputs.store != '[]'
       && (github.event_name == 'push' || (inputs.profile == 'production' && inputs.submit))
       && github.ref == 'refs/heads/main'
     environment: ota
@@ -1053,17 +1152,25 @@ jobs:
           JOB: Production · App (${{ matrix.label }} · ${{ matrix.profile }})
         run: |
           set -uo pipefail
+          # "missing" when the answer has no such job at all, which is not an
+          # answer: it is asked again, and never read as "not submitted".
           for attempt in 1 2 3 4 5; do
             if submitted=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
-                --jq '[.jobs[] | select(.name == env.JOB) | .steps[] | select(.name == "Submit build") | .conclusion] | first // "none"'); then break; fi
-            [ "$attempt" -eq 5 ] && { echo "::error::Could not read this run's jobs."; exit 1; }
+                --jq '[.jobs[] | select(.name == env.JOB)] | if length == 0 then "missing" else ([.[0].steps[]? | select(.name == "Submit build") | .conclusion] | first // "none") end') \
+              && [ "$submitted" != missing ]; then break; fi
+            [ "$attempt" -eq 5 ] && { echo "::error::Could not find $JOB among this run's jobs, so this cannot tell whether it submitted a build."; exit 1; }
             sleep 10
           done
-          if [ "$submitted" != success ]; then
-            echo "$JOB did not submit a build (Submit build: $submitted), so there is nothing to register."
-            echo "found=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          case "$submitted" in
+            success) ;;
+            cancelled)
+              echo "::error::$JOB was cancelled during its submit, so the build may or may not be in the store. If it is, import it by hand (README: Over-the-air updates, \"What a merge ships\"); until then an \`ota\` dispatch of its fingerprint is refused."
+              exit 1 ;;
+            *)
+              echo "$JOB did not submit a build (Submit build: $submitted), so there is nothing to register."
+              echo "found=false" >> "$GITHUB_OUTPUT"
+              exit 0 ;;
+          esac
           for attempt in 1 2 3 4 5; do
             if gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n "$NAME" -D "$RUNNER_TEMP/sealed"; then
               echo "found=true" >> "$GITHUB_OUTPUT"
@@ -1146,6 +1253,10 @@ jobs:
     # Its own environment, the only place the bundle signing key is a secret,
     # so no other job or workflow can read it.
     environment: ota
+    # One update at a time, never cancelled (see `concurrency` at the top).
+    concurrency:
+      group: ota-production
+      cancel-in-progress: false
     permissions:
       contents: read
       # For the two waits, which read this run's jobs and the commit's checks.

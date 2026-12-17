@@ -10822,8 +10822,9 @@ Until November 2026 Cloudflare Workers Builds deployed the site from
 repository any more.
 
 Every change lands through a pull request, and merging to `main` is the deploy.
-`deploy.yml` ignores `apps/web/**`, so a website-only change neither runs the
-app's test job nor starts a store build. `pnpm --filter @ricecal/web run deploy`
+A website-only pull request skips `deploy.yml` (its `pull_request` filter), and a
+website-only merge starts no store build (`NON_APP_PATHS`), though the merge
+still runs its Test job. `pnpm --filter @ricecal/web run deploy`
 does the same as the production job from a laptop, for when Actions is
 unavailable; it uses your `cf` login (`pnpm --filter @ricecal/web exec cf auth
 login`) or `CLOUDFLARE_API_TOKEN`.
@@ -11173,8 +11174,8 @@ diagnostics, session replay and product analytics, and no advertising SDK on eit
 `apps/app-studio` (package `@ricecal/app-studio`) is a Next.js studio that
 builds RiceCal's localized App Store and Play Store assets and pushes them
 straight to App Store Connect and Google Play. It runs only on a laptop: nothing
-deploys it, and `deploy.yml` ignores `apps/app-studio/**`, so a studio-only
-merge starts no store build. Until November 2026 it was its own repository,
+deploys it, and `deploy.yml` counts `apps/app-studio/**` as outside the app
+(`NON_APP_PATHS`), so a studio-only merge starts no store build. Until November 2026 it was its own repository,
 `NelsonGan/ricecal-screenshots-creator`. Paths in this section are relative to
 `apps/app-studio` unless they start with `apps/`.
 
@@ -11813,9 +11814,9 @@ typecheck and dry-run bundle and `deploy.yml`'s Test job, and no Worker version 
 uploaded for it. To try a Worker change against the real catalogue before
 merge, upload a version by hand (see [By hand](#by-hand)).
 
-`deploy.yml`'s push trigger ignores `apps/cloudflare`, so a Worker change
-cannot archive and submit a new binary for a change the app never sees.
-The trade is that the two filters have to stay opposites.
+`deploy.yml` counts `apps/cloudflare` as outside the app (`NON_APP_PATHS`), so
+a Worker change cannot archive and submit a new binary for a change the app
+never sees.
 
 **Everything shares one D1 database**, including any version uploaded by hand.
 There is one copy of the catalogue, it is 257 MB, and callers cannot submit
@@ -11896,7 +11897,7 @@ it so test traffic never reaches PostHog and GA4 as production.
 
 | Path changed | What runs | Where it is described |
 |---|---|---|
-| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then per platform a store build beside the check and the submit once both passed, unless a store build already has this commit's native fingerprint. An over-the-air update is never sent by a merge, only by an `ota` dispatch | [Over-the-air updates](#over-the-air-updates) |
+| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then per platform a store build beside the check and the submit once both passed. An over-the-air update is never sent by a merge, only by an `ota` dispatch | [Over-the-air updates](#over-the-air-updates) |
 | `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function | this section |
 | `apps/cloudflare/**` | `cloudflare.yml`: D1 schema, then the Workers | [The food catalogue](#the-food-catalogue) |
 | `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web`; no store build | [The website, Deployment](#the-website) |
@@ -11926,11 +11927,25 @@ a bundle, or dispatch `deploy.yml` with `ota` (AGENTS.md).
 **A merge never sends an update.** A merge to `main` that changes the app
 (anything but `apps/cloudflare`, `apps/web`, `apps/app-studio`, Markdown, and
 the repository's tooling: `.github`, `.githooks`, `.agents`, `.claude`,
-`.codex` and `scripts`; `deploy.yml`'s `paths-ignore`) is a
+`.codex` and `scripts`: `NON_APP_PATHS` in `deploy.yml`, which `plan` checks
+against the push's own diff) is a
 store build and submit of both platforms, **Production · App**, as it was
 before HotUpdater. After each submit that succeeded, **Production ·
 Register** runs `native-build import` on that binary, so a later `ota`
 dispatch can reach it. Money2Time's CI / CD works the same way.
+
+Two app merges close together each get a run, and neither cancels the other's
+run as a whole. The newer store build of a platform replaces the older one
+(`deploy`'s concurrency), and a run whose commit `main` has already moved past
+with another app change builds nothing (`plan`, `.github/scripts/newer-app-change.sh`),
+since the newer run ships its changes too. The store build checks that again
+after building, right before it submits, and then also waits for the backend
+(below), so an app never reaches a store before the code it calls. A build that
+already reached the store is therefore always registered: Register is never
+cancelled by a newer merge, and it fails, rather than skip, when it cannot find
+the build job. If a newer store build cuts an older one off during its submit,
+Register fails rather than guess whether the store got it; check App Store
+Connect or Play, and import that binary by hand (below) if it is there.
 
 Updates go out only by hand, from the Actions tab: run **CI / CD** on `main`
 with profile `ota`, a platform (or `all`), and a rollout (1 to 100, `100` by
@@ -11978,7 +11993,7 @@ dispatching again or re-running a failed job is safe:
 A disabled update does not count, so dispatching a rolled back commit sends it
 again. An `ota` run waits for the one before it rather than cancelling it, and
 neither a merge nor a store build cancels one. GitHub keeps only one waiting
-run per group, though: a third dispatch replaces the one still waiting, so
+job per group, though: a third dispatch replaces the one still waiting, so
 check that one asked for nothing the newer one does not.
 
 A lookup that fails, or answers anything but one build or none, fails the run;
@@ -11989,7 +12004,7 @@ update job waits for Test, then for the backend
 (`.github/scripts/wait-for-backend.sh`): the **Supabase Preview** check on this
 commit, and a successful `cloudflare.yml` run on `main` that includes the newest
 change to `apps/cloudflare` (its schema job and every Worker's deploy). That
-change may be an earlier push whose own release the next one cancelled, so the
+change may be an earlier push whose own release stood down for the next one, so the
 run is found from GitHub Actions rather than from the commit being deployed. So the deploy order
 holds even though an update is out in minutes. It pulls the EAS `production` environment into
 `.env.local` before bundling, because Babel inlines every `EXPO_PUBLIC_` value and

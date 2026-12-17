@@ -121,12 +121,12 @@ check_cloudflare() {
       fi
       job_line=$answer
       if [ "$job_line" = success ]; then verdict=ok; break; fi
-      ended="the schema job of cloudflare.yml on ${sha:0:7}: ${job_line:-did not run}"
+      [ -n "$ended" ] || ended="the schema job of cloudflare.yml on ${sha:0:7}: ${job_line:-did not run}"
     elif [ "$conclusion" = success ]; then
       verdict=ok
       break
     else
-      ended="cloudflare.yml on ${sha:0:7}: $conclusion"
+      [ -n "$ended" ] || ended="cloudflare.yml on ${sha:0:7}: $conclusion"
     fi
   done <<< "$runs"
 
@@ -201,6 +201,10 @@ while :; do
   fi
   if [ "$(date +%s)" -ge "$deadline" ]; then
     echo "::error::Still waiting after $timeout seconds: ${states[*]}"
+    case "${states[*]}" in
+      *"no cloudflare.yml run on main includes"*)
+        echo "::error::GitHub may not have started cloudflare.yml for that change at all: its path filter reads only a push's first 300 files. Deploy the change with a new push that touches it, then re-run this job." ;;
+    esac
     exit 1
   fi
   echo "Waiting: ${states[*]}"

@@ -266,3 +266,51 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
   assert.equal(plugin?.[1]?.channel, 'production')
   assert.equal(plugin?.[1]?.publicKeyPath, './keys/public-key.pem', 'bundles stay signed')
 })
+
+test('deploy.yml decides from NON_APP_PATHS which pushes reach the app', () => {
+  // A push that changes only these paths cuts no store build, and `plan` uses
+  // the same list to tell whether main has moved past a commit with an app
+  // change, in which case that commit's run stands down for the newer one.
+  // The push trigger has no path filter: GitHub reads only the first 300
+  // changed files against one, so a big push with an app change could start
+  // no run while the run before it stood down for that change.
+  const workflow = read('.github/workflows/deploy.yml')
+  const push = workflow.slice(
+    workflow.indexOf('\n  push:\n'),
+    workflow.indexOf('\n  pull_request:\n'),
+  )
+  assert.doesNotMatch(
+    push,
+    /^ {4}paths(-ignore)?:/m,
+    'no path filter on push; plan classifies the diff',
+  )
+  const pattern = workflow.match(/^ {2}NON_APP_PATHS: '([^']+)'$/m)?.[1]
+  assert.ok(pattern, 'deploy.yml sets NON_APP_PATHS in its top-level env')
+  const nonApp = new RegExp(pattern)
+  for (const path of [
+    'apps/cloudflare/workers/ota/src/index.ts',
+    'apps/web/src/app/page.tsx',
+    'apps/app-studio/scenes/a.ts',
+    '.github/workflows/deploy.yml',
+    '.githooks/pre-push',
+    '.agents/skills/a/SKILL.md',
+    '.claude/settings.json',
+    '.codex/config.toml',
+    'scripts/repo-rules.test.mjs',
+    'README.md',
+    'apps/mobile/notes.md',
+  ]) {
+    assert.match(path, nonApp, `${path} cannot reach the app, so it must cut no store build`)
+  }
+  for (const path of [
+    'apps/mobile/app.json',
+    'apps/mobile/scripts/a.mjs',
+    'apps/supabase/schemas/a.sql',
+    'packages/a/b.ts',
+    'patches/a.patch',
+    'pnpm-lock.yaml',
+    'package.json',
+  ]) {
+    assert.doesNotMatch(path, nonApp, `NON_APP_PATHS must not match ${path}, which reaches the app`)
+  }
+})
