@@ -340,8 +340,9 @@ jobs:
       # A push cuts a store build only when it changes something outside
       # NON_APP_PATHS. The push's own range (it may hold several commits),
       # fetched without blobs; when that cannot be read, it counts as an app
-      # change, so an unreadable diff always builds. Each grep writes to a file
-      # rather than a pipe: under pipefail a reader that stops early hands its
+      # change, so an unreadable diff always builds. core.quotePath=false, or
+      # git quotes a non-ASCII path and no NON_APP_PATHS prefix matches it.
+      # Each grep writes to a file rather than a pipe: under pipefail a reader that stops early hands its
       # writer's SIGPIPE to the `if` on a big diff, which reads as "no app
       # change" (Money2Time lost a release to that once).
       - name: Classify the push
@@ -354,7 +355,7 @@ jobs:
           set -uo pipefail
           if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
             || ! git fetch --quiet --depth=1 --filter=blob:none origin "$BEFORE" \
-            || ! git diff --name-only --no-renames "$BEFORE" HEAD > "$RUNNER_TEMP/changed.txt"; then
+            || ! git -c core.quotePath=false diff --name-only --no-renames "$BEFORE" HEAD > "$RUNNER_TEMP/changed.txt"; then
             echo "The push's changes could not be read; treating it as an app change."
             echo "app=true" >> "$GITHUB_OUTPUT"
             exit 0

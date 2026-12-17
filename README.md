@@ -10822,8 +10822,9 @@ Until November 2026 Cloudflare Workers Builds deployed the site from
 repository any more.
 
 Every change lands through a pull request, and merging to `main` is the deploy.
-`deploy.yml` ignores `apps/web/**`, so a website-only change neither runs the
-app's test job nor starts a store build. `pnpm --filter @ricecal/web run deploy`
+A website-only pull request skips `deploy.yml` (its `pull_request` filter), and a
+website-only merge starts no store build (`NON_APP_PATHS`), though the merge
+still runs its Test job. `pnpm --filter @ricecal/web run deploy`
 does the same as the production job from a laptop, for when Actions is
 unavailable; it uses your `cf` login (`pnpm --filter @ricecal/web exec cf auth
 login`) or `CLOUDFLARE_API_TOKEN`.
@@ -11173,8 +11174,8 @@ diagnostics, session replay and product analytics, and no advertising SDK on eit
 `apps/app-studio` (package `@ricecal/app-studio`) is a Next.js studio that
 builds RiceCal's localized App Store and Play Store assets and pushes them
 straight to App Store Connect and Google Play. It runs only on a laptop: nothing
-deploys it, and `deploy.yml` ignores `apps/app-studio/**`, so a studio-only
-merge starts no store build. Until November 2026 it was its own repository,
+deploys it, and `deploy.yml` counts `apps/app-studio/**` as outside the app
+(`NON_APP_PATHS`), so a studio-only merge starts no store build. Until November 2026 it was its own repository,
 `NelsonGan/ricecal-screenshots-creator`. Paths in this section are relative to
 `apps/app-studio` unless they start with `apps/`.
 
@@ -11813,9 +11814,9 @@ typecheck and dry-run bundle and `deploy.yml`'s Test job, and no Worker version 
 uploaded for it. To try a Worker change against the real catalogue before
 merge, upload a version by hand (see [By hand](#by-hand)).
 
-`deploy.yml`'s push trigger ignores `apps/cloudflare`, so a Worker change
-cannot archive and submit a new binary for a change the app never sees.
-The trade is that the two filters have to stay opposites.
+`deploy.yml` counts `apps/cloudflare` as outside the app (`NON_APP_PATHS`), so
+a Worker change cannot archive and submit a new binary for a change the app
+never sees.
 
 **Everything shares one D1 database**, including any version uploaded by hand.
 There is one copy of the catalogue, it is 257 MB, and callers cannot submit
