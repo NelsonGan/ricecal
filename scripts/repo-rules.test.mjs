@@ -251,7 +251,7 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
   const manage = read('.github/workflows/ota.yml')
   assert.match(manage, /^on:\n {2}workflow_dispatch:\n(?: {4}.*\n|\n)*(?! )/m)
   assert.doesNotMatch(manage, /^ {2}(push|pull_request|schedule|workflow_run):/m)
-  assert.match(manage, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m)
+  assert.match(manage, /if: github\.ref != 'refs\/heads\/main'\n(?: {8}.*\n)*? {10}exit 1\n/)
   assert.match(manage, /^ {4}environment: ota$/m)
   assert.doesNotMatch(manage, /\b(hu|hot-updater)\s+deploy\b/)
 

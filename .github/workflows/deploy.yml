@@ -103,7 +103,7 @@ on:
         type: string
         default: ''
       submit:
-        description: Submit the build to the store (off builds only, and may run from any branch)
+        description: 'Submit the build to the store. Off: build only, which may run from any branch'
         type: boolean
         default: true
 
@@ -974,24 +974,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/wait-for-jobs.sh Test
 
-      - name: Submit build
-        if: env.WILL_SUBMIT == 'true'
-        working-directory: apps/mobile
-        run: |
-          eas submit \
-            --platform ${{ matrix.platform }} \
-            --profile ${{ matrix.profile }} \
-            --path ${{ steps.output.outputs.file }} \
-            --non-interactive
-
-      # The submitted binary goes to `register`, which records it for updates
-      # in the `ota` environment, so this job never holds the OTA server's
-      # credentials. Sealed first (.github/scripts/store-build-handoff.sh):
+      # The binary goes to `register`, which records it for updates in the
+      # `ota` environment, so this job never holds the OTA server's
+      # credentials. Sealed (.github/scripts/store-build-handoff.sh) because
       # this repository is public, and anyone signed in to GitHub can download
-      # its run artifacts. Only after a submit that succeeded: registered
-      # before it, a build the store never took would let an `ota` dispatch
-      # target a binary nobody has.
-      - name: Seal the submitted build for registration
+      # its run artifacts. Kept before the submit, so a submit that succeeded
+      # always has its binary; `register` imports it only when this job's
+      # "Submit build" step succeeded, so a build the store never took is never
+      # registered.
+      - name: Seal the build for registration
         if: env.WILL_SUBMIT == 'true'
         run: .github/scripts/store-build-handoff.sh seal "apps/mobile/${{ steps.output.outputs.file }}" "$RUNNER_TEMP/handoff"
 
@@ -1003,6 +994,19 @@ jobs:
           path: ${{ runner.temp }}/handoff
           retention-days: 3
           if-no-files-found: error
+          # "Re-run failed jobs" seals the rebuilt binary under the same name.
+          overwrite: true
+
+      # `register` finds this step by its name.
+      - name: Submit build
+        if: env.WILL_SUBMIT == 'true'
+        working-directory: apps/mobile
+        run: |
+          eas submit \
+            --platform ${{ matrix.platform }} \
+            --profile ${{ matrix.profile }} \
+            --path ${{ steps.output.outputs.file }} \
+            --non-interactive
 
   # Tells the OTA server each submitted binary's native fingerprint is in the
   # store (`native-build import`), which is what lets an `ota` dispatch reach
@@ -1035,31 +1039,28 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.store) }}
     steps:
-      # The artifact exists only when this platform's build was submitted. A
-      # missing one skips registration when a build failed (it may be the
-      # other platform's), but fails the job when every build succeeded (a
-      # re-run after the artifact expired, say); one that exists but cannot be
-      # fetched fails it too, so a submitted build is never silently left
-      # unregistered.
+      # Registers exactly the builds that were submitted: this platform's
+      # store build job is read back, and only a "Submit build" step that
+      # succeeded counts (the latest attempt of each job, so "Re-run failed
+      # jobs" sees the build it re-ran). A submitted build whose sealed copy is
+      # missing, expired or cannot be downloaded fails the job, so a binary in
+      # the store is never silently left unregistered.
       - name: Fetch the sealed build
         id: artifact
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: store-build-${{ matrix.platform }}
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          JOB: Production · App (${{ matrix.label }} · ${{ matrix.profile }})
         run: |
           set -uo pipefail
           for attempt in 1 2 3 4 5; do
-            if names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].name'); then break; fi
-            [ "$attempt" -eq 5 ] && { echo "::error::Could not list this run's artifacts."; exit 1; }
+            if submitted=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
+                --jq '[.jobs[] | select(.name == env.JOB) | .steps[] | select(.name == "Submit build") | .conclusion] | first // "none"'); then break; fi
+            [ "$attempt" -eq 5 ] && { echo "::error::Could not read this run's jobs."; exit 1; }
             sleep 10
           done
-          if ! grep -qx "$NAME" <<<"$names"; then
-            if [ "$DEPLOY_RESULT" = success ]; then
-              echo "::error::Every store build succeeded but $NAME is missing (expired?), so the submitted build is not registered. Import it by hand (README: Over-the-air updates), or cut a new store build."
-              exit 1
-            fi
-            echo "No $NAME artifact: this platform's build was not submitted, so there is nothing to register."
+          if [ "$submitted" != success ]; then
+            echo "$JOB did not submit a build (Submit build: $submitted), so there is nothing to register."
             echo "found=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -1071,7 +1072,7 @@ jobs:
             rm -rf "$RUNNER_TEMP/sealed"
             sleep 15
           done
-          echo "::error::$NAME exists but could not be downloaded."
+          echo "::error::The ${{ matrix.platform }} build went to the store, but $NAME could not be downloaded (expired after 3 days?), so it is not registered. Import it by hand (README: Over-the-air updates, \"What a merge ships\"), or cut a new store build."
           exit 1
 
       - if: steps.artifact.outputs.found == 'true'

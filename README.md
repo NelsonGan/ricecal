@@ -11735,8 +11735,7 @@ job and stops if it fails. The Supabase half happens on merge as well, through
 the Supabase GitHub integration rather than a workflow in this repo: production's
 default branch tracks git `main`, so a merge applies new migrations and then
 redeploys every edge function, within a minute or so. The app ships from the same
-merge when the native side changed, as a store build, which takes far longer
-than that. An over-the-air update is dispatched by hand, and is minutes, so it
+merge as a store build, which takes far longer than that. An over-the-air update is dispatched by hand, and is minutes, so it
 waits for this commit's Cloudflare deploy and the
 Supabase integration's check before it goes out (`wait-for-backend.sh`; see
 [Over-the-air updates](#over-the-air-updates)). `supabase functions deploy` is
@@ -12221,9 +12220,10 @@ has eleven others (certificate pins in its dependencies), so 1.2.5 refuses every
 Android store build. The patch lets the caller name the fingerprint in
 `HOT_UPDATER_IMPORT_FINGERPRINT`; when it does, that is the only fingerprint
 import accepts, on either platform, and only when the binary contains it, so a
-build made from other native inputs is refused rather than registered. CI sets
-it from `hot-updater fingerprint hash -p <platform>`, the command the native
-build ran to embed it, and checks the registered build carries it. On an upgrade, check whether the release
+build made from other native inputs is refused rather than registered. CI's
+Register job sets it from the committed `apps/mobile/fingerprint.json` (which
+`pnpm check` keeps current, and which the native build embeds), and checks the
+registered build carries it. On an upgrade, check whether the release
 reads the fingerprint some other way, and drop the patch if it does; otherwise
 `pnpm patch` it again, as pnpm refuses a patch that no longer applies.
 
@@ -12232,10 +12232,9 @@ reads the fingerprint some other way, and drop the patch if it does; otherwise
 Production never received an EAS update (the `production` branch is empty; only
 the old pull request previews published any), so the store builds made with
 `expo-updates`, 1.5.0 and everything before it, lose nothing: they keep running
-the JavaScript they shipped with until people update from the store. The first
-merge after the switch has no registered build, so it cuts store builds for both
-platforms; their submits register the first fingerprints, and from then on an
-`ota` dispatch can reach them.
+the JavaScript they shipped with until people update from the store. Every app
+merge cuts store builds for both platforms, and their submits register their
+fingerprints; from then on an `ota` dispatch can reach them.
 
 ## Testing
 
