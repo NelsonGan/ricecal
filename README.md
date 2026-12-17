@@ -11941,13 +11941,25 @@ find`):
 An `ota` dispatch asks the same question and runs **Production · Update** for
 each platform found: the JavaScript goes out as an update, signed, offered to
 the rollout's share of devices. A platform with no store build for this
-fingerprint fails the run, since an update would reach nobody. A platform
-that already has an enabled update from the same commit is skipped
-(`.github/scripts/ota-pending.sh`), so dispatching again or re-running a failed
-job never sends the same commit twice; to change a sent update's rollout, use
-`bundle update` below. A disabled one does not count, so dispatching a rolled
-back commit sends it again. An `ota` run waits for the one before it rather
-than cancelling it, and neither a merge nor a store build cancels one.
+fingerprint fails the run, since an update would reach nobody.
+
+Both Plan and the deploy itself compare the commit with the newest enabled
+update on `production` for each platform (`.github/scripts/ota-pending.sh`), so
+dispatching again or re-running a failed job is safe:
+
+| Newest enabled update | What the dispatch does |
+|---|---|
+| None, or from an older commit this one includes | Sends it |
+| This commit, at the rollout asked for | Skips it: already sent |
+| This commit, at another rollout | Fails: change the rollout with `bundle update` below instead |
+| From a commit this one does not include | Fails: it would take phones back to older code. Dispatch the newest `main` |
+| Not sent by CI (no commit in its message) | Fails: send by hand or disable it |
+
+A disabled update does not count, so dispatching a rolled back commit sends it
+again. An `ota` run waits for the one before it rather than cancelling it, and
+neither a merge nor a store build cancels one. GitHub keeps only one waiting
+run per group, though: a third dispatch replaces the one still waiting, so
+check that one asked for nothing the newer one does not.
 
 A lookup that fails, or answers anything but one build or none, fails the run;
 it never reads as "not found". Before it, Plan waits for the newest D1 schema

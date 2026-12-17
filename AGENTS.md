@@ -27,8 +27,7 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
 - **Never push a hot update unasked.** Unless the user asks for it in this
   conversation, do not run `hot-updater deploy`, change a bundle's rollout,
   enable, promote or force-update a bundle, or dispatch `deploy.yml` with
-  `ota`, which is the only way an update reaches `production`; a merge never
-  sends one. When asked to try an update on a device, deploy to a
+  `ota`, which is the only way CI sends one; a merge never does. When asked to try an update on a device, deploy to a
   channel no store build uses, such as `ota-test`, never to `production`.
 - **The database is declarative.** Edit `apps/supabase/schemas/*.sql` and run
   `pnpm db:diff <name>`. Never hand-write a migration or apply SQL through a

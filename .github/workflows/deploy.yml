@@ -104,8 +104,9 @@ on:
 # started by hand, so a merge landing behind it must not stop it halfway
 # through a deploy, and it must not cancel a store build forty minutes in.
 # A second one waits for the first; a third replaces the one waiting, since
-# GitHub keeps one waiting run per group. A commit already sent is not sent
-# again (`ota-pending.sh`). A store build and an update can run together: one
+# GitHub keeps one waiting run per group, so check that the replaced one asked
+# for nothing the third does not. A commit already sent is not sent again, and
+# one older than what phones have is refused (`ota-pending.sh`). A store build and an update can run together: one
 # registers a binary, the other sends JavaScript to the binaries already
 # registered.
 concurrency:
@@ -333,6 +334,8 @@ jobs:
         env:
           HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
           HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN || '' }}
+          # For an `ota` dispatch's check against what phones already have.
+          ROLLOUT: ${{ inputs.rollout }}
         run: |
           .github/scripts/release-plan.sh \
             "${{ github.event_name == 'push' && 'push' || 'dispatch' }}" \
@@ -966,18 +969,18 @@ jobs:
             --non-interactive
 
       # Tells the OTA server this native fingerprint is in the store, which is
-      # what makes the next merge with the same native interface an update
-      # instead of another store build (`plan`). It also makes the binary's own
-      # bundle the base the next update patches from, so a fresh install
-      # downloads a patch rather than the whole bundle.
+      # what lets an `ota` dispatch reach this binary, and what makes the next
+      # merges with the same native interface cut no store build (`plan`). It
+      # also makes the binary's own bundle the base the next update patches
+      # from, so a fresh install downloads a patch rather than the whole bundle.
       #
       # Only after a submit that succeeded. Registered before it, a build the
-      # store never took would turn the next merges into updates that reach
-      # nobody, and the native change would wait for somebody to notice. If
-      # this step fails after a good submit, run it again ("Re-run failed
-      # jobs" builds again; README: Over-the-air updates has the command by
-      # hand): until it runs, merges keep going to the store, which is slow
-      # but correct.
+      # store never took would make the next merges release nothing, and the
+      # native change would wait, unshipped, for somebody to notice. If this
+      # step fails after a good submit, run it again ("Re-run failed jobs"
+      # builds again; README: Over-the-air updates has the command by hand).
+      # Importing a build twice changes nothing. Until it runs, merges keep
+      # going to the store, which is slow but correct.
       #
       # `--channel` because Android's manifest names the channel as a string
       # resource, which import cannot read, and it is `production` for every
@@ -1144,8 +1147,10 @@ jobs:
           set -euo pipefail
           # `ota-pending.sh` finds a sent update by this suffix.
           message="$(git log -1 --format=%s) (${GITHUB_SHA::7})"
-          # Only the platforms this commit has not been sent to yet, so a
-          # repeated dispatch or a re-run sends nothing twice.
+          # Plan checked this too, but "Re-run failed jobs" does not run Plan
+          # again, and another dispatch may have deployed since. Only the
+          # platforms this commit has not been sent to; refuses one where a
+          # newer update is out, which this one would replace.
           PLATFORMS=$(../../.github/scripts/ota-pending.sh "$PLATFORMS")
           if [ -z "$PLATFORMS" ]; then
             echo "This commit's update is already out on every platform asked for; nothing to send."

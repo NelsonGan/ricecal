@@ -27,6 +27,9 @@
 #
 # A dispatch builds what it was asked for: `production` builds for the store,
 # `ota` deploys over the air and fails if there is no store build to reach.
+# An `ota` dispatch then drops each platform that already has this commit's
+# update, and refuses one that has a newer one (`ota-pending.sh`), so a
+# repeat stops here rather than after the update job's waits.
 # `development` never comes here.
 set -euo pipefail
 
@@ -95,6 +98,14 @@ for p in "${platforms[@]}"; do
     store+=("$(store_entry "$p")")
   fi
 done
+
+if [ "$event" = dispatch ] && [ "${#ota[@]}" -gt 0 ]; then
+  if ! pending=$(cd apps/mobile && ../../.github/scripts/ota-pending.sh "${ota[*]}"); then exit 1; fi
+  read -r -a ota <<< "$pending"
+  if [ "${#ota[@]}" -eq 0 ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "### Nothing sent: this commit's update is already out on every platform asked for" >> "$GITHUB_STEP_SUMMARY"
+  fi
+fi
 
 # Said where the run's page shows it, so a merge that released nothing does
 # not read as a release that went missing.

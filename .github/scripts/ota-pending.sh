@@ -1,39 +1,79 @@
 #!/usr/bin/env bash
-# Prints the platforms this commit has not yet been sent to as an update, so a
-# second `ota` dispatch of the same commit, or "Re-run failed jobs" after a
-# deploy that succeeded and a later step that failed, sends nothing twice. A
-# repeated bundle is a new bundle id: every phone would download it again.
+# Prints the platforms this commit's update should still be sent to, and
+# refuses one that would be wrong to send. Run by Plan, to stop a repeated
+# dispatch before its waits, and by Deploy, right before it deploys, because
+# "Re-run failed jobs" on the update job does not run Plan again.
 #
 #   ota-pending.sh <ios android|ios|android>
 #
-# Run from apps/mobile with the OTA server's D1 credentials. Reads only.
+# Run from apps/mobile with the OTA server's D1 credentials, ROLLOUT and
+# GITHUB_SHA set, and the history fetched. Reads only.
 #
-# "Sent" is an enabled release on `production` for the platform whose message
-# ends in this commit's "(<sha7>)", which is how the Deploy step writes it. A
-# disabled one does not count: dispatching a rolled-back commit again is a
-# deliberate re-release. A lookup that fails fails the step, rather than read
-# as "not sent" and deploy twice.
+# Per platform it looks at the newest enabled release on `production`, the
+# one phones get, whose message ends in its commit's "(<sha7>)" as the Deploy
+# step writes it:
+#
+#   none, or an older commit this one descends from   send
+#   this commit, at this rollout                       skip: already sent, so
+#                                                      a repeat sends nothing
+#   this commit, at another rollout                    refuse: that is
+#                                                      `bundle update`'s job
+#   a commit this one does not descend from            refuse: a newer update
+#                                                      is out, and this would
+#                                                      take phones back
+#   no commit in the message                           refuse: not CI's, so its
+#                                                      order is unknown
+#
+# The last three fail the run with what to do instead. A disabled release does
+# not count, so a commit whose update was rolled back can be sent again on
+# purpose. A lookup that fails fails the run too, rather than read as "nothing
+# sent" and send twice.
 set -euo pipefail
 
-marker="(${GITHUB_SHA::7})"
+case "${ROLLOUT:-}" in
+  [1-9] | [1-9][0-9] | 100) ;;
+  *) echo "::error::rollout must be a whole number from 1 to 100 (got \"${ROLLOUT:-}\")." >&2; exit 1 ;;
+esac
+
 pending=()
 for p in $1; do
-  if ! releases=$(npx --no-install hot-updater bundle list -c production -p "$p" --limit 50 --json); then
-    echo "::error::Could not list the $p releases on production, so this run cannot tell whether this commit was already sent." >&2
+  if ! releases=$(npx --no-install hot-updater bundle list -c production -p "$p" --limit 100 --json); then
+    echo "::error::Could not list the $p releases on production, so this run cannot tell what phones already have." >&2
     exit 1
   fi
-  if ! sent=$(jq -er --arg marker "$marker" '
+  # The newest enabled release, as "<id> <rollout cohorts of 1000> <message>",
+  # or nothing. The list is newest first (release ids are time-ordered).
+  if ! newest=$(jq -er '
       if type != "array" then error("not a list") else
-        [.[] | select((.enabled == true or .enabled == 1) and ((.message // "") | endswith($marker)))]
-        | if length == 0 then "" else (.[0] | "\(.id) at \(.rollout_cohort_count / 10)%") end
+        [.[] | select(.enabled == true or .enabled == 1)] | first
+        | if . == null then "" else "\(.id) \(.rollout_cohort_count) \(.message // "")" end
       end' <<< "$releases"); then
     echo "::error::The $p release list was not a list: $releases" >&2
     exit 1
   fi
-  if [ -n "$sent" ]; then
-    echo "::notice::$p already has this commit's update ($sent), so it is not sent again. To change its rollout, see README: Over-the-air updates, \"Rolling out and rolling back\"." >&2
-  else
+  if [ -z "$newest" ]; then
     pending+=("$p")
+    continue
   fi
+  read -r id cohorts message <<< "$newest"
+  if [[ ! "$message" =~ \(([0-9a-f]{7})\)$ ]]; then
+    echo "::error::The $p update phones get ($id) was not sent by CI (its message names no commit), so this run cannot tell whether it is newer than this commit. Disable it or send this one by hand (README: Over-the-air updates)." >&2
+    exit 1
+  fi
+  sent=${BASH_REMATCH[1]}
+  if [ "$sent" = "${GITHUB_SHA::7}" ]; then
+    if [ "$cohorts" = "$((ROLLOUT * 10))" ]; then
+      echo "::notice::$p already has this commit's update ($id at $ROLLOUT%), so it is not sent again." >&2
+      continue
+    fi
+    echo "::error::$p already has this commit's update ($id) at $((cohorts / 10))%, not the $ROLLOUT% asked for. Sending it again would be a new download for every phone: change the rollout of $id instead (README: Over-the-air updates, \"Rolling out and rolling back\")." >&2
+    exit 1
+  fi
+  if ! commit=$(git rev-parse --quiet --verify "$sent^{commit}") \
+      || ! git merge-base --is-ancestor "$commit" "$GITHUB_SHA"; then
+    echo "::error::The $p update phones get ($id) is from $sent, which this commit (${GITHUB_SHA::7}) does not include, so sending this one would take them back to older code. Dispatch the newest main instead." >&2
+    exit 1
+  fi
+  pending+=("$p")
 done
 echo "${pending[*]-}"
