@@ -103,7 +103,9 @@ on:
 # An `ota` dispatch has a group of its own too, and is never cancelled: it is
 # started by hand, so a merge landing behind it must not stop it halfway
 # through a deploy, and it must not cancel a store build forty minutes in.
-# Two of them queue. A store build and an update can run together: one
+# A second one waits for the first; a third replaces the one waiting, since
+# GitHub keeps one waiting run per group. A commit already sent is not sent
+# again (`ota-pending.sh`). A store build and an update can run together: one
 # registers a binary, the other sends JavaScript to the binaries already
 # registered.
 concurrency:
@@ -1140,7 +1142,15 @@ jobs:
           OTA_SOURCE_MAPS: required
         run: |
           set -euo pipefail
+          # `ota-pending.sh` finds a sent update by this suffix.
           message="$(git log -1 --format=%s) (${GITHUB_SHA::7})"
+          # Only the platforms this commit has not been sent to yet, so a
+          # repeated dispatch or a re-run sends nothing twice.
+          PLATFORMS=$(../../.github/scripts/ota-pending.sh "$PLATFORMS")
+          if [ -z "$PLATFORMS" ]; then
+            echo "This commit's update is already out on every platform asked for; nothing to send."
+            exit 0
+          fi
           # Both platforms in one call commit in one transaction; one platform
           # when only it has a store build with this fingerprint.
           if [ "$PLATFORMS" = "ios android" ]; then platform_args=(); else platform_args=(-p "$PLATFORMS"); fi
