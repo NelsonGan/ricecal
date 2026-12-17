@@ -11735,8 +11735,9 @@ job and stops if it fails. The Supabase half happens on merge as well, through
 the Supabase GitHub integration rather than a workflow in this repo: production's
 default branch tracks git `main`, so a merge applies new migrations and then
 redeploys every edge function, within a minute or so. The app ships from the same
-merge, as a store build, which takes far longer than that, or as an over-the-air
-update, which is minutes and so waits for this commit's Cloudflare deploy and the
+merge when the native side changed, as a store build, which takes far longer
+than that. An over-the-air update is dispatched by hand, and is minutes, so it
+waits for this commit's Cloudflare deploy and the
 Supabase integration's check before it goes out (`wait-for-backend.sh`; see
 [Over-the-air updates](#over-the-air-updates)). `supabase functions deploy` is
 for a hotfix between merges. Make
@@ -11896,7 +11897,7 @@ it so test traffic never reaches PostHog and GA4 as production.
 
 | Path changed | What runs | Where it is described |
 |---|---|---|
-| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then per platform an over-the-air update when a store build has this commit's native fingerprint, otherwise a store build beside the check and the submit once both passed | [Over-the-air updates](#over-the-air-updates) |
+| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then per platform a store build beside the check and the submit once both passed, unless a store build already has this commit's native fingerprint. An over-the-air update is never sent by a merge, only by an `ota` dispatch | [Over-the-air updates](#over-the-air-updates) |
 | `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function | this section |
 | `apps/cloudflare/**` | `cloudflare.yml`: D1 schema, then the Workers | [The food catalogue](#the-food-catalogue) |
 | `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web`; no store build | [The website, Deployment](#the-website) |
@@ -11919,20 +11920,30 @@ submits the binaries.
 **The rule that comes first: an agent never pushes a hot update unasked.**
 Unless the person it works for asks in that conversation, it does not run
 `hot-updater deploy`, change a bundle's rollout, enable, promote or force-update
-a bundle, or dispatch `deploy.yml` with `ota` (AGENTS.md). A merge to `main` can
-ship an update to every phone, so this is the same rule as never merging or
-pushing to `main` unasked.
+a bundle, or dispatch `deploy.yml` with `ota` (AGENTS.md).
 
 ### What a merge ships
 
-`deploy.yml`'s **Release · Plan** asks HotUpdater, per platform, whether a store
-build with this commit's native fingerprint is registered on `production`
-(`.github/scripts/release-plan.sh`, `hot-updater native-build find`):
+**A merge never sends an update.** Updates go out only by hand, from the
+Actions tab: run **CI / CD** on `main` with profile `ota`, a platform (or
+`all`), and a rollout (1 to 100, `100` by default).
+
+On a merge, `deploy.yml`'s **Release · Plan** asks HotUpdater, per platform,
+whether a store build with this commit's native fingerprint is registered on
+`production` (`.github/scripts/release-plan.sh`, `hot-updater native-build
+find`):
 
 | Found | What runs |
 |---|---|
-| Yes | **Production · Update**: the JavaScript goes out as an update, signed, offered to every device (a dispatch can ask for fewer). No store build |
-| No (a native change, or the first run) | **Production · App**: the store build and submit, as before. After a submit that succeeded, **Register the build for updates** runs `native-build import`, so the next merge with the same fingerprint is an update |
+| Yes | Nothing. The change reaches phones when somebody dispatches `ota`, or with the next store build. The run's summary says so |
+| No (a native change, or the first run) | **Production · App**: the store build and submit, as before. After a submit that succeeded, **Register the build for updates** runs `native-build import`, so a later `ota` dispatch can reach it |
+
+An `ota` dispatch asks the same question and runs **Production · Update** for
+each platform found: the JavaScript goes out as an update, signed, offered to
+the rollout's share of devices. A platform with no store build for this
+fingerprint fails the run, since an update would reach nobody. Dispatches of
+`ota` queue rather than cancel each other, and neither a merge nor a store
+build cancels one.
 
 A lookup that fails, or answers anything but one build or none, fails the run;
 it never reads as "not found". Before it, Plan waits for the newest D1 schema
@@ -11943,7 +11954,7 @@ update job waits for Test, then for the backend
 commit, and a successful `cloudflare.yml` run on `main` that includes the newest
 change to `apps/cloudflare` (its schema job and every Worker's deploy). That
 change may be an earlier push whose own release the next one cancelled, so the
-run is found from GitHub Actions rather than from this push. So the deploy order
+run is found from GitHub Actions rather than from the commit being deployed. So the deploy order
 holds even though an update is out in minutes. It pulls the EAS `production` environment into
 `.env.local` before bundling, because Babel inlines every `EXPO_PUBLIC_` value and
 an update has to carry exactly the store build's. Both the update job and the
@@ -12039,7 +12050,8 @@ seconds (the cache below); a phone acts on it at its next check, which is its
 next launch or its next return to the app after 30 minutes. It then moves to
 the newest older enabled bundle, or to the store build's own bundle when none is
 left, and reloads into it (a step back is always forced). A rollout started below
-100% is raised with `bundle update` on the same ID; nothing raises it by itself.
+100% (the `ota` dispatch's `rollout`) is raised with `bundle update` on the same
+ID; nothing raises it by itself.
 
 **Each scope's catalog holds every enabled release and is capped at 256 KiB.**
 A deploy that would pass it fails, naming the channel. The update job runs
@@ -12172,8 +12184,8 @@ the old pull request previews published any), so the store builds made with
 `expo-updates`, 1.5.0 and everything before it, lose nothing: they keep running
 the JavaScript they shipped with until people update from the store. The first
 merge after the switch has no registered build, so it cuts store builds for both
-platforms; their submits register the first fingerprints, and updates start
-from the merge after.
+platforms; their submits register the first fingerprints, and from then on an
+`ota` dispatch can reach them.
 
 ## Testing
 

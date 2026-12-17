@@ -28,10 +28,11 @@ things depending on the paths the diff touches. Say which ones apply, in plain
 words, wherever the reviewer will look before merging:
 
 - `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below:
-  `deploy.yml` ships the app on each platform, as an over-the-air update to
-  every phone on a store build with the same native fingerprint, or, when the
-  native side changed (`apps/mobile/fingerprint.json` moved), as a new store
-  build and submit. Say which, from whether the PR changes `fingerprint.json`.
+  when the native side changed (`apps/mobile/fingerprint.json` moved),
+  `deploy.yml` cuts a new store build and submits it. Otherwise the merge ships
+  nothing to phones: an over-the-air update goes out only when somebody
+  dispatches `deploy.yml` with `ota` afterwards. Say which, from whether the PR
+  changes `fingerprint.json`.
   Changes under `apps/supabase` also apply their migrations and redeploy every
   edge function.
 - `apps/cloudflare/**`: `cloudflare.yml` applies the D1 schema, then deploys the

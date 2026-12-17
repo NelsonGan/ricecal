@@ -71,9 +71,9 @@ straight to production, so several builds ship under one version number and
 "merged after the bump" no longer means "not in the store".
 
 Since the switch to HotUpdater (README: Over-the-air updates) a merge that
-changes no native input reaches phones as an over-the-air update instead of a
-store build, so people can have a change long before any store note mentions
-it. The note still describes the store build: everything merged since the last
+changes no native input cuts no store build; it reaches phones when somebody
+sends it as an over-the-air update by hand, so people can have a change long
+before any store note mentions it, or only with the next store build. The note still describes the store build: everything merged since the last
 note is in the next one, whether it already arrived over the air or not.
 `npx hot-updater bundle list -c production` in `apps/mobile` lists what went
 out that way; reading it is fine, changing a bundle is not part of this skill.
