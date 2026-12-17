@@ -7,11 +7,22 @@ export type LogPanel = 'camera' | 'describe' | 'search'
 const storage = createMMKV({ id: 'ricecal-logging' })
 const key = (userId: string) => `panel:${userId}`
 
+/** Choices made this run that a full disk would not let us write down. */
+const unsaved = new Map<string, LogPanel>()
+
 export function storedLogPanel(userId: string): LogPanel {
-  const value = storage.getString(key(userId))
+  const value = unsaved.get(userId) ?? storage.getString(key(userId))
   return value === 'camera' || value === 'describe' || value === 'search' ? value : 'camera'
 }
 
 export function storeLogPanel(userId: string, panel: LogPanel): void {
-  storage.set(key(userId), panel)
+  try {
+    storage.set(key(userId), panel)
+    unsaved.delete(userId)
+  } catch {
+    // MMKV throws from `set` when the phone has no room left, and the log
+    // sheet calls this from an effect each time it opens, where a throw takes
+    // the sheet down. Held for this run instead.
+    unsaved.set(userId, panel)
+  }
 }

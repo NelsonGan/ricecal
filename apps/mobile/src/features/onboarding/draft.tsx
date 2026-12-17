@@ -139,7 +139,14 @@ export function OnboardingDraftProvider({ children, userId }: OnboardingDraftPro
   const patch = useCallback((next: OnboardingDraft) => {
     setDraft((current) => {
       const merged = { ...current, ...next }
-      storage.set(KEY, JSON.stringify(merged))
+      try {
+        storage.set(KEY, JSON.stringify(merged))
+      } catch {
+        // MMKV throws from `set` when the phone has no room left, and every
+        // step's Continue lands here, so a throw closed the app on each
+        // question. The answers stay in state for this run; only a relaunch
+        // mid-onboarding loses them.
+      }
       return merged
     })
   }, [])
