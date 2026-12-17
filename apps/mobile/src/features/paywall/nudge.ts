@@ -104,10 +104,7 @@ export function milestoneDue(
     targetKg: number
   },
 ): Milestone | null {
-  if (
-    facts.streakDays >= facts.streakGoal &&
-    !milestoneMarked(userId, 'nudge_streak')
-  )
+  if (facts.streakDays >= facts.streakGoal && !milestoneMarked(userId, 'nudge_streak'))
     return 'nudge_streak'
   if (
     facts.weighIns &&
