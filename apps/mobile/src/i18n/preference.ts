@@ -20,6 +20,9 @@ const storage = createMMKV({ id: 'ricecal-language' })
 
 const KEY = 'language'
 
+/** A choice made this run that a full disk would not let us write down. */
+let unsaved: Language | null = null
+
 /**
  * Null when nobody has chosen yet, which is what the first launch turns on: the
  * device's language is then the preselection rather than the answer.
@@ -28,10 +31,19 @@ const KEY = 'language'
  * wrote it and a dropped language has no bundle here.
  */
 export function storedLanguage(): Language | null {
+  if (unsaved) return unsaved
   const stored = storage.getString(KEY)
   return isLanguage(stored) ? stored : null
 }
 
 export function storeLanguage(language: Language): void {
-  storage.set(KEY, language)
+  try {
+    storage.set(KEY, language)
+    unsaved = null
+  } catch {
+    // MMKV throws from `set` when the phone has no room left, and this runs
+    // from a tap (onboarding's Continue), where a throw closes the app. Held
+    // for this run instead; the next launch opens in the last saved language.
+    unsaved = language
+  }
 }

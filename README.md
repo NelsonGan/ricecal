@@ -1294,7 +1294,9 @@ notification or a widget.
 The log sheet remembers its last nonempty option, Snap, Describe or Search, in
 MMKV per account on this phone. A fresh account starts with Snap; reopening the
 sheet or relaunching the app restores the choice without waiting for a request.
-Closing an option leaves it remembered. An explicit `?panel=` link takes
+On a full disk the write fails and the choice is kept for that run only, as the
+language, the theme and the onboarding answers are; a throw there took the sheet
+down. Closing an option leaves it remembered. An explicit `?panel=` link takes
 precedence, including the legacy barcode, label and recipes handoffs, and its
 opened option becomes the next default. No Supabase preference is added.
 
