@@ -435,12 +435,13 @@ export default function MeScreen() {
           >
             {t('profile:home.signOut')}
           </Button>
-          {/* What support asks for first. Under Sign out, small and muted, where
-            apps keep it: nobody comes to this screen to read it. */}
           {appVersion ? (
-            <Text variant="caption" className="self-center" selectable>
-              {t('profile:home.version', { version: appVersion })}
-            </Text>
+            <View className="mt-2 flex-row items-center self-center gap-2 rounded-full border border-line bg-surface px-4 py-2">
+              <Icon set="ui" name="tag" size={16} tintColor={colors.pandanInk} />
+              <Text variant="caption" className="shrink text-center" selectable>
+                {t('profile:home.version', { version: appVersion })}
+              </Text>
+            </View>
           ) : null}
         </View>
       </Aside>
