@@ -1153,6 +1153,7 @@ export const zhHant = {
       help: '說明中心',
       rate: '為 RiceCal 評分',
       signOut: '登出',
+      version: '版本 {{version}}',
     },
 
     account: {

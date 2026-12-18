@@ -1153,6 +1153,7 @@ export const zhHans = {
       help: '帮助中心',
       rate: '给 RiceCal 评分',
       signOut: '退出登录',
+      version: '版本 {{version}}',
     },
 
     account: {

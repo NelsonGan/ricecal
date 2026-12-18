@@ -1177,6 +1177,7 @@ export const fil = {
       help: 'Tulong',
       rate: 'I-rate ang RiceCal',
       signOut: 'Mag-sign out',
+      version: 'Bersyon {{version}}',
     },
 
     account: {

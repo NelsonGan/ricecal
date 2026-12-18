@@ -1160,6 +1160,7 @@ export const vi = {
       help: 'Trung tâm trợ giúp',
       rate: 'Đánh giá RiceCal',
       signOut: 'Đăng xuất',
+      version: 'Phiên bản {{version}}',
     },
 
     account: {

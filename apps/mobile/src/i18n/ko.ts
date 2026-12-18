@@ -1152,6 +1152,7 @@ export const ko = {
       help: '고객 지원',
       rate: 'RiceCal 평가하기',
       signOut: '로그아웃',
+      version: '버전 {{version}}',
     },
 
     account: {

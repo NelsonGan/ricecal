@@ -1160,6 +1160,7 @@ export const ta = {
       help: 'உதவி மையம்',
       rate: 'RiceCal ஐ மதிப்பிடுங்கள்',
       signOut: 'வெளியேறு',
+      version: 'பதிப்பு {{version}}',
     },
 
     account: {

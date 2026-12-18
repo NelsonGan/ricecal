@@ -1167,6 +1167,7 @@ export const id = {
       help: 'Pusat bantuan',
       rate: 'Beri nilai RiceCal',
       signOut: 'Keluar',
+      version: 'Versi {{version}}',
     },
 
     account: {

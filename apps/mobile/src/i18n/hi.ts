@@ -1152,6 +1152,7 @@ export const hi = {
       help: 'मदद केंद्र',
       rate: 'RiceCal को रेटिंग दें',
       signOut: 'साइन आउट',
+      version: 'संस्करण {{version}}',
     },
 
     account: {

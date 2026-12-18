@@ -1160,6 +1160,7 @@ export const ja = {
       help: 'ヘルプセンター',
       rate: 'RiceCal を評価する',
       signOut: 'ログアウト',
+      version: 'バージョン {{version}}',
     },
 
     account: {

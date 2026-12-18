@@ -1149,6 +1149,7 @@ export const bn = {
       help: 'সহায়তা কেন্দ্র',
       rate: 'RiceCal রেটিং দিন',
       signOut: 'সাইন আউট',
+      version: 'সংস্করণ {{version}}',
     },
 
     account: {
