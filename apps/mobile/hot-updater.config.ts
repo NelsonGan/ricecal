@@ -110,19 +110,48 @@ function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactor
   }
 }
 
+// Hot Updater checks every content-addressed file before uploading it. One
+// paginated R2 listing per deploy replaces thousands of HEAD requests on a
+// warm bucket. Never persist the index across runs or use it during pruning.
+type Storage = ReturnType<typeof r2Storage>
+export function withAssetIndex(storage: Storage): Storage {
+  let index: Promise<Set<string> | null> | undefined
+  return {
+    ...storage,
+    async exists(input) {
+      if (input.storageUri.includes('/assets/sha256/')) {
+        index ??= storage
+          .listObjects('assets/sha256')
+          .then((objects) => new Set(objects.map((object) => object.storageUri)))
+          .catch(() => {
+            console.warn('R2 asset listing failed. Checking each object directly.')
+            return null
+          })
+        if ((await index)?.has(input.storageUri)) return { exists: true }
+      }
+      // This also sees assets uploaded by the first platform after the list.
+      return storage.exists(input)
+    },
+  }
+}
+
+const storage = r2Storage({
+  bucketName: 'ricecal-ota',
+  accountId,
+  credentials: {
+    accessKeyId: secret('HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID'),
+    secretAccessKey: secret('HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY'),
+  },
+})
+
 export default defineConfig({
   // The OTA bundle is `expo export:embed` through the app's own Metro config,
   // so PostHog's serializer gives it debug ids as the store build's has.
-  build: withPostHogSourceMaps(expo({ sourcemap: true })),
+  build: withPostHogSourceMaps(
+    expo({ sourcemap: true, resetCache: !process.env.EXPO_METRO_CACHE_OUTPUT_DIR }),
+  ),
 
-  storage: r2Storage({
-    bucketName: 'ricecal-ota',
-    accountId,
-    credentials: {
-      accessKeyId: secret('HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID'),
-      secretAccessKey: secret('HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY'),
-    },
-  }),
+  storage: process.env.OTA_ASSET_INDEX === '1' ? withAssetIndex(storage) : storage,
   database: d1Database({
     databaseId: 'e5a945a6-3032-4e79-84ee-864f887d8dd2',
     accountId,

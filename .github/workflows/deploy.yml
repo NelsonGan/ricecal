@@ -108,13 +108,9 @@ on:
 # - `deploy`: one per platform and profile, and the newer store build cancels
 #   the older one (a dispatch during Monday's). A build-only dispatch has a
 #   group of its own, so trying a build does not cancel a release.
-# - `beta` and `promote`: one each, never cancelled halfway through. A second
-#   merge's job waits for the first; a third replaces the second while it
-#   waits (GitHub keeps one waiting job per group), which is right, since the
-#   third includes the second. A commit already sent is not sent again, and
-#   one older than what phones have steps aside (`ota-pending.sh`). A store
-#   build and an update can run together: one registers a binary, the other
-#   sends JavaScript to the binaries already registered.
+# - Beta uploads and store registrations queue with weekly storage pruning.
+#   A commit already sent is not sent again (ota-pending.sh). Promotions have
+#   their own queue and can reuse an artifact while storage is being pruned.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
@@ -1090,6 +1086,10 @@ jobs:
       && needs.plan.outputs.store != '[]' && needs.plan.outputs.store != ''
       && (github.event_name == 'schedule' || (inputs.profile == 'production' && inputs.submit))
       && github.ref == 'refs/heads/main'
+    # A native import also uploads shared assets. Queue every registration.
+    concurrency:
+      group: ota-storage
+      queue: max
     environment: ota
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1242,8 +1242,8 @@ jobs:
     environment: ota
     # One deploy at a time, never cancelled (see `concurrency` at the top).
     concurrency:
-      group: ota-beta
-      cancel-in-progress: false
+      group: ota-storage
+      queue: max
     permissions:
       contents: read
       # For the two waits, which read this run's jobs and the commit's checks.
@@ -1294,14 +1294,24 @@ jobs:
       # `EXPO_PUBLIC_HOT_UPDATER_URL` override) with a key that server accepts
       # right now, and unless analytics are on and no test channel is set.
       - name: Pull and check the production environment
+        id: production-env
         working-directory: apps/mobile
         shell: bash
         run: |
           set -euo pipefail
           eas env:pull production --non-interactive --path .env.local
           ../../.github/scripts/check-ota-env.sh .env.local
+          # Babel inlines public variables. Invalidate even on an env-only change.
+          echo "public=$(grep '^EXPO_PUBLIC_' .env.local | LC_ALL=C sort | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           grep -q '^POSTHOG_CLI_API_KEY=..' .env.local || {
             echo "::error::POSTHOG_CLI_API_KEY is not in the EAS production environment, so the update's crashes would be unreadable."; exit 1; }
+
+      # Only Metro transforms, never .env files, signed bundles or source maps.
+      - name: Restore OTA Metro cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/ota-metro
+          key: ota-metro-v1-${{ runner.os }}-${{ steps.production-env.outputs.public }}-${{ hashFiles('pnpm-lock.yaml', 'patches/**', 'apps/mobile/babel.config.*', 'apps/mobile/metro.config.*', 'apps/mobile/tailwind.config.*', 'apps/mobile/global.css', 'apps/mobile/scripts/babel/**', 'apps/mobile/scripts/metro/**') }}
 
       # The same CLI the store build's PostHog step installs, for the update's
       # source maps (`withPostHogSourceMaps` in hot-updater.config.ts).
@@ -1348,6 +1358,8 @@ jobs:
           # them. Promotion reuses the bundle, so production's crashes read
           # with the same maps.
           OTA_SOURCE_MAPS: required
+          OTA_ASSET_INDEX: '1'
+          EXPO_METRO_CACHE_OUTPUT_DIR: ${{ runner.temp }}/ota-metro
         run: |
           set -euo pipefail
           # `ota-pending.sh` and `ota-promote.sh` find a sent update by this suffix.
@@ -1366,7 +1378,7 @@ jobs:
           npx --no-install hot-updater deploy "${platform_args[@]}" -c "$CHANNEL" -r "$ROLLOUT" -m "$message"
 
       # Each scope's catalog has a size limit (256 KiB), and every enabled
-      # release counts. Doctor warns at 80%; the README says what to disable.
+      # release counts. Doctor warns at 80%. Weekly cleanup retires old releases.
       - name: Doctor
         if: always() && steps.deploy.outcome == 'success'
         working-directory: apps/mobile
@@ -1410,11 +1422,10 @@ jobs:
     name: Production · Promote (${{ needs.plan.outputs.updates }})
     needs: [plan, soak]
     environment: ota
-    # One at a time; a newer merge's promotion waiting here replaces an older
-    # one's, which ota-promote.sh would skip anyway.
+    # Recheck eligibility after waiting for other promotions.
     concurrency:
       group: ota-production
-      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

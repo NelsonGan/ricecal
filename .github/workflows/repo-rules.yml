@@ -54,4 +54,7 @@ jobs:
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$archive"
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" -shellcheck= -color
+          # GitHub supports queue: max. Remove this one diagnostic exception
+          # when actionlint understands the concurrency queue field.
+          "$RUNNER_TEMP/actionlint" -shellcheck= -color \
+            -ignore '^unexpected key "queue" for "concurrency" section\.'

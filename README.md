@@ -12012,10 +12012,9 @@ HotUpdater creates a channel with its first deploy, so before the first
 update `beta` does not exist; the scripts read a channel the server has not
 got as empty. A disabled update does not count, so dispatching `ota` for a rolled back
 commit sends it to beta again (its promotion still sees production had it,
-and skips). One beta deploy and one promotion run at a time and are never
-cancelled; GitHub keeps only one waiting job per group, so a newer merge's job
-replaces an older one still waiting, which is right since the newer includes
-the older. Every step is safe to re-run. A lookup that fails, or answers
+and skips). Beta uploads, native imports and pruning share a queue.
+Promotions have a separate queue and recheck eligibility when they start.
+Every step is safe to re-run. A lookup that fails, or answers
 anything but one build or none, fails the run; it never reads as "not found".
 Before it, Plan waits for the newest D1 schema change to have migrated (the
 same `cloudflare.yml` run), because HotUpdater refuses to read an older schema.
@@ -12179,9 +12178,31 @@ same ID; nothing raises it by itself.
 
 **Each scope's catalog holds every enabled release and is capped at 256 KiB.**
 A deploy that would pass it fails, naming the channel. The update job runs
-`hot-updater doctor`, which warns (`RELEASE_CATALOG_NEAR_LIMIT`) at 80%; then
-disable releases older than the last few with `bundle disable`, and reclaim
-their files with `npx hot-updater storage prune`.
+`hot-updater doctor`, which warns (`RELEASE_CATALOG_NEAR_LIMIT`) at 80%; review the affected fingerprint if the warning persists after cleanup.
+
+#### OTA storage and retention
+
+Beta caches Metro transforms by toolchain and public production variables.
+A deploy lists R2's shared assets once and reuses exact content hashes. A
+missing entry or failed listing falls back to checking the object directly.
+The index dies with the deploy. Never run a local upload during pruning.
+
+`ota-storage.yml` runs Thursdays at 03:17 Kuala Lumpur time. A manual run
+on main only previews both steps. The schedule does the following.
+
+1. Retire beta and production OTAs unchanged for 30 days only when five
+   newer enabled, untargeted, 100% releases cover the same channel, platform,
+   fingerprint and native compatibility key. Disable and delete by revision.
+   A changed revision stops cleanup. An old device can still update, but
+   may download a full file instead of a patch from a retired release.
+2. Run Hot Updater's [reference-aware prune](https://hot-updater.dev/docs/guides/storage-cleanup)
+   with seven days of object protection. This measures object age, not time
+   since deletion. Promoted copies share files. Disabling alone frees no space.
+   Uploads and pruning queue together so an unpublished asset cannot disappear.
+
+Never expire the entire bucket by age. Registered native binaries and their
+built-in patch bases are separate from OTAs and remain until explicitly
+retired. Storage can still grow with new fingerprints and store builds.
 
 ### Trying an update on a device
 
