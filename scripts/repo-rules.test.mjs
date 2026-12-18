@@ -192,14 +192,16 @@ test('the website pins its Cloudflare betas exactly and does not install next', 
   assert.equal(deps.next, undefined)
 })
 
-test('only the update job in deploy.yml ships an over-the-air update', () => {
-  // AGENTS.md: never push a hot update unasked. Updates go out only when
-  // somebody dispatches this job by hand, which is why nothing else may send
-  // one: no other workflow, no package script a `pnpm` habit could run, no
-  // helper script, and not a merge. Docs and skills may name the commands;
-  // nothing that runs may. `ota.yml` changes a sent update's rollout, also
-  // only by hand, and is checked below.
-  const changing = /hot-updater\s+(deploy|bundle\s+(update|enable|promote))\b/
+test('only deploy.yml ships an over-the-air update, to beta first and production an hour later', () => {
+  // AGENTS.md: never push a hot update unasked. A merge sends an update to
+  // `beta` (TestFlight) and, after an hour, promotes the same bundle to
+  // `production` (README: Over-the-air updates), which is why nothing else may
+  // send one: no other workflow, no package script a `pnpm` habit could run,
+  // and no helper script but the promotion's. Docs and skills may name the
+  // commands; nothing that runs may. `ota.yml` changes a sent update's
+  // rollout or promotes one by hand, and is checked below.
+  const changing =
+    /hot-updater\s+(deploy|bundle\s+(update|enable|promote))\b|\bhu\s+bundle\s+promote\b/
   const runnable = tracked.filter(
     (path) =>
       (/^\.github\/(workflows|scripts)\//.test(path) ||
@@ -215,39 +217,58 @@ test('only the update job in deploy.yml ships an over-the-air update', () => {
     existsSync(join(root, path))
       ? read(path)
       : execFileSync('git', ['show', `:${path}`], { cwd: root, encoding: 'utf8' })
+  const allowed = [
+    '.github/workflows/deploy.yml',
+    '.github/workflows/ota.yml',
+    '.github/scripts/ota-promote.sh',
+  ]
   const offenders = runnable.filter(
-    (path) =>
-      path !== '.github/workflows/deploy.yml' &&
-      path !== '.github/workflows/ota.yml' &&
-      changing.test(contents(path)),
+    (path) => !allowed.includes(path) && changing.test(contents(path)),
   )
-  assert.deepEqual(offenders, [], 'ship updates from deploy.yml\'s "ota" job only')
+  assert.deepEqual(offenders, [], "ship updates from deploy.yml's `beta` and `promote` jobs only")
 
-  // In deploy.yml, only in the job that runs from main, on an `ota` dispatch
-  // and never on a push, in the `ota` environment (the only place the signing
-  // key is), and once.
   const workflow = read('.github/workflows/deploy.yml')
-  const job = workflow.slice(workflow.indexOf('\n  ota:\n'), workflow.indexOf('\n  dev-build:\n'))
-  assert.ok(job.length > 0, 'deploy.yml has an `ota` job before `dev-build`')
-  assert.match(
-    job,
-    /^ {4}if: github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.profile == 'ota' && /m,
-    'the `ota` job runs only on an `ota` dispatch, so a merge never sends an update',
-  )
-  assert.match(job, /^\s+environment: ota$/m)
-  assert.match(job, /github\.ref != 'refs\/heads\/main'/)
+  const slice = (from, to) =>
+    workflow.slice(workflow.indexOf(`\n  ${from}:\n`), workflow.indexOf(`\n  ${to}:\n`))
   // Comments may name the command; only a line that runs it counts.
-  const code = workflow
-    .split('\n')
-    .filter((line) => !/^\s*#/.test(line))
-    .join('\n')
-  const deploys = code.match(/hot-updater\s+deploy\b/g) ?? []
+  const code = (text) =>
+    text
+      .split('\n')
+      .filter((line) => !/^\s*#/.test(line))
+      .join('\n')
+
+  // The one deploy: in `beta`, from main, in the `ota` environment (the only
+  // place the signing key is), to the `beta` channel, on a merge or an `ota`
+  // dispatch.
+  const beta = slice('beta', 'soak')
+  assert.ok(beta.length > 0, 'deploy.yml has a `beta` job before `soak`')
+  assert.match(
+    beta,
+    /^ {6}\(github\.event_name == 'push' \|\| \(github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.profile == 'ota'\)\)$/m,
+    'the `beta` job runs on a merge or an `ota` dispatch',
+  )
+  assert.match(beta, /^\s+environment: ota$/m)
+  assert.match(beta, /github\.ref != 'refs\/heads\/main'/)
+  assert.match(beta, /^\s+CHANNEL: beta$/m)
+  const deploys = code(workflow).match(/hot-updater\s+deploy\b/g) ?? []
   assert.equal(deploys.length, 1, 'one `hot-updater deploy` in deploy.yml')
-  assert.ok(job.includes('hot-updater deploy'), 'the deploy is in the `ota` job')
-  assert.doesNotMatch(code, /hot-updater\s+bundle\s+(update|enable|promote)\b/)
+  assert.ok(beta.includes('hot-updater deploy'), 'the deploy is in the `beta` job')
+  assert.match(beta, /hot-updater deploy .* -c "\$CHANNEL"/)
+  assert.doesNotMatch(code(workflow), /hot-updater\s+bundle\s+(update|enable|promote)\b/)
+
+  // Production only through `promote`, after `soak`'s hour (the `ota-soak`
+  // environment's wait timer), with ota-promote.sh's checks.
+  const soak = slice('soak', 'promote')
+  assert.match(soak, /^ {4}environment: ota-soak$/m)
+  const promote = slice('promote', 'dev-build')
+  assert.match(promote, /^ {4}needs: \[plan, soak\]$/m)
+  assert.match(promote, /^ {4}environment: ota$/m)
+  assert.match(promote, /ota-promote\.sh/)
+  assert.ok(read('.github/scripts/ota-promote.sh').includes('ota-pending.sh'))
 
   // ota.yml: dispatched by hand from main only, in the `ota` environment, and
-  // never a deploy, so it can change a rollout but cannot send an update.
+  // never a deploy, so it can change a rollout or promote, but cannot build an
+  // update.
   const manage = read('.github/workflows/ota.yml')
   assert.match(manage, /^on:\n {2}workflow_dispatch:\n(?: {4}.*\n|\n)*(?! )/m)
   assert.doesNotMatch(manage, /^ {2}(push|pull_request|schedule|workflow_run):/m)

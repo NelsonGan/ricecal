@@ -76,12 +76,17 @@ function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactor
           return result
         }
         const app = JSON.parse(readFileSync(join(context.cwd, 'app.json'), 'utf8')).expo
+        // The store version the update goes out under, as the deploy job
+        // passes it (the newest store build's); version.json's otherwise.
+        const version =
+          process.env.APP_VERSION?.trim() ||
+          JSON.parse(readFileSync(join(context.cwd, 'version.json'), 'utf8')).version
         const bundle = join(result.buildPath, `index.${options.platform}.bundle`)
         const release = [
           '--release-name',
           options.platform === 'ios' ? app.ios.bundleIdentifier : app.android.package,
           '--release-version',
-          app.version,
+          version,
         ]
         const run = (args: string[]) =>
           execFileSync('posthog-cli', args, {
@@ -139,8 +144,9 @@ export default defineConfig({
      * share targets, the Firebase files and the icons and splash. A change to
      * any of them has to reach people as a store build, so it changes the
      * fingerprint, which is what sends a merge to the store instead of OTA.
-     * `version` in app.json is here too: raising it is how to ask for a
-     * release.
+     * The version is not: it lives in version.json, outside the fingerprint,
+     * so the weekly store build's version bump keeps updates reaching the
+     * versions before it (README: Over-the-air updates).
      */
     extraSources: [
       'app.json',
