@@ -9,21 +9,27 @@ import { AppState } from 'react-native'
 
 const wasDev = __DEV__
 
+let mockInstallSource: { isTestFlight: () => boolean } | null = null
+jest.mock('@modules/install-source', () => ({ getInstallSourceModule: () => mockInstallSource }))
+
 type Client = {
   checkForUpdate: jest.Mock
   reload: jest.Mock
   getBundleId: jest.Mock
   getReleaseLabel: jest.Mock
+  getDefaultChannel: jest.Mock
 }
 
 function load({
   dev = false,
   apiKey = 'client-key',
   sdkThrows = false,
+  defaultChannel = 'production',
 }: {
   dev?: boolean
   apiKey?: string
   sdkThrows?: boolean
+  defaultChannel?: string
 } = {}) {
   // @ts-expect-error The bundler global is writable only in tests.
   global.__DEV__ = dev
@@ -51,6 +57,7 @@ function load({
         reload: jest.fn(() => Promise.resolve()),
         getBundleId: jest.fn(() => '00000000-0000-7000-8000-000000000000'),
         getReleaseLabel: jest.fn(() => null),
+        getDefaultChannel: jest.fn(() => defaultChannel),
       }
       return {
         HotUpdater: { init: jest.fn(() => client) },
@@ -76,6 +83,7 @@ afterEach(() => {
   // @ts-expect-error Restore the development guard for other cases.
   global.__DEV__ = wasDev
   jest.clearAllMocks()
+  mockInstallSource = null
 })
 
 function update(
@@ -112,7 +120,10 @@ it('stages an update for the next launch without reloading', async () => {
   const found = update()
   client.checkForUpdate.mockResolvedValueOnce(found)
   await ota.checkForUpdate()
-  expect(client.checkForUpdate).toHaveBeenCalledWith({ updateStrategy: 'fingerprint' })
+  expect(client.checkForUpdate).toHaveBeenCalledWith({
+    updateStrategy: 'fingerprint',
+    channel: 'production',
+  })
   expect(found.updateBundle).toHaveBeenCalledTimes(1)
   expect(client.reload).not.toHaveBeenCalled()
 })
@@ -258,4 +269,45 @@ it('leaves a forced update found after the launch window for the next cold start
 it('sends no Insights from a build without the client key', () => {
   const { init } = load({ apiKey: '' })
   expect(init.mock.calls.at(-1)[0].plugins).toHaveLength(0)
+})
+
+describe('update channel', () => {
+  it('follows beta in a TestFlight install', async () => {
+    mockInstallSource = { isTestFlight: () => true }
+    const { ota, client } = load()
+    expect(ota.updateChannel(client)).toBe('beta')
+    await ota.checkForUpdate()
+    expect(client.checkForUpdate).toHaveBeenCalledWith({
+      updateStrategy: 'fingerprint',
+      channel: 'beta',
+    })
+  })
+
+  it('names production in an App Store install, undoing a switch a TestFlight install saved', () => {
+    mockInstallSource = { isTestFlight: () => false }
+    const { ota, client } = load()
+    expect(ota.updateChannel(client)).toBe('production')
+  })
+
+  it('checks production where there is no TestFlight check (Android, older builds)', () => {
+    const { ota, client } = load()
+    expect(ota.updateChannel(client)).toBe('production')
+  })
+
+  it('leaves a build made on a test channel on that channel', () => {
+    mockInstallSource = { isTestFlight: () => true }
+    const { ota, client } = load({ defaultChannel: 'ota-test' })
+    expect(ota.updateChannel(client)).toBeUndefined()
+  })
+
+  it('falls back to production and reports a failing TestFlight check', () => {
+    mockInstallSource = {
+      isTestFlight: () => {
+        throw new Error('no receipt')
+      },
+    }
+    const { ota, client, reporter } = load()
+    expect(ota.updateChannel(client)).toBe('production')
+    expect(reporter).toHaveBeenCalled()
+  })
 })

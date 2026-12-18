@@ -1,4 +1,5 @@
 import type * as HotUpdaterSdk from '@hot-updater/react-native'
+import { getInstallSourceModule } from '@modules/install-source'
 import { AppState } from 'react-native'
 
 import { env } from './env'
@@ -29,6 +30,12 @@ import { setRunningBundle } from './ota-identity'
  * bundle on probation, and when that launch crashes or never draws its first
  * screen it puts the previous bundle back on the next start and never
  * installs that one again (automatic rollback).
+ *
+ * A TestFlight install follows the `beta` channel, which CI deploys every app
+ * merge to an hour before production (README: Over-the-air updates).
+ * TestFlight and the App Store install the same binary, built on
+ * `production`, so the channel is chosen at each check (`updateChannel`)
+ * rather than when the app is built. Money2Time does the same.
  *
  * Loaded through `startup.ts`, which `app/_layout.tsx` imports at module
  * scope, and so before PostHog starts: `HotUpdater.init` has to run once at
@@ -141,6 +148,34 @@ try {
   // An id PostHog cannot stamp is not worth a launch.
 }
 
+/** The channel store builds are built with. */
+export const PRODUCTION_CHANNEL = 'production'
+/** The channel a TestFlight install follows instead. */
+export const BETA_CHANNEL = 'beta'
+
+/**
+ * The channel to check: `beta` in a TestFlight install, `production` in any
+ * other store install. Always named, never left to HotUpdater's saved choice:
+ * the App Store version installed over a TestFlight one of the same build
+ * keeps that install's data, and with it the switch to `beta`, which naming
+ * `production` undoes. A build made on another channel (`ota-test`, README:
+ * Over-the-air updates) keeps its own. Android has no TestFlight check (it
+ * cannot tell a Play testing track from production), so it always checks
+ * `production`.
+ */
+export function updateChannel(
+  client: Pick<HotUpdaterSdk.HotUpdaterInstance, 'getDefaultChannel'>,
+): string | undefined {
+  if (client.getDefaultChannel() !== PRODUCTION_CHANNEL) return undefined
+  let testFlight = false
+  try {
+    testFlight = getInstallSourceModule()?.isTestFlight() ?? false
+  } catch (error) {
+    reportUpdateFailure(error)
+  }
+  return testFlight ? BETA_CHANNEL : PRODUCTION_CHANNEL
+}
+
 let lastCheckAt = 0
 let inFlight: Promise<void> | null = null
 
@@ -155,7 +190,11 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
   const client = hotUpdater
   inFlight = (async () => {
     try {
-      const update = await client.checkForUpdate({ updateStrategy: 'fingerprint' })
+      const channel = updateChannel(client)
+      const update = await client.checkForUpdate({
+        updateStrategy: 'fingerprint',
+        ...(channel ? { channel } : {}),
+      })
       if (!update) return
       // An update, or a step back when the running one was disabled: staged
       // either way, and run at the next cold start unless it is forced.

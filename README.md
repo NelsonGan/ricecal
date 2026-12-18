@@ -11899,7 +11899,7 @@ it so test traffic never reaches PostHog and GA4 as production.
 
 | Path changed | What runs | Where it is described |
 |---|---|---|
-| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then per platform a store build beside the check and the submit once both passed. An over-the-air update is never sent by a merge, only by an `ota` dispatch | [Over-the-air updates](#over-the-air-updates) |
+| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then an update to `beta` (TestFlight) and, an hour later, `production`. Store builds go out on Mondays, or on a `production` dispatch | [Over-the-air updates](#over-the-air-updates) |
 | `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function | this section |
 | `apps/cloudflare/**` | `cloudflare.yml`: D1 schema, then the Workers | [The food catalogue](#the-food-catalogue) |
 | `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web`; no store build | [The website, Deployment](#the-website) |
@@ -11922,105 +11922,139 @@ submits the binaries.
 **The rule that comes first: an agent never pushes a hot update unasked.**
 Unless the person it works for asks in that conversation, it does not run
 `hot-updater deploy`, change a bundle's rollout, enable, promote or force-update
-a bundle, or dispatch `deploy.yml` with `ota` (AGENTS.md).
+a bundle, or dispatch `deploy.yml` with `ota` or `production`, or `ota.yml`
+(AGENTS.md). A merge to `main` sends an update to TestFlight at once and to
+every store install an hour later, so merging stays the person's decision too.
 
 ### What a merge ships
 
-**A merge never sends an update.** A merge to `main` that changes the app
-(anything but `apps/cloudflare`, `apps/web`, `apps/app-studio`, Markdown, and
-the repository's tooling: `.github`, `.githooks`, `.agents`, `.claude`,
-`.codex` and `scripts`: `NON_APP_PATHS` in `deploy.yml`, which `plan` checks
-against the push's own diff) is a
-store build and submit of both platforms, **Production · App**, as it was
-before HotUpdater. After each submit that succeeded, **Production ·
-Register** runs `native-build import` on that binary, so a later `ota`
-dispatch can reach it. Money2Time's CI / CD works the same way.
+Every merge ships as an update; store builds go out weekly. Money2Time
+releases the same way.
 
-Two app merges close together each get a run, and neither cancels the other's
-run as a whole. The newer store build of a platform replaces the older one
-(`deploy`'s concurrency), and a run whose commit `main` has already moved past
-with another app change builds nothing (`plan`, `.github/scripts/newer-app-change.sh`),
-since the newer run ships its changes too. The store build checks that again
-after building, right before it submits, and then also waits for the backend
-(below), so an app never reaches a store before the code it calls. A build that
-already reached the store is therefore always registered: Register is never
-cancelled by a newer merge, and it fails, rather than skip, when it cannot find
-the build job. If a newer store build cuts an older one off during its submit,
-Register fails rather than guess whether the store got it; check App Store
-Connect or Play, and import that binary by hand (below) if it is there.
-
-Updates go out only by hand, from the Actions tab: run **CI / CD** on `main`
-with profile `ota`, a platform (or `all`), and a rollout (1 to 100, `100` by
-default), or from a terminal:
+| When | What ships | Who it reaches |
+|---|---|---|
+| A merge to `main` that changes the app | An update on the `beta` channel, minutes after the merge (**Beta · Update**) | TestFlight installs |
+| An hour later | The same bundle, promoted to `production` at 100% (**Beta · Soak an hour**, then **Production · Promote**) | Every App Store and Play install |
+| Monday 09:00 (MYT), if the app changed | Store builds of both platforms with the next version, uploaded: TestFlight, and a Play draft (**Production · App**) | Nobody until you submit for review and release them |
+| `deploy.yml` with profile `production` | The same store builds, now | Same |
 
 ```bash
-gh workflow run deploy.yml -f profile=ota -f platform=all
-gh workflow run deploy.yml -f profile=ota -f platform=android -f rollout=20
+gh workflow run deploy.yml -f profile=production -f platform=all   # store builds now instead of Monday
+gh workflow run deploy.yml -f profile=ota                          # send main as an update again, as a merge does
 ```
 
-**Release · Plan** then asks HotUpdater, per platform, whether a store build
-with this commit's native fingerprint is registered on `production`
-(`.github/scripts/release-plan.sh`, `hot-updater native-build find`), and runs
-**Production · Update** for each platform found: the JavaScript goes out as an
-update, signed, offered to the rollout's share of devices. A platform with no
-store build for this fingerprint fails the run, since an update would reach
-nobody: that commit needs a store build first. A build counts once it is
-submitted, not once it is approved, so if a store rejects one, cut a new store
-build before dispatching an update.
+"Changes the app" means anything but `apps/cloudflare`, `apps/web`,
+`apps/app-studio`, Markdown, and the repository's tooling (`.github`,
+`.githooks`, `.agents`, `.claude`, `.codex` and `scripts`): `NON_APP_PATHS`
+in `deploy.yml`, which `plan` checks against the push's own diff.
 
-The store binary reaches **Production · Register** sealed
-(`.github/scripts/store-build-handoff.sh`, with the public key in
+**A merge:**
+
+1. **Release · Plan** asks HotUpdater, per platform, whether a store build with
+   this commit's native fingerprint is registered on `production`
+   (`.github/scripts/release-plan.sh`, `hot-updater native-build find`). A
+   platform without one gets no update: the commit changed native code, and
+   ships with the next store build. It then compares the commit with the
+   newest enabled update on `beta` (`.github/scripts/ota-pending.sh`, table
+   below).
+2. **Beta · Update** waits for Test, then for the backend
+   (`.github/scripts/wait-for-backend.sh`: the **Supabase Preview** check on
+   this commit, and a successful `cloudflare.yml` run on `main` that includes
+   the newest change to `apps/cloudflare`), so the deploy order holds even
+   though an update is out in minutes; beta phones use the production backend.
+   It pulls the EAS `production` environment into `.env.local` before
+   bundling, because Babel inlines every `EXPO_PUBLIC_` value and an update has
+   to carry exactly the store build's, and checks it first
+   (`.github/scripts/check-ota-env.sh`, which the store build runs too): no
+   `EXPO_PUBLIC_HOT_UPDATER_URL` override, no test channel, analytics on, and a
+   well-formed client key the server accepts right now. It makes step 1's
+   comparison again, then deploys a signed bundle of every platform in one
+   `hot-updater deploy` to `beta`, its source maps in PostHog. The bundle's
+   message ends in its commit, `(<sha7>)`, which is how the scripts read it
+   back.
+3. **Beta · Soak an hour** waits an hour: the wait timer (60 minutes) of the
+   GitHub environment `ota-soak`, so no runner is held.
+4. **Production · Promote** copies the beta bundle to `production` at 100%
+   (`hot-updater bundle promote`: the same files, no new build), through
+   `.github/scripts/ota-promote.sh`. It skips, with a notice, when:
+   - production already had this commit's update (a re-run, or a rollback
+     that stands);
+   - the update was disabled on beta during the hour (how to stop it);
+   - `main` has a newer app change on the same fingerprint. That merge's own
+     run promotes an hour after it reaches beta, with this commit's code in
+     it, or without it if it reverted this commit. So **two merges within an
+     hour** send production one update, the newer one, an hour after it; **a
+     merge reverted within the hour** never reaches production; and merges
+     every few minutes all day hold production until an hour after the last.
+     A newer native change does not count: it cannot reach these store builds;
+   - production already has an update from a newer commit;
+   - production's newest release is a disabled one: it was rolled back, and
+     every newer merge may still hold that code unless it reverted it.
+     Promotion stops until you promote a fix by hand (`ota.yml`, `promote`),
+     which puts an enabled release on top and resumes it.
+
+| Newest enabled update on the channel | A merge's run | A dispatch |
+|---|---|---|
+| None, or from an older commit this one includes | Sends it | Sends it |
+| This commit, at the same rollout | Skips it: already sent | Skips it: already sent |
+| This commit, at another rollout | Fails: change it with `ota.yml` | Fails: change it with `ota.yml` |
+| From a newer commit that includes this one | Skips it: runs can finish out of order | Fails: it would take phones back to older code. Dispatch the newest `main` |
+| Not sent by CI (no commit in its message) | Fails: send by hand or disable it | Fails: send by hand or disable it |
+
+A disabled update does not count, so dispatching `ota` for a rolled back
+commit sends it to beta again (its promotion still sees production had it,
+and skips). One beta deploy and one promotion run at a time and are never
+cancelled; GitHub keeps only one waiting job per group, so a newer merge's job
+replaces an older one still waiting, which is right since the newer includes
+the older. Every step is safe to re-run. A lookup that fails, or answers
+anything but one build or none, fails the run; it never reads as "not found".
+Before it, Plan waits for the newest D1 schema change to have migrated (the
+same `cloudflare.yml` run), because HotUpdater refuses to read an older schema.
+
+**A store build** (Monday's `schedule`, or a dispatch with profile
+`production`): Plan skips a platform whose app has not changed since its last
+store build (Monday only; the `store-build/<platform>/<version>` tag Register
+pushes) and works out the version: the higher of `apps/mobile/version.json` and
+the newest registered store build's with its patch raised by one
+(`.github/scripts/store-version.sh`, `.github/scripts/store-builds.sh`; 1.5.0 →
+1.5.1). For a minor or major release, raise `version.json` in a pull request.
+The version is passed to the build as `APP_VERSION` and is deliberately not in
+`app.json`: `app.json` is a fingerprint input, and a weekly version bump there
+would leave every older version without updates. **Production · App** builds,
+waits for Test and the backend, and uploads: iOS to TestFlight, Android as a
+draft on Play's production track (`eas.json`). Submitting for review and
+releasing are yours, in App Store Connect and the Play Console. A newer store
+build of a platform replaces one still building.
+
+After each upload that succeeded, **Production · Register** runs
+`native-build import` on that binary, so updates can reach it, tags its commit,
+and fails if the binary's version is not the one Plan chose. The binary reaches
+it sealed (`.github/scripts/store-build-handoff.sh`, with the public key in
 `.github/keys/store-build-handoff.pem`): this repository is public, and anyone
-signed in to GitHub can download its run artifacts. Only the `ota`
-environment holds the key that opens it. If Register fails after a good submit, re-run it;
-importing twice changes nothing. Once the sealed artifact has expired (three
-days), import the submitted binary by hand from `apps/mobile`, with the
+signed in to GitHub can download its run artifacts. Only the `ota` environment
+holds the key that opens it. If Register fails after a good upload, re-run it;
+importing twice changes nothing. If a newer store build cuts an older one off
+during its upload, Register fails rather than guess whether the store got it;
+check App Store Connect or Play. Once the sealed artifact has expired (three
+days), import the uploaded binary by hand from `apps/mobile`, with the
 fingerprint it was built with:
 `HOT_UPDATER_IMPORT_FINGERPRINT=$(jq -r .ios.hash fingerprint.json) npx
 hot-updater native-build import <ipa or aab> --channel production` (`.android.hash`
 for Android).
 
-Both Plan and the deploy itself compare the commit with the newest enabled
-update on `production` for each platform (`.github/scripts/ota-pending.sh`), so
-dispatching again or re-running a failed job is safe:
+A build counts once it is uploaded, not once it is released: until you release
+it nobody runs it, and updates to its fingerprint wait for it. If a store
+rejects it, cut a new one (profile `production`).
 
-| Newest enabled update | What the dispatch does |
-|---|---|
-| None, or from an older commit this one includes | Sends it |
-| This commit, at the rollout asked for | Skips it: already sent |
-| This commit, at another rollout | Fails: change the rollout with `bundle update` below instead |
-| From a commit this one does not include | Fails: it would take phones back to older code. Dispatch the newest `main` |
-| Not sent by CI (no commit in its message) | Fails: send by hand or disable it |
-
-A disabled update does not count, so dispatching a rolled back commit sends it
-again. An `ota` run waits for the one before it rather than cancelling it, and
-neither a merge nor a store build cancels one. GitHub keeps only one waiting
-job per group, though: a third dispatch replaces the one still waiting, so
-check that one asked for nothing the newer one does not.
-
-A lookup that fails, or answers anything but one build or none, fails the run;
-it never reads as "not found". Before it, Plan waits for the newest D1 schema
-change to have migrated (the same `cloudflare.yml` run), because HotUpdater
-refuses to read an older schema. The
-update job waits for Test, then for the backend
-(`.github/scripts/wait-for-backend.sh`): the **Supabase Preview** check on this
-commit, and a successful `cloudflare.yml` run on `main` that includes the newest
-change to `apps/cloudflare` (its schema job and every Worker's deploy). That
-change may be an earlier push whose own release stood down for the next one, so the
-run is found from GitHub Actions rather than from the commit being deployed. So the deploy order
-holds even though an update is out in minutes. It pulls the EAS `production` environment into
-`.env.local` before bundling, because Babel inlines every `EXPO_PUBLIC_` value and
-an update has to carry exactly the store build's. Both the update job and the
-store build check that environment first (`.github/scripts/check-ota-env.sh`):
-no `EXPO_PUBLIC_HOT_UPDATER_URL` override, no test channel, analytics on, and a
-well-formed client key the server accepts right now, asked the way a phone asks. A binary or
-an update that cannot reach the update server could only be fixed by another
-store release.
-
-iOS still needs somebody to submit a TestFlight build in App Store Connect. Until
-they do, updates for the new fingerprint wait for that build and reach nobody,
-and phones on the old binary keep the last update for their own fingerprint.
-Android's builds go to the production track as before.
+**Planning merges.** JavaScript-only changes can merge any time. A native
+change (anything that changes `fingerprint.json`) stops updates of `main` from
+reaching current store installs until the next store build is released, so
+merge native pull requests just before Monday's build, or dispatch a store
+build after merging one. To pull something already in production, disable it
+with `ota.yml` and merge the revert; once the revert is on beta, promote it
+with `ota.yml`, which also resumes automatic promotion. If a newer merge's run
+fails, re-run it: an older merge's promotion steps aside for it, so production
+waits until it goes through.
 
 ### What needs a store build
 
@@ -12031,9 +12065,10 @@ by version, `patches/`, the native files of `modules/`, and
 the app config and its plugins, the widget, watch and share targets, the
 Firebase files, the icons and the splash, and `eas.json`. A change to any of them
 is a new fingerprint, which no binary in the store has, so it reaches phones
-only through the store build its merge cuts; an `ota` dispatch of it fails. So
-does raising `version` in app.json, and raising `fingerprint.nativeVersion`,
-which is how to mark a native change none of those can see.
+only through the next store build; its merge sends no update. So does raising
+`fingerprint.nativeVersion`, which is how to mark a native change none of those
+can see. The version does not: it lives in `version.json`, outside the
+fingerprint.
 
 `pnpm check` runs `pnpm fingerprint:check`, which fails when `fingerprint.json`
 is stale and rewrites it: commit the new one. An update never reaches 1.0.0 or
@@ -12074,6 +12109,16 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
 - The first update after a store install patches the binary's own bundle
   (`.bsdiff`, about 0.8 MB against a 12 MB Hermes bundle) and reuses every
   asset already in the app; later ones patch the last update.
+- A TestFlight install follows `beta` instead of `production`. TestFlight and
+  the App Store install the same binary, so the app decides at each check:
+  the local module `modules/install-source` reads whether the App Store
+  receipt is the sandbox one, and the check names `beta` in TestFlight and
+  `production` everywhere else. The App Store version installed over a
+  TestFlight one of the same build keeps the switch to `beta`, which
+  HotUpdater will not leave by itself, so the app resets the channel first
+  (`resetChannel`): it starts the store build's own bundle until the
+  production update is downloaded. Android cannot tell a Play testing track
+  from production, so every Android install follows `production`.
 - Development builds ask nothing. A build without the client key
   (`EXPO_PUBLIC_HOT_UPDATER_API_KEY`) asks nothing; `app.config.ts` refuses a
   production EAS build without it, and refuses `HOT_UPDATER_CHANNEL` there.
@@ -12092,11 +12137,17 @@ workflow Money2Time has). Every action but `list` changes what phones run, so
 each is the rule at the top.
 
 ```bash
-gh workflow run ota.yml -f action=list -f platform=ios
-gh workflow run ota.yml -f action=rollout -f bundle_id=<id or v12> -f platform=ios -f percent=100
-gh workflow run ota.yml -f action=disable -f bundle_id=<id or v12> -f platform=ios   # roll back
+gh workflow run ota.yml -f action=list -f platform=ios -f channel=beta
+gh workflow run ota.yml -f action=disable -f bundle_id=<id or v12> -f platform=ios -f channel=beta   # keep it from production
+gh workflow run ota.yml -f action=promote -f bundle_id=<id or v12> -f platform=ios                  # beta to production now
+gh workflow run ota.yml -f action=disable -f bundle_id=<id or v12> -f platform=ios                  # roll back production
 gh workflow run ota.yml -f action=enable -f bundle_id=<id or v12> -f platform=ios
+gh workflow run ota.yml -f action=rollout -f bundle_id=<id or v12> -f platform=ios -f percent=20
 ```
+
+`channel` is `production` unless set. Every update goes out at 100%, on beta
+and on production: one that crashes at startup rolls back on each phone by
+itself, and the hour on TestFlight is the staged step.
 
 The same from `apps/mobile`, with `.env.hotupdater` there (a copy of the main
 checkout's `.secrets/ricecal-ota.env`):
@@ -12113,9 +12164,9 @@ After `bundle disable` the server answers with the new catalog within about 15
 seconds (the cache below); a phone acts on it at its next check, which is its
 next launch or its next return to the app after 30 minutes. It then moves to
 the newest older enabled bundle, or to the store build's own bundle when none is
-left, and reloads into it (a step back is always forced). A rollout started below
-100% (the `ota` dispatch's `rollout`) is raised with `ota.yml`'s `rollout` (or
-`bundle update`) on the same ID; nothing raises it by itself.
+left, and reloads into it (a step back is always forced). A rollout lowered
+with `ota.yml`'s `rollout` (or `bundle update`) is raised the same way on the
+same ID; nothing raises it by itself.
 
 **Each scope's catalog holds every enabled release and is capped at 256 KiB.**
 A deploy that would pass it fails, naming the channel. The update job runs
@@ -12158,7 +12209,7 @@ delete <id>`), then `storage prune`.
 | Worker secret | `FILE_URL_SECRET`, which signs download URLs |
 | Client key | `ricecal-app-client`, in the EAS `production` environment as `EXPO_PUBLIC_HOT_UPDATER_API_KEY` (Sensitive) |
 | CLI token | Account-owned API token `ricecal-ota-cli`: D1 Write and object read/write on `ricecal-ota`. The R2 key pair is its id and the SHA-256 of its value. GitHub secrets `HOT_UPDATER_CLOUDFLARE_API_TOKEN`, `_R2_ACCESS_KEY_ID`, `_R2_SECRET_ACCESS_KEY` in the `ota` environment (the update and register jobs and `ota.yml`); the account id is the repository secret `CLOUDFLARE_ACCOUNT_ID` |
-| Read token | Account-owned API token `ricecal-ota CI: D1 read (deploy.yml plan)`: D1 Read only. Repository secret `OTA_D1_READ_TOKEN`, given to Plan on an `ota` dispatch from `main` only; the main checkout's `.secrets/ricecal-ota-d1-read.env` |
+| Read token | Account-owned API token `ricecal-ota CI: D1 read (deploy.yml plan)`: D1 Read only. Repository secret `OTA_D1_READ_TOKEN`, given to Plan on `main` only (an update looks up store builds, a store build their versions); the main checkout's `.secrets/ricecal-ota-d1-read.env` |
 | Signing key | RSA 4096. GitHub secret `HOT_UPDATER_BUNDLE_SIGNING_KEY` in the `ota` environment, which only `main` can deploy from and only the update job uses; the main checkout's `.secrets/ricecal-ota-bundle-signing-key.pem` |
 | Store-build hand-off key | RSA 4096. GitHub secret `STORE_BUILD_HANDOFF_KEY` in the `ota` environment, which opens the sealed binary Register imports; its public half is `.github/keys/store-build-handoff.pem`, its private half the main checkout's `.secrets/ricecal-store-build-handoff-key.pem` |
 
@@ -12249,9 +12300,9 @@ reads the fingerprint some other way, and drop the patch if it does; otherwise
 Production never received an EAS update (the `production` branch is empty; only
 the old pull request previews published any), so the store builds made with
 `expo-updates`, 1.5.0 and everything before it, lose nothing: they keep running
-the JavaScript they shipped with until people update from the store. Every app
-merge cuts store builds for both platforms, and their submits register their
-fingerprints; from then on an `ota` dispatch can reach them.
+the JavaScript they shipped with until people update from the store. Every
+store build registers its fingerprint when it is uploaded; from then on updates
+reach it.
 
 ## Testing
 
