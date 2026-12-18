@@ -1375,7 +1375,7 @@ jobs:
           # Both platforms in one call commit in one transaction; one platform
           # when only it has a store build with this fingerprint.
           if [ "$PLATFORMS" = "ios android" ]; then platform_args=(); else platform_args=(-p "$PLATFORMS"); fi
-          npx --no-install hot-updater deploy "${platform_args[@]}" -c "$CHANNEL" -r "$ROLLOUT" -m "$message"
+          node --import ../../.github/scripts/ota-compression.mjs ./node_modules/hot-updater/dist/index.mjs deploy "${platform_args[@]}" -c "$CHANNEL" -r "$ROLLOUT" -m "$message"
 
       # Each scope's catalog has a size limit (256 KiB), and every enabled
       # release counts. Doctor warns at 80%. Weekly cleanup retires old releases.

@@ -16,7 +16,8 @@
  * environment variable, never at load.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { d1Database, r2Storage } from '@hot-updater/cloudflare'
 import { expo } from '@hot-updater/expo'
@@ -59,7 +60,7 @@ const hasPostHogKey = (dotenv: string) =>
   Boolean(process.env.POSTHOG_CLI_API_KEY?.trim()) ||
   (existsSync(dotenv) && /^POSTHOG_CLI_API_KEY=\S/m.test(readFileSync(dotenv, 'utf8')))
 
-function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactory {
+export function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactory {
   return (context) => {
     const adapter = factory(context)
     return {
@@ -94,16 +95,25 @@ function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactor
             // Read only when the key is not already in the environment.
             env: { ...process.env, POSTHOG_CLI_DOTENV_FILE: dotenv },
           })
-        run([
-          'hermes',
-          'clone',
-          '--minified-map-path',
-          `${bundle}.map`,
-          '--composed-map-path',
-          `${bundle}.hbc.map`,
-          ...release,
-        ])
-        run(['hermes', 'upload', '--directory', result.buildPath, ...release])
+        // The build directory also contains Metro's map. Hermes upload
+        // rejects it because only the composed map has function offsets.
+        const maps = mkdtempSync(join(tmpdir(), 'ota-maps-'))
+        try {
+          const composed = join(maps, `index.${options.platform}.bundle.map`)
+          copyFileSync(`${bundle}.hbc.map`, composed)
+          run([
+            'hermes',
+            'clone',
+            '--minified-map-path',
+            `${bundle}.map`,
+            '--composed-map-path',
+            composed,
+            ...release,
+          ])
+          run(['hermes', 'upload', '--directory', maps, ...release])
+        } finally {
+          rmSync(maps, { recursive: true, force: true })
+        }
         return result
       },
     }
