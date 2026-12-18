@@ -11994,6 +11994,12 @@ in `deploy.yml`, which `plan` checks against the push's own diff.
      Promotion stops until you promote a fix by hand (`ota.yml`, `promote`),
      which puts an enabled release on top and resumes it.
 
+   The update must itself have been on beta for the hour: one the same
+   commit sent again later waits its own hour, in its own run. Right before
+   copying, Promote reads production and beta again, so a disable or rollback
+   made meanwhile still stops it. A manual `promote` (`ota.yml`) waits in the
+   same queue and refuses a disabled update.
+
 | Newest enabled update on the channel | A merge's run | A dispatch |
 |---|---|---|
 | None, or from an older commit this one includes | Sends it | Sends it |
@@ -12002,7 +12008,9 @@ in `deploy.yml`, which `plan` checks against the push's own diff.
 | From a newer commit that includes this one | Skips it: runs can finish out of order | Fails: it would take phones back to older code. Dispatch the newest `main` |
 | Not sent by CI (no commit in its message) | Fails: send by hand or disable it | Fails: send by hand or disable it |
 
-A disabled update does not count, so dispatching `ota` for a rolled back
+HotUpdater creates a channel with its first deploy, so before the first
+update `beta` does not exist; the scripts read a channel the server has not
+got as empty. A disabled update does not count, so dispatching `ota` for a rolled back
 commit sends it to beta again (its promotion still sees production had it,
 and skips). One beta deploy and one promotion run at a time and are never
 cancelled; GitHub keeps only one waiting job per group, so a newer merge's job

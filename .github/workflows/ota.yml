@@ -49,8 +49,11 @@ on:
         type: string
         default: '100'
 
+# A promote queues with deploy.yml's automatic promotion (`ota-production`),
+# so neither can check what production has while the other changes it. Every
+# other action has a queue of its own, so a disable never waits behind one.
 concurrency:
-  group: ota-manage
+  group: ${{ inputs.action == 'promote' && 'ota-production' || 'ota-manage' }}
   cancel-in-progress: false
 
 permissions:
