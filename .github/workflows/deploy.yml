@@ -1196,17 +1196,24 @@ jobs:
             '.ok == true and .nativeBuild.id != null and .build.fingerprintHash == $fp
              and .build.platform == $platform and .build.channel == "production"' <<< "$result" > /dev/null || {
             echo "::error::The build went to the store but was not registered for updates, so no update reaches it until it is. Re-run this job, or run the import by hand (README: Over-the-air updates)."; exit 1; }
-          # The commit, for Monday's "changed since the last store build"; the
-          # registry keeps no commit. A re-run pushes the same tag again.
-          tag="store-build/$PLATFORM/$VERSION"
-          git tag -f "$tag" "$GITHUB_SHA"
-          git push --quiet --force origin "refs/tags/$tag"
           # The next store build's version follows the registry, so a binary
           # that did not get the version `plan` chose (APP_VERSION) is an error
           # to look at, though it is in the store and registered as it is.
           version=$(jq -r '.artifact.appVersion // .build.nativeAppVersion // ""' <<< "$result")
           if [ "$version" != "$VERSION" ]; then
-            echo "::error::The uploaded $PLATFORM binary has the version \"$version\", not $VERSION as planned. Check that APP_VERSION reaches app.config.ts in the store build."
+            echo "::error::The uploaded $PLATFORM binary has the version \"$version\", not $VERSION as planned, so its commit is not tagged. Check that APP_VERSION reaches app.config.ts in the store build."
+            exit 1
+          fi
+          # The commit, for Monday's "changed since the last store build"; the
+          # registry keeps no commit. A re-run finds its own tag there; a tag
+          # of this version on another commit is never moved.
+          tag="store-build/$PLATFORM/$VERSION"
+          tagged=$(git ls-remote origin "refs/tags/$tag" | cut -f1)
+          if [ -z "$tagged" ]; then
+            git tag "$tag" "$GITHUB_SHA"
+            git push --quiet origin "refs/tags/$tag"
+          elif [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::$tag already names ${tagged::7}, not this commit (${GITHUB_SHA::7}); it is left as it is."
             exit 1
           fi
 

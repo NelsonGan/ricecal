@@ -9458,8 +9458,9 @@ plugins cover Sentry, Datadog and BugSnag, not PostHog, so
 Xcode and Gradle steps do: after each platform's bundle is built and before
 anything is uploaded, `posthog-cli hermes clone` copies the debug id from the
 packager map onto the Hermes map and `posthog-cli hermes upload` sends it, as
-release `com.nelsongan.ricecal` and the `version` in app.json, the coordinates
-the store build uses. It runs where `POSTHOG_CLI_API_KEY` is set, which is the
+release `com.nelsongan.ricecal` and the newest store build's version (Plan
+passes it as `APP_VERSION`; `version.json`'s without it), the coordinates the
+store build uses. It runs where `POSTHOG_CLI_API_KEY` is set, which is the
 CI deploy (it pulls the EAS `production` environment); a failed upload fails
 the deploy. The maps never go to R2. Check the update job's log for `Upload
 summary` per platform.

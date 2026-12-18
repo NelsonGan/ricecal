@@ -157,8 +157,8 @@ export const BETA_CHANNEL = 'beta'
  * The channel to check: `beta` in a TestFlight install, `production` in any
  * other store install. Always named, never left to HotUpdater's saved choice:
  * the App Store version installed over a TestFlight one of the same build
- * keeps that install's data, and with it the switch to `beta`, which naming
- * `production` undoes. A build made on another channel (`ota-test`, README:
+ * keeps that install's data, and with it the switch to `beta`, which
+ * `checkForUpdate` undoes. A build made on another channel (`ota-test`, README:
  * Over-the-air updates) keeps its own. Android has no TestFlight check (it
  * cannot tell a Play testing track from production), so it always checks
  * `production`.
@@ -191,6 +191,14 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
   inFlight = (async () => {
     try {
       const channel = updateChannel(client)
+      // HotUpdater refuses to check another channel while the install is
+      // switched to one (an App Store install that kept a TestFlight install's
+      // `beta`), so the switch is undone first. That stages the store build's
+      // own bundle, which the check below replaces with the production update,
+      // if there is one.
+      if (channel && client.isChannelSwitched() && client.getChannel() !== channel) {
+        await client.resetChannel()
+      }
       const update = await client.checkForUpdate({
         updateStrategy: 'fingerprint',
         ...(channel ? { channel } : {}),

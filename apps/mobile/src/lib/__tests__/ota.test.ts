@@ -18,6 +18,9 @@ type Client = {
   getBundleId: jest.Mock
   getReleaseLabel: jest.Mock
   getDefaultChannel: jest.Mock
+  getChannel: jest.Mock
+  isChannelSwitched: jest.Mock
+  resetChannel: jest.Mock
 }
 
 function load({
@@ -25,11 +28,13 @@ function load({
   apiKey = 'client-key',
   sdkThrows = false,
   defaultChannel = 'production',
+  switchedTo,
 }: {
   dev?: boolean
   apiKey?: string
   sdkThrows?: boolean
   defaultChannel?: string
+  switchedTo?: string
 } = {}) {
   // @ts-expect-error The bundler global is writable only in tests.
   global.__DEV__ = dev
@@ -58,6 +63,9 @@ function load({
         getBundleId: jest.fn(() => '00000000-0000-7000-8000-000000000000'),
         getReleaseLabel: jest.fn(() => null),
         getDefaultChannel: jest.fn(() => defaultChannel),
+        getChannel: jest.fn(() => switchedTo ?? defaultChannel),
+        isChannelSwitched: jest.fn(() => switchedTo !== undefined),
+        resetChannel: jest.fn(() => Promise.resolve(true)),
       }
       return {
         HotUpdater: { init: jest.fn(() => client) },
@@ -298,6 +306,24 @@ describe('update channel', () => {
     mockInstallSource = { isTestFlight: () => true }
     const { ota, client } = load({ defaultChannel: 'ota-test' })
     expect(ota.updateChannel(client)).toBeUndefined()
+  })
+
+  it('undoes a beta switch an App Store install kept, then checks production', async () => {
+    mockInstallSource = { isTestFlight: () => false }
+    const { ota, client } = load({ switchedTo: 'beta' })
+    await ota.checkForUpdate()
+    expect(client.resetChannel).toHaveBeenCalled()
+    expect(client.checkForUpdate).toHaveBeenCalledWith({
+      updateStrategy: 'fingerprint',
+      channel: 'production',
+    })
+  })
+
+  it('keeps a TestFlight install on the beta it switched to', async () => {
+    mockInstallSource = { isTestFlight: () => true }
+    const { ota, client } = load({ switchedTo: 'beta' })
+    await ota.checkForUpdate()
+    expect(client.resetChannel).not.toHaveBeenCalled()
   })
 
   it('falls back to production and reports a failing TestFlight check', () => {

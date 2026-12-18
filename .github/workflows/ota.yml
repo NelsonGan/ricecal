@@ -135,9 +135,12 @@ jobs:
             # after one. Money2Time's is the same.
             promote)
               releases=$(hu bundle list -c beta -p "$PLATFORM" --limit 100 --json)
-              commit=$(jq -r --arg b "$BUNDLE" '
-                [.[] | select(.id == $b or ("v\(.label)" == $b))] | first | .message // ""
-                | capture("\\((?<sha>[0-9a-f]{7})\\)$").sha // ""' <<< "$releases" 2> /dev/null || true)
+              release=$(jq -c --arg b "$BUNDLE" '[.[] | select(.id == $b or ("v\(.label)" == $b))] | first' <<< "$releases")
+              if [ "$(jq -r '.enabled == true or .enabled == 1' <<< "$release")" != true ]; then
+                echo "::error::$BUNDLE is disabled on beta (or not among the newest $PLATFORM updates there), so it is not promoted."
+                exit 1
+              fi
+              commit=$(jq -r '.message // "" | capture("\\((?<sha>[0-9a-f]{7})\\)$").sha // ""' <<< "$release" 2> /dev/null || true)
               if [ -z "$commit" ] || ! full=$(git rev-parse --verify --quiet "$commit^{commit}"); then
                 echo "::error::$BUNDLE is not among the newest $PLATFORM updates on beta, or names no commit, so it is not promoted."
                 exit 1
