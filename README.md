@@ -9457,7 +9457,9 @@ plugins cover Sentry, Datadog and BugSnag, not PostHog, so
 `withPostHogSourceMaps` in `apps/mobile/hot-updater.config.ts` does what the
 Xcode and Gradle steps do: after each platform's bundle is built and before
 anything is uploaded, `posthog-cli hermes clone` copies the debug id from the
-packager map onto the Hermes map and `posthog-cli hermes upload` sends it, as
+packager map onto the Hermes map. Only the composed map goes into a temporary
+upload directory. The CLI rejects the raw Metro map because it has no Hermes
+function offsets. `posthog-cli hermes upload` sends the composed map as
 release `com.nelsongan.ricecal` and the newest store build's version (Plan
 passes it as `APP_VERSION`; `version.json`'s without it), the coordinates the
 store build uses. It runs where `POSTHOG_CLI_API_KEY` is set, which is the
@@ -12181,6 +12183,13 @@ A deploy that would pass it fails, naming the channel. The update job runs
 `hot-updater doctor`, which warns (`RELEASE_CATALOG_NEAR_LIMIT`) at 80%; review the affected fingerprint if the warning persists after cleanup.
 
 #### OTA storage and retention
+
+Beta uses Brotli quality 7 for individual downloads and the full archive.
+Hot Updater 1.2.5 hardcodes quality 11. The deploy command preloads
+`ota-compression.mjs` in that process only, so Hot Updater still computes
+hashes and signatures over the final files. On upgrade, check for a native
+quality setting and replace the preload when available. A version mismatch
+warns and uses the upstream defaults.
 
 Beta caches Metro transforms by toolchain and public production variables.
 A deploy lists R2's shared assets once and reuses exact content hashes. A

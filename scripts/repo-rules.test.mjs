@@ -200,6 +200,8 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
   // and no helper script but the promotion's. Docs and skills may name the
   // commands; nothing that runs may. `ota.yml` changes a sent update's
   // rollout or promotes one by hand, and is checked below.
+  // Treat the Node entry point and the package bin identically in every guard.
+  const normalizeCli = (text) => text.replaceAll('hot-updater/dist/index.mjs', 'hot-updater')
   const changing =
     /hot-updater\s+(deploy|bundle\s+(update|enable|promote))\b|\bhu\s+bundle\s+promote\b/
   const runnable = tracked.filter(
@@ -223,7 +225,7 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
     '.github/scripts/ota-promote.sh',
   ]
   const offenders = runnable.filter(
-    (path) => !allowed.includes(path) && changing.test(contents(path)),
+    (path) => !allowed.includes(path) && changing.test(normalizeCli(contents(path))),
   )
   assert.deepEqual(offenders, [], "ship updates from deploy.yml's `beta` and `promote` jobs only")
 
@@ -250,11 +252,16 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
   assert.match(beta, /^\s+environment: ota$/m)
   assert.match(beta, /github\.ref != 'refs\/heads\/main'/)
   assert.match(beta, /^\s+CHANNEL: beta$/m)
-  const deploys = code(workflow).match(/hot-updater\s+deploy\b/g) ?? []
+  const deploys = normalizeCli(code(workflow)).match(/hot-updater\s+deploy\b/g) ?? []
   assert.equal(deploys.length, 1, 'one `hot-updater deploy` in deploy.yml')
-  assert.ok(beta.includes('hot-updater deploy'), 'the deploy is in the `beta` job')
-  assert.match(beta, /hot-updater deploy .* -c "\$CHANNEL"/)
-  assert.doesNotMatch(code(workflow), /hot-updater\s+bundle\s+(update|enable|promote)\b/)
+  assert.match(
+    code(beta),
+    /ota-compression\.mjs \.\/node_modules\/hot-updater\/dist\/index\.mjs deploy .* -c "\$CHANNEL"/,
+  )
+  assert.doesNotMatch(
+    normalizeCli(code(workflow)),
+    /hot-updater\s+bundle\s+(update|enable|promote)\b/,
+  )
 
   // Production only through `promote`, after `soak`'s hour (the `ota-soak`
   // environment's wait timer), with ota-promote.sh's checks.
@@ -274,7 +281,7 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
   assert.doesNotMatch(manage, /^ {2}(push|pull_request|schedule|workflow_run):/m)
   assert.match(manage, /if: github\.ref != 'refs\/heads\/main'\n(?: {8}.*\n)*? {10}exit 1\n/)
   assert.match(manage, /^ {4}environment: ota$/m)
-  assert.doesNotMatch(manage, /\b(hu|hot-updater)\s+deploy\b/)
+  assert.doesNotMatch(normalizeCli(manage), /\b(hu|hot-updater)\s+deploy\b/)
 
   // A store build always takes `production`, so a test channel's updates can
   // never reach a customer, and it refuses to build without the client key.
