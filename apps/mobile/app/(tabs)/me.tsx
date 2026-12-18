@@ -24,6 +24,7 @@ import { usePlanSummary } from '@/features/paywall'
 import { HelpSheet, MONEY2TIME_LOGO, Money2TimeSheet } from '@/features/settings'
 import { ScreenTitle, SettingRow } from '@/features/shared'
 import { track } from '@/lib/analytics'
+import { appVersionLabel } from '@/lib/app-version'
 import { datePattern } from '@/lib/dates'
 import { askForRating } from '@/lib/rating'
 import { ReplayMask } from '@/lib/replay-mask'
@@ -50,6 +51,8 @@ export default function MeScreen() {
   const router = useRouter()
   const colors = useThemeColors()
   const { session } = useSession()
+  // Fixed for the launch: a downloaded update runs only after a restart.
+  const [appVersion] = useState(appVersionLabel)
 
   const { data: profile } = useProfile()
   const memberSince = profile?.created_at ?? session?.user.created_at
@@ -432,6 +435,13 @@ export default function MeScreen() {
           >
             {t('profile:home.signOut')}
           </Button>
+          {/* What support asks for first. Under Sign out, small and muted, where
+            apps keep it: nobody comes to this screen to read it. */}
+          {appVersion ? (
+            <Text variant="caption" className="self-center" selectable>
+              {t('profile:home.version', { version: appVersion })}
+            </Text>
+          ) : null}
         </View>
       </Aside>
 

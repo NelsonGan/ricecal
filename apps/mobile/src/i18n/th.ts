@@ -1152,6 +1152,7 @@ export const th = {
       help: 'ศูนย์ช่วยเหลือ',
       rate: 'ให้คะแนน RiceCal',
       signOut: 'ออกจากระบบ',
+      version: 'เวอร์ชัน {{version}}',
     },
 
     account: {

@@ -32,3 +32,11 @@ export function otaProperties(): Record<string, string | number> {
     ? { ota_bundle_id: running.bundleId }
     : { ota_bundle_id: running.bundleId, ota_release: running.release }
 }
+
+/**
+ * The update this launch runs (`v12` is 12), or null on the store build's own
+ * bundle. The Me tab shows it after the app version.
+ */
+export function runningRelease(): number | null {
+  return running?.release ?? null
+}

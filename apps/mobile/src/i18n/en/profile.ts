@@ -66,6 +66,11 @@ export const profile = {
      */
     rate: 'Rate RiceCal',
     signOut: 'Sign out',
+    /**
+     * The foot of the Me tab: `1.0.1 (42)`, the store version and its build,
+     * then ` · v12` when an over-the-air update is running. Support asks for it.
+     */
+    version: 'Version {{version}}',
   },
 
   // Deletion details live behind the info button. Renewing subscribers still

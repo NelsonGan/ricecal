@@ -1181,6 +1181,7 @@ export const ms = {
       help: 'Pusat bantuan',
       rate: 'Nilai RiceCal',
       signOut: 'Log keluar',
+      version: 'Versi {{version}}',
     },
 
     account: {
