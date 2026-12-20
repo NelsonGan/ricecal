@@ -1,4 +1,4 @@
-import { assertEquals, assertThrows } from 'jsr:@std/assert@1'
+import { assertEquals, assertRejects, assertThrows } from 'jsr:@std/assert@1'
 import type { Meter } from './entitlement.ts'
 import {
   answerShape,
@@ -24,7 +24,7 @@ type Sent = { model: string; provider?: unknown; temperature?: number }
  */
 async function withAnswers(
   answers: Array<() => Response>,
-  span: AiSpan = 'describe_meal',
+  span: AiSpan = 'estimate_nutrition',
 ): Promise<{
   result: unknown
   sent: Sent[]
@@ -60,31 +60,51 @@ const answer = (content: string, usage?: unknown) => () =>
   Response.json({ choices: [{ message: { content }, finish_reason: 'stop' }], usage })
 const failure = (status: number) => () => new Response('nope', { status })
 
-Deno.test('Haiku prefers Anthropic and permits provider fallback, with no temperature', () => {
-  assertEquals(PRIMARY_ROUTE?.model, 'anthropic/claude-haiku-5.5')
-  assertEquals(PRIMARY_ROUTE?.provider, { order: ['anthropic'], allow_fallbacks: true })
-  assertEquals(PRIMARY_ROUTE?.temperature, undefined)
-  assertEquals(FALLBACK_ROUTE.model, 'qwen/qwen3.7-flash')
+Deno.test('Ember has space for reasoning even on small calls, Haiku prefers Anthropic', () => {
+  assertEquals(PRIMARY_ROUTE?.model, 'meta/muse-ember-1.1')
+  const body = requestBody(PRIMARY_ROUTE as ModelRoute, [], 200, 'pick_candidate')
+  assertEquals(body.reasoning, { effort: 'minimal', exclude: true })
+  assertEquals(body.max_tokens, 1224)
+  assertEquals(FALLBACK_ROUTE.model, 'anthropic/claude-haiku-5.5')
+  assertEquals(FALLBACK_ROUTE.provider, { order: ['anthropic'], allow_fallbacks: true })
+  assertEquals(FALLBACK_ROUTE.temperature, undefined)
+  assertEquals(requestBody(FALLBACK_ROUTE, [], 200).max_tokens, 200)
 })
 
 Deno.test('a primary that answers is the only request made', async () => {
-  const { result, sent } = await withAnswers([answer('{"ok":1}', { is_byok: true })])
-  assertEquals(result, { ok: 1 })
+  const { result, sent } = await withAnswers([answer('{"kcal":1}', { is_byok: true })])
+  assertEquals(result, { kcal: 1 })
   assertEquals(sent.length, 1)
   assertEquals(sent[0].model, PRIMARY_ROUTE?.model)
-  assertEquals(sent[0].provider, { order: ['anthropic'], allow_fallbacks: true })
-  assertEquals('temperature' in sent[0], false)
+  assertEquals(sent[0].provider, undefined)
+  assertEquals(sent[0].temperature, 0.2)
 })
 
 for (const [label, first] of [
+  ['a nutrition estimate missing macros from the', answer('{"kcal":500}')],
   ['a refused', failure(401)],
   ['a rate limited', failure(429)],
   ['an unparseable', answer('not json')],
   ['an empty', answer('')],
+  ['an empty object from the', answer('{}')],
+  ['an unrelated answer from the', answer('{"items":[]}')],
+  ['an array from the', answer('[]')],
+  [
+    'an interrupted',
+    () =>
+      Response.json({ choices: [{ message: { content: '{"kcal":1}' }, finish_reason: 'error' }] }),
+  ],
+  [
+    'a truncated',
+    () =>
+      Response.json({
+        choices: [{ message: { content: '{"kcal":1}' }, finish_reason: 'length' }],
+      }),
+  ],
 ] as const) {
-  Deno.test(`${label} primary goes to the fallback, which is sent no provider preference`, async () => {
-    const { result, sent, generations } = await withAnswers([first, answer('{"ok":2}')])
-    assertEquals(result, { ok: 2 })
+  Deno.test(`${label} primary goes to Haiku with the Anthropic preference`, async () => {
+    const { result, sent, generations } = await withAnswers([first, answer('{"kcal":2}')])
+    assertEquals(result, { kcal: 2 })
     assertEquals(
       generations.map((g) => g.isBackupModel),
       [false, true],
@@ -93,8 +113,12 @@ for (const [label, first] of [
       sent.map((body) => body.model),
       [PRIMARY_ROUTE?.model, FALLBACK_ROUTE.model],
     )
-    assertEquals('provider' in sent[1], false)
-    assertEquals(sent[1].temperature, 0.2)
+    assertEquals(sent[1].provider, { order: ['anthropic'], allow_fallbacks: true })
+    assertEquals(sent[1].temperature, undefined)
+    assertEquals(
+      generations.map((g) => g.maxTokens),
+      [3024, 2000],
+    )
   })
 }
 
@@ -102,9 +126,9 @@ Deno.test('the fallback keeps its one retry for a transient failure', async () =
   const { result, sent, generations } = await withAnswers([
     failure(500),
     failure(503),
-    answer('{"ok":3}'),
+    answer('{"kcal":3}'),
   ])
-  assertEquals(result, { ok: 3 })
+  assertEquals(result, { kcal: 3 })
   // A fallback and its retry are both the backup, told apart by `attempt`.
   assertEquals(
     generations.map((g) => [g.attempt, g.isBackupModel]),
@@ -124,7 +148,7 @@ Deno.test('any Anthropic model prefers our key, whichever route it is on', () =>
   assertEquals(routeFor('anthropic/claude-sonnet-5.5', 0.2), {
     model: 'anthropic/claude-sonnet-5.5',
     provider: { order: ['anthropic'], allow_fallbacks: true },
-    instruction: PRIMARY_ROUTE?.instruction,
+    instruction: FALLBACK_ROUTE.instruction,
   })
   assertEquals(routeFor('qwen/qwen3.7-flash', 0.2), {
     model: 'qwen/qwen3.7-flash',
@@ -132,35 +156,43 @@ Deno.test('any Anthropic model prefers our key, whichever route it is on', () =>
   })
 })
 
-Deno.test('only the primary is told to answer in JSON alone, in a cached system prompt', () => {
+Deno.test('both routes ask for JSON but only Haiku receives Anthropic cache markers', () => {
   const messages = [
     { role: 'system', content: 'Prompt.' },
     { role: 'user', content: 'x' },
   ]
   const before = structuredClone(messages)
-  const primary = requestBody(PRIMARY_ROUTE as ModelRoute, messages, 100, true).messages as Array<{
-    content: unknown
-  }>
-  const fallback = requestBody(FALLBACK_ROUTE, messages, 100, true).messages
-  // Building either body leaves the caller's messages as they were.
-  assertEquals(messages, before)
-  // The whole system prompt, instruction included, is the one cached block, so
-  // every call of a kind shares the prefix; the meal's own message follows it.
-  assertEquals(primary[0].content, [
+  const primary = requestBody(PRIMARY_ROUTE as ModelRoute, messages, 100, 'describe_meal')
+  const fallback = requestBody(FALLBACK_ROUTE, messages, 100, 'describe_meal')
+  const text = `Prompt.\n\n${FALLBACK_ROUTE.instruction}`
+  assertEquals(primary.messages, [{ role: 'system', content: text }, messages[1]])
+  assertEquals(fallback.messages, [
     {
-      type: 'text',
-      text: `Prompt.\n\n${PRIMARY_ROUTE?.instruction}`,
-      cache_control: { type: 'ephemeral', ttl: '1h' },
+      role: 'system',
+      content: [{ type: 'text', text, cache_control: { type: 'ephemeral', ttl: '1h' } }],
     },
+    messages[1],
   ])
-  assertEquals(primary[1], messages[1])
-  // Qwen takes no cache_control, so it is sent the messages as given.
-  assertEquals(fallback, before)
-  // A call not worth caching sends the system prompt as plain text.
-  const uncached = requestBody(PRIMARY_ROUTE as ModelRoute, messages, 100).messages as Array<{
-    content: unknown
-  }>
-  assertEquals(uncached[0].content, `Prompt.\n\n${PRIMARY_ROUTE?.instruction}`)
+  assertEquals(
+    requestBody(FALLBACK_ROUTE, messages, 100, 'pick_candidate').messages,
+    primary.messages,
+  )
+  assertEquals(messages, before)
+})
+
+Deno.test('Ember gets only the extra rules for the feature that asked', () => {
+  const messages = [{ role: 'system', content: 'From PostHog.' }]
+  for (const [span, rule] of [
+    ['describe_recipe', '120 characters'],
+    ['interpret_instruction', 'Replace only that ingredient'],
+    ['suggest_meals', 'Check each icon'],
+  ] as const) {
+    const prompt = (route: ModelRoute) =>
+      JSON.stringify(requestBody(route, messages, 200, span).messages)
+    assertEquals(prompt(PRIMARY_ROUTE as ModelRoute).includes(rule), true)
+    assertEquals(prompt(FALLBACK_ROUTE).includes(rule), false)
+    assertEquals(prompt(PRIMARY_ROUTE as ModelRoute).includes('From PostHog.'), true)
+  }
 })
 
 Deno.test('the JSON is found after a paragraph of working, or inside a fence', () => {
@@ -338,8 +370,16 @@ Deno.test('a replaced closing quote saves the fallback call and logs no meal con
   const lines: string[] = []
   console.warn = (...args: unknown[]) => void lines.push(args.map(String).join(' '))
   try {
-    const repaired = await withAnswers([answer('{"name”: "roti canai", "kcal": 300}')])
-    assertEquals(repaired.result, { name: 'roti canai', kcal: 300 })
+    const repaired = await withAnswers([
+      answer('{"name”: "roti canai", "kcal": 300, "carbs_g": 40, "protein_g": 5, "fat_g": 13}'),
+    ])
+    assertEquals(repaired.result, {
+      name: 'roti canai',
+      kcal: 300,
+      carbs_g: 40,
+      protein_g: 5,
+      fat_g: 13,
+    })
     assertEquals(repaired.sent.length, 1)
     assertEquals(
       lines.some((line) => line.includes('answer repaired (keys=1 via=replaced)')),
@@ -348,9 +388,9 @@ Deno.test('a replaced closing quote saves the fallback call and logs no meal con
     // An unsafe repair still asks the fallback rather than keeping a partial answer.
     const refused = await withAnswers([
       answer('{"name\\": "roti canai", "kcal": 300}'),
-      answer('{"ok": 5}'),
+      answer('{"kcal": 5}'),
     ])
-    assertEquals(refused.result, { ok: 5 })
+    assertEquals(refused.result, { kcal: 5 })
     assertEquals(refused.sent.length, 2)
     assertEquals(
       lines.some((line) => /roti|canai/.test(line)),
@@ -412,9 +452,9 @@ Deno.test('an unparseable primary answer logs its shape before the fallback', as
   try {
     const { result } = await withAnswers([
       answer('{"name":"char kuey teow"} {"name":"char kuey teow"}'),
-      answer('{"ok":5}'),
+      answer('{"kcal":5}'),
     ])
-    assertEquals(result, { ok: 5 })
+    assertEquals(result, { kcal: 5 })
   } finally {
     console.warn = warn
   }
@@ -426,13 +466,41 @@ Deno.test('an unparseable primary answer logs its shape before the fallback', as
   )
 })
 
-Deno.test('a frequent call caches its system prompt, a once-a-day one does not', async () => {
-  const system = (sent: Sent[]) =>
-    (sent[0] as unknown as { messages: Array<{ content: unknown }> }).messages[0].content
-  const frequent = await withAnswers([answer('{"ok":1}')], 'analyse_photo')
-  assertEquals(Array.isArray(system(frequent.sent)), true)
-  const rare = await withAnswers([answer('{"ok":1}')], 'describe_recipe')
-  assertEquals(typeof system(rare.sent), 'string')
+Deno.test('only Haiku caches frequent calls, even after Ember fails', async () => {
+  const system = (sent: Sent) =>
+    (sent as unknown as { messages: Array<{ content: unknown }> }).messages[0].content
+  const frequent = await withAnswers([failure(500), answer('{"no_food":true}')], 'analyse_photo')
+  assertEquals(typeof system(frequent.sent[0]), 'string')
+  assertEquals(Array.isArray(system(frequent.sent[1])), true)
+  const rare = await withAnswers([failure(500), answer('{"ingredients":[]}')], 'describe_recipe')
+  assertEquals(typeof system(rare.sent[1]), 'string')
+})
+
+Deno.test('invalid labels and empty meal rows fail over, an explicit no-food verdict stands', async () => {
+  for (const invalid of ['{"nutrition_label":{"kcal":true}}', '{"items":[{}]}', '{"items":[]}']) {
+    const result = await withAnswers([answer(invalid), answer('{"no_food":true}')], 'analyse_photo')
+    assertEquals(result.sent.length, 2)
+    assertEquals(result.result, { no_food: true })
+  }
+})
+
+Deno.test('provider parse errors cannot quote the answer in caller logs', async () => {
+  const error = await assertRejects(
+    () => withAnswers([failure(500), () => new Response('Private diary')]),
+    SyntaxError,
+  )
+  assertEquals(error.message, 'model answer was not valid JSON')
+})
+
+Deno.test('a missing moderation verdict goes to Haiku, an explicit rejection stands', async () => {
+  const result = await withAnswers(
+    [answer('{"approved":"yes"}'), answer('{"approved":false}')],
+    'moderate_submission',
+  )
+  assertEquals(result.sent.length, 2)
+  assertEquals(result.result, { approved: false })
+  const rejected = await withAnswers([answer('{"approved":false}')], 'moderate_submission')
+  assertEquals(rejected.sent.length, 1)
 })
 
 Deno.test('a photo is sent as what it is, not as whatever JPEG would be', () => {
@@ -454,12 +522,12 @@ Deno.test('a photo is sent as what it is, not as whatever JPEG would be', () => 
 })
 
 Deno.test('a credit-funded answer keeps the primary available for the next call', async () => {
-  const billed = await withAnswers([answer('{"ok":4}', { is_byok: false })])
-  assertEquals(billed.result, { ok: 4 })
+  const billed = await withAnswers([answer('{"kcal":4}', { is_byok: false })])
+  assertEquals(billed.result, { kcal: 4 })
   assertEquals(billed.generations[0].usage?.is_byok, false)
   assertEquals(billed.generations[0].isBackupModel, false)
-  const next = await withAnswers([answer('{"ok":5}', { is_byok: true })])
-  assertEquals(next.result, { ok: 5 })
+  const next = await withAnswers([answer('{"kcal":5}', { is_byok: true })])
+  assertEquals(next.result, { kcal: 5 })
   assertEquals(
     next.sent.map((body) => body.model),
     [PRIMARY_ROUTE?.model],
@@ -482,7 +550,7 @@ Deno.test('a clipped JPEG gets its end marker back, and nothing else is touched'
 // Reasoning tokens come out of `max_tokens`, so a model that thinks past the
 // ceiling answers `finish_reason: length` with an empty body. This default has
 // been removed twice; only a route that names its own `reasoning` may differ.
-Deno.test('every default route sends reasoning off', () => {
+Deno.test('routes without a reasoning setting turn reasoning off', () => {
   for (const route of [PRIMARY_ROUTE as ModelRoute, FALLBACK_ROUTE]) {
     if (route.reasoning) continue
     assertEquals(requestBody(route, [{ role: 'user', content: 'hi' }], 100).reasoning, {

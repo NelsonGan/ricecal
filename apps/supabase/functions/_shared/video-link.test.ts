@@ -22,7 +22,7 @@ import {
   transcriptFromVtt,
   unwrapPreviewCaption,
 } from './video-post.ts'
-import { cachedDraft, importVideoRecipe, postUserMessage, videoRoutes } from './video-recipe.ts'
+import { cachedDraft, importVideoRecipe, postUserMessage, VIDEO_ROUTE } from './video-recipe.ts'
 
 const eq = (got: unknown, want: unknown, what: string) => {
   if (got !== want) throw new Error(`${what}: expected ${want}, got ${got}`)
@@ -683,6 +683,7 @@ Deno.test('an MP4 says how long it runs, wherever its header sits', async () => 
 async function watchWith(
   media: { kind: 'video'; url: string },
   answer: (model: string, nth: number) => Response,
+  deadline?: number,
 ) {
   const saved = {
     fetch: globalThis.fetch,
@@ -692,9 +693,11 @@ async function watchWith(
   Deno.env.set('MOCK_AI', 'false')
   Deno.env.set('OPENROUTER_API_KEY', 'test')
   const asked: string[] = []
+  const payloads: string[] = []
   globalThis.fetch = (async (_url: string, init?: RequestInit) => {
     const model = JSON.parse(String(init?.body)).model as string
     asked.push(model)
+    payloads.push(String(init?.body))
     return answer(model, asked.filter((m) => m === model).length)
   }) as typeof fetch
   try {
@@ -712,8 +715,9 @@ async function watchWith(
       { kind: 'none' },
       undefined,
       createMeter(),
+      deadline,
     )
-    return { asked, analysedFrom }
+    return { asked, analysedFrom, payloads }
   } finally {
     globalThis.fetch = saved.fetch
     for (const [key, value] of [
@@ -745,30 +749,40 @@ const refused = () => new Response('{"error":"no"}', { status: 400 })
 const garbled = () =>
   Response.json({ choices: [{ message: { content: '{"is_recipe": tru' }, finish_reason: 'stop' }] })
 
-Deno.test('a video file goes to Muse Ember, then MiMo, then the caption', async () => {
+Deno.test('only Ember watches a file and Haiku gets the caption on failure', async () => {
   const file = { kind: 'video' as const, url: 'data:video/mp4;base64,AAAA' }
+  eq(VIDEO_ROUTE?.model, 'meta/muse-ember-1.1', 'the video route')
   const first = await watchWith(file, () => laksa())
-  eq(first.asked.join(), 'meta/muse-ember', 'Muse answers alone')
+  eq(first.asked.join(), 'meta/muse-ember-1.1', 'Ember answers alone')
   eq(first.analysedFrom, 'video', 'from the video')
 
-  const second = await watchWith(file, (m) => (m === 'meta/muse-ember' ? refused() : laksa()))
-  eq(second.asked.join(), 'meta/muse-ember,xiaomi/mimo-v2.6-flash', 'MiMo after Muse')
-  eq(second.analysedFrom, 'video', 'still from the video')
-
-  const neither = await watchWith(file, (m) => (m.startsWith('anthropic/') ? laksa() : garbled()))
-  eq(neither.asked.slice(0, 2).join(), 'meta/muse-ember,xiaomi/mimo-v2.6-flash', 'each asked once')
-  eq(neither.asked.length, 3, 'then one caption call, no second go at either')
-  eq(neither.analysedFrom, 'caption', 'the caption answers')
+  const unusable = () =>
+    Response.json({
+      choices: [{ message: { content: '{"is_recipe":true,"ingredients":[{},{"name":"Salt"}]}' } }],
+    })
+  for (const fail of [refused, garbled, unusable]) {
+    const second = await watchWith(file, (m) => (m.startsWith('meta/') ? fail() : laksa()))
+    eq(second.asked.join(), 'meta/muse-ember-1.1,anthropic/claude-haiku-5.5', 'Haiku after Ember')
+    eq(second.analysedFrom, 'caption', 'the caption answers')
+    eq(second.payloads[0].includes(file.url), true, 'Ember sees the file')
+    eq(second.payloads[1].includes(file.url), false, 'Haiku never sees the file')
+    eq(second.payloads[1].includes('Caption: Laksa'), true, 'Haiku sees the post')
+  }
 })
 
-Deno.test('no route asks Gemini, whatever the old link secret says', () => {
-  const models = videoRoutes().map((r) => r.model)
-  eq(models.join(), 'meta/muse-ember,xiaomi/mimo-v2.6-flash', 'Muse, then MiMo')
-  eq(
-    models.some((m) => m.includes('gemini')),
-    false,
-    'Gemini is never a video model',
-  )
+Deno.test('an expired import cannot start another caption request', async () => {
+  let calls = 0
+  const file = { kind: 'video' as const, url: 'data:video/mp4;base64,AAAA' }
+  const failure = await watchWith(
+    file,
+    () => {
+      calls++
+      return laksa()
+    },
+    Date.now() - 1,
+  ).catch((error) => error.message)
+  eq(failure, 'Model request deadline exceeded', 'deadline')
+  eq(calls, 0, 'requests')
 })
 
 Deno.test('X and YouTube pages say how long their video runs', async () => {

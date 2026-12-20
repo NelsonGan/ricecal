@@ -59,7 +59,7 @@ async function withModel<T>(
   }
 }
 
-/** A system prompt as Haiku is sent it, with its route's instruction after it. */
+/** A system prompt as Ember is sent it, with its route's instruction after it. */
 const asSent = (prompt: string) =>
   PRIMARY_ROUTE?.instruction ? `${prompt}\n\n${PRIMARY_ROUTE.instruction}` : prompt
 
@@ -99,6 +99,24 @@ const plate = (count: number, low: number, high: number) => ({
       suggested_edits: ['No sambal', 'Extra rice'],
     },
   ],
+})
+
+Deno.test('a nutrition panel alone is a complete photo answer', async () => {
+  const label = {
+    name: 'Oat bar',
+    kcal: 180,
+    carbs_g: 25,
+    protein_g: 5,
+    fat_g: 7,
+    serving: '1 bar (40 g)',
+  }
+  const { result } = await withModel({ nutrition_label: label }, () =>
+    analysePhoto('aGVsbG8=', undefined, createMeter()),
+  )
+  eq(result.scene, 'packaged', 'scene')
+  eq(result.items.length, 0, 'no guessed food')
+  eq(result.label?.kcal, 180, 'calories')
+  eq(result.label?.serving, label.serving, 'serving')
 })
 
 Deno.test('a photo with no note is read by the prompt it always was', async () => {

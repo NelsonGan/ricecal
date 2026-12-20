@@ -219,12 +219,7 @@ export type Interpretation =
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 const CALL_TIMEOUT_MS = 25_000
-/**
- * Shorter for the primary, so a Haiku that hangs leaves the fallback its full
- * time. Haiku writes about 250 tokens a second: the longest recipe measured
- * (1,425 tokens) took 6s, and the largest ceiling here (3,000) would take about
- * 13s. One that has said nothing by 15s is not coming.
- */
+// Leave time for Haiku and the next tier of a scan if Ember stalls.
 const PRIMARY_TIMEOUT_MS = 15_000
 
 /**
@@ -241,16 +236,16 @@ export type ModelRoute = {
   /** Added to the system prompt, for a model that has to be told what others do unasked. */
   instruction?: string
   /**
-   * Sent instead of `{ enabled: false }`, for a model that refuses to run
-   * without reasoning at all (the video model answers 400 to the default).
+   * Sent instead of `{ enabled: false }`, for a model that requires reasoning.
    * Reasoning tokens come out of `max_tokens`, so a route with this needs a
    * ceiling with room for them.
    */
   reasoning?: Record<string, unknown>
+  reasoningTokens?: number
 }
 
 // Try our prioritized Anthropic key first. Other eligible Claude providers
-// can serve the same request on credits within the primary timeout.
+// can serve the same request on credits within the same timeout.
 const ANTHROPIC_FIRST = { order: ['anthropic'], allow_fallbacks: true }
 
 /**
@@ -265,31 +260,32 @@ const ANTHROPIC_FIRST = { order: ['anthropic'], allow_fallbacks: true }
 const JSON_ALONE =
   'Reply with the JSON object alone: no reasoning, explanation or markdown before or after it.'
 
-/** The route for `model`, with what an Anthropic model needs added to it. Exported for its test. */
+export const EMBER = 'meta/muse-ember-1.1'
+
 export function routeFor(model: string, temperature: number): ModelRoute {
+  if (model === EMBER) {
+    // Ember requires reasoning and defaults to max. Keep even the 200-token
+    // catalogue pick's full answer budget available after that work.
+    return {
+      model,
+      temperature,
+      instruction: JSON_ALONE,
+      reasoning: { effort: 'minimal', exclude: true },
+      reasoningTokens: 1024,
+    }
+  }
   return model.startsWith('anthropic/')
     ? { model, provider: ANTHROPIC_FIRST, instruction: JSON_ALONE }
     : { model, temperature }
 }
 
-/**
- * The model every call asks first: Claude Haiku 5.5, preferring our Anthropic key.
- * `OPENROUTER_BYOK_MODEL=off` sends every call to the fallback, with no deploy.
- */
-// Trimmed and case-folded for the switch, and an empty secret counts as off: a
-// secret saved as "" or "OFF" would otherwise name a model that does not exist,
-// and every call would pay a failed request before reaching the fallback.
-const byokModel = (Deno.env.get('OPENROUTER_BYOK_MODEL') ?? 'anthropic/claude-haiku-5.5').trim()
-export const PRIMARY_ROUTE: ModelRoute | null =
-  !byokModel || byokModel.toLowerCase() === 'off' ? null : routeFor(byokModel, 0.2)
-
-/**
- * What answers when the primary fails: the Qwen vision model that was the only
- * model until Haiku, paid for from OpenRouter credits. Overridable because slugs
- * shift as OpenRouter renames deployments.
- */
-export const FALLBACK_ROUTE: ModelRoute = routeFor(
-  Deno.env.get('OPENROUTER_MODEL') ?? 'qwen/qwen3.7-flash',
+// Use fresh names so a legacy Haiku primary or Qwen fallback secret cannot
+// silently override the new order. "off" runs on the fallback alone.
+const primary = (Deno.env.get('OPENROUTER_PRIMARY_MODEL') ?? EMBER).trim()
+export const PRIMARY_ROUTE =
+  !primary || primary.toLowerCase() === 'off' ? null : routeFor(primary, 0.2)
+export const FALLBACK_ROUTE = routeFor(
+  Deno.env.get('OPENROUTER_FALLBACK_MODEL')?.trim() || 'anthropic/claude-haiku-5.5',
   0.2,
 )
 
@@ -331,9 +327,8 @@ export function photoBase64(bytes: Uint8Array): string {
 /**
  * A photo as a data URL, typed by its first bytes rather than assumed. The app
  * sends JPEG, but storage accepts PNG and WebP too, and Anthropic refuses an
- * image whose declared type is not what it is, where Qwen never minded. Anything
- * unrecognised (HEIC, which Haiku cannot read) keeps `declared` and so goes to
- * Qwen.
+ * image whose declared type is not what it is. Anything unrecognised keeps
+ * `declared`; support for those formats depends on the provider.
  */
 export function photoDataUrl(photoBase64: string, declared = 'image/jpeg'): string {
   const type = photoBase64.startsWith('/9j/')
@@ -371,6 +366,99 @@ export function parseAnswer(text: string, onRepair?: OnRepair): unknown {
     }
   }
   throw failure
+}
+
+// Reject a reply for the wrong feature before it can turn into an empty
+// meal or a cached negative verdict. The feature still validates each field.
+export function parseModelAnswer(span: AiSpan, text: string, onRepair?: OnRepair): unknown {
+  const answer = parseAnswer(text, onRepair) as Record<string, unknown> | null
+  if (
+    !answer ||
+    typeof answer !== 'object' ||
+    Array.isArray(answer) ||
+    !matchesSpan(span, answer)
+  ) {
+    throw new SyntaxError('unexpected model answer shape')
+  }
+  return answer
+}
+
+function statedNumber(value: unknown): boolean {
+  return (
+    (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) &&
+    Number.isFinite(Number(value))
+  )
+}
+
+function nutritionLabel(value: unknown): Record<string, unknown> | null {
+  const label = value as Record<string, unknown> | null
+  return label && statedNumber(label.kcal) && Number(label.kcal) > 0 ? label : null
+}
+
+// Only the first twenty rows reach shapeIngredients. A positive verdict with
+// no usable rows must fail over before it can be cached as "not a recipe".
+function hasIngredient(rows: unknown[]): boolean {
+  return rows
+    .slice(0, 20)
+    .some(
+      (row) =>
+        row !== null &&
+        typeof row === 'object' &&
+        'name' in row &&
+        'amount' in row &&
+        typeof row.name === 'string' &&
+        row.name.trim() &&
+        statedNumber(row.amount) &&
+        Number(row.amount) > 0,
+    )
+}
+
+function matchesSpan(span: AiSpan, answer: Record<string, unknown>): boolean {
+  switch (span) {
+    case 'analyse_photo':
+    case 'describe_meal':
+      return (
+        answer.no_food === true ||
+        (span === 'analyse_photo' && nutritionLabel(answer.nutrition_label) !== null) ||
+        (Array.isArray(answer.items) &&
+          answer.items
+            .slice(0, 6)
+            .some((item) => typeof item?.name === 'string' && item.name.trim()))
+      )
+    case 'describe_recipe':
+    case 'read_recipe_photo':
+      return (
+        Array.isArray(answer.ingredients) &&
+        (answer.ingredients.length === 0 || hasIngredient(answer.ingredients))
+      )
+    case 'import_video_recipe':
+      return (
+        answer.is_recipe === false ||
+        (answer.is_recipe === true &&
+          Array.isArray(answer.ingredients) &&
+          hasIngredient(answer.ingredients))
+      )
+    case 'translate_recipe':
+      return typeof answer.name === 'string'
+    case 'pick_candidate':
+      return (
+        answer.choice === null ||
+        (statedNumber(answer.choice) &&
+          Number.isInteger(Number(answer.choice)) &&
+          Number(answer.choice) >= 0)
+      )
+    case 'estimate_nutrition':
+      return Number.isFinite(shapeEstimate(answer).kcal)
+    case 'interpret_instruction':
+      return (
+        typeof answer.action === 'string' &&
+        ['adjust', 'quantity', 'redescribe', 'none'].includes(answer.action)
+      )
+    case 'suggest_meals':
+      return Array.isArray(answer.picks)
+    case 'moderate_submission':
+      return typeof answer.approved === 'boolean'
+  }
 }
 
 /** At most this many keys are mended in one answer; past it the answer is not near-JSON. */
@@ -710,31 +798,39 @@ function cachedSystem(messages: unknown[]): unknown[] {
   return [{ ...first, content: [block] }, ...rest]
 }
 
+// Applied after resolving the hosted prompt so the same constraints reach
+// Ember with either source. Keep the user's stated ingredients and amounts.
+const EMBER_INSTRUCTIONS: Partial<Record<AiSpan, string>> = {
+  describe_recipe:
+    'Keep each step under 120 characters. Split longer steps at a natural pause. ' +
+    'Use up to 15 ingredients unless the cook specified more. Skip optional garnishes and group spice blends.',
+  interpret_instruction:
+    'If the user rejects a listed ingredient and names its replacement, use adjust even when ' +
+    'the replacement sounds like a dish. Replace only that ingredient and keep the rest of the meal.',
+  suggest_meals:
+    'Check each icon against the list exactly. Use null when unsure. ' +
+    'Discuss only the requested sitting, without referring to the time of other meals.',
+}
+
 /** The body of one chat request. Exported for the prompt eval. */
 export function requestBody(
   route: ModelRoute,
   messages: unknown[],
   maxTokens: number,
-  cache = false,
+  span?: AiSpan,
 ) {
-  const instructed = route.instruction ? withInstruction(messages, route.instruction) : messages
+  const extra = span && route.model === EMBER ? EMBER_INSTRUCTIONS[span] : undefined
+  const instruction = [extra, route.instruction].filter(Boolean).join(' ')
+  const instructed = instruction ? withInstruction(messages, instruction) : messages
   return {
     model: route.model,
     ...(route.provider ? { provider: route.provider } : {}),
     // Claude routes use prompt caching regardless of billing source.
-    messages: cache && route.provider ? cachedSystem(instructed) : instructed,
-    max_tokens: maxTokens,
+    messages:
+      span && CACHED_SPANS.has(span) && route.provider ? cachedSystem(instructed) : instructed,
+    max_tokens: maxTokens + (route.reasoningTokens ?? 0),
     ...(route.temperature === undefined ? {} : { temperature: route.temperature }),
     response_format: { type: 'json_object' },
-    // Off, not merely low. qwen3.7-flash reasons by default, which cost
-    // 20-30s per call and put three sequential calls past the client's 60s
-    // timeout. Worse, reasoning tokens come out of `max_tokens`, so a model
-    // that thinks past the ceiling returns `finish_reason: length` with an
-    // empty body: the vision call then wrote a guessed meal onto somebody's
-    // day, and the refine interpreter answered "could not apply that" to
-    // corrections that were fine.
-    //
-    // Models with no reasoning mode ignore the field.
     reasoning: route.reasoning ?? { enabled: false },
     // PostHog uses is_byok to distinguish direct provider costs from credit charges.
     usage: { include: true },
@@ -789,13 +885,9 @@ export async function chatJSON(
   span: AiSpan,
   messages: unknown[],
   maxTokens = DEFAULT_MAX_TOKENS,
-  /**
-   * Ask this one route, once, instead of the primary-then-fallback chain. For
-   * a request only some models can read at all (a video), where the fallback
-   * is a different request rather than the same one to another model, so the
-   * caller decides what happens on a failure.
-   */
-  only?: { route: ModelRoute; timeoutMs: number },
+  // Translation manages its own deadline and shape checks. A video failure
+  // resumes the chain with a different payload, since Haiku cannot watch it.
+  options?: { route?: ModelRoute; timeoutMs?: number; deadline?: number; primaryFailed?: boolean },
 ): Promise<unknown> {
   const key = Deno.env.get('OPENROUTER_API_KEY')
   if (!key) throw new Error('OPENROUTER_API_KEY not set')
@@ -804,29 +896,38 @@ export async function chatJSON(
   // prompt and the prompt's own fetch is not counted in a request's latency.
   const { sent, prompts } = await withSystemResolved(messages)
 
-  let attempts = 0
-  let askedPrimary = false
+  // Recompute after the prompt lookup and before each call, including retries.
+  const remaining = () =>
+    options?.deadline === undefined ? Infinity : options.deadline - Date.now()
+  let askedPrimary = options?.primaryFailed ?? false
+  let attempts = askedPrimary ? 1 : 0
   let lastFailure = ''
   const attempt = async (route: ModelRoute): Promise<unknown> => {
+    const timeout = Math.min(
+      remaining(),
+      options?.timeoutMs ?? (route === PRIMARY_ROUTE ? PRIMARY_TIMEOUT_MS : CALL_TIMEOUT_MS),
+    )
+    if (timeout <= 0) throw new Error('Model request deadline exceeded')
     // Counted before the request, so a call that times out still shows in the
     // trace as something we paid for. The fallback and the retry count again,
     // since each is a request of its own. Counting only: the ceiling is claimed
     // once per scan at the top of the endpoint.
     meter.record()
     const startedAt = Date.now()
+    const body = requestBody(route, sent, maxTokens, span)
     const generation: Generation = {
       span,
       model: route.model,
       startedAt,
       endedAt: startedAt,
-      maxTokens,
+      maxTokens: body.max_tokens,
       temperature: route.temperature,
       attempt: attempts++,
       isBackupModel: route !== PRIMARY_ROUTE && askedPrimary,
       prompts,
     }
     try {
-      return await request(route, generation)
+      return await request(timeout, generation, body)
     } catch (error) {
       // A parse error quotes the model's answer back, which is diary content.
       generation.error ??=
@@ -836,6 +937,8 @@ export async function chatJSON(
             ? error.message
             : String(error)
       lastFailure = generation.error
+      // Callers may log this message too.
+      if (error instanceof SyntaxError) throw new SyntaxError(generation.error)
       throw error
     } finally {
       // One `$ai_generation` per request, retries included, whatever happened.
@@ -844,12 +947,14 @@ export async function chatJSON(
     }
   }
 
-  const request = async (route: ModelRoute, generation: Generation): Promise<unknown> => {
+  const request = async (
+    timeout: number,
+    generation: Generation,
+    requestData: ReturnType<typeof requestBody>,
+  ): Promise<unknown> => {
     const res = await fetch(OPENROUTER_URL, {
       method: 'POST',
-      signal: AbortSignal.timeout(
-        only ? only.timeoutMs : route === PRIMARY_ROUTE ? PRIMARY_TIMEOUT_MS : CALL_TIMEOUT_MS,
-      ),
+      signal: AbortSignal.timeout(timeout),
       headers: {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
@@ -858,49 +963,57 @@ export async function chatJSON(
         'HTTP-Referer': 'https://ricecal.app',
         'X-Title': 'RiceCal',
       },
-      body: JSON.stringify(requestBody(route, sent, maxTokens, CACHED_SPANS.has(span))),
+      body: JSON.stringify(requestData),
     })
     generation.httpStatus = res.status
     if (!res.ok) {
       // The status only: a provider's error body can quote the request back.
       generation.error = `OpenRouter ${res.status}`
       const retryable = res.status === 429 || res.status >= 500
-      throw Object.assign(new Error(`OpenRouter ${res.status}: ${await res.text()}`), {
-        retryable,
-      })
+      await res.body?.cancel().catch(() => {})
+      throw Object.assign(new Error(generation.error), { retryable })
     }
     const body = await res.json()
     generation.usage = body?.usage
     const choice = body?.choices?.[0]
     const text: string = choice?.message?.content ?? ''
-    generation.finishReason = choice?.finish_reason ?? undefined
+    const finish = choice?.finish_reason
+    generation.finishReason =
+      finish == null
+        ? undefined
+        : ['stop', 'length', 'error', 'content_filter', 'tool_calls'].includes(finish)
+          ? finish
+          : 'unknown'
     // An empty body is a provider hiccup rather than an answer, and
     // JSON.parse('') throws a message that reads like a bad model.
     //
     // `finish_reason: length` is not retryable: the model spent the whole
     // ceiling before writing any JSON, so an identical request has nothing new
     // to run into. The fix is a bigger ceiling at the call site.
-    if (!text.trim()) {
-      const reason = choice?.finish_reason ?? 'none'
-      throw Object.assign(new Error(`OpenRouter returned no content (finish_reason: ${reason})`), {
-        retryable: reason !== 'length',
-      })
+    if ((finish != null && finish !== 'stop') || typeof text !== 'string' || !text.trim()) {
+      const reason = generation.finishReason ?? 'none'
+      throw Object.assign(
+        new Error(`OpenRouter returned incomplete content (finish_reason: ${reason})`),
+        {
+          retryable: reason === 'error' || reason === 'none' || reason === 'stop',
+        },
+      )
     }
     try {
-      return parseAnswer(text, (keys, via) =>
+      return parseModelAnswer(span, text, (keys, via) =>
         console.warn(
-          `[llm] ${span}: ${route.model} answer repaired (keys=${keys} via=${via.join(',')})`,
+          `[llm] ${span}: ${generation.model} answer repaired (keys=${keys} via=${via.join(',')})`,
         ),
       )
     } catch (error) {
-      console.warn(`[llm] ${span}: ${route.model} answer did not parse (${answerShape(text)})`)
+      console.warn(`[llm] ${span}: ${generation.model} answer did not parse (${answerShape(text)})`)
       throw error
     }
   }
 
-  if (only) return attempt(only.route)
+  if (options?.route) return attempt(options.route)
 
-  if (PRIMARY_ROUTE) {
+  if (PRIMARY_ROUTE && !askedPrimary) {
     askedPrimary = true
     try {
       return await attempt(PRIMARY_ROUTE)
@@ -918,7 +1031,7 @@ export async function chatJSON(
     // is not: the model answered badly, and asking again buys the same answer.
     const retryable =
       (error as { retryable?: boolean }).retryable === true || error instanceof DOMException
-    if (!retryable) throw error
+    if (!retryable || remaining() <= 500) throw error
     await new Promise((resolve) => setTimeout(resolve, 500))
     return attempt(FALLBACK_ROUTE)
   }
@@ -973,8 +1086,8 @@ function shapeVision(raw: unknown): Vision {
 
   // A nutrition panel short-circuits the whole shape: everything below is
   // about guessing what food is in a photo, and a label needs no guessing.
-  const raw_label = (o.nutrition_label ?? null) as Record<string, unknown> | null
-  if (raw_label && Number(raw_label.kcal) > 0) {
+  const raw_label = nutritionLabel(o.nutrition_label)
+  if (raw_label) {
     const opt = (v: unknown): number | null => {
       const n = Number(v)
       return v === null || v === undefined || !Number.isFinite(n) ? null : Math.max(0, n)
@@ -1919,12 +2032,9 @@ function shapeNutrition(raw: unknown): Nutrition {
  */
 export function shapeEstimate(raw: unknown): Nutrition {
   const o = raw as Record<string, unknown> | null | undefined
-  const stated = (value: unknown) =>
-    (typeof value === 'number' && Number.isFinite(value)) ||
-    (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)))
   const shaped = shapeNutrition(raw)
-  const energy = stated(o?.kcal) && Number(o?.kcal) >= 0
-  const macros = stated(o?.carbs_g) && stated(o?.protein_g) && stated(o?.fat_g)
+  const energy = statedNumber(o?.kcal) && Number(o?.kcal) >= 0
+  const macros = statedNumber(o?.carbs_g) && statedNumber(o?.protein_g) && statedNumber(o?.fat_g)
   return energy && (macros || shaped.kcal <= 10) ? shaped : { ...shaped, kcal: Number.NaN }
 }
 

@@ -15,7 +15,7 @@
 
 import type { Meter } from './entitlement.ts'
 import { ICON_INSTRUCTION } from './icons.ts'
-import { chatJSON, KITCHEN, type ModelRoute, mockActive, photoDataUrl, routeFor } from './llm.ts'
+import { chatJSON, EMBER, KITCHEN, mockActive, PRIMARY_ROUTE, photoDataUrl } from './llm.ts'
 import { hostedSystem } from './prompts.ts'
 import {
   clamp,
@@ -165,55 +165,17 @@ export function postUserMessage(post: PostText, media: PostMedia['kind']): strin
   ].join('\n')
 }
 
-/**
- * The models that watch, neither of them Anthropic's (Claude does not take
- * video or audio), so both are billed to OpenRouter credits. Each is a secret,
- * because OpenRouter slugs move, and each can be set to `off` without a deploy.
- *
- * A downloaded file goes to Muse Ember, then MiMo if Muse fails. Measured on
- * seven real posts with their text taken away, so that only watching and
- * listening could answer: Muse named 95% of each creator's key ingredients in
- * 9 s for about $0.002 a video, MiMo 62% (it hears the speech, then writes a
- * generic recipe) and took up to 34 s. Neither takes a YouTube link, so a Short
- * is read from its caption. Gemini, the one model that fetched YouTube itself,
- * is not used, and no secret brings it back.
- *
- * Reasoning low on both, as they were measured.
- */
-function videoRoute(secret: string, fallback: string): ModelRoute | null {
-  const model = (Deno.env.get(secret) ?? fallback).trim()
-  return !model || model.toLowerCase() === 'off'
-    ? null
-    : { ...routeFor(model, 0.2), reasoning: { effort: 'low' } }
-}
-const FILE_ROUTES = [
-  videoRoute('OPENROUTER_VIDEO_MODEL', 'meta/muse-ember'),
-  videoRoute('OPENROUTER_VIDEO_FALLBACK_MODEL', 'xiaomi/mimo-v2.6-flash'),
-].filter((r): r is ModelRoute => r !== null)
+// Only Ember reads video. Never send a video URL to the text/image fallback,
+// even if an old deployment still has the MiMo or Ember 1.0 model secrets.
+export const VIDEO_ROUTE =
+  PRIMARY_ROUTE?.model === EMBER &&
+  Deno.env.get('OPENROUTER_VIDEO_MODEL')?.trim().toLowerCase() !== 'off'
+    ? PRIMARY_ROUTE
+    : null
 
-/**
- * The models that can watch a downloaded video (`data:`), in the order they
- * are asked. Empty when both are off.
- */
-export function videoRoutes(): readonly ModelRoute[] {
-  return FILE_ROUTES
-}
-
-/**
- * How long each model may take, and never past what the caption route needs
- * kept back. Muse answered every test video in under 15 s, so 30 s is a stall,
- * and cutting it off there still leaves MiMo (14 s on average) about 25 s.
- * The phone's own wait is not the limit: see `respondWithin`.
- */
-const FIRST_VIDEO_TIMEOUT_MS = 30_000
-const VIDEO_TIMEOUT_MS = 45_000
-
-/**
- * The caption route's worst case: Haiku's 15 s, then Qwen's 25 s and its one
- * retry. The video route never eats into it, so a stalled video model still
- * leaves a recipe possible inside the function's 150 s wall clock.
- */
-const CAPTION_RESERVE_MS = 70_000
+const VIDEO_TIMEOUT_MS = 30_000
+// Reserve both Haiku attempts (25 s each), the retry delay and overhead.
+const CAPTION_RESERVE_MS = 55_000
 /** Less than this and watching the video is not worth starting. */
 const MIN_VIDEO_MS = 15_000
 
@@ -350,7 +312,7 @@ export async function importVideoRecipe(
   meter: Meter,
   /**
    * When the whole import must be done by (epoch ms). The video route only
-   * runs, and is only retried, while it leaves the caption route its own
+   * runs while it leaves the caption route its own
    * worst case (`CAPTION_RESERVE_MS`) before this.
    */
   deadline = Date.now() + 120_000,
@@ -365,53 +327,33 @@ export async function importVideoRecipe(
 
   const system = hostedSystem({ name: 'import-video-recipe', bundled: IMPORT_VIDEO_RECIPE_PROMPT })
 
-  if (media.kind === 'video') {
-    // Each model once, in order. A model alone in its list (the other one set
-    // to `off`) is asked twice for an answer that would not parse: a video
-    // model writes a long answer and now and then a key with its quote wrong,
-    // and the caption route that would answer instead cannot see the video.
-    const chain = [...videoRoutes()]
-    if (chain.length === 1) chain.push(chain[0])
-    for (let i = 0; i < chain.length; i++) {
-      const route = chain[i]
-      const left = deadline - Date.now() - CAPTION_RESERVE_MS
-      if (left < MIN_VIDEO_MS) {
-        console.warn('[video-recipe] no time left to watch the video, reading the caption')
-        break
-      }
-      try {
-        const raw = await chatJSON(
-          meter,
-          'import_video_recipe',
-          [
-            { role: 'system', content: system },
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: postUserMessage(post, 'video') },
-                { type: 'video_url', video_url: { url: media.url } },
-              ],
-            },
-          ],
-          VIDEO_MAX_TOKENS,
+  let primaryFailed = false
+  if (media.kind === 'video' && VIDEO_ROUTE && hasVideoTimeLeft(deadline)) {
+    try {
+      const raw = await chatJSON(
+        meter,
+        'import_video_recipe',
+        [
+          { role: 'system', content: system },
           {
-            route,
-            timeoutMs: Math.min(i === 0 ? FIRST_VIDEO_TIMEOUT_MS : VIDEO_TIMEOUT_MS, left),
+            role: 'user',
+            content: [
+              { type: 'text', text: postUserMessage(post, 'video') },
+              { type: 'video_url', video_url: { url: media.url } },
+            ],
           },
-        )
-        return { recipe: shapeVideoRecipe(raw), analysedFrom: 'video' }
-      } catch (error) {
-        const next = chain[i + 1]
-        // The same model is asked again only for an answer that would not
-        // parse; a timeout or an error from it would come back the same.
-        const stop = !next || (next === route && !(error instanceof SyntaxError))
-        console.warn(
-          `[video-recipe] ${route.model} could not watch it (${
-            error instanceof Error ? error.message.slice(0, 120) : 'error'
-          }), ${stop ? 'reading the caption instead' : next === route ? 'asking again' : `asking ${next.model}`}`,
-        )
-        if (stop) break
-      }
+        ],
+        VIDEO_MAX_TOKENS,
+        {
+          route: VIDEO_ROUTE,
+          timeoutMs: VIDEO_TIMEOUT_MS,
+          deadline: deadline - CAPTION_RESERVE_MS,
+        },
+      )
+      return { recipe: shapeVideoRecipe(raw), analysedFrom: 'video' }
+    } catch {
+      primaryFailed = true
+      console.warn('[video-recipe] video failed, reading the caption with the fallback')
     }
   }
 
@@ -427,6 +369,7 @@ export async function importVideoRecipe(
       { role: 'user', content },
     ],
     MAX_TOKENS,
+    { primaryFailed, deadline },
   )
   return { recipe: shapeVideoRecipe(raw), analysedFrom: 'caption' }
 }

@@ -50,8 +50,8 @@ import {
   hasVideoTimeLeft,
   importVideoRecipe,
   type PostMedia,
+  VIDEO_ROUTE,
   type VideoMockSteer,
-  videoRoutes,
 } from '../_shared/video-recipe.ts'
 
 export type ImportRequest = {
@@ -213,7 +213,7 @@ export async function handleImport(body: ImportRequest, ctx: ImportContext): Pro
     // caption alone (hashtags, the recipe spoken aloud) would wrongly turn the
     // video away for everybody. YouTube leaves `videoUrl` null, so its
     // caption's verdict is the only one there will be.
-    const watchable = Boolean(fetched.videoUrl) && videoRoutes().length > 0
+    const watchable = Boolean(fetched.videoUrl) && VIDEO_ROUTE !== null
     if (!result.recipe.isRecipe && watchable && result.analysedFrom !== 'video') {
       return json({
         ok: false,
@@ -530,7 +530,7 @@ async function readPost(
  */
 async function videoFor(post: FetchedPost, deadline: number): Promise<PostMedia | 'too_long'> {
   if (!post.videoUrl) return { kind: 'none' }
-  if (mockActive() || videoRoutes().length === 0 || !hasVideoTimeLeft(deadline)) {
+  if (mockActive() || !VIDEO_ROUTE || !hasVideoTimeLeft(deadline)) {
     return { kind: 'none' }
   }
   const file = await fetchMedia(post.videoUrl, MAX_VIDEO_BYTES, 'video/', post.videoHeaders)
