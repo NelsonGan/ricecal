@@ -55,6 +55,7 @@ const API_KEY = env.EXPO_PUBLIC_HOT_UPDATER_API_KEY || ''
 
 /** How often coming back to the app may ask again. Launches always ask. */
 export const FOREGROUND_CHECK_INTERVAL_MS = 30 * 60 * 1000
+const DOWNLOAD_RETRY_MS = 30_000
 
 /**
  * How soon after a cold launch a forced update may still reload the app:
@@ -176,8 +177,17 @@ export function updateChannel(
   return testFlight ? BETA_CHANNEL : PRODUCTION_CHANNEL
 }
 
-let lastCheckAt = 0
+let nextCheckAt = 0
 let inFlight: Promise<void> | null = null
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+
+// Don't spend the next half hour waiting on a transfer that never started.
+// Recheck the catalog on return so the selection is still current.
+function deferIfInactive(): boolean {
+  if (AppState.currentState === 'active') return false
+  nextCheckAt = 0
+  return true
+}
 
 /**
  * Asks once, downloads in the background, stages. Never throws, and never
@@ -185,8 +195,14 @@ let inFlight: Promise<void> | null = null
  */
 export function checkForUpdate(now: number = Date.now()): Promise<void> {
   if (inFlight) return inFlight
-  if (!hotUpdater || !API_KEY || __DEV__) return Promise.resolve()
-  lastCheckAt = now
+  if (!hotUpdater || !API_KEY || __DEV__ || AppState.currentState !== 'active') {
+    return Promise.resolve()
+  }
+  nextCheckAt = now + FOREGROUND_CHECK_INTERVAL_MS
+  // Keep the retry marked across a deferral between check and download.
+  // A second interruption gets the usual interval.
+  const retry = retryTimer
+  if (retry !== null) clearTimeout(retry)
   const client = hotUpdater
   inFlight = (async () => {
     try {
@@ -198,12 +214,13 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
       // if there is one.
       if (channel && client.isChannelSwitched() && client.getChannel() !== channel) {
         await client.resetChannel()
+        if (deferIfInactive()) return
       }
       const update = await client.checkForUpdate({
         updateStrategy: 'fingerprint',
         ...(channel ? { channel } : {}),
       })
-      if (!update) return
+      if (!update || deferIfInactive()) return
       // An update, or a step back when the running one was disabled: staged
       // either way, and run at the next cold start unless it is forced.
       const staged = await update.updateBundle()
@@ -213,21 +230,33 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
       }
       // Staged either way; only a forced one, found straight after a cold
       // launch, runs now rather than at the next one.
-      if (update.shouldForceUpdate && Date.now() - launchedAt < FORCED_RELOAD_WINDOW_MS) {
+      if (
+        update.shouldForceUpdate &&
+        AppState.currentState === 'active' &&
+        Date.now() - launchedAt < FORCED_RELOAD_WINDOW_MS
+      ) {
         await client.reload()
       }
     } catch (error) {
+      // The SDK also uses DOWNLOAD_FAILED for storage and protocol errors.
+      // Only a network interruption gets one early retry, while active.
+      const info = (error as { userInfo?: { stage?: string; reason?: string } } | null)?.userInfo
+      if (retry === null && info?.stage === 'download' && info.reason === 'network') {
+        nextCheckAt = Date.now() + DOWNLOAD_RETRY_MS
+        retryTimer = setTimeout(() => void checkOnForeground(), DOWNLOAD_RETRY_MS)
+      }
       reportUpdateFailure(error)
-    } finally {
-      inFlight = null
     }
-  })()
+  })().finally(() => {
+    if (retry !== null && nextCheckAt !== 0) retryTimer = null
+    inFlight = null
+  })
   return inFlight
 }
 
 /** Coming back to the app asks again, at most once per interval. `now` is for tests. */
 export function checkOnForeground(now: number = Date.now()): Promise<void> {
-  if (now - lastCheckAt < FOREGROUND_CHECK_INTERVAL_MS) return Promise.resolve()
+  if (now < nextCheckAt) return Promise.resolve()
   return checkForUpdate(now)
 }
 
@@ -246,7 +275,7 @@ export function startUpdateChecks(): void {
   started = true
   if (!hotUpdater || !API_KEY || __DEV__) return
 
-  const first = () => void checkForUpdate()
+  const first = () => void checkOnForeground()
   if (typeof requestIdleCallback === 'function') {
     requestIdleCallback(first, { timeout: FIRST_CHECK_LATEST_MS })
   } else {
@@ -260,7 +289,9 @@ export function startUpdateChecks(): void {
 /** For tests: forget the clock and the listener. */
 export function resetUpdateChecksForTest(now: number = Date.now()): void {
   started = false
-  lastCheckAt = 0
+  nextCheckAt = 0
+  if (retryTimer !== null) clearTimeout(retryTimer)
+  retryTimer = null
   inFlight = null
   reportedThisLaunch = false
   launchedAt = now

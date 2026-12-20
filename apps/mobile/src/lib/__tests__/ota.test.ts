@@ -8,6 +8,13 @@ import { AppState } from 'react-native'
  */
 
 const wasDev = __DEV__
+const originalState = AppState.currentState
+
+function setAppState(state: typeof AppState.currentState) {
+  Object.defineProperty(AppState, 'currentState', { value: state, configurable: true })
+}
+
+beforeEach(() => setAppState('active'))
 
 let mockInstallSource: { isTestFlight: () => boolean } | null = null
 jest.mock('@modules/install-source', () => ({ getInstallSourceModule: () => mockInstallSource }))
@@ -88,6 +95,9 @@ function load({
 }
 
 afterEach(() => {
+  setAppState(originalState)
+  jest.useRealTimers()
+  jest.restoreAllMocks()
   // @ts-expect-error Restore the development guard for other cases.
   global.__DEV__ = wasDev
   jest.clearAllMocks()
@@ -210,6 +220,100 @@ it('checks after launch on an idle thread and on coming back, never before', asy
     subscribe.mockRestore()
     jest.useRealTimers()
   }
+})
+
+it('waits until active if the idle callback runs in the background', async () => {
+  jest.useFakeTimers()
+  const { ota, client } = load()
+  const subscribe = jest
+    .spyOn(AppState, 'addEventListener')
+    .mockReturnValue({ remove: jest.fn() } as never)
+  setAppState('background')
+  ota.startUpdateChecks()
+  await jest.runOnlyPendingTimersAsync()
+  expect(client.checkForUpdate).not.toHaveBeenCalled()
+  setAppState('active')
+  subscribe.mock.calls[0][1]('active')
+  expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
+})
+
+it('refreshes the selection on return if the app left during the check', async () => {
+  const { ota, client } = load()
+  const stale = update()
+  const fresh = update()
+  client.checkForUpdate.mockResolvedValueOnce(stale).mockResolvedValueOnce(fresh)
+  const check = ota.checkForUpdate()
+  setAppState('inactive')
+  await check
+  expect(stale.updateBundle).not.toHaveBeenCalled()
+  setAppState('active')
+  await ota.checkOnForeground()
+  expect(fresh.updateBundle).toHaveBeenCalledTimes(1)
+})
+
+it('does not reload when a forced download finishes in the background', async () => {
+  const { ota, client } = load()
+  const found = update({ shouldForceUpdate: true })
+  found.updateBundle.mockImplementationOnce(async () => {
+    setAppState('background')
+    return true
+  })
+  client.checkForUpdate.mockResolvedValueOnce(found)
+  await ota.checkForUpdate()
+  expect(found.updateBundle).toHaveBeenCalledTimes(1)
+  expect(client.reload).not.toHaveBeenCalled()
+})
+
+const interrupted = Object.assign(new Error('Failed to download bundle from server'), {
+  code: 'DOWNLOAD_FAILED',
+  userInfo: { stage: 'download', reason: 'network', transport: 'cancelled' },
+})
+
+it('retries a network interruption once, then respects the normal interval', async () => {
+  jest.useFakeTimers()
+  const { ota, client, reporter } = load()
+  const found = update()
+  found.updateBundle.mockRejectedValue(interrupted)
+  client.checkForUpdate.mockResolvedValue(found)
+  await ota.checkForUpdate()
+  await jest.advanceTimersByTimeAsync(29_999)
+  expect(found.updateBundle).toHaveBeenCalledTimes(1)
+  await jest.advanceTimersByTimeAsync(1)
+  expect(found.updateBundle).toHaveBeenCalledTimes(2)
+  await jest.advanceTimersByTimeAsync(60_000)
+  await ota.checkOnForeground()
+  expect(found.updateBundle).toHaveBeenCalledTimes(2)
+  expect(reporter).toHaveBeenCalledTimes(1)
+})
+
+it('keeps the retry due in the background and stages on return without a reload', async () => {
+  jest.useFakeTimers()
+  const { ota, client } = load()
+  const found = update({ shouldForceUpdate: true })
+  found.updateBundle.mockRejectedValueOnce(interrupted)
+  client.checkForUpdate.mockResolvedValue(found)
+  await ota.checkForUpdate()
+  setAppState('background')
+  await jest.advanceTimersByTimeAsync(60_000)
+  expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
+  setAppState('active')
+  await ota.checkOnForeground()
+  expect(found.updateBundle).toHaveBeenCalledTimes(2)
+  expect(client.reload).not.toHaveBeenCalled()
+})
+
+it.each(['signature', 'storage', 'http'])('does not fast retry a %s failure', async (reason) => {
+  jest.useFakeTimers()
+  const { ota, client } = load()
+  const found = update()
+  found.updateBundle.mockRejectedValue({
+    code: 'DOWNLOAD_FAILED',
+    userInfo: { stage: 'download', reason },
+  })
+  client.checkForUpdate.mockResolvedValue(found)
+  await ota.checkForUpdate()
+  await jest.advanceTimersByTimeAsync(60_000)
+  expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
 })
 
 it('reports a failure once a launch, and a dead network never', async () => {
