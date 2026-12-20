@@ -66,6 +66,7 @@ export const FORCED_RELOAD_WINDOW_MS = 10 * 1000
 
 /** When this JavaScript started running: the cold launch, or the last reload. */
 let launchedAt = Date.now()
+let hasBackgrounded = AppState.currentState === 'background'
 
 /**
  * An update check that fails because the phone is offline, or the request
@@ -179,13 +180,15 @@ export function updateChannel(
 
 let nextCheckAt = 0
 let inFlight: Promise<void> | null = null
+let nextIsRetry = false
 let retryTimer: ReturnType<typeof setTimeout> | null = null
 
 // Don't spend the next half hour waiting on a transfer that never started.
 // Recheck the catalog on return so the selection is still current.
-function deferIfInactive(): boolean {
+function deferIfInactive(isRetry: boolean): boolean {
   if (AppState.currentState === 'active') return false
   nextCheckAt = 0
+  nextIsRetry = isRetry
   return true
 }
 
@@ -199,10 +202,10 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
     return Promise.resolve()
   }
   nextCheckAt = now + FOREGROUND_CHECK_INTERVAL_MS
-  // Keep the retry marked across a deferral between check and download.
-  // A second interruption gets the usual interval.
-  const retry = retryTimer
-  if (retry !== null) clearTimeout(retry)
+  if (retryTimer !== null) clearTimeout(retryTimer)
+  retryTimer = null
+  const isRetry = nextIsRetry
+  nextIsRetry = false
   const client = hotUpdater
   inFlight = (async () => {
     try {
@@ -214,13 +217,13 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
       // if there is one.
       if (channel && client.isChannelSwitched() && client.getChannel() !== channel) {
         await client.resetChannel()
-        if (deferIfInactive()) return
+        if (deferIfInactive(isRetry)) return
       }
       const update = await client.checkForUpdate({
         updateStrategy: 'fingerprint',
         ...(channel ? { channel } : {}),
       })
-      if (!update || deferIfInactive()) return
+      if (deferIfInactive(isRetry) || !update) return
       // An update, or a step back when the running one was disabled: staged
       // either way, and run at the next cold start unless it is forced.
       const staged = await update.updateBundle()
@@ -232,6 +235,7 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
       // launch, runs now rather than at the next one.
       if (
         update.shouldForceUpdate &&
+        !hasBackgrounded &&
         AppState.currentState === 'active' &&
         Date.now() - launchedAt < FORCED_RELOAD_WINDOW_MS
       ) {
@@ -241,14 +245,19 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
       // The SDK also uses DOWNLOAD_FAILED for storage and protocol errors.
       // Only a network interruption gets one early retry, while active.
       const info = (error as { userInfo?: { stage?: string; reason?: string } } | null)?.userInfo
-      if (retry === null && info?.stage === 'download' && info.reason === 'network') {
+      if (!isRetry && info?.stage === 'download' && info.reason === 'network') {
+        nextIsRetry = true
         nextCheckAt = Date.now() + DOWNLOAD_RETRY_MS
-        retryTimer = setTimeout(() => void checkOnForeground(), DOWNLOAD_RETRY_MS)
+        retryTimer = setTimeout(() => {
+          // The timer measured the delay even if the wall clock moved back.
+          retryTimer = null
+          nextCheckAt = 0
+          void checkForUpdate()
+        }, DOWNLOAD_RETRY_MS)
       }
       reportUpdateFailure(error)
     }
   })().finally(() => {
-    if (retry !== null && nextCheckAt !== 0) retryTimer = null
     inFlight = null
   })
   return inFlight
@@ -275,14 +284,20 @@ export function startUpdateChecks(): void {
   started = true
   if (!hotUpdater || !API_KEY || __DEV__) return
 
-  const first = () => void checkOnForeground()
+  if (AppState.currentState === 'background') hasBackgrounded = true
+  let firstCheckDue = false
+  const first = () => {
+    firstCheckDue = true
+    void checkOnForeground()
+  }
   if (typeof requestIdleCallback === 'function') {
     requestIdleCallback(first, { timeout: FIRST_CHECK_LATEST_MS })
   } else {
     setTimeout(first, 0)
   }
   AppState.addEventListener('change', (state) => {
-    if (state === 'active') void checkOnForeground()
+    if (state === 'background') hasBackgrounded = true
+    if (firstCheckDue && state === 'active') void checkOnForeground()
   })
 }
 
@@ -295,4 +310,6 @@ export function resetUpdateChecksForTest(now: number = Date.now()): void {
   inFlight = null
   reportedThisLaunch = false
   launchedAt = now
+  nextIsRetry = false
+  hasBackgrounded = false
 }

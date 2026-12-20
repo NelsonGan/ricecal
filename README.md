@@ -12075,9 +12075,9 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   (force), and a step back after `bundle disable`, which HotUpdater's protocol
   always marks forced. A reload loses whatever is only on screen, a meal half
   described for one, and an app brought back from the background still has
-  it on screen, so even these reload only when they are staged within 10
-  seconds of a cold launch; found later, they wait for the next cold start like
-  any other update.
+  it on screen. A forced update can reload only in the first 10 seconds of a
+  cold launch, while the app is active and before it has been backgrounded.
+  Otherwise it waits for the next cold start.
 - A staged update starts on probation. If it crashes, or the app is killed
   before its first screen twice, the next start puts the previous bundle back
   and keeps that artifact in a crash history so it is not installed there
@@ -12091,9 +12091,11 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   R2 or the Worker serves.
 - The beta deploy preloads `.github/scripts/ota-store-base.mjs` to look up
   the matching store binary on production, where it was registered. The
-  CLI still looks for earlier updates on beta. Promotion copies the same
-  files, including the patch from the store build. Without a matching
-  patch, phones download the full entry file and reuse unchanged assets.
+  CLI still looks for earlier updates on beta. It picks one eligible store
+  build, preferring the one marked as live and otherwise using the newest
+  registration, which may still be in review. Promotion reuses the same
+  files. Without a matching patch, phones download the full entry file
+  and reuse unchanged assets.
 - A TestFlight install follows `beta` instead of `production`. TestFlight and
   the App Store install the same binary, so the app decides at each check:
   the local module `modules/install-source` reads whether the App Store

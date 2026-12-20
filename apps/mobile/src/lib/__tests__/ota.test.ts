@@ -212,6 +212,7 @@ it('checks after launch on an idle thread and on coming back, never before', asy
   try {
     const { ota, client } = load()
     ota.startUpdateChecks()
+    listeners[0]('active')
     expect(client.checkForUpdate).not.toHaveBeenCalled()
     await jest.runOnlyPendingTimersAsync()
     expect(client.checkForUpdate).toHaveBeenCalledTimes(1)
@@ -299,6 +300,68 @@ it('keeps the retry due in the background and stages on return without a reload'
   setAppState('active')
   await ota.checkOnForeground()
   expect(found.updateBundle).toHaveBeenCalledTimes(2)
+  expect(client.reload).not.toHaveBeenCalled()
+})
+
+it('checks again when a catalog request returns null while the app is suspended', async () => {
+  jest.useFakeTimers()
+  const { ota, client } = load()
+  const check = ota.checkForUpdate()
+  setAppState('background')
+  await check
+  setAppState('active')
+  await ota.checkOnForeground()
+  expect(client.checkForUpdate).toHaveBeenCalledTimes(2)
+})
+
+it('keeps one retry across a second trip to the background during the catalog check', async () => {
+  jest.useFakeTimers()
+  const { ota, client } = load()
+  const found = update()
+  const download = found.updateBundle.mockRejectedValue(interrupted)
+  client.checkForUpdate.mockResolvedValue(found)
+  await ota.checkForUpdate()
+  jest.advanceTimersByTime(30_000)
+  setAppState('background')
+  await ota.checkForUpdate()
+  expect(download).toHaveBeenCalledTimes(1)
+  setAppState('active')
+  await ota.checkOnForeground()
+  expect(download).toHaveBeenCalledTimes(2)
+  await jest.advanceTimersByTimeAsync(60_000)
+  expect(download).toHaveBeenCalledTimes(2)
+})
+
+it('does not lose the retry when the wall clock moves back before the timer fires', async () => {
+  jest.useFakeTimers()
+  const { ota, client } = load()
+  const found = update()
+  const download = found.updateBundle.mockRejectedValue(interrupted)
+  client.checkForUpdate.mockResolvedValue(found)
+  await ota.checkForUpdate()
+  jest.setSystemTime(Date.now() - 1000)
+  await jest.advanceTimersByTimeAsync(30_000)
+  expect(download).toHaveBeenCalledTimes(2)
+})
+
+it('keeps a forced update staged after a quick return during the launch window', async () => {
+  jest.useFakeTimers()
+  const { ota, client } = load()
+  const subscribe = jest
+    .spyOn(AppState, 'addEventListener')
+    .mockReturnValue({ remove: jest.fn() } as never)
+  ota.startUpdateChecks()
+  const found = update({ shouldForceUpdate: true })
+  found.updateBundle.mockImplementationOnce(async () => {
+    for (const state of ['background', 'active'] as const) {
+      setAppState(state)
+      subscribe.mock.calls[0][1](state)
+    }
+    return true
+  })
+  client.checkForUpdate.mockResolvedValueOnce(found)
+  await jest.runOnlyPendingTimersAsync()
+  expect(found.updateBundle).toHaveBeenCalledTimes(1)
   expect(client.reload).not.toHaveBeenCalled()
 })
 
