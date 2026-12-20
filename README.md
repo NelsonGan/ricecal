@@ -12066,16 +12066,18 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   the last update that started cleanly. Nothing waits on the network before the
   first screen, and there is no loading screen (`hotUpdater.wrap` is not used).
 - After the root layout has committed and the thread is idle (at most 3 s
-  later), it asks the server, downloads any update in the background and stages
-  it. Coming back to the app asks again, at most every 30 minutes. A staged
-  update runs at the next cold start.
+  later), the first check is due. Checks and downloads only start while the
+  app is active. If it leaves before a transfer starts, it checks again on
+  return. A network interruption during a native download gets one retry
+  after 30 seconds or when the app is next active. Otherwise a return to the
+  app checks again after 30 minutes. A staged update runs at the next cold start.
 - Two things reload the running app sooner: an update deployed with `-f`
   (force), and a step back after `bundle disable`, which HotUpdater's protocol
   always marks forced. A reload loses whatever is only on screen, a meal half
   described for one, and an app brought back from the background still has
-  it on screen, so even these reload only when they are staged within 10
-  seconds of a cold launch; found later, they wait for the next cold start like
-  any other update.
+  it on screen. A forced update can reload only in the first 10 seconds of a
+  cold launch, while the app is active and before it has been backgrounded.
+  Otherwise it waits for the next cold start.
 - A staged update starts on probation. If it crashes, or the app is killed
   before its first screen twice, the next start puts the previous bundle back
   and keeps that artifact in a crash history so it is not installed there
@@ -12087,9 +12089,13 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   (`apps/mobile/keys/public-key.pem`, through the `@hot-updater/expo` config
   plugin), so a phone installs nothing the private key did not sign, whatever
   R2 or the Worker serves.
-- The first update after a store install patches the binary's own bundle
-  (`.bsdiff`, about 0.8 MB against a 12 MB Hermes bundle) and reuses every
-  asset already in the app; later ones patch the last update.
+- The beta deploy preloads `.github/scripts/ota-store-base.mjs` to look up
+  the matching store binary on production, where it was registered. The
+  CLI still looks for earlier updates on beta. It picks one eligible store
+  build, preferring the one marked as live and otherwise using the newest
+  registration, which may still be in review. Promotion reuses the same
+  files. Without a matching patch, phones download the full entry file
+  and reuse unchanged assets.
 - A TestFlight install follows `beta` instead of `production`. TestFlight and
   the App Store install the same binary, so the app decides at each check:
   the local module `modules/install-source` reads whether the App Store
@@ -12290,6 +12296,10 @@ the Worker's `compatibility_date` to the package's `worker/wrangler.json`, and
 read the release notes for native changes: a native change in
 `@hot-updater/react-native` moves the fingerprint and ships as a store build. A
 merge then migrates D1 before it deploys the Worker, as for every database.
+
+The store base preload targets the 1.2.5 CLI. Check whether a new CLI can
+choose the native build channel directly. The preload stops on a different
+version or lookup shape so a change cannot silently drop the store patches.
 
 **One patch to carry, `patches/@hot-updater__protocol@1.2.5.patch`.** `native-build
 import` finds an Android build's fingerprint by collecting every 64-character
