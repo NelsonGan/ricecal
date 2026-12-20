@@ -175,7 +175,7 @@ export type TranslationMockSteer = { fail?: boolean }
 
 /**
  * The recipe in `language`, or null when no model could say it in time.
- * Haiku, then Qwen, each given no more than is left before `deadline`.
+ * Ember, then Haiku, each given no more than is left before `deadline`.
  */
 export async function translateRecipe(
   source: TranslationSource,
@@ -212,7 +212,7 @@ export async function translateRecipe(
     ...(PRIMARY_ROUTE ? [{ route: PRIMARY_ROUTE, ms: PRIMARY_TIMEOUT_MS }] : []),
     { route: FALLBACK_ROUTE, ms: FALLBACK_TIMEOUT_MS },
   ]
-  for (const { route, ms } of routes) {
+  for (const [index, { route, ms }] of routes.entries()) {
     const left = deadline - Date.now()
     if (left < MIN_MS) {
       console.warn('[recipe-translation] no time left to translate, keeping English')
@@ -222,6 +222,7 @@ export async function translateRecipe(
       const raw = await chatJSON(meter, 'translate_recipe', messages, MAX_TOKENS, {
         route,
         timeoutMs: Math.min(ms, left),
+        primaryFailed: index > 0,
       })
       const shaped = shapeTranslation(raw, source)
       if (shaped) return shaped

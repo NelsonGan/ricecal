@@ -59,7 +59,7 @@ async function withModel<T>(
   }
 }
 
-/** A system prompt as Haiku is sent it, with its route's instruction after it. */
+/** A system prompt as Ember is sent it, with its route's instruction after it. */
 const asSent = (prompt: string) =>
   PRIMARY_ROUTE?.instruction ? `${prompt}\n\n${PRIMARY_ROUTE.instruction}` : prompt
 

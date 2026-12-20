@@ -451,7 +451,9 @@ async function sendThroughChat(span: AiSpan, posthog: (() => Response) | null) {
     }
     bodies.push(JSON.parse(String(init?.body)))
     return Promise.resolve(
-      Response.json({ choices: [{ message: { content: '{"ok":1}' }, finish_reason: 'stop' }] }),
+      Response.json({
+        choices: [{ message: { content: '{"items":[],"ingredients":[]}' }, finish_reason: 'stop' }],
+      }),
     )
   }) as typeof fetch
   const generations: Generation[] = []

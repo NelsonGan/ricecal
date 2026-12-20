@@ -35,11 +35,12 @@ import {
   INTERPRET_INSTRUCTION_PROMPT,
   INTERPRET_MAX_TOKENS,
   PRIMARY_ROUTE,
-  parseAnswer,
+  parseModelAnswer,
   type RefineContext,
   refineUserMessage,
   requestBody,
 } from '../functions/_shared/llm.ts'
+import type { AiSpan } from '../functions/_shared/posthog.ts'
 import { DESCRIBE_RECIPE_PROMPT, describeRecipeUserMessage } from '../functions/_shared/recipe.ts'
 import {
   type DayContext,
@@ -59,7 +60,12 @@ const KEY = Deno.env.get('OPENROUTER_API_KEY')
 const systemText = ({ content }: { content: unknown }): string =>
   Array.isArray(content) ? (content[0] as { text: string }).text : String(content)
 
-async function call(system: string, user: string, maxTokens: number): Promise<unknown> {
+async function call(
+  span: AiSpan,
+  system: string,
+  user: string,
+  maxTokens: number,
+): Promise<unknown> {
   // The same body the pipeline sends. An eval that graded a prompt against
   // different settings would be grading something the app never runs.
   const sent = requestBody(
@@ -69,6 +75,7 @@ async function call(system: string, user: string, maxTokens: number): Promise<un
       { role: 'user', content: user },
     ],
     maxTokens,
+    span,
   )
   // The proxy takes the system prompt as sent, the route's instruction
   // included, so Haiku is graded on what it is asked in production. It is sent
@@ -77,7 +84,9 @@ async function call(system: string, user: string, maxTokens: number): Promise<un
     ? {
         system: systemText(sent.messages[0] as { content: unknown }),
         user,
-        max_tokens: maxTokens,
+        max_tokens: sent.max_tokens,
+        reasoning: sent.reasoning,
+        temperature: sent.temperature,
         model: ROUTE.model,
         ...(ROUTE.provider ? { provider: ROUTE.provider } : {}),
       }
@@ -100,7 +109,8 @@ async function call(system: string, user: string, maxTokens: number): Promise<un
     // The proxy wraps the completion; OpenRouter is the completion.
     const completion = ENDPOINT ? payload.body : payload
     const text: string = completion?.choices?.[0]?.message?.content ?? ''
-    if (text.trim()) return parseAnswer(text)
+    if (completion?.choices?.[0]?.finish_reason === 'length') throw new Error('truncated answer')
+    if (text.trim()) return parseModelAnswer(span, text)
     const status = Number(payload?.status ?? res.status ?? 0)
     const rateLimited = status === 429 || status >= 500 || completion?.error?.code === 429
     if (!rateLimited || attempt >= 4) {
@@ -1279,7 +1289,12 @@ async function run(name: string, runs: number) {
       text: c.text,
       go: async () =>
         c.checks(
-          (await call(DESCRIBE_MEAL_PROMPT, describeUserMessage(c.text), 2400)) as DescribeAnswer,
+          (await call(
+            'describe_meal',
+            DESCRIBE_MEAL_PROMPT,
+            describeUserMessage(c.text),
+            2400,
+          )) as DescribeAnswer,
         ),
     })),
     refine: REFINE_CASES.map((c) => ({
@@ -1287,6 +1302,7 @@ async function run(name: string, runs: number) {
       go: async () =>
         c.checks(
           (await call(
+            'interpret_instruction',
             INTERPRET_INSTRUCTION_PROMPT,
             refineUserMessage(c.context, c.text),
             INTERPRET_MAX_TOKENS,
@@ -1298,6 +1314,7 @@ async function run(name: string, runs: number) {
       go: async () =>
         c.checks(
           (await call(
+            'suggest_meals',
             SUGGEST_MEAL_PROMPT,
             suggestUserMessage(c.day),
             // The same ceiling `suggestMeals` calls with. Seven picks with
@@ -1311,6 +1328,7 @@ async function run(name: string, runs: number) {
       go: async () =>
         c.checks(
           (await call(
+            'describe_recipe',
             DESCRIBE_RECIPE_PROMPT,
             describeRecipeUserMessage(c.text),
             // The same ceiling `describeRecipe` calls with. Ten ingredients

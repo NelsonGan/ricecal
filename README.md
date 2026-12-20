@@ -252,24 +252,36 @@ the row itself as `service_role`. It has to, because a scan also writes
 **The prompts are hosted in PostHog**, with the copy in the code as the fallback
 ([Hosted prompts](#hosted-prompts)).
 
-**Claude Haiku 5.5 prefers Anthropic BYOK.** Keep the Anthropic key prioritized
-in OpenRouter. Each Claude request asks for Anthropic first and allows other
-eligible providers to serve the same model on OpenRouter credits. PostHog
-records the billing source. A credit-funded answer leaves Haiku first for
-the next call.
+**Muse Ember 1.1 runs first with Claude Haiku 5.5 as the fallback.** The
+shared OpenRouter routes cover the meal, correction, suggestion, recipe,
+translation and moderation calls. For ordinary text and photo requests,
+`meta/muse-ember-1.1` gets 15 seconds. A provider error, timeout, truncated
+reply or JSON with the wrong top-level fields sends the same request to
+`anthropic/claude-haiku-5.5`. Haiku gets 25 seconds and one retry on
+transient failures. It prefers the Anthropic key and allows other eligible
+providers on OpenRouter credits. A credit-funded answer never changes the
+next request's order. [Video imports](#importing-a-recipe-from-a-video) and translations
+also respect the import deadline.
 
-If the primary request fails, returns unusable JSON or exceeds 15 seconds,
-the pipeline asks `qwen/qwen3.7-flash` with its existing 25-second timeout
-and one retry.
+Override the defaults with `OPENROUTER_PRIMARY_MODEL` and
+`OPENROUTER_FALLBACK_MODEL`. Set the primary to `off` to use Haiku alone,
+which also disables video downloads. The old `OPENROUTER_BYOK_MODEL` and
+`OPENROUTER_MODEL` settings no longer select routes.
 
-**Haiku's system prompts are cached for an hour, for the calls that repeat.**
+Ember requires reasoning and defaults to maximum effort. The edge functions ask for
+minimal effort, exclude reasoning from the response and add 1,024 tokens
+to the requested ceiling so short calls such as the 200-token catalogue pick
+can finish. Haiku runs with reasoning disabled and no temperature. Both
+routes ask for a JSON object and keep the shape checks in the application.
+
+**Haiku caches the system prompt for an hour on repeat calls.**
 A photo scan, a typed meal and a correction each send a fixed system prompt
 (about 3,400, 6,100 and 2,500 tokens) ahead of the meal's own text or photo, so
 the Anthropic route sends it as one block marked `cache_control: { type:
 'ephemeral', ttl: '1h' }` (`CACHED_SPANS` and `cachedSystem` in `llm.ts`). A hit
 costs a tenth of the input price, but the one-hour write costs twice it, so a
-call comes out ahead only with a little over one hit an hour. Those three
-arrive within an hour of the last of their kind 82 to 100% of the time; the
+call comes out ahead only with a little over one hit an hour. When Haiku ran first, those three
+arrived within an hour of the last of their kind 82 to 100% of the time; the
 recipe calls and moderation come once a day or less, so they are left uncached
 rather than pay a write nobody reads, and the catalogue pick and nutrition
 estimate are under Haiku's 512-token minimum. A photo scan's input cost halved
@@ -290,9 +302,8 @@ works things out in its answer: a paragraph before the JSON, or a nutrition
 estimate's arithmetic running out of tokens before any JSON arrives. Its route
 adds one line to every system prompt telling it to reply with the JSON object
 alone, and `parseAnswer` takes the JSON from after any paragraph that still
-comes. An answer that will not parse goes to Qwen like any other failure (about
-one text call in a hundred did, across the prompt evals). In production it was
-about 3% of photos. Each one logs `answer did not parse (…)` with a shape built
+comes. When Haiku ran first, about 3% of photos needed a fallback because
+the answer would not parse. Each one logs `answer did not parse (…)` with a shape built
 only from lengths, counts and fixed labels (`objects=2 error=after-json` is a
 second object after the first; `error=expected-comma at-char=letter` is a quote
 left unescaped; `error=unexpected-token at-char=]` is a trailing comma), since
@@ -312,31 +323,8 @@ followed by its colon (a false start must also hold no letter), and logs
 `replaced`, `restarted`). An escaped close (`"grams\":`) is not mended, since
 `"gram\":` is the same text with a letter lost. What a failed key had after its name is in
 the failure line as `key-end=` (`colon`, `quote`, `backslash`, a punctuation
-mark, or `none`). A wrong key would read as an empty meal instead of going to
-Qwen, so any other answer still goes to Qwen. A generic
-`json_schema` response format is not the fix: Haiku answers it with `{}`.
-
-`OPENROUTER_BYOK_MODEL=off` as a function secret sends everything to Qwen
-without a deploy, which is the switch to reach for if Haiku's answers go wrong
-rather than failing.
-
-**Every call sends `reasoning: { enabled: false }`, and it is not an
-optimisation.** `qwen3.7-flash` reasons by default, reasoning tokens come out of
-`max_tokens`, and a model that thinks past the ceiling returns
-`finish_reason: length` with an EMPTY body — no JSON, no error message, nothing
-to parse. Every caller in `llm.ts` had somewhere quiet to put that, so removing
-the line does not break loudly: it makes the vision call fail, which used to
-write a guessed "Mixed meal" onto real diaries, and it makes the fix-by-typing
-interpreter fail, which answered "could not apply that, try rewording it" to
-corrections that were fine. The line has been removed twice and put back twice,
-the first time for speed (20-30s a call, three calls past the client's 60s
-timeout) and the second for this. Models with no reasoning mode ignore it.
-
-The ceilings themselves are generous for the same reason. A ceiling is not a
-bill — tokens are charged as they are generated, so an answer that fits in 200
-costs 200 whatever `max_tokens` says — and the only thing a tight one buys is
-the silent failure above. The interpreter was at 600 for a prompt whose bottom
-rung asks for the same object `analysePhoto` gets 2400 for.
+mark, or `none`). An unrepairable reply fails that attempt. A generic
+`json_schema` response format failed in testing because Haiku returned `{}`.
 
 ### Caching
 
@@ -3579,20 +3567,14 @@ downloaded; a downloaded file is checked again by its own MP4 header
 not watched at all (see below), but the ceiling holds there too: the import is
 for short-form cooking.
 
-**The models, and which one depends on what could be fetched.** Most recipe
-reels say their amounts out loud or put them on screen, so where the video can
-be had a video model watches it with its sound. Claude does not take video or
-audio, so these routes are billed to OpenRouter credits. A downloaded file goes
-to `meta/muse-ember`, then `xiaomi/mimo-v2.6-flash` if Muse fails. Measured on
-seven real posts with their caption and transcript taken away, so only watching
-and listening could answer: Muse named 95% of the creators' key ingredients in
-9 s for about $0.002 a video, MiMo 62% (it hears the speech, then writes a
-generic recipe) in up to 34 s. Each model is a secret (`OPENROUTER_VIDEO_MODEL`,
-`OPENROUTER_VIDEO_FALLBACK_MODEL`), and `off` takes one out without a deploy.
-Both get `reasoning: { effort: 'low' }` and a 12,000 token ceiling. Muse gets
-30 s, which it never came near, so a stall still leaves MiMo its turn. A model
-alone on the route (the other set to `off`) is asked once more for an answer
-that will not parse.
+**Video recipe imports.** Ember 1.1 watches the downloaded file with sound,
+so it can read quantities shown on screen or spoken aloud. It gets up to
+30 seconds while reserving 55 seconds for the fallback. Haiku cannot accept
+video or audio. If Ember fails, Haiku receives the caption, transcript,
+linked recipe and cover image when available. Without a usable file, the
+same caption request starts on Ember and falls back to Haiku. Setting
+`OPENROUTER_VIDEO_MODEL=off` disables watching. The former video model
+overrides cannot select an older model or send video to Haiku.
 
 **Gemini is never used.** `google/gemini-3.8-flash` watched YouTube links (it
 was the only model that fetches YouTube itself, 87% for $0.010 a video) until
@@ -3601,8 +3583,7 @@ November 2026; it was removed, and no secret brings it back
 all now: it gets the caption route, from its title, description and cover, and
 a "not a recipe" from that is cached like any other verdict.
 
-Any other failure falls back to the ordinary Haiku-then-Qwen chain with
-the caption, the transcript, the linked recipe and the cover image. Both answer one
+The video and caption routes answer one
 prompt (`import-video-recipe`, hosted in PostHog like the rest), which reuses
 the describe path's `RECIPE_SHAPE` and `RECIPE_STEPS` and adds four things: is
 this a recipe at all (a "link in bio" post IS one; a restaurant review, a
@@ -3617,8 +3598,8 @@ its language with the import (`language`; a build that sends none gets
 English, as every build did before), and anything but English gets the draft translated as
 well: the name (to the dish's usual name in that language, so Char kway teow
 is 炒粿条 in Chinese and Nasi lemak stays Nasi lemak in Thai), the method a line
-a step, and the ingredient names. One Haiku call (`translate-recipe`), Qwen if
-Haiku fails, each given only what is left of the import's deadline; any failure
+a step, and the ingredient names. One Ember call (`translate-recipe`), Haiku if
+Ember fails, each given only what is left of the import's deadline; any failure
 leaves the recipe in English and the import goes on. An answer is kept whole or
 not at all (`shapeTranslation`: the name, a line for every line of the method,
 a name for every ingredient), because the first translation into a language is
@@ -8989,7 +8970,7 @@ events, 815 weekly users, 338 installs) ×4.3.
 | --- | --- | --- |
 | Error tracking (`$exception`) | 100,000 exceptions | Autocaptured crashes and errors, plus the app's caught `reportError` calls |
 | Session replay | 2,500 mobile + 5,000 web recordings | App ~2,200 (20% of first-day launches, 4% of later ones); website all sessions while it gets a few hundred visits a week |
-| AI observability (`$ai_generation`) | 100,000 events | One per OpenRouter request: a scan makes 1 to 4, a correction 1, a recipe 1 to 2, and a call Haiku fails adds one for the Qwen fallback. Roughly 15,000 to 25,000 |
+| AI observability (`$ai_generation`) | 100,000 events | One per OpenRouter request: a scan makes 1 to 4, a correction 1, a recipe 1 to 2, and a failed Ember call adds one for Haiku and at most one transient retry. Roughly 15,000 to 25,000 |
 | Feature flags | 1,000,000 requests | Zero while no flag is active; then about one request per launch |
 
 Rules that keep it there: no `$screen` events, lifecycle events, autocapture or
@@ -9528,12 +9509,12 @@ scan's vision call, catalogue pick and nutrition estimate read as one trace.
 | Property | Value |
 | --- | --- |
 | `$ai_span_name` | What the call is for: `analyse_photo`, `describe_meal`, `pick_candidate`, `estimate_nutrition`, `interpret_instruction`, `read_recipe_photo`, `describe_recipe`, `suggest_meals`, `moderate_submission`, `import_video_recipe`, `translate_recipe`. `review_recipe` appears only in events from before November 2026, when the recipe publish review was removed |
-| `$ai_model`, `$ai_provider`, `$ai_base_url` | The OpenRouter model the request named: `anthropic/claude-haiku-5.5` (`OPENROUTER_BYOK_MODEL`) or the Qwen fallback (`OPENROUTER_MODEL`), `openrouter` |
+| `$ai_model`, `$ai_provider`, `$ai_base_url` | The OpenRouter model the request named: `meta/muse-ember-1.1` (`OPENROUTER_PRIMARY_MODEL`) or `anthropic/claude-haiku-5.5` (`OPENROUTER_FALLBACK_MODEL`), `openrouter`, `https://openrouter.ai/api/v1` |
 | `$ai_input_tokens`, `$ai_output_tokens`, `$ai_cache_read_input_tokens`, `$ai_cache_creation_input_tokens` | From OpenRouter's `usage`: the cache pair is the system prompt read from or written to Anthropic's prompt cache (`prompt_tokens_details.cached_tokens` / `cache_write_tokens`) |
 | `$ai_total_cost_usd`, `$ai_cost_passthrough` | What the call cost us, not re-priced: OpenRouter's charge (`usage.cost`), plus, when our own key paid, what Anthropic bills directly (`usage.cost_details.upstream_inference_cost`), since under BYOK `cost` is only OpenRouter's fee |
 | `byok` | `usage.is_byok`: `true` when our Anthropic key paid. An `anthropic/` event with `false` means OpenRouter credits were spent on it |
 | `$ai_latency`, `$ai_http_status`, `$ai_is_error`, `$ai_error`, `finish_reason` | Seconds, status and a short error; a JSON parse failure is recorded as `model answer was not valid JSON` so the answer is never quoted |
-| `feature`, `attempt`, `is_backup_model`, `$ai_max_tokens`, `$ai_temperature` | The edge function, which request this was (0 is the first, Haiku unless it is switched off, then the fallback and its one retry), whether Qwen is answering because Haiku failed in the same call (`false` when Haiku was never asked), and the call's settings. Haiku takes no temperature, so its events carry none |
+| `feature`, `attempt`, `is_backup_model`, `$ai_max_tokens`, `$ai_temperature` | The edge function and zero-based attempt. Haiku and its retry count as backups when Ember failed, including on video and translation calls. Haiku alone starts at 0 with `is_backup_model=false` when Ember is off. The ceiling includes Ember's extra 1,024 tokens. Haiku omits temperature |
 | `$ai_prompt_name`, `$ai_prompt_version`, `prompt_source`, `prompt_parts`, `prompt_fallback` | Which hosted prompt the system message was and which PostHog version (see [Hosted prompts](#hosted-prompts)). `prompt_source` is `posthog`, `bundled` (the code's copy: no key, or PostHog did not answer; no version is sent) or `mixed`. A photo with a note is two prompts, so it also carries `prompt_parts`, e.g. `analyse-photo@2+analyse-photo-note@1`. `prompt_fallback` is sent only when a part went out as the code's copy, and says why, from the first such part: `no_key` (`POSTHOG_PROMPTS_API_KEY` unset), `not_found` (404: no such prompt, or no version labelled `production`), `refused` (401 or 403), `http_error`, `timeout`, `network` or `invalid` (not JSON, no text or no version). Events sent before ricecal#357 deployed (25 November 2026) have no `prompt_fallback` |
 | `$geoip_disable` | Always `true`: the request comes from Supabase's servers, whose location would otherwise overwrite the person's |
 | `distinct_id`, `$session_id`, `$ai_session_id` | The Supabase uuid the app identifies PostHog with, and the app's session from the `X-POSTHOG-SESSION-ID` header the SDK adds to Supabase requests (`addTracingHeaders`). Moderation runs as `ricecal-moderation` and creates no person |
@@ -9596,8 +9577,9 @@ without a deploy.
   code rather than kept as text in PostHog, where it would go stale the day an
   icon is added. `suggest-meals` says "exactly 7 picks" in its text, which is
   `PICK_COUNT` in `suggest.ts`: change both together.
-- The route's own line (Haiku's "JSON only" instruction) is added after the
-  hosted text by `requestBody`, as before, and stays in the code.
+- After resolving the hosted text, `requestBody` appends the JSON instruction
+  and, on Ember, extra guidance for recipe length, ingredient swaps and meal
+  suggestions. The prompt eval uses the same feature and route settings.
 - Each call names its prompt where it is made (`hostedSystem(...)`), so a
   prompt is never matched by its text.
 
@@ -13146,9 +13128,8 @@ returns hashes, not recoverable values. Local auth and database keys must stay
 local; only the AI provider credential is shared. Stop and start the local stack
 after changing the env file, and leave `MOCK_AI` unset. The prompt suite can read
 the same file with `deno run --env-file=apps/supabase/functions/.env -A
-apps/supabase/scripts/eval-prompts.ts refine 3`. It grades Haiku, the model
-every call asks first; `EVAL_ROUTE=fallback` grades Qwen, which answers whenever
-Haiku fails, so a prompt change should pass both. The key in that file is a
+apps/supabase/scripts/eval-prompts.ts refine 3`. It grades Ember 1.1.
+Set `EVAL_ROUTE=fallback` to grade Haiku 5.5 with the same cases. The key in that file is a
 separate OpenRouter key on the same account, so Haiku uses the same
 BYOK preference and credit fallback. `pnpm eval:refine --repeat=3`
 seeds its own local Pro account, checks persisted ingredients and totals, then
