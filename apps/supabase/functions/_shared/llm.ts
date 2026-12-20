@@ -327,9 +327,8 @@ export function photoBase64(bytes: Uint8Array): string {
 /**
  * A photo as a data URL, typed by its first bytes rather than assumed. The app
  * sends JPEG, but storage accepts PNG and WebP too, and Anthropic refuses an
- * image whose declared type is not what it is, where Qwen never minded. Anything
- * unrecognised (HEIC, which Haiku cannot read) keeps `declared` and so goes to
- * Qwen.
+ * image whose declared type is not what it is. Anything unrecognised keeps
+ * `declared`; support for those formats depends on the provider.
  */
 export function photoDataUrl(photoBase64: string, declared = 'image/jpeg'): string {
   const type = photoBase64.startsWith('/9j/')
@@ -384,29 +383,77 @@ export function parseModelAnswer(span: AiSpan, text: string, onRepair?: OnRepair
   return answer
 }
 
+function statedNumber(value: unknown): boolean {
+  return (
+    (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) &&
+    Number.isFinite(Number(value))
+  )
+}
+
+function nutritionLabel(value: unknown): Record<string, unknown> | null {
+  const label = value as Record<string, unknown> | null
+  return label && statedNumber(label.kcal) && Number(label.kcal) > 0 ? label : null
+}
+
+// Only the first twenty rows reach shapeIngredients. A positive verdict with
+// no usable rows must fail over before it can be cached as "not a recipe".
+function hasIngredient(rows: unknown[]): boolean {
+  return rows
+    .slice(0, 20)
+    .some(
+      (row) =>
+        row !== null &&
+        typeof row === 'object' &&
+        'name' in row &&
+        'amount' in row &&
+        typeof row.name === 'string' &&
+        row.name.trim() &&
+        statedNumber(row.amount) &&
+        Number(row.amount) > 0,
+    )
+}
+
 function matchesSpan(span: AiSpan, answer: Record<string, unknown>): boolean {
   switch (span) {
     case 'analyse_photo':
     case 'describe_meal':
-      return answer.no_food === true || Array.isArray(answer.items)
+      return (
+        answer.no_food === true ||
+        (span === 'analyse_photo' && nutritionLabel(answer.nutrition_label) !== null) ||
+        (Array.isArray(answer.items) &&
+          answer.items
+            .slice(0, 6)
+            .some((item) => typeof item?.name === 'string' && item.name.trim()))
+      )
     case 'describe_recipe':
     case 'read_recipe_photo':
-      return Array.isArray(answer.ingredients)
+      return (
+        Array.isArray(answer.ingredients) &&
+        (answer.ingredients.length === 0 || hasIngredient(answer.ingredients))
+      )
     case 'import_video_recipe':
       return (
         answer.is_recipe === false ||
         (answer.is_recipe === true &&
           Array.isArray(answer.ingredients) &&
-          answer.ingredients.length > 0)
+          hasIngredient(answer.ingredients))
       )
     case 'translate_recipe':
       return typeof answer.name === 'string'
     case 'pick_candidate':
-      return 'choice' in answer
+      return (
+        answer.choice === null ||
+        (statedNumber(answer.choice) &&
+          Number.isInteger(Number(answer.choice)) &&
+          Number(answer.choice) >= 0)
+      )
     case 'estimate_nutrition':
-      return answer.kcal != null
+      return Number.isFinite(shapeEstimate(answer).kcal)
     case 'interpret_instruction':
-      return ['adjust', 'quantity', 'redescribe', 'none'].includes(String(answer.action))
+      return (
+        typeof answer.action === 'string' &&
+        ['adjust', 'quantity', 'redescribe', 'none'].includes(answer.action)
+      )
     case 'suggest_meals':
       return Array.isArray(answer.picks)
     case 'moderate_submission':
@@ -840,7 +887,7 @@ export async function chatJSON(
   maxTokens = DEFAULT_MAX_TOKENS,
   // Translation manages its own deadline and shape checks. A video failure
   // resumes the chain with a different payload, since Haiku cannot watch it.
-  options?: { route?: ModelRoute; timeoutMs?: number; primaryFailed?: boolean },
+  options?: { route?: ModelRoute; timeoutMs?: number; deadline?: number; primaryFailed?: boolean },
 ): Promise<unknown> {
   const key = Deno.env.get('OPENROUTER_API_KEY')
   if (!key) throw new Error('OPENROUTER_API_KEY not set')
@@ -849,10 +896,18 @@ export async function chatJSON(
   // prompt and the prompt's own fetch is not counted in a request's latency.
   const { sent, prompts } = await withSystemResolved(messages)
 
+  // Recompute after the prompt lookup and before each call, including retries.
+  const remaining = () =>
+    options?.deadline === undefined ? Infinity : options.deadline - Date.now()
   let askedPrimary = options?.primaryFailed ?? false
   let attempts = askedPrimary ? 1 : 0
   let lastFailure = ''
   const attempt = async (route: ModelRoute): Promise<unknown> => {
+    const timeout = Math.min(
+      remaining(),
+      options?.timeoutMs ?? (route === PRIMARY_ROUTE ? PRIMARY_TIMEOUT_MS : CALL_TIMEOUT_MS),
+    )
+    if (timeout <= 0) throw new Error('Model request deadline exceeded')
     // Counted before the request, so a call that times out still shows in the
     // trace as something we paid for. The fallback and the retry count again,
     // since each is a request of its own. Counting only: the ceiling is claimed
@@ -872,7 +927,7 @@ export async function chatJSON(
       prompts,
     }
     try {
-      return await request(route, generation, body)
+      return await request(timeout, generation, body)
     } catch (error) {
       // A parse error quotes the model's answer back, which is diary content.
       generation.error ??=
@@ -882,6 +937,8 @@ export async function chatJSON(
             ? error.message
             : String(error)
       lastFailure = generation.error
+      // Callers may log this message too.
+      if (error instanceof SyntaxError) throw new SyntaxError(generation.error)
       throw error
     } finally {
       // One `$ai_generation` per request, retries included, whatever happened.
@@ -891,15 +948,13 @@ export async function chatJSON(
   }
 
   const request = async (
-    route: ModelRoute,
+    timeout: number,
     generation: Generation,
     requestData: ReturnType<typeof requestBody>,
   ): Promise<unknown> => {
     const res = await fetch(OPENROUTER_URL, {
       method: 'POST',
-      signal: AbortSignal.timeout(
-        options?.timeoutMs ?? (route === PRIMARY_ROUTE ? PRIMARY_TIMEOUT_MS : CALL_TIMEOUT_MS),
-      ),
+      signal: AbortSignal.timeout(timeout),
       headers: {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
@@ -922,30 +977,36 @@ export async function chatJSON(
     generation.usage = body?.usage
     const choice = body?.choices?.[0]
     const text: string = choice?.message?.content ?? ''
-    generation.finishReason = choice?.finish_reason ?? undefined
+    const finish = choice?.finish_reason
+    generation.finishReason =
+      finish == null
+        ? undefined
+        : ['stop', 'length', 'error', 'content_filter', 'tool_calls'].includes(finish)
+          ? finish
+          : 'unknown'
     // An empty body is a provider hiccup rather than an answer, and
     // JSON.parse('') throws a message that reads like a bad model.
     //
     // `finish_reason: length` is not retryable: the model spent the whole
     // ceiling before writing any JSON, so an identical request has nothing new
     // to run into. The fix is a bigger ceiling at the call site.
-    if (choice?.finish_reason === 'length' || !text.trim()) {
-      const reason = choice?.finish_reason ?? 'none'
+    if ((finish != null && finish !== 'stop') || typeof text !== 'string' || !text.trim()) {
+      const reason = generation.finishReason ?? 'none'
       throw Object.assign(
         new Error(`OpenRouter returned incomplete content (finish_reason: ${reason})`),
         {
-          retryable: reason !== 'length',
+          retryable: reason === 'error' || reason === 'none' || reason === 'stop',
         },
       )
     }
     try {
       return parseModelAnswer(span, text, (keys, via) =>
         console.warn(
-          `[llm] ${span}: ${route.model} answer repaired (keys=${keys} via=${via.join(',')})`,
+          `[llm] ${span}: ${generation.model} answer repaired (keys=${keys} via=${via.join(',')})`,
         ),
       )
     } catch (error) {
-      console.warn(`[llm] ${span}: ${route.model} answer did not parse (${answerShape(text)})`)
+      console.warn(`[llm] ${span}: ${generation.model} answer did not parse (${answerShape(text)})`)
       throw error
     }
   }
@@ -970,7 +1031,7 @@ export async function chatJSON(
     // is not: the model answered badly, and asking again buys the same answer.
     const retryable =
       (error as { retryable?: boolean }).retryable === true || error instanceof DOMException
-    if (!retryable) throw error
+    if (!retryable || remaining() <= 500) throw error
     await new Promise((resolve) => setTimeout(resolve, 500))
     return attempt(FALLBACK_ROUTE)
   }
@@ -1025,8 +1086,8 @@ function shapeVision(raw: unknown): Vision {
 
   // A nutrition panel short-circuits the whole shape: everything below is
   // about guessing what food is in a photo, and a label needs no guessing.
-  const raw_label = (o.nutrition_label ?? null) as Record<string, unknown> | null
-  if (raw_label && Number(raw_label.kcal) > 0) {
+  const raw_label = nutritionLabel(o.nutrition_label)
+  if (raw_label) {
     const opt = (v: unknown): number | null => {
       const n = Number(v)
       return v === null || v === undefined || !Number.isFinite(n) ? null : Math.max(0, n)
@@ -1971,12 +2032,9 @@ function shapeNutrition(raw: unknown): Nutrition {
  */
 export function shapeEstimate(raw: unknown): Nutrition {
   const o = raw as Record<string, unknown> | null | undefined
-  const stated = (value: unknown) =>
-    (typeof value === 'number' && Number.isFinite(value)) ||
-    (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)))
   const shaped = shapeNutrition(raw)
-  const energy = stated(o?.kcal) && Number(o?.kcal) >= 0
-  const macros = stated(o?.carbs_g) && stated(o?.protein_g) && stated(o?.fat_g)
+  const energy = statedNumber(o?.kcal) && Number(o?.kcal) >= 0
+  const macros = statedNumber(o?.carbs_g) && statedNumber(o?.protein_g) && statedNumber(o?.fat_g)
   return energy && (macros || shaped.kcal <= 10) ? shaped : { ...shaped, kcal: Number.NaN }
 }
 

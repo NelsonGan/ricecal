@@ -39,6 +39,14 @@ Deno.test('keeps a well formed pick whole', () => {
   assertEquals(shaped.why.length, 1)
 })
 
+Deno.test('skips null rows and reasons while keeping the usable suggestions', () => {
+  const valid = pick()
+  assertEquals(
+    shapePicks({ picks: [null, pick({ why: [null, ...valid.why] })] }),
+    shapePicks({ picks: [valid] }),
+  )
+})
+
 Deno.test('drops a pick with no reasons, which is the whole feature', () => {
   assertEquals(shapePicks({ picks: [pick({ why: [] })] }), [])
   assertEquals(shapePicks({ picks: [pick({ why: undefined })] }), [])

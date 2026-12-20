@@ -221,7 +221,8 @@ export async function translateRecipe(
     try {
       const raw = await chatJSON(meter, 'translate_recipe', messages, MAX_TOKENS, {
         route,
-        timeoutMs: Math.min(ms, left),
+        timeoutMs: ms,
+        deadline,
         primaryFailed: index > 0,
       })
       const shaped = shapeTranslation(raw, source)

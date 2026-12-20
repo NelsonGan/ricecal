@@ -346,7 +346,8 @@ export async function importVideoRecipe(
         VIDEO_MAX_TOKENS,
         {
           route: VIDEO_ROUTE,
-          timeoutMs: Math.min(VIDEO_TIMEOUT_MS, deadline - Date.now() - CAPTION_RESERVE_MS),
+          timeoutMs: VIDEO_TIMEOUT_MS,
+          deadline: deadline - CAPTION_RESERVE_MS,
         },
       )
       return { recipe: shapeVideoRecipe(raw), analysedFrom: 'video' }
@@ -368,7 +369,7 @@ export async function importVideoRecipe(
       { role: 'user', content },
     ],
     MAX_TOKENS,
-    { primaryFailed },
+    { primaryFailed, deadline },
   )
   return { recipe: shapeVideoRecipe(raw), analysedFrom: 'caption' }
 }

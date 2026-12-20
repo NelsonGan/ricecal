@@ -3690,8 +3690,9 @@ and can be over a minute when the video model stalls and the caption route
 answers instead, while React Native on iOS gives up on a request after a minute
 of silence, and the function itself is stopped at 150 s. So the import runs to
 one deadline (135 s from the request): share links get 15 s, the linked recipe
-page 12 s, and the video model runs, and is retried, only while it leaves the
-caption route its 70 s worst case. And the action is wrapped in `respondWithin`
+page 12 s, and Ember watches once only if that leaves Haiku 55 s for the
+caption and one transient retry. Each model request is capped at the time
+remaining, including when the download runs long. The action is wrapped in `respondWithin`
 (`_shared/http.ts`): an
 answer ready in five seconds is sent as it is, and a slower one becomes a 200
 JSON stream that writes a space every eight seconds and then the answer

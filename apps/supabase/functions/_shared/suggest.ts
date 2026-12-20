@@ -172,7 +172,7 @@ export function shapePicks(raw: unknown, meal?: Meal): MealPick[] {
 
   const picks: MealPick[] = []
   for (const item of list.slice(0, PICK_COUNT)) {
-    const row = item as Record<string, unknown>
+    const row = (item ?? {}) as Record<string, unknown>
     // Unslugged, because the icon list is the largest block of text in the
     // prompt and a model reads a long list of filenames as the vocabulary to
     // answer in: asked for Chinese breakfast it named five picks
@@ -183,7 +183,7 @@ export function shapePicks(raw: unknown, meal?: Meal): MealPick[] {
 
     const why: Reason[] = []
     for (const entry of Array.isArray(row.why) ? row.why.slice(0, 3) : []) {
-      const reason = entry as Record<string, unknown>
+      const reason = (entry ?? {}) as Record<string, unknown>
       const body = text(reason.text, 160)
       if (!body) continue
       const kind = reason.kind as ReasonKind

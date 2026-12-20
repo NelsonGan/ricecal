@@ -109,7 +109,8 @@ async function call(
     // The proxy wraps the completion; OpenRouter is the completion.
     const completion = ENDPOINT ? payload.body : payload
     const text: string = completion?.choices?.[0]?.message?.content ?? ''
-    if (completion?.choices?.[0]?.finish_reason === 'length') throw new Error('truncated answer')
+    const finish = completion?.choices?.[0]?.finish_reason
+    if (finish != null && finish !== 'stop') throw new Error('incomplete answer')
     if (text.trim()) return parseModelAnswer(span, text)
     const status = Number(payload?.status ?? res.status ?? 0)
     const rateLimited = status === 429 || status >= 500 || completion?.error?.code === 429

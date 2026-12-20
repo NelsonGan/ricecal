@@ -1,4 +1,4 @@
-import { assertEquals, assertThrows } from 'jsr:@std/assert@1'
+import { assertEquals, assertRejects, assertThrows } from 'jsr:@std/assert@1'
 import type { Meter } from './entitlement.ts'
 import {
   answerShape,
@@ -81,6 +81,7 @@ Deno.test('a primary that answers is the only request made', async () => {
 })
 
 for (const [label, first] of [
+  ['a nutrition estimate missing macros from the', answer('{"kcal":500}')],
   ['a refused', failure(401)],
   ['a rate limited', failure(429)],
   ['an unparseable', answer('not json')],
@@ -89,10 +90,15 @@ for (const [label, first] of [
   ['an unrelated answer from the', answer('{"items":[]}')],
   ['an array from the', answer('[]')],
   [
+    'an interrupted',
+    () =>
+      Response.json({ choices: [{ message: { content: '{"kcal":1}' }, finish_reason: 'error' }] }),
+  ],
+  [
     'a truncated',
     () =>
       Response.json({
-        choices: [{ message: { content: '{"items":[]}' }, finish_reason: 'length' }],
+        choices: [{ message: { content: '{"kcal":1}' }, finish_reason: 'length' }],
       }),
   ],
 ] as const) {
@@ -364,8 +370,16 @@ Deno.test('a replaced closing quote saves the fallback call and logs no meal con
   const lines: string[] = []
   console.warn = (...args: unknown[]) => void lines.push(args.map(String).join(' '))
   try {
-    const repaired = await withAnswers([answer('{"name”: "roti canai", "kcal": 300}')])
-    assertEquals(repaired.result, { name: 'roti canai', kcal: 300 })
+    const repaired = await withAnswers([
+      answer('{"name”: "roti canai", "kcal": 300, "carbs_g": 40, "protein_g": 5, "fat_g": 13}'),
+    ])
+    assertEquals(repaired.result, {
+      name: 'roti canai',
+      kcal: 300,
+      carbs_g: 40,
+      protein_g: 5,
+      fat_g: 13,
+    })
     assertEquals(repaired.sent.length, 1)
     assertEquals(
       lines.some((line) => line.includes('answer repaired (keys=1 via=replaced)')),
@@ -460,6 +474,22 @@ Deno.test('only Haiku caches frequent calls, even after Ember fails', async () =
   assertEquals(Array.isArray(system(frequent.sent[1])), true)
   const rare = await withAnswers([failure(500), answer('{"ingredients":[]}')], 'describe_recipe')
   assertEquals(typeof system(rare.sent[1]), 'string')
+})
+
+Deno.test('invalid labels and empty meal rows fail over, an explicit no-food verdict stands', async () => {
+  for (const invalid of ['{"nutrition_label":{"kcal":true}}', '{"items":[{}]}', '{"items":[]}']) {
+    const result = await withAnswers([answer(invalid), answer('{"no_food":true}')], 'analyse_photo')
+    assertEquals(result.sent.length, 2)
+    assertEquals(result.result, { no_food: true })
+  }
+})
+
+Deno.test('provider parse errors cannot quote the answer in caller logs', async () => {
+  const error = await assertRejects(
+    () => withAnswers([failure(500), () => new Response('Private diary')]),
+    SyntaxError,
+  )
+  assertEquals(error.message, 'model answer was not valid JSON')
 })
 
 Deno.test('a missing moderation verdict goes to Haiku, an explicit rejection stands', async () => {

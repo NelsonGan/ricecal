@@ -683,6 +683,7 @@ Deno.test('an MP4 says how long it runs, wherever its header sits', async () => 
 async function watchWith(
   media: { kind: 'video'; url: string },
   answer: (model: string, nth: number) => Response,
+  deadline?: number,
 ) {
   const saved = {
     fetch: globalThis.fetch,
@@ -714,6 +715,7 @@ async function watchWith(
       { kind: 'none' },
       undefined,
       createMeter(),
+      deadline,
     )
     return { asked, analysedFrom, payloads }
   } finally {
@@ -754,7 +756,11 @@ Deno.test('only Ember watches a file and Haiku gets the caption on failure', asy
   eq(first.asked.join(), 'meta/muse-ember-1.1', 'Ember answers alone')
   eq(first.analysedFrom, 'video', 'from the video')
 
-  for (const fail of [refused, garbled]) {
+  const unusable = () =>
+    Response.json({
+      choices: [{ message: { content: '{"is_recipe":true,"ingredients":[{},{"name":"Salt"}]}' } }],
+    })
+  for (const fail of [refused, garbled, unusable]) {
     const second = await watchWith(file, (m) => (m.startsWith('meta/') ? fail() : laksa()))
     eq(second.asked.join(), 'meta/muse-ember-1.1,anthropic/claude-haiku-5.5', 'Haiku after Ember')
     eq(second.analysedFrom, 'caption', 'the caption answers')
@@ -762,6 +768,21 @@ Deno.test('only Ember watches a file and Haiku gets the caption on failure', asy
     eq(second.payloads[1].includes(file.url), false, 'Haiku never sees the file')
     eq(second.payloads[1].includes('Caption: Laksa'), true, 'Haiku sees the post')
   }
+})
+
+Deno.test('an expired import cannot start another caption request', async () => {
+  let calls = 0
+  const file = { kind: 'video' as const, url: 'data:video/mp4;base64,AAAA' }
+  const failure = await watchWith(
+    file,
+    () => {
+      calls++
+      return laksa()
+    },
+    Date.now() - 1,
+  ).catch((error) => error.message)
+  eq(failure, 'Model request deadline exceeded', 'deadline')
+  eq(calls, 0, 'requests')
 })
 
 Deno.test('X and YouTube pages say how long their video runs', async () => {
