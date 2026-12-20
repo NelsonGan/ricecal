@@ -296,7 +296,7 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
 })
 
 test('deploy.yml decides from NON_APP_PATHS which pushes reach the app', () => {
-  // A push that changes only these paths cuts no store build, and `plan` uses
+  // A push that changes only these paths sends no OTA update, and `plan` uses
   // the same list to tell whether main has moved past a commit with an app
   // change, in which case that commit's run stands down for the newer one.
   // The push trigger has no path filter: GitHub reads only the first 300
@@ -328,7 +328,7 @@ test('deploy.yml decides from NON_APP_PATHS which pushes reach the app', () => {
     'README.md',
     'apps/mobile/notes.md',
   ]) {
-    assert.match(path, nonApp, `${path} cannot reach the app, so it must cut no store build`)
+    assert.match(path, nonApp, `${path} cannot reach the app, so it must send no OTA update`)
   }
   for (const path of [
     'apps/mobile/app.json',

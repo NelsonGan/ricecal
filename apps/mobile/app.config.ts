@@ -211,14 +211,9 @@ function withUpdateChannel(cfg: ExpoConfig): ExpoConfig {
 /**
  * The store version (CFBundleShortVersionString, versionName). Not in app.json
  * on purpose: app.json is a fingerprint input (hot-updater.config.ts), so a
- * weekly version bump there would leave every version before it without
- * updates, though a version number changes nothing JavaScript can call.
- * version.json, which the fingerprint does not read, holds the lowest version
- * the next store build may have; the store build passes APP_VERSION, the higher
- * of that and the last store version with its patch raised
- * (.github/scripts/store-version.sh; README: Over-the-air updates). Raise
- * version.json in a pull request for a minor or major release. Money2Time
- * does the same.
+ * version bump there would prevent older builds from receiving updates.
+ * Store builds pass the manually chosen version.json value as APP_VERSION.
+ * OTA source maps may use the version of an earlier registered build.
  */
 function appVersion(): string {
   const version =

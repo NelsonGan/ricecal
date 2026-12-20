@@ -31,22 +31,21 @@ words, wherever the reviewer will look before merging:
   `deploy.yml` sends an over-the-air update to TestFlight (`beta`) at once and
   to every store install an hour later, when `apps/mobile/fingerprint.json`
   matches a store build. A native change (the fingerprint moved) sends no
-  update and ships with the next store build: Monday's, or a `deploy.yml`
-  dispatch with `production`.
+  update and ships with the store builds from that merge.
   Changes under `apps/supabase` also apply their migrations and redeploy every
   edge function.
 - Markdown anywhere, `.github`, `.githooks`, `.agents`, `.claude`, `.codex`
   and the root `scripts/`: a merge of only these sends no update
   (`NON_APP_PATHS` in `deploy.yml`).
 - `apps/cloudflare/**`: `cloudflare.yml` applies the D1 schema, then deploys the
-  Workers. No app build.
+  Workers.
 - `apps/web/**`: the **Web** workflow (`web.yml`) checks, builds and deploys
-  ricecal.app. No app build.
+  ricecal.app.
 - `apps/app-studio/**`: the **App Studio** workflow (`app-studio.yml`) tests
   and builds it, and nothing deploys. Store assets change only when someone
   uploads them.
 
-A PR that spans several of these ships each one, and the order matters when one
+Every push to main also uploads both platforms to TestFlight and Google Play production review. A PR that spans several of these ships each one, and the order matters when one
 reads what another writes (README, *Deploying*).
 
 ## Description

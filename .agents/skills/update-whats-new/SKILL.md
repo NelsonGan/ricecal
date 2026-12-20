@@ -66,9 +66,7 @@ gh pr view <n> --repo NelsonGan/ricecal --json title,body,mergedAt
 ```
 
 Note which side of the version bump each one landed, then **ask the stores
-rather than the bump**. Store builds go out on Mondays (or on a `production`
-dispatch), each with its own patch version, and only as uploads: a version is
-in the store once somebody released it, not when it was built.
+rather than the bump**. Every push to main uploads builds. Several builds can share a manually chosen version. Check which build was released.
 
 Every merge also reaches people over the air (README: Over-the-air updates):
 TestFlight at once, every store install an hour later. The note still
