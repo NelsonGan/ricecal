@@ -50,6 +50,7 @@ Terms of Use: https://ricecal.app/terms
 Privacy Policy: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
     whatsNew: `- Added full screen meal photos you can save to your phone
+- Added the app version to your profile
 - Fixed photo scans underestimating meals
 - Fixed place search sometimes not working
 - Fixed a crash on phones with no free storage
@@ -84,6 +85,7 @@ Terma Penggunaan: https://ricecal.app/terms
 Dasar Privasi: https://ricecal.app/privacy
 Hubungi kami: https://ricecal.app/contact`,
     whatsNew: `- Menambah foto makanan skrin penuh yang boleh disimpan ke telefon
+- Menambah versi aplikasi pada profil anda
 - Membaiki imbasan foto yang menganggar hidangan terlalu rendah
 - Membaiki carian tempat yang kadangkala tidak berfungsi
 - Membaiki ranap pada telefon tanpa ruang storan
@@ -118,6 +120,7 @@ Ada hidangan yang patut dikenang.`,
 隐私政策：https://ricecal.app/privacy
 联系我们：https://ricecal.app/contact`,
     whatsNew: `- 新增了可保存到手机的全屏餐食照片
+- 新增了个人资料中的应用版本信息
 - 修复了拍照识别低估餐食分量的问题
 - 修复了地点搜索有时无法使用的问题
 - 修复了手机存储空间已满时闪退的问题
@@ -152,6 +155,7 @@ Ketentuan Penggunaan: https://ricecal.app/terms
 Kebijakan Privasi: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
     whatsNew: `- Menambahkan foto makanan layar penuh yang bisa disimpan ke ponsel
+- Menambahkan versi aplikasi di profilmu
 - Memperbaiki pemindaian foto yang menaksir makanan terlalu rendah
 - Memperbaiki pencarian tempat yang kadang tidak berfungsi
 - Memperbaiki crash di ponsel dengan penyimpanan penuh
@@ -186,6 +190,7 @@ Ada hidangan yang layak dikenang.`,
 นโยบายความเป็นส่วนตัว: https://ricecal.app/privacy
 ติดต่อเรา: https://ricecal.app/contact`,
     whatsNew: `- เพิ่มรูปอาหารแบบเต็มจอที่บันทึกลงโทรศัพท์ได้
+- เพิ่มเวอร์ชันของแอปในโปรไฟล์ของคุณ
 - แก้ปัญหาการสแกนรูปที่ประเมินอาหารต่ำเกินไป
 - แก้ปัญหาการค้นหาสถานที่บางครั้งใช้ไม่ได้
 - แก้ปัญหาแอปปิดเองเมื่อพื้นที่โทรศัพท์เต็ม
@@ -220,6 +225,7 @@ Ngày quá một chút sẽ nhận được "hôm nay hơi quá, mai đếm lạ
 Chính sách bảo mật: https://ricecal.app/privacy
 Liên hệ: https://ricecal.app/contact`,
     whatsNew: `- Thêm ảnh bữa ăn toàn màn hình có thể lưu vào điện thoại
+- Thêm phiên bản ứng dụng vào hồ sơ của bạn
 - Sửa lỗi quét ảnh ước tính bữa ăn thấp hơn thực tế
 - Sửa lỗi tìm địa điểm đôi khi không hoạt động
 - Sửa lỗi ứng dụng bị thoát khi điện thoại hết dung lượng
@@ -254,6 +260,7 @@ Apple Health または Health Connect をつなぐと、消費した分が食べ
 プライバシーポリシー：https://ricecal.app/privacy
 お問い合わせ：https://ricecal.app/contact`,
     whatsNew: `- 食事の写真を全画面で見て端末に保存できるようにしました
+- プロフィールにアプリのバージョンを表示するようにしました
 - 写真の読み取りで食事が少なく見積もられる問題を修正しました
 - 場所の検索がときどき使えない問題を修正しました
 - 空き容量のない端末でアプリが落ちる問題を修正しました
@@ -288,6 +295,7 @@ Apple Health나 Health Connect를 연결하면 소모한 칼로리가 먹을 수
 개인정보처리방침: https://ricecal.app/privacy
 문의: https://ricecal.app/contact`,
     whatsNew: `- 식사 사진을 전체 화면으로 보고 휴대폰에 저장하는 기능을 추가했습니다
+- 프로필에 앱 버전을 표시하는 기능을 추가했습니다
 - 사진 스캔이 식사를 적게 계산하던 문제를 수정했습니다
 - 장소 검색이 가끔 작동하지 않던 문제를 수정했습니다
 - 저장 공간이 가득 찬 휴대폰에서 앱이 종료되던 문제를 수정했습니다
@@ -322,6 +330,7 @@ Apple Health या Health Connect जोड़िए और जो कैलो
 गोपनीयता नीति: https://ricecal.app/privacy
 संपर्क: https://ricecal.app/contact`,
     whatsNew: `- भोजन फ़ोटो को फ़ुल स्क्रीन देखने और फ़ोन में सेव करने की सुविधा जोड़ी
+- प्रोफ़ाइल में ऐप का संस्करण दिखाने की सुविधा जोड़ी
 - फ़ोटो स्कैन में भोजन को कम आँकने की समस्या ठीक की
 - जगह खोजने के कभी-कभी काम न करने की समस्या ठीक की
 - भरी स्टोरेज वाले फ़ोन पर ऐप बंद होने की समस्या ठीक की
@@ -356,6 +365,7 @@ Apple Health அல்லது Health Connect உடன் இணைத்த�
 தனியுரிமைக் கொள்கை: https://ricecal.app/privacy
 தொடர்புக்கு: https://ricecal.app/contact`,
     whatsNew: `- உணவுப் படங்களை முழுத் திரையில் பார்த்துத் தொலைபேசியில் சேமிக்கும் வசதி சேர்க்கப்பட்டது
+- சுயவிவரத்தில் செயலியின் பதிப்பைக் காட்டும் வசதி சேர்க்கப்பட்டது
 - புகைப்பட ஸ்கேன் உணவைக் குறைவாக மதிப்பிடுவது சரிசெய்யப்பட்டது
 - இடத் தேடல் சில நேரங்களில் வேலை செய்யாதது சரிசெய்யப்பட்டது
 - சேமிப்பிடம் நிரம்பிய தொலைபேசிகளில் ஏற்பட்ட செயலிழப்பு சரிசெய்யப்பட்டது
@@ -390,6 +400,7 @@ Apple Health বা Health Connect যুক্ত করলে শরীরচ�
 গোপনীয়তার নীতি: https://ricecal.app/privacy
 যোগাযোগ: https://ricecal.app/contact`,
     whatsNew: `- খাবারের ছবি ফুল স্ক্রিনে দেখা ও ফোনে সেভ করার সুবিধা যোগ করা হয়েছে
+- প্রোফাইলে অ্যাপের সংস্করণ দেখানোর সুবিধা যোগ করা হয়েছে
 - ছবি স্ক্যানে খাবার কম ধরা ঠিক করা হয়েছে
 - জায়গা খোঁজা মাঝে মাঝে কাজ না করা ঠিক করা হয়েছে
 - স্টোরেজ ভরা ফোনে অ্যাপ বন্ধ হয়ে যাওয়া ঠিক করা হয়েছে
@@ -424,6 +435,7 @@ Mga Tuntunin ng Paggamit: https://ricecal.app/terms
 Patakaran sa Privacy: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
     whatsNew: `- Nagdagdag ng full screen na litrato ng pagkain na mase-save sa telepono
+- Nagdagdag ng bersyon ng app sa iyong profile
 - Inayos ang photo scan na kulang ang tantya sa pagkain
 - Inayos ang paghahanap ng lugar na minsan ay hindi gumagana
 - Inayos ang pag-crash sa teleponong puno ang storage
@@ -458,6 +470,7 @@ Términos de uso: https://ricecal.app/terms
 Política de privacidad: https://ricecal.app/privacy
 Contacto: https://ricecal.app/contact`,
     whatsNew: `- Se añadieron fotos de comidas a pantalla completa que puedes guardar en el teléfono
+- Se añadió la versión de la app a tu perfil
 - Se corrigió el escaneo de fotos que subestimaba las comidas
 - Se corrigió la búsqueda de lugares que a veces no funcionaba
 - Se corrigió un cierre inesperado en teléfonos sin espacio libre
@@ -492,6 +505,7 @@ Conditions d’utilisation: https://ricecal.app/terms
 Politique de confidentialité: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
     whatsNew: `- Ajout des photos de repas en plein écran à enregistrer sur le téléphone
+- Ajout de la version de l'app dans le profil
 - Correction des scans de photos qui sous-estimaient les repas
 - Correction de la recherche de lieux parfois indisponible
 - Correction d'un plantage sur les téléphones sans espace libre
@@ -526,6 +540,7 @@ Nutzungsbedingungen: https://ricecal.app/terms
 Datenschutzrichtlinie: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
     whatsNew: `- Vollbild für Essensfotos mit Speichern aufs Handy hinzugefügt
+- App-Version im Profil hinzugefügt
 - Zu niedrig geschätzte Mahlzeiten bei Fotoscans behoben
 - Gelegentlich ausfallende Ortssuche behoben
 - Absturz auf Handys ohne freien Speicher behoben
@@ -560,6 +575,7 @@ Termos de Uso: https://ricecal.app/terms
 Política de Privacidade: https://ricecal.app/privacy
 Contato: https://ricecal.app/contact`,
     whatsNew: `- Adicionadas fotos de refeições em tela cheia que você pode salvar no celular
+- Adicionada a versão do app ao seu perfil
 - Corrigida a leitura de fotos que subestimava as refeições
 - Corrigida a busca de lugares que às vezes não funcionava
 - Corrigido o fechamento do app em celulares sem espaço livre
@@ -594,6 +610,7 @@ Termini di utilizzo: https://ricecal.app/terms
 Informativa sulla privacy: https://ricecal.app/privacy
 Contatti: https://ricecal.app/contact`,
     whatsNew: `- Aggiunte le foto dei pasti a schermo intero da salvare sul telefono
+- Aggiunta la versione dell'app nel profilo
 - Risolta la scansione delle foto che sottostimava i pasti
 - Risolta la ricerca dei luoghi che a volte non funzionava
 - Risolto un arresto anomalo sui telefoni senza spazio libero
@@ -628,6 +645,7 @@ Gebruiksvoorwaarden: https://ricecal.app/terms
 Privacybeleid: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
     whatsNew: `- Maaltijdfoto's op volledig scherm om op je telefoon te bewaren toegevoegd
+- App-versie in je profiel toegevoegd
 - Te lage schattingen bij fotoscans verholpen
 - Zoeken naar plaatsen dat soms niet werkte verholpen
 - Crash op telefoons zonder vrije opslag verholpen
@@ -662,6 +680,7 @@ Sommige maaltijden vergeet je nooit.`,
 Политика конфиденциальности: https://ricecal.app/privacy
 Связаться с нами: https://ricecal.app/contact`,
     whatsNew: `- Добавлен полноэкранный просмотр фото блюд с сохранением на телефон
+- Добавлена версия приложения в профиле
 - Исправлена заниженная оценка блюд при сканировании фото
 - Исправлен иногда не работавший поиск мест
 - Исправлен вылет на телефонах без свободной памяти
@@ -696,6 +715,7 @@ Kullanım Koşulları: https://ricecal.app/terms
 Gizlilik Politikası: https://ricecal.app/privacy
 İletişim: https://ricecal.app/contact`,
     whatsNew: `- Telefona kaydedilebilen tam ekran yemek fotoğrafları eklendi
+- Profile uygulama sürümü eklendi
 - Fotoğraf taramalarının öğünleri düşük tahmin etmesi giderildi
 - Yer aramanın bazen çalışmaması giderildi
 - Boş alanı kalmayan telefonlarda çökme giderildi
@@ -730,6 +750,7 @@ Warunki korzystania: https://ricecal.app/terms
 Polityka prywatności: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
     whatsNew: `- Dodano zdjęcia posiłków na pełnym ekranie z zapisem w telefonie
+- Dodano wersję aplikacji w profilu
 - Naprawiono zaniżanie posiłków w skanach zdjęć
 - Naprawiono czasem niedziałające wyszukiwanie miejsc
 - Naprawiono awarię na telefonach bez wolnego miejsca
@@ -764,6 +785,7 @@ Niektóre posiłki warto zapamiętać.`,
 Політика конфіденційності: https://ricecal.app/privacy
 Зв’язатися з нами: https://ricecal.app/contact`,
     whatsNew: `- Додано повноекранний перегляд фото страв зі збереженням на телефон
+- Додано версію застосунку в профілі
 - Виправлено заниження оцінки страв під час сканування фото
 - Виправлено часом непрацюючий пошук місць
 - Виправлено збій на телефонах без вільної пам'яті
@@ -798,6 +820,7 @@ Användarvillkor: https://ricecal.app/terms
 Integritetspolicy: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
     whatsNew: `- Lade till måltidsfoton i helskärm som kan sparas i telefonen
+- Lade till appversionen i profilen
 - Åtgärdade fotoskanningar som underskattade måltider
 - Åtgärdade platssökning som ibland inte fungerade
 - Åtgärdade en krasch på telefoner utan ledigt utrymme
@@ -832,6 +855,7 @@ Bruksvilkår: https://ricecal.app/terms
 Personvernerklæring: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
     whatsNew: `- La til måltidsbilder i fullskjerm som kan lagres på telefonen
+- La til appversjonen i profilen
 - Fikset fotoskanninger som undervurderte måltider
 - Fikset stedssøk som av og til ikke virket
 - Fikset en krasj på telefoner uten ledig lagringsplass
@@ -866,6 +890,7 @@ Brugsvilkår: https://ricecal.app/terms
 Privatlivspolitik: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
     whatsNew: `- Tilføjede måltidsbilleder i fuld skærm som kan gemmes på telefonen
+- Tilføjede appversionen i profilen
 - Rettede fotoscanninger der undervurderede måltider
 - Rettede stedsøgning der nogle gange ikke virkede
 - Rettede et nedbrud på telefoner uden ledig plads
