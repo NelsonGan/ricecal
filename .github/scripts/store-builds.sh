@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
-# What the weekly store build needs to know about the store builds before it
+# Registered versions used to label OTA source maps
 # (README: Over-the-air updates, "What a merge ships").
 #
 #   store-builds.sh versions
 #       every version a registered store build on `production` has, one a
 #       line, from the OTA server's `native_builds` table (`register` imports
 #       each uploaded build). Exit 2 when the database could not be asked.
-#   store-builds.sh last-commit <ios|android>
-#       the commit of the newest uploaded store build of the platform, from
-#       the `store-build/<platform>/<version>` tag `register` pushes, or
-#       nothing when there is none. The registry does not keep commits.
 #
 # `versions` needs HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID and
 # HOT_UPDATER_CLOUDFLARE_API_TOKEN (D1 read). Talks to the D1 HTTP API with
@@ -42,15 +38,8 @@ case "${1:-}" in
     }
     jq -r '.result[0].results[].version' <<<"$response"
     ;;
-  last-commit)
-    case "${2:-}" in ios | android) ;; *) echo "usage: $0 last-commit <ios|android>" >&2; exit 2 ;; esac
-    # The newest by version, not by date: a tag is only ever pushed for a
-    # version newer than every one before it.
-    tag=$(git tag --list "store-build/$2/*" | sort -t/ -k3,3V | tail -n 1)
-    [ -z "$tag" ] || git rev-parse --verify --quiet "$tag^{commit}"
-    ;;
   *)
-    echo "usage: $0 versions | last-commit <ios|android>" >&2
+    echo "usage: $0 versions" >&2
     exit 2
     ;;
 esac
