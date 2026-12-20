@@ -10811,7 +10811,7 @@ repository any more.
 
 Every change lands through a pull request, and merging to `main` is the deploy.
 A website-only pull request skips `deploy.yml` (its `pull_request` filter), and a
-website-only merge starts no store build (`NON_APP_PATHS`), though the merge
+website-only merge sends no OTA update (`NON_APP_PATHS`), though the merge
 still runs its Test job. `pnpm --filter @ricecal/web run deploy`
 does the same as the production job from a laptop, for when Actions is
 unavailable; it uses your `cf` login (`pnpm --filter @ricecal/web exec cf auth
@@ -11163,7 +11163,7 @@ diagnostics, session replay and product analytics, and no advertising SDK on eit
 builds RiceCal's localized App Store and Play Store assets and pushes them
 straight to App Store Connect and Google Play. It runs only on a laptop: nothing
 deploys it, and `deploy.yml` counts `apps/app-studio/**` as outside the app
-(`NON_APP_PATHS`), so a studio-only merge starts no store build. Until November 2026 it was its own repository,
+(`NON_APP_PATHS`), so a studio-only merge sends no OTA update. Until November 2026 it was its own repository,
 `NelsonGan/ricecal-screenshots-creator`. Paths in this section are relative to
 `apps/app-studio` unless they start with `apps/`.
 
@@ -11883,12 +11883,14 @@ it so test traffic never reaches PostHog and GA4 as production.
 
 ### What a merge to main deploys
 
+Every push to `main` builds and uploads both mobile apps. The paths below determine which other jobs run.
+
 | Path changed | What runs | Where it is described |
 |---|---|---|
-| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then an update to `beta` (TestFlight) and, an hour later, `production`. Store builds go out on Mondays, or on a `production` dispatch | [Over-the-air updates](#over-the-air-updates) |
+| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then an update to `beta` (TestFlight) and, an hour later, `production`. | [Over-the-air updates](#over-the-air-updates) |
 | `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function | this section |
 | `apps/cloudflare/**` | `cloudflare.yml`: D1 schema, then the Workers | [The food catalogue](#the-food-catalogue) |
-| `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web`; no store build | [The website, Deployment](#the-website) |
+| `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web` | [The website, Deployment](#the-website) |
 | `apps/app-studio/**` | `app-studio.yml` (**App Studio**) tests and builds it; nothing deploys | [The App Studio](#the-app-studio) |
 
 Pull requests run the same split. **CI / CD** (`deploy.yml`) runs its Test job
@@ -11914,18 +11916,17 @@ every store install an hour later, so merging stays the person's decision too.
 
 ### What a merge ships
 
-Every merge ships as an update; store builds go out weekly. Money2Time
-releases the same way.
+Every push to `main` builds both platforms. App changes also follow the independent update process below.
 
 | When | What ships | Who it reaches |
 |---|---|---|
 | A merge to `main` that changes the app | An update on the `beta` channel, minutes after the merge (**Beta · Update**) | TestFlight installs |
 | An hour later | The same bundle, promoted to `production` at 100% (**Beta · Soak an hour**, then **Production · Promote**) | Every App Store and Play install |
-| Monday 09:00 (MYT), if the app changed | Store builds of both platforms with the next version, uploaded: TestFlight, and a Play draft (**Production · App**) | Nobody until you submit for review and release them |
-| `deploy.yml` with profile `production` | The same store builds, now | Same |
+| Every push to `main` | Upload iOS to TestFlight and Android to Google Play production review | TestFlight testers and Play reviewers |
+| `deploy.yml` with profile `production` | Build the selected platforms | Same |
 
 ```bash
-gh workflow run deploy.yml -f profile=production -f platform=all   # store builds now instead of Monday
+gh workflow run deploy.yml -f profile=production -f platform=all   # request both store builds
 gh workflow run deploy.yml -f profile=ota                          # send main as an update again, as a merge does
 ```
 
@@ -12004,29 +12005,18 @@ anything but one build or none, fails the run; it never reads as "not found".
 Before it, Plan waits for the newest D1 schema change to have migrated (the
 same `cloudflare.yml` run), because HotUpdater refuses to read an older schema.
 
-**A store build** (Monday's `schedule`, or a dispatch with profile
-`production`): Plan skips a platform whose app has not changed since its last
-store build (Monday only; the `store-build/<platform>/<version>` tag Register
-pushes) and works out the version: the higher of `apps/mobile/version.json` and
-the newest registered store build's with its patch raised by one
-(`.github/scripts/store-version.sh`, `.github/scripts/store-builds.sh`; 1.5.0 →
-1.5.1). For a minor or major release, raise `version.json` in a pull request.
-The version is passed to the build as `APP_VERSION` and is deliberately not in
-`app.json`: `app.json` is a fingerprint input, and a weekly version bump there
-would leave every older version without updates. **Production · App** builds,
-waits for Test and the backend, and uploads: iOS to TestFlight, Android as a
-draft on Play's production track (`eas.json`). Submitting for review and
-releasing are yours, in App Store Connect and the Play Console. A newer store
-build of a platform replaces one still building.
+**Store builds** queue per platform on every push to `main`, even when no OTA is possible. A manual `production` run can select one platform or both. Checks and backend deployment must pass before upload. Set the release version manually in `apps/mobile/version.json` before a new release. EAS increments only the internal iOS build number and Android version code. Keep the version out of `app.json` so it stays outside the native fingerprint.
+
+Create the iOS release in App Store Connect. Android goes to Google Play's production track for review (`releaseStatus: completed`). Keep managed publishing enabled in Play Console to hold approved changes until you click Publish.
 
 After each upload that succeeded, **Production · Register** runs
-`native-build import` on that binary, so updates can reach it, tags its commit,
-and fails if the binary's version is not the one Plan chose. The binary reaches
+`native-build import` on that binary, so updates can reach it
+and fails if the binary's version is not the one in `version.json`. The binary reaches
 it sealed (`.github/scripts/store-build-handoff.sh`, with the public key in
 `.github/keys/store-build-handoff.pem`): this repository is public, and anyone
 signed in to GitHub can download its run artifacts. Only the `ota` environment
 holds the key that opens it. If Register fails after a good upload, re-run it;
-importing twice changes nothing. If a newer store build cuts an older one off
+importing twice changes nothing. If a build is cancelled
 during its upload, Register fails rather than guess whether the store got it;
 check App Store Connect or Play. Once the sealed artifact has expired (three
 days), import the uploaded binary by hand from `apps/mobile`, with the
@@ -12041,9 +12031,7 @@ rejects it, cut a new one (profile `production`).
 
 **Planning merges.** JavaScript-only changes can merge any time. A native
 change (anything that changes `fingerprint.json`) stops updates of `main` from
-reaching current store installs until the next store build is released, so
-merge native pull requests just before Monday's build, or dispatch a store
-build after merging one. To pull something already in production, disable it
+reaching current store installs until the next store build is released. To pull something already in production, disable it
 with `ota.yml` and merge the revert; once the revert is on beta, promote it
 with `ota.yml`, which also resumes automatic promotion. If a newer merge's run
 fails, re-run it: an older merge's promotion steps aside for it, so production
