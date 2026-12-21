@@ -1223,7 +1223,6 @@ export const vi = {
 
     money2time: {
       name: 'Money2Time',
-      ad: 'Quảng cáo',
       card: 'Theo dõi chi tiêu',
       title: 'Mình đã làm thêm một ứng dụng',
       body: 'Nó tên là Money2Time. Ứng dụng theo dõi chi tiêu và cho bạn biết mỗi món đồ tốn bao nhiêu giờ làm việc. Mong bạn dùng thử.',

@@ -1214,7 +1214,6 @@ export const zhHant = {
 
     money2time: {
       name: 'Money2Time',
-      ad: '廣告',
       card: '記錄你的開銷',
       title: '我做了另一個 App',
       body: '它叫 Money2Time。它記錄你的開銷，並告訴你每筆消費相當於幾小時的工作。希望你試試看。',

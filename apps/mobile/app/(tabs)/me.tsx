@@ -33,7 +33,6 @@ import { useThemeColors } from '@/theme/useTheme'
 import {
   Aside,
   Avatar,
-  Badge,
   Button,
   Card,
   ConfirmSheet,
@@ -243,7 +242,9 @@ export default function MeScreen() {
 
         {/* Free accounts only (see `showFreeOffers`). Share & Earn is the way to
             Pro without paying, beside the Pro row that sells it; the Money2Time
-            card is the ad Money2Time runs for RiceCal in return. */}
+            card points to our own other app, which shows a RiceCal card in
+            return. It carries no "Ad" badge: nobody pays to appear there, and
+            the App Store age rating answers No to Advertising. */}
         {showFreeOffers ? (
           <View className="flex-row gap-2.5">
             <Card
@@ -269,18 +270,13 @@ export default function MeScreen() {
                 setMoney2TimeOpen(true)
               }}
             >
-              <View className="flex-row items-start justify-between gap-1">
-                <Image
-                  source={MONEY2TIME_LOGO}
-                  style={{ width: 36, height: 36, borderRadius: 10 }}
-                  contentFit="cover"
-                  transition={0}
-                  accessible={false}
-                />
-                <Badge tone="neutral" size="sm">
-                  {t('profile:money2time.ad')}
-                </Badge>
-              </View>
+              <Image
+                source={MONEY2TIME_LOGO}
+                style={{ width: 36, height: 36, borderRadius: 10 }}
+                contentFit="cover"
+                transition={0}
+                accessible={false}
+              />
               <Text variant="label" numberOfLines={2}>
                 {t('profile:money2time.name')}
               </Text>

@@ -1229,7 +1229,6 @@ export const id = {
 
     money2time: {
       name: 'Money2Time',
-      ad: 'Iklan',
       card: 'Catat pengeluaranmu',
       title: 'Saya membuat aplikasi lain',
       body: 'Namanya Money2Time. Aplikasi ini mencatat pengeluaranmu dan menunjukkan berapa jam kerja untuk setiap pembelian. Saya harap kamu mau mencobanya.',

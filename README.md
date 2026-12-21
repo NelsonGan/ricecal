@@ -8320,11 +8320,18 @@ attribution to count at all, while likes are on the post itself, where both
 sides can see them.
 
 **Free accounts only.** Its card sits under the Pro row on Me, beside a card
-advertising Money2Time (the mirror of the RiceCal ad Money2Time shows its own
-free users), and both stay hidden until the entitlement answers no, so a
+for Money2Time (the mirror of the RiceCal card Money2Time shows its own free
+users), and both stay hidden until the entitlement answers no, so a
 subscriber never sees them. The Money2Time card opens a sheet before the store,
-so a stray tap on something marked "Ad" does not leave the app. Its store links
-are in `src/features/settings/money2time.ts`.
+so a stray tap on it does not leave the app. Its store links are in
+`src/features/settings/money2time.ts`.
+
+The card carries no "Ad" badge, and the App Store age rating answers No to
+Advertising: it points to our own other app and nobody pays to appear there.
+1.6.0 was rejected under guideline 2.3.6 because an automated check saw an ad
+while the rating said No; the review notes now say what the card is. Keep the
+two in step: if the card ever shows somebody else's app, or the badge comes
+back, the Advertising answer becomes Yes.
 
 ### Reminders
 
