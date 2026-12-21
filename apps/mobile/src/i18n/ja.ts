@@ -1221,7 +1221,6 @@ export const ja = {
 
     money2time: {
       name: 'Money2Time',
-      ad: '広告',
       card: '支出を記録',
       title: 'もうひとつアプリを作りました',
       body: 'Money2Time というアプリです。支出を記録して、買い物ごとに何時間分の労働かを表示します。よければ使ってみてください。',

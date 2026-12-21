@@ -13,10 +13,10 @@ export type Money2TimeSheetProps = {
 }
 
 /**
- * The Money2Time ad, opened from its card under Me.
+ * The Money2Time sheet, opened from its card under Me.
  *
  * A sheet before the store rather than the store straight away, so a stray tap
- * on a card marked "Ad" does not throw somebody out of the app.
+ * on the card does not throw somebody out of the app.
  */
 export function Money2TimeSheet({ visible, onClose }: Money2TimeSheetProps) {
   const { t } = useTranslation(['profile', 'common'])

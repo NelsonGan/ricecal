@@ -1213,7 +1213,6 @@ export const ko = {
 
     money2time: {
       name: 'Money2Time',
-      ad: '광고',
       card: '지출 기록하기',
       title: '앱을 하나 더 만들었어요',
       body: '이름은 Money2Time이에요. 지출을 기록하고 구매할 때마다 몇 시간의 노동인지 보여 줘요. 한번 써 보세요.',

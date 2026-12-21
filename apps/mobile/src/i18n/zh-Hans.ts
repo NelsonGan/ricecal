@@ -1214,7 +1214,6 @@ export const zhHans = {
 
     money2time: {
       name: 'Money2Time',
-      ad: '广告',
       card: '记录你的开销',
       title: '我做了另一个应用',
       body: '它叫 Money2Time。它记录你的开销，并告诉你每笔消费相当于几小时的工作。希望你试试看。',
