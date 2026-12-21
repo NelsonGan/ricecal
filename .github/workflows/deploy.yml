@@ -1172,6 +1172,25 @@ jobs:
             exit 1
           fi
 
+      # Each registration adds an 80 to 165 MB binary to R2, and deploys
+      # patch from only one build per fingerprint. This deletes this platform's
+      # builds no deploy will patch from (README: OTA storage and retention).
+      # The registration above already succeeded, so a failure here only warns;
+      # the weekly OTA storage run tries again. Money2Time's `register` does the same.
+      - name: Delete superseded store builds
+        if: steps.artifact.outputs.found == 'true'
+        working-directory: apps/mobile
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
+          HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+        run: |
+          pnpm exec node ../../.github/scripts/ota-native-builds.mjs --platform "$PLATFORM" --apply \
+            || echo "::warning::Could not delete the superseded $PLATFORM store builds; the weekly OTA storage run tries again."
+
   # The over-the-air update (README: Over-the-air updates), on every merge
   # that changes the app (and on an `ota` dispatch), for each platform `plan`
   # found a store build for. Signed, with its source maps in PostHog, to the

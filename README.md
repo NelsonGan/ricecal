@@ -12181,21 +12181,36 @@ missing entry or failed listing falls back to checking the object directly.
 The index dies with the deploy. Never run a local upload during pruning.
 
 `ota-storage.yml` runs Thursdays at 03:17 Kuala Lumpur time. A manual run
-on main only previews both steps. The schedule does the following.
+on main only previews every step. The schedule does the following.
 
 1. Retire beta and production OTAs unchanged for 30 days only when five
    newer enabled, untargeted, 100% releases cover the same channel, platform,
    fingerprint and native compatibility key. Disable and delete by revision.
    A changed revision stops cleanup. An old device can still update, but
    may download a full file instead of a patch from a retired release.
-2. Run Hot Updater's [reference-aware prune](https://hot-updater.dev/docs/guides/storage-cleanup)
+2. Delete superseded store builds, as `register` also does after each one
+   (below).
+3. Run Hot Updater's [reference-aware prune](https://hot-updater.dev/docs/guides/storage-cleanup)
    with seven days of object protection. This measures object age, not time
    since deletion. Promoted copies share files. Disabling alone frees no space.
    Uploads and pruning queue together so an unpublished asset cannot disappear.
 
 Never expire the entire bucket by age. Registered native binaries and their
-built-in patch bases are separate from OTAs and remain until explicitly
-retired. Storage can still grow with new fingerprints and store builds.
+built-in patch bases are separate from OTAs.
+
+Every store build `register` imports puts its .ipa (about 80 MB) or .aab
+(about 165 MB) in `native-builds/`. A deploy patches a fresh install's first
+OTA from only one build per channel, platform and fingerprint: the one marked
+with `npx hot-updater native-build mark <id>`, or else the newest. So after
+each registration, and weekly, `ota-native-builds.mjs` keeps per fingerprint
+the marked build, the newest, the one most production installs came from in
+the last 14 days (Insights: the build the store sells), and any registered in
+the last day, and deletes the rest with `native-build delete`. It stops at the
+first unexpected row. The newest build of each fingerprint stays, so the
+update plan and `store-builds.sh versions` still find it. A build deleted while
+it waited for release only costs its users a whole first download, as an
+unmarked store build does today. When a store release goes live, mark its
+build so OTAs patch from it. Money2Time runs the same script.
 
 ### Trying an update on a device
 
