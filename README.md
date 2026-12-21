@@ -12202,15 +12202,29 @@ Every store build `register` imports puts its .ipa (about 80 MB) or .aab
 (about 165 MB) in `native-builds/`. A deploy patches a fresh install's first
 OTA from only one build per channel, platform and fingerprint: the one marked
 with `npx hot-updater native-build mark <id>`, or else the newest. So after
-each registration, and weekly, `ota-native-builds.mjs` keeps per fingerprint
-the marked build, the newest, the one most production installs came from in
-the last 14 days (Insights: the build the store sells), and any registered in
-the last day, and deletes the rest with `native-build delete`. It stops at the
-first unexpected row. The newest build of each fingerprint stays, so the
-update plan and `store-builds.sh versions` still find it. A build deleted while
-it waited for release only costs its users a whole first download, as an
-unmarked store build does today. When a store release goes live, mark its
-build so OTAs patch from it. Money2Time runs the same script.
+each registration, and weekly, `ota-native-builds.mjs` keeps per fingerprint:
+
+- the marked build and the newest;
+- the build most production installs ran in the last 14 days, by each
+  install's latest update report (the build the store sells);
+- any build a patch to the fingerprint's current beta or production release
+  starts from, because deleting a build also deletes the patches made from it;
+- any build registered in the last day;
+
+plus each platform's highest app version, so the update plan's fingerprint
+check and `store-builds.sh versions` still find what they need. It deletes the
+rest with `native-build delete`, rechecking each build just before, and stops
+at the first unexpected row. Phones still running a deleted build's own bundle
+download whole files for their next update instead of a patch; a patch to an
+older release is never offered again anyway. A build deleted while it waited
+for release only costs its users a whole first download, as an unmarked store
+build does today. When a store release goes live, mark its build so OTAs patch
+from it, and not while an `ota-storage` job runs.
+
+`native-build delete` removes the registry row before the binary, so if R2
+fails, nothing lists that binary any more. The step's log then names the
+object: delete it with `wrangler r2 object delete <bucket>/<key> --remote`.
+Money2Time runs the same script.
 
 ### Trying an update on a device
 
