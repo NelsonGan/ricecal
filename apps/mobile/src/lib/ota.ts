@@ -5,6 +5,7 @@ import { AppState } from 'react-native'
 import { env } from './env'
 import { reportError, reportMessage } from './errors'
 import { setRunningBundle } from './ota-identity'
+import { getOtaStatus, setOtaStatus } from './ota-status'
 
 /**
  * Over-the-air updates (README: Over-the-air updates).
@@ -139,6 +140,10 @@ function createClient() {
 
 export const hotUpdater = createClient()
 
+// Checks never run in these builds (`checkForUpdate`), so the Version page says
+// so from the start.
+if (!hotUpdater || !API_KEY || __DEV__) setOtaStatus({ phase: 'unavailable' })
+
 try {
   if (hotUpdater) {
     setRunningBundle({
@@ -189,6 +194,7 @@ function deferIfInactive(isRetry: boolean): boolean {
   if (AppState.currentState === 'active') return false
   nextCheckAt = 0
   nextIsRetry = isRetry
+  setOtaStatus({ phase: 'idle' })
   return true
 }
 
@@ -208,6 +214,7 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
   nextIsRetry = false
   const client = hotUpdater
   inFlight = (async () => {
+    setOtaStatus({ phase: 'checking' })
     try {
       const channel = updateChannel(client)
       // HotUpdater refuses to check another channel while the install is
@@ -219,18 +226,41 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
         await client.resetChannel()
         if (deferIfInactive(isRetry)) return
       }
+      // A failed check comes back as null too, after `onError`; this tells
+      // the two apart for the Version page.
+      let checkFailed = false
       const update = await client.checkForUpdate({
         updateStrategy: 'fingerprint',
         ...(channel ? { channel } : {}),
+        onError: (error) => {
+          checkFailed = true
+          reportUpdateFailure(error)
+        },
       })
-      if (deferIfInactive(isRetry) || !update) return
+      if (deferIfInactive(isRetry)) return
+      if (!update) {
+        setOtaStatus({ phase: checkFailed ? 'failed' : 'upToDate' })
+        return
+      }
       // An update, or a step back when the running one was disabled: staged
       // either way, and run at the next cold start unless it is forced.
-      const staged = await update.updateBundle()
+      setOtaStatus({ phase: 'downloading', progress: 0 })
+      // Whole percents, so the Version page redraws at most a hundred times.
+      const stopProgress = client.addListener('onProgress', ({ progress }) => {
+        setOtaStatus({ phase: 'downloading', progress: Math.floor(progress * 100) / 100 })
+      })
+      let staged: boolean
+      try {
+        staged = await update.updateBundle()
+      } finally {
+        stopProgress()
+      }
       if (!staged) {
+        setOtaStatus({ phase: 'failed' })
         reportUpdateFailure(new Error(`[ota] could not stage ${update.id}`))
         return
       }
+      setOtaStatus({ phase: 'ready', release: update.label ?? null })
       // Staged either way; only a forced one, found straight after a cold
       // launch, runs now rather than at the next one.
       if (
@@ -242,6 +272,7 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
         await client.reload()
       }
     } catch (error) {
+      setOtaStatus({ phase: 'failed' })
       // The SDK also uses DOWNLOAD_FAILED for storage and protocol errors.
       // Only a network interruption gets one early retry, while active.
       const info = (error as { userInfo?: { stage?: string; reason?: string } } | null)?.userInfo
@@ -261,6 +292,15 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
     inFlight = null
   })
   return inFlight
+}
+
+/**
+ * Restarts into a staged update when somebody asks for it on the Version page.
+ * Never called on its own: an update otherwise waits for the next cold start.
+ */
+export function restartToApplyUpdate(): void {
+  if (!hotUpdater || getOtaStatus().phase !== 'ready') return
+  hotUpdater.reload().catch(reportUpdateFailure)
 }
 
 /** Coming back to the app asks again, at most once per interval. `now` is for tests. */

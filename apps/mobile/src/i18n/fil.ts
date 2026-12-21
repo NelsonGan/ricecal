@@ -1178,6 +1178,25 @@ export const fil = {
       rate: 'I-rate ang RiceCal',
       signOut: 'Mag-sign out',
       version: 'Bersyon {{version}}',
+      versionHint: 'Ipinapakita ang detalye ng bersyon at status ng update',
+    },
+    versionPage: {
+      title: 'Bersyon',
+      status: {
+        unavailable: 'Naka-off ang mga update sa build na ito',
+        idle: 'Hindi pa nasusuri',
+        checking: 'Naghahanap ng update',
+        upToDate: 'Pinakabago na',
+        downloading: 'Dina-download ang update',
+        ready: 'Handa na ang update',
+        failed: 'Nabigo ang update',
+      },
+      downloadingHint: 'Mai-install ito sa susunod mong pagbukas ng app.',
+      readyHint: 'Mai-install ito kapag nag-restart ang app.',
+      readyHintRelease: 'Mai-install ang {{release}} kapag nag-restart ang app.',
+      restart: 'I-restart ngayon',
+      checkNow: 'Suriin ngayon',
+      tryAgain: 'Subukan ulit',
     },
 
     account: {

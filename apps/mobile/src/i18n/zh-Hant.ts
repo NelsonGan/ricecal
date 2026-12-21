@@ -1154,6 +1154,25 @@ export const zhHant = {
       rate: '為 RiceCal 評分',
       signOut: '登出',
       version: '版本 {{version}}',
+      versionHint: '顯示版本資訊和更新狀態',
+    },
+    versionPage: {
+      title: '版本',
+      status: {
+        unavailable: '此版本已關閉更新',
+        idle: '尚未檢查',
+        checking: '正在檢查更新',
+        upToDate: '已是最新版本',
+        downloading: '正在下載更新',
+        ready: '更新已就緒',
+        failed: '更新失敗',
+      },
+      downloadingHint: '下次開啟 App 時安裝。',
+      readyHint: 'App 重新啟動時安裝。',
+      readyHintRelease: '{{release}} 會在 App 重新啟動時安裝。',
+      restart: '立即重新啟動',
+      checkNow: '立即檢查',
+      tryAgain: '再試一次',
     },
 
     account: {

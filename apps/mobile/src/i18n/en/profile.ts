@@ -71,6 +71,33 @@ export const profile = {
      * then ` · v12` when an over-the-air update is running. Support asks for it.
      */
     version: 'Version {{version}}',
+    /** Read aloud for the version line, which opens the Version page. */
+    versionHint: 'Shows version details and update status',
+  },
+
+  /**
+   * The Version page the foot of the Me tab opens: the version line again, and
+   * where this session's over-the-air update stands. `ready` waits for a
+   * restart; `restart` is the only thing on the page that reloads the app.
+   */
+  versionPage: {
+    title: 'Version',
+    status: {
+      unavailable: 'Updates are off in this build',
+      idle: 'Not checked yet',
+      checking: 'Checking for updates',
+      upToDate: 'Up to date',
+      downloading: 'Downloading update',
+      ready: 'Update ready',
+      failed: 'Update failed',
+    },
+    downloadingHint: 'It installs the next time you open the app.',
+    readyHint: 'It installs when the app restarts.',
+    /** `{{release}}` is the update's label, such as `v13`. */
+    readyHintRelease: '{{release}} installs when the app restarts.',
+    restart: 'Restart now',
+    checkNow: 'Check now',
+    tryAgain: 'Try again',
   },
 
   // Deletion details live behind the info button. Renewing subscribers still

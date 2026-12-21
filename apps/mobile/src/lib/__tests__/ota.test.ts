@@ -28,6 +28,7 @@ type Client = {
   getChannel: jest.Mock
   isChannelSwitched: jest.Mock
   resetChannel: jest.Mock
+  addListener: jest.Mock
 }
 
 function load({
@@ -47,6 +48,7 @@ function load({
   global.__DEV__ = dev
   type Loaded = {
     ota: typeof import('../ota')
+    status: typeof import('../ota-status')
     identity: typeof import('../ota-identity')
     errors: typeof import('../errors')
     sdk: { HotUpdater: { init: jest.Mock } }
@@ -73,6 +75,7 @@ function load({
         getChannel: jest.fn(() => switchedTo ?? defaultChannel),
         isChannelSwitched: jest.fn(() => switchedTo !== undefined),
         resetChannel: jest.fn(() => Promise.resolve(true)),
+        addListener: jest.fn(() => jest.fn()),
       }
       return {
         HotUpdater: { init: jest.fn(() => client) },
@@ -83,15 +86,16 @@ function load({
       sdk: sdkThrows ? { HotUpdater: { init: jest.fn() } } : require('@hot-updater/react-native'),
       errors: require('../errors'),
       identity: require('../ota-identity'),
+      status: require('../ota-status'),
       ota: require('../ota'),
     }
   })
   if (!loaded) throw new Error('the modules did not load')
-  const { ota, identity, errors, sdk } = loaded
+  const { ota, identity, errors, sdk, status } = loaded
   const client = sdk.HotUpdater.init.mock.results.at(-1)?.value as Client
   const reporter = jest.fn()
   errors.registerErrorReporter(reporter)
-  return { ota, identity, client, reporter, init: sdk.HotUpdater.init }
+  return { ota, identity, client, reporter, status, init: sdk.HotUpdater.init }
 }
 
 afterEach(() => {
@@ -141,6 +145,7 @@ it('stages an update for the next launch without reloading', async () => {
   expect(client.checkForUpdate).toHaveBeenCalledWith({
     updateStrategy: 'fingerprint',
     channel: 'production',
+    onError: expect.any(Function),
   })
   expect(found.updateBundle).toHaveBeenCalledTimes(1)
   expect(client.reload).not.toHaveBeenCalled()
@@ -455,6 +460,7 @@ describe('update channel', () => {
     expect(client.checkForUpdate).toHaveBeenCalledWith({
       updateStrategy: 'fingerprint',
       channel: 'beta',
+      onError: expect.any(Function),
     })
   })
 
@@ -483,6 +489,7 @@ describe('update channel', () => {
     expect(client.checkForUpdate).toHaveBeenCalledWith({
       updateStrategy: 'fingerprint',
       channel: 'production',
+      onError: expect.any(Function),
     })
   })
 
@@ -502,5 +509,85 @@ describe('update channel', () => {
     const { ota, client, reporter } = load()
     expect(ota.updateChannel(client)).toBe('production')
     expect(reporter).toHaveBeenCalled()
+  })
+})
+
+describe('status for the Version page', () => {
+  it('says updates are off where checks never run', () => {
+    expect(load({ dev: true }).status.getOtaStatus()).toEqual({ phase: 'unavailable' })
+    expect(load({ apiKey: '' }).status.getOtaStatus()).toEqual({ phase: 'unavailable' })
+    expect(load({ sdkThrows: true }).status.getOtaStatus()).toEqual({ phase: 'unavailable' })
+    expect(load().status.getOtaStatus()).toEqual({ phase: 'idle' })
+  })
+
+  it('goes from checking to up to date, or to failed when the check errors', async () => {
+    const { ota, client, status } = load()
+    let finish: (value: null) => void = () => {}
+    client.checkForUpdate.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    const check = ota.checkForUpdate()
+    expect(status.getOtaStatus()).toEqual({ phase: 'checking' })
+    finish(null)
+    await check
+    expect(status.getOtaStatus()).toEqual({ phase: 'upToDate' })
+
+    // HotUpdater reports a failed check through `onError` and returns null.
+    client.checkForUpdate.mockImplementationOnce((options: { onError: (error: Error) => void }) => {
+      options.onError(new Error('catalog 500'))
+      return Promise.resolve(null)
+    })
+    await ota.checkForUpdate()
+    expect(status.getOtaStatus()).toEqual({ phase: 'failed' })
+  })
+
+  it('shows download progress in whole percents, then ready with the release', async () => {
+    const { ota, client, status } = load()
+    let finish: (value: boolean) => void = () => {}
+    const stop = jest.fn()
+    client.addListener.mockReturnValueOnce(stop)
+    client.checkForUpdate.mockResolvedValueOnce({
+      ...update(),
+      label: 13,
+      updateBundle: jest.fn(() => new Promise<boolean>((resolve) => (finish = resolve))),
+    })
+    const check = ota.checkForUpdate()
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(status.getOtaStatus()).toEqual({ phase: 'downloading', progress: 0 })
+    const onProgress = client.addListener.mock.calls[0]?.[1] as (event: {
+      progress: number
+    }) => void
+    onProgress({ progress: 0.426 })
+    expect(status.getOtaStatus()).toEqual({ phase: 'downloading', progress: 0.42 })
+    finish(true)
+    await check
+    expect(status.getOtaStatus()).toEqual({ phase: 'ready', release: 13 })
+    expect(stop).toHaveBeenCalledTimes(1)
+
+    // A later check finds nothing newer than the staged update; it stays ready.
+    await ota.checkForUpdate()
+    expect(status.getOtaStatus()).toEqual({ phase: 'ready', release: 13 })
+  })
+
+  it('fails a download that throws or cannot be staged', async () => {
+    const { ota, client, status } = load()
+    client.checkForUpdate.mockResolvedValueOnce({
+      ...update(),
+      updateBundle: jest.fn(() => Promise.reject(new Error('disk full'))),
+    })
+    await ota.checkForUpdate()
+    expect(status.getOtaStatus()).toEqual({ phase: 'failed' })
+    client.checkForUpdate.mockResolvedValueOnce(update({ staged: false }))
+    await ota.checkForUpdate()
+    expect(status.getOtaStatus()).toEqual({ phase: 'failed' })
+  })
+
+  it('restarts into a staged update only when it is ready', async () => {
+    const { ota, client } = load()
+    ota.restartToApplyUpdate()
+    expect(client.reload).not.toHaveBeenCalled()
+    client.checkForUpdate.mockResolvedValueOnce(update())
+    await ota.checkForUpdate()
+    expect(client.reload).not.toHaveBeenCalled()
+    ota.restartToApplyUpdate()
+    expect(client.reload).toHaveBeenCalledTimes(1)
   })
 })

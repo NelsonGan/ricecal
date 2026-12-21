@@ -1153,6 +1153,25 @@ export const hi = {
       rate: 'RiceCal को रेटिंग दें',
       signOut: 'साइन आउट',
       version: 'संस्करण {{version}}',
+      versionHint: 'संस्करण की जानकारी और अपडेट की स्थिति दिखाता है',
+    },
+    versionPage: {
+      title: 'संस्करण',
+      status: {
+        unavailable: 'इस बिल्ड में अपडेट बंद हैं',
+        idle: 'अभी जाँचा नहीं गया',
+        checking: 'अपडेट खोजे जा रहे हैं',
+        upToDate: 'अप टू डेट',
+        downloading: 'अपडेट डाउनलोड हो रहा है',
+        ready: 'अपडेट तैयार है',
+        failed: 'अपडेट विफल रहा',
+      },
+      downloadingHint: 'अगली बार ऐप खोलने पर यह इंस्टॉल होगा।',
+      readyHint: 'ऐप रीस्टार्ट होने पर यह इंस्टॉल होगा।',
+      readyHintRelease: 'ऐप रीस्टार्ट होने पर {{release}} इंस्टॉल होगा।',
+      restart: 'अभी रीस्टार्ट करें',
+      checkNow: 'अभी जाँचें',
+      tryAgain: 'फिर से कोशिश करें',
     },
 
     account: {

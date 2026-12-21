@@ -1182,6 +1182,25 @@ export const ms = {
       rate: 'Nilai RiceCal',
       signOut: 'Log keluar',
       version: 'Versi {{version}}',
+      versionHint: 'Menunjukkan butiran versi dan status kemas kini',
+    },
+    versionPage: {
+      title: 'Versi',
+      status: {
+        unavailable: 'Kemas kini dimatikan dalam binaan ini',
+        idle: 'Belum disemak',
+        checking: 'Menyemak kemas kini',
+        upToDate: 'Terkini',
+        downloading: 'Memuat turun kemas kini',
+        ready: 'Kemas kini sedia',
+        failed: 'Kemas kini gagal',
+      },
+      downloadingHint: 'Ia dipasang apabila anda membuka apl lagi.',
+      readyHint: 'Ia dipasang apabila apl dimulakan semula.',
+      readyHintRelease: '{{release}} dipasang apabila apl dimulakan semula.',
+      restart: 'Mula semula',
+      checkNow: 'Semak',
+      tryAgain: 'Cuba lagi',
     },
 
     account: {

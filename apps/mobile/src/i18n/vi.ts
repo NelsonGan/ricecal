@@ -1161,6 +1161,25 @@ export const vi = {
       rate: 'Đánh giá RiceCal',
       signOut: 'Đăng xuất',
       version: 'Phiên bản {{version}}',
+      versionHint: 'Hiển thị chi tiết phiên bản và trạng thái cập nhật',
+    },
+    versionPage: {
+      title: 'Phiên bản',
+      status: {
+        unavailable: 'Bản dựng này đã tắt cập nhật',
+        idle: 'Chưa kiểm tra',
+        checking: 'Đang kiểm tra cập nhật',
+        upToDate: 'Đã cập nhật',
+        downloading: 'Đang tải bản cập nhật',
+        ready: 'Bản cập nhật đã sẵn sàng',
+        failed: 'Cập nhật thất bại',
+      },
+      downloadingHint: 'Bản này sẽ được cài khi bạn mở lại ứng dụng.',
+      readyHint: 'Bản này sẽ được cài khi ứng dụng khởi động lại.',
+      readyHintRelease: '{{release}} sẽ được cài khi ứng dụng khởi động lại.',
+      restart: 'Khởi động lại',
+      checkNow: 'Kiểm tra ngay',
+      tryAgain: 'Thử lại',
     },
 
     account: {

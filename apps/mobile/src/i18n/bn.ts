@@ -1150,6 +1150,25 @@ export const bn = {
       rate: 'RiceCal রেটিং দিন',
       signOut: 'সাইন আউট',
       version: 'সংস্করণ {{version}}',
+      versionHint: 'সংস্করণের বিবরণ ও আপডেটের অবস্থা দেখায়',
+    },
+    versionPage: {
+      title: 'সংস্করণ',
+      status: {
+        unavailable: 'এই বিল্ডে আপডেট বন্ধ',
+        idle: 'এখনও দেখা হয়নি',
+        checking: 'আপডেট খোঁজা হচ্ছে',
+        upToDate: 'সর্বশেষ সংস্করণ',
+        downloading: 'আপডেট ডাউনলোড হচ্ছে',
+        ready: 'আপডেট তৈরি',
+        failed: 'আপডেট ব্যর্থ হয়েছে',
+      },
+      downloadingHint: 'পরের বার অ্যাপ খুললে এটি ইনস্টল হবে।',
+      readyHint: 'অ্যাপ রিস্টার্ট হলে এটি ইনস্টল হবে।',
+      readyHintRelease: 'অ্যাপ রিস্টার্ট হলে {{release}} ইনস্টল হবে।',
+      restart: 'এখনই রিস্টার্ট করুন',
+      checkNow: 'এখনই দেখুন',
+      tryAgain: 'আবার চেষ্টা করুন',
     },
 
     account: {

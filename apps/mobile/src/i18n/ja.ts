@@ -1161,6 +1161,25 @@ export const ja = {
       rate: 'RiceCal を評価する',
       signOut: 'ログアウト',
       version: 'バージョン {{version}}',
+      versionHint: 'バージョン情報とアップデートの状況を表示します',
+    },
+    versionPage: {
+      title: 'バージョン',
+      status: {
+        unavailable: 'このビルドではアップデートはオフです',
+        idle: 'まだ確認していません',
+        checking: 'アップデートを確認中',
+        upToDate: '最新です',
+        downloading: 'アップデートをダウンロード中',
+        ready: 'アップデートの準備完了',
+        failed: 'アップデートに失敗しました',
+      },
+      downloadingHint: '次にアプリを開いたときにインストールされます。',
+      readyHint: 'アプリの再起動時にインストールされます。',
+      readyHintRelease: '{{release}} はアプリの再起動時にインストールされます。',
+      restart: '今すぐ再起動',
+      checkNow: '今すぐ確認',
+      tryAgain: '再試行',
     },
 
     account: {

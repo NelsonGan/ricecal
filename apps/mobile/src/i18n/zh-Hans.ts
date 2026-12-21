@@ -1154,6 +1154,25 @@ export const zhHans = {
       rate: '给 RiceCal 评分',
       signOut: '退出登录',
       version: '版本 {{version}}',
+      versionHint: '显示版本信息和更新状态',
+    },
+    versionPage: {
+      title: '版本',
+      status: {
+        unavailable: '此版本已关闭更新',
+        idle: '尚未检查',
+        checking: '正在检查更新',
+        upToDate: '已是最新版本',
+        downloading: '正在下载更新',
+        ready: '更新已就绪',
+        failed: '更新失败',
+      },
+      downloadingHint: '下次打开 App 时安装。',
+      readyHint: 'App 重启时安装。',
+      readyHintRelease: '{{release}} 会在 App 重启时安装。',
+      restart: '立即重启',
+      checkNow: '立即检查',
+      tryAgain: '重试',
     },
 
     account: {
