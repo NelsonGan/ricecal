@@ -219,7 +219,7 @@ export default function MeScreen() {
             onPress={() => router.push('/settings/account')}
             accessibilityRole="button"
             accessibilityLabel={t('profile:account.title')}
-            className="flex-1 flex-row items-center gap-md active:opacity-70"
+            className="min-h-sm flex-1 flex-row items-center gap-md active:opacity-70"
           >
             <Icon set="ui" name="edit" size={22} tintColor={colors.muted} />
             <Text variant="bodyStrong" numberOfLines={1} className="shrink">
@@ -230,7 +230,7 @@ export default function MeScreen() {
             onPress={() => setConfirmSignOut(true)}
             accessibilityRole="button"
             hitSlop={10}
-            className="active:opacity-70"
+            className="min-h-sm justify-center active:opacity-70"
           >
             <Text variant="label" className="text-muted">
               {t('profile:home.signOut')}
@@ -441,6 +441,8 @@ export default function MeScreen() {
               onPress={() => router.push('/settings/version')}
               accessibilityRole="button"
               accessibilityHint={t('profile:home.versionHint')}
+              // The pill stays slim; the touch area reaches 44 points.
+              hitSlop={{ top: 6, bottom: 6 }}
               className="mt-2 flex-row items-center self-center gap-2 rounded-full border border-line bg-surface px-4 py-2 active:opacity-70"
             >
               <Icon set="ui" name="tag" size={16} tintColor={colors.pandanInk} />

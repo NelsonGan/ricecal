@@ -292,6 +292,22 @@ it('retries a network interruption once, then respects the normal interval', asy
   expect(reporter).toHaveBeenCalledTimes(1)
 })
 
+it('gives a manual check its own retry instead of using up the pending one', async () => {
+  jest.useFakeTimers()
+  const { ota, client } = load()
+  const found = update()
+  found.updateBundle.mockRejectedValue(interrupted)
+  client.checkForUpdate.mockResolvedValue(found)
+  await ota.checkForUpdate()
+  // Try again while still offline, before the automatic retry is due.
+  await jest.advanceTimersByTimeAsync(5_000)
+  await ota.checkForUpdate(Date.now(), { manual: true })
+  expect(found.updateBundle).toHaveBeenCalledTimes(2)
+  // The early retry is still coming, 30 seconds after the tap.
+  await jest.advanceTimersByTimeAsync(30_000)
+  expect(found.updateBundle).toHaveBeenCalledTimes(3)
+})
+
 it('keeps the retry due in the background and stages on return without a reload', async () => {
   jest.useFakeTimers()
   const { ota, client } = load()
@@ -559,12 +575,12 @@ describe('status for the Version page', () => {
     expect(status.getOtaStatus()).toEqual({ phase: 'downloading', progress: 0.42 })
     finish(true)
     await check
-    expect(status.getOtaStatus()).toEqual({ phase: 'ready', release: 13 })
+    expect(status.getOtaStatus()).toEqual({ phase: 'ready' })
     expect(stop).toHaveBeenCalledTimes(1)
 
     // A later check finds nothing newer than the staged update; it stays ready.
     await ota.checkForUpdate()
-    expect(status.getOtaStatus()).toEqual({ phase: 'ready', release: 13 })
+    expect(status.getOtaStatus()).toEqual({ phase: 'ready' })
   })
 
   it('fails a download that throws or cannot be staged', async () => {
@@ -578,6 +594,60 @@ describe('status for the Version page', () => {
     client.checkForUpdate.mockResolvedValueOnce(update({ staged: false }))
     await ota.checkForUpdate()
     expect(status.getOtaStatus()).toEqual({ phase: 'failed' })
+  })
+
+  it('stages a step back quietly, with nothing to restart into', async () => {
+    const { ota, client, status } = load()
+    client.checkForUpdate.mockResolvedValueOnce({ ...update(), label: 13 })
+    await ota.checkForUpdate()
+    expect(status.getOtaStatus()).toEqual({ phase: 'ready' })
+    client.addListener.mockClear()
+    client.checkForUpdate.mockResolvedValueOnce({ ...update({ status: 'ROLLBACK' }), label: 12 })
+    await ota.checkForUpdate()
+    expect(client.addListener).not.toHaveBeenCalled()
+    expect(status.getOtaStatus()).toEqual({ phase: 'upToDate' })
+    ota.restartToApplyUpdate()
+    expect(client.reload).not.toHaveBeenCalled()
+  })
+
+  it('shows a newer Release of the running bundle as up to date', async () => {
+    const { ota, client, status } = load()
+    client.checkForUpdate.mockResolvedValueOnce({
+      ...update(),
+      transitionKind: 'ADOPT_RELEASE',
+      label: 12,
+    })
+    await ota.checkForUpdate()
+    expect(client.addListener).not.toHaveBeenCalled()
+    expect(status.getOtaStatus()).toEqual({ phase: 'upToDate' })
+    ota.restartToApplyUpdate()
+    expect(client.reload).not.toHaveBeenCalled()
+  })
+
+  it('keeps an earlier staged update when a newer download fails', async () => {
+    const { ota, client, status } = load()
+    client.checkForUpdate.mockResolvedValueOnce({ ...update(), label: 13 })
+    await ota.checkForUpdate()
+    client.checkForUpdate.mockResolvedValueOnce({
+      ...update(),
+      label: 14,
+      updateBundle: jest.fn(() => Promise.reject(new Error('disk full'))),
+    })
+    await ota.checkForUpdate()
+    expect(status.getOtaStatus()).toEqual({ phase: 'ready' })
+  })
+
+  it('drops a staged update when the channel is reset', async () => {
+    mockInstallSource = { isTestFlight: () => false }
+    const { ota, client, status } = load()
+    client.checkForUpdate.mockResolvedValueOnce({ ...update(), label: 13 })
+    await ota.checkForUpdate()
+    expect(status.getOtaStatus()).toEqual({ phase: 'ready' })
+    client.isChannelSwitched.mockReturnValue(true)
+    client.getChannel.mockReturnValue('beta')
+    await ota.checkForUpdate()
+    expect(client.resetChannel).toHaveBeenCalled()
+    expect(status.getOtaStatus()).toEqual({ phase: 'upToDate' })
   })
 
   it('restarts into a staged update only when it is ready', async () => {

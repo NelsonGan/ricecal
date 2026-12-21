@@ -5,7 +5,7 @@ import { AppState } from 'react-native'
 import { env } from './env'
 import { reportError, reportMessage } from './errors'
 import { setRunningBundle } from './ota-identity'
-import { getOtaStatus, setOtaStatus } from './ota-status'
+import { type OtaStatus, setOtaStatus } from './ota-status'
 
 /**
  * Over-the-air updates (README: Over-the-air updates).
@@ -187,6 +187,18 @@ let nextCheckAt = 0
 let inFlight: Promise<void> | null = null
 let nextIsRetry = false
 let retryTimer: ReturnType<typeof setTimeout> | null = null
+/**
+ * Whether this session downloaded a newer bundle, which a restart would run.
+ * It outlives a later check that finds nothing or fails: that bundle is still
+ * staged.
+ */
+let staged = false
+
+/** Where the Version page rests between checks. */
+function showSettled(phase: 'idle' | 'upToDate' | 'failed'): void {
+  const status: OtaStatus = staged ? { phase: 'ready' } : { phase }
+  setOtaStatus(status)
+}
 
 // Don't spend the next half hour waiting on a transfer that never started.
 // Recheck the catalog on return so the selection is still current.
@@ -194,7 +206,7 @@ function deferIfInactive(isRetry: boolean): boolean {
   if (AppState.currentState === 'active') return false
   nextCheckAt = 0
   nextIsRetry = isRetry
-  setOtaStatus({ phase: 'idle' })
+  showSettled('idle')
   return true
 }
 
@@ -202,7 +214,10 @@ function deferIfInactive(isRetry: boolean): boolean {
  * Asks once, downloads in the background, stages. Never throws, and never
  * runs two at a time. `now` is for tests.
  */
-export function checkForUpdate(now: number = Date.now()): Promise<void> {
+export function checkForUpdate(
+  now: number = Date.now(),
+  { manual = false }: { manual?: boolean } = {},
+): Promise<void> {
   if (inFlight) return inFlight
   if (!hotUpdater || !API_KEY || __DEV__ || AppState.currentState !== 'active') {
     return Promise.resolve()
@@ -210,11 +225,14 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
   nextCheckAt = now + FOREGROUND_CHECK_INTERVAL_MS
   if (retryTimer !== null) clearTimeout(retryTimer)
   retryTimer = null
-  const isRetry = nextIsRetry
+  // A tap on the Version page gets its own early retry rather than using up
+  // one an interrupted download is waiting on.
+  const isRetry = manual ? false : nextIsRetry
   nextIsRetry = false
   const client = hotUpdater
   inFlight = (async () => {
-    setOtaStatus({ phase: 'checking' })
+    // A staged update stays on the page while the next check runs.
+    if (!staged) setOtaStatus({ phase: 'checking' })
     try {
       const channel = updateChannel(client)
       // HotUpdater refuses to check another channel while the install is
@@ -223,7 +241,11 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
       // own bundle, which the check below replaces with the production update,
       // if there is one.
       if (channel && client.isChannelSwitched() && client.getChannel() !== channel) {
-        await client.resetChannel()
+        // A successful reset drops whatever was staged.
+        if (await client.resetChannel()) {
+          staged = false
+          setOtaStatus({ phase: 'checking' })
+        }
         if (deferIfInactive(isRetry)) return
       }
       // A failed check comes back as null too, after `onError`; this tells
@@ -239,28 +261,42 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
       })
       if (deferIfInactive(isRetry)) return
       if (!update) {
-        setOtaStatus({ phase: checkFailed ? 'failed' : 'upToDate' })
+        showSettled(checkFailed ? 'failed' : 'upToDate')
         return
       }
       // An update, or a step back when the running one was disabled: staged
       // either way, and run at the next cold start unless it is forced.
-      setOtaStatus({ phase: 'downloading', progress: 0 })
+      // The Version page shows only a download of a newer bundle: a step back
+      // stages quietly, and a newer Release of a bundle already selected
+      // (`ADOPT_RELEASE`) downloads nothing, and when that bundle is the one
+      // running there is nothing new to restart into.
+      const isRollback = update.status === 'ROLLBACK'
+      const adopts = update.transitionKind === 'ADOPT_RELEASE'
+      const showsDownload = !isRollback && !adopts
       // Whole percents, so the Version page redraws at most a hundred times.
-      const stopProgress = client.addListener('onProgress', ({ progress }) => {
-        setOtaStatus({ phase: 'downloading', progress: Math.floor(progress * 100) / 100 })
-      })
-      let staged: boolean
+      const stopProgress = showsDownload
+        ? client.addListener('onProgress', ({ progress }) => {
+            setOtaStatus({ phase: 'downloading', progress: Math.floor(progress * 100) / 100 })
+          })
+        : () => {}
+      if (showsDownload) setOtaStatus({ phase: 'downloading', progress: 0 })
+      let didStage: boolean
       try {
-        staged = await update.updateBundle()
+        didStage = await update.updateBundle()
       } finally {
         stopProgress()
       }
-      if (!staged) {
-        setOtaStatus({ phase: 'failed' })
+      if (!didStage) {
+        showSettled('failed')
         reportUpdateFailure(new Error(`[ota] could not stage ${update.id}`))
         return
       }
-      setOtaStatus({ phase: 'ready', release: update.label ?? null })
+      // A step back replaces anything staged before; a newer Release of the
+      // staged bundle leaves it staged, and of the running one, there is
+      // still nothing new to restart into.
+      if (isRollback) staged = false
+      else if (!adopts) staged = true
+      showSettled('upToDate')
       // Staged either way; only a forced one, found straight after a cold
       // launch, runs now rather than at the next one.
       if (
@@ -272,7 +308,8 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
         await client.reload()
       }
     } catch (error) {
-      setOtaStatus({ phase: 'failed' })
+      // Native keeps any bundle staged earlier, so the page goes back to it.
+      showSettled('failed')
       // The SDK also uses DOWNLOAD_FAILED for storage and protocol errors.
       // Only a network interruption gets one early retry, while active.
       const info = (error as { userInfo?: { stage?: string; reason?: string } } | null)?.userInfo
@@ -299,7 +336,7 @@ export function checkForUpdate(now: number = Date.now()): Promise<void> {
  * Never called on its own: an update otherwise waits for the next cold start.
  */
 export function restartToApplyUpdate(): void {
-  if (!hotUpdater || getOtaStatus().phase !== 'ready') return
+  if (!hotUpdater || !staged) return
   hotUpdater.reload().catch(reportUpdateFailure)
 }
 
@@ -352,4 +389,5 @@ export function resetUpdateChecksForTest(now: number = Date.now()): void {
   launchedAt = now
   nextIsRetry = false
   hasBackgrounded = false
+  staged = false
 }

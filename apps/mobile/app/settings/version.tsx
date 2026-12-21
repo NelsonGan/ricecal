@@ -1,3 +1,4 @@
+import { Canvas, Path, Skia } from '@shopify/react-native-skia'
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +9,7 @@ import { useBack } from '@/lib/navigation'
 import { checkForUpdate, restartToApplyUpdate } from '@/lib/ota'
 import { type OtaStatus, useOtaStatus } from '@/lib/ota-status'
 import { useThemeColors } from '@/theme/useTheme'
-import { AppBar, Button, Card, Icon, ProgressBar, Screen, Tappable, Text } from '@/ui'
+import { AppBar, Button, Card, Icon, Screen, Tappable, Text } from '@/ui'
 
 const APP_MARK = require('../../assets/app-mark.png')
 const ICON_SIZE = 84
@@ -65,11 +66,44 @@ const STATUS_ICON = {
   idle: 'refresh',
   checking: 'refresh',
   upToDate: 'check',
-  downloading: 'refresh',
   ready: 'check',
   failed: 'warning',
-} as const satisfies Record<OtaStatus['phase'], string>
+} as const satisfies Record<Exclude<OtaStatus['phase'], 'downloading'>, string>
 
+const RING = 40
+const RING_STROKE = 4
+
+/** A small download ring in the icon's place. Static: progress events redraw it. */
+function DownloadRing({ progress, label }: { progress: number; label: string }) {
+  const colors = useThemeColors()
+  const inset = RING_STROKE / 2
+  const box = Skia.XYWHRect(inset, inset, RING - RING_STROKE, RING - RING_STROKE)
+  const track = Skia.PathBuilder.Make().addArc(box, 0, 360).detach()
+  const fill = Skia.PathBuilder.Make()
+    .addArc(box, -90, Math.max(0.001, Math.min(progress, 1)) * 360)
+    .detach()
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
+    >
+      <Canvas style={{ width: RING, height: RING }}>
+        <Path path={track} style="stroke" strokeWidth={RING_STROKE} color={colors.track} />
+        <Path
+          path={fill}
+          style="stroke"
+          strokeWidth={RING_STROKE}
+          strokeCap="round"
+          color={colors.pandan}
+        />
+      </Canvas>
+    </View>
+  )
+}
+
+/** One row: what the update is doing, and the one thing to do about it. */
 function UpdateStatus({ status }: { status: OtaStatus }) {
   const { t } = useTranslation('profile')
   const colors = useThemeColors()
@@ -81,62 +115,53 @@ function UpdateStatus({ status }: { status: OtaStatus }) {
         ? { ink: colors.muted, soft: colors.track }
         : { ink: colors.pandanInk, soft: colors.pandanSoft }
   const canCheck = phase === 'idle' || phase === 'upToDate' || phase === 'failed'
-  const percent = phase === 'downloading' ? Math.round(status.progress * 100) : null
-  const hint =
-    phase === 'downloading'
-      ? t('versionPage.downloadingHint')
-      : phase === 'ready'
-        ? status.release === null
-          ? t('versionPage.readyHint')
-          : t('versionPage.readyHintRelease', { release: `v${status.release}` })
-        : null
+  const title = t(`versionPage.status.${phase}`)
 
   return (
-    <>
-      <View className="flex-row items-center gap-3">
+    <View className="min-h-sm flex-row items-center gap-3">
+      {phase === 'downloading' ? (
+        <DownloadRing progress={status.progress} label={title} />
+      ) : (
         <View
           className="h-10 w-10 items-center justify-center rounded-sm"
           style={{ backgroundColor: tone.soft }}
         >
           <Icon set="ui" name={STATUS_ICON[phase]} size={20} tintColor={tone.ink} />
         </View>
+      )}
+      <Text
+        variant={phase === 'unavailable' ? 'meta' : 'label'}
+        numberOfLines={1}
+        className="min-w-0 flex-1 text-[17px]"
+      >
+        {title}
+      </Text>
+      {phase === 'checking' ? <ActivityIndicator color={colors.muted} /> : null}
+      {/* The ring reads the same value out. */}
+      {phase === 'downloading' ? (
         <Text
-          variant={phase === 'unavailable' ? 'meta' : 'label'}
-          className="min-w-0 flex-1 text-[17px]"
-        >
-          {t(`versionPage.status.${phase}`)}
-        </Text>
-        {phase === 'checking' ? <ActivityIndicator color={colors.muted} /> : null}
-        {percent !== null ? <Text variant="meta">{`${percent}%`}</Text> : null}
-        {canCheck ? (
-          <Tappable
-            onPress={() => void checkForUpdate()}
-            accessibilityRole="button"
-            hitSlop={8}
-            className="active:opacity-60"
-          >
-            <Text variant="label" className="text-pandan-ink">
-              {t(phase === 'failed' ? 'versionPage.tryAgain' : 'versionPage.checkNow')}
-            </Text>
-          </Tappable>
-        ) : null}
-      </View>
-
-      {percent !== null ? (
-        <ProgressBar
-          value={status.phase === 'downloading' ? status.progress : 0}
-          height={10}
-          accessibilityLabel={t('versionPage.status.downloading')}
-        />
+          variant="meta"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >{`${Math.round(status.progress * 100)}%`}</Text>
       ) : null}
-
-      {hint ? <Text variant="meta">{hint}</Text> : null}
-
+      {canCheck ? (
+        <Tappable
+          onPress={() => void checkForUpdate(Date.now(), { manual: true })}
+          accessibilityRole="button"
+          hitSlop={8}
+          className="min-h-sm justify-center active:opacity-60"
+        >
+          <Text variant="label" className="text-pandan-ink">
+            {t(phase === 'failed' ? 'versionPage.tryAgain' : 'versionPage.checkNow')}
+          </Text>
+        </Tappable>
+      ) : null}
       {phase === 'ready' ? (
-        <Button fullWidth onPress={restartToApplyUpdate}>
+        <Button size="sm" onPress={restartToApplyUpdate}>
           {t('versionPage.restart')}
         </Button>
       ) : null}
-    </>
+    </View>
   )
 }

@@ -91,11 +91,7 @@ export const profile = {
       ready: 'Update ready',
       failed: 'Update failed',
     },
-    downloadingHint: 'It installs the next time you open the app.',
-    readyHint: 'It installs when the app restarts.',
-    /** `{{release}}` is the update's label, such as `v13`. */
-    readyHintRelease: '{{release}} installs when the app restarts.',
-    restart: 'Restart now',
+    restart: 'Restart',
     checkNow: 'Check now',
     tryAgain: 'Try again',
   },

@@ -17,8 +17,8 @@ export type OtaStatus =
   | { phase: 'upToDate' }
   /** `progress` runs from 0 to 1. */
   | { phase: 'downloading'; progress: number }
-  /** Staged; runs after a restart. `release` is its `v` label, if it has one. */
-  | { phase: 'ready'; release: number | null }
+  /** A newer bundle is staged and runs after a restart. */
+  | { phase: 'ready' }
   /** The check or the download failed; a later check tries again by itself. */
   | { phase: 'failed' }
 
@@ -29,10 +29,8 @@ export function getOtaStatus(): OtaStatus {
   return status
 }
 
+/** `ota.ts` decides what stays on screen; this only stores it. */
 export function setOtaStatus(next: OtaStatus): void {
-  // A staged update stays ready: a later check finds nothing newer than it,
-  // and only another download replaces it.
-  if (status.phase === 'ready' && next.phase !== 'downloading' && next.phase !== 'ready') return
   if (sameStatus(status, next)) return
   status = next
   for (const listener of listeners) listener()
@@ -40,7 +38,6 @@ export function setOtaStatus(next: OtaStatus): void {
 
 function sameStatus(a: OtaStatus, b: OtaStatus): boolean {
   if (a.phase === 'downloading' && b.phase === 'downloading') return a.progress === b.progress
-  if (a.phase === 'ready' && b.phase === 'ready') return a.release === b.release
   return a.phase === b.phase
 }
 

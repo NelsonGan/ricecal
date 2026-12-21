@@ -12091,9 +12091,13 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   (`app/settings/version.tsx`). It shows this session's update status, which
   `ota.ts` writes to `src/lib/ota-status.ts` as it works: not checked yet,
   checking, up to date, downloading with a percentage, ready, failed, or off in
-  a development build. **Restart now**, shown only once an update is staged, is
-  the one reload a person asks for; nothing else on the page changes when
-  updates run. A dot on the version line says an update is ready.
+  a development build. Two things on it are the person's own doing, outside
+  the timing above: **Check now** (and **Try again**) checks at once, without
+  waiting for the interval, and **Restart now**, shown only once a newer bundle
+  has been downloaded this session, runs it at once instead of at the next cold
+  start. A step back and a newer Release of the bundle already running download
+  nothing and stay off the page. A dot on the version line says an update is
+  ready.
 - A staged update starts on probation. If it crashes, or the app is killed
   before its first screen twice, the next start puts the previous bundle back
   and keeps that artifact in a crash history so it is not installed there
