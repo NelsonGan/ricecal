@@ -1153,6 +1153,22 @@ export const ko = {
       rate: 'RiceCal 평가하기',
       signOut: '로그아웃',
       version: '버전 {{version}}',
+      versionHint: '버전 정보와 업데이트 상태를 보여줍니다',
+    },
+    versionPage: {
+      title: '버전',
+      status: {
+        unavailable: '이 빌드에서는 업데이트가 꺼져 있어요',
+        idle: '아직 확인하지 않음',
+        checking: '업데이트 확인 중',
+        upToDate: '최신 상태',
+        downloading: '업데이트 다운로드 중',
+        ready: '업데이트 준비됨',
+        failed: '업데이트 실패',
+      },
+      restart: '다시 시작',
+      checkNow: '지금 확인',
+      tryAgain: '다시 시도',
     },
 
     account: {

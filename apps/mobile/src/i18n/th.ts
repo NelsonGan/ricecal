@@ -1153,6 +1153,22 @@ export const th = {
       rate: 'ให้คะแนน RiceCal',
       signOut: 'ออกจากระบบ',
       version: 'เวอร์ชัน {{version}}',
+      versionHint: 'แสดงรายละเอียดเวอร์ชันและสถานะการอัปเดต',
+    },
+    versionPage: {
+      title: 'เวอร์ชัน',
+      status: {
+        unavailable: 'บิลด์นี้ปิดการอัปเดตไว้',
+        idle: 'ยังไม่ได้ตรวจสอบ',
+        checking: 'กำลังตรวจหาอัปเดต',
+        upToDate: 'เป็นเวอร์ชันล่าสุด',
+        downloading: 'กำลังดาวน์โหลดอัปเดต',
+        ready: 'อัปเดตพร้อมแล้ว',
+        failed: 'อัปเดตไม่สำเร็จ',
+      },
+      restart: 'รีสตาร์ต',
+      checkNow: 'ตรวจสอบเลย',
+      tryAgain: 'ลองอีกครั้ง',
     },
 
     account: {

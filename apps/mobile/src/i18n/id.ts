@@ -1168,6 +1168,22 @@ export const id = {
       rate: 'Beri nilai RiceCal',
       signOut: 'Keluar',
       version: 'Versi {{version}}',
+      versionHint: 'Menampilkan detail versi dan status pembaruan',
+    },
+    versionPage: {
+      title: 'Versi',
+      status: {
+        unavailable: 'Pembaruan nonaktif di build ini',
+        idle: 'Belum diperiksa',
+        checking: 'Memeriksa pembaruan',
+        upToDate: 'Terbaru',
+        downloading: 'Mengunduh pembaruan',
+        ready: 'Pembaruan siap',
+        failed: 'Pembaruan gagal',
+      },
+      restart: 'Mulai ulang',
+      checkNow: 'Periksa',
+      tryAgain: 'Coba lagi',
     },
 
     account: {

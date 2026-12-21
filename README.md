@@ -1659,6 +1659,8 @@ unannounced is the other half of the complaint.
 ### Editing an account
 
 The Edit profile footer in the account card on Me opens `app/settings/account.tsx`.
+Sign out sits at the right end of that footer, as a quiet link, as in Money2Time; it
+asks before it signs out.
 The name and membership month and year stay above the stats. Membership uses the
 profile creation date, falling back to the signed-in account date while the profile loads.
 The inner page has a small avatar with a camera badge, membership date, and one
@@ -12085,6 +12087,17 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   it on screen. A forced update can reload only in the first 10 seconds of a
   cold launch, while the app is active and before it has been backgrounded.
   Otherwise it waits for the next cold start.
+- The version line at the foot of Me opens a Version page
+  (`app/settings/version.tsx`). It shows this session's update status, which
+  `ota.ts` writes to `src/lib/ota-status.ts` as it works: not checked yet,
+  checking, up to date, downloading with a percentage, ready, failed, or off in
+  a development build. Two things on it are the person's own doing, outside
+  the timing above: **Check now** (and **Try again**) checks at once, without
+  waiting for the interval, and **Restart now**, shown only once a newer bundle
+  has been downloaded this session, runs it at once instead of at the next cold
+  start. A step back and a newer Release of the bundle already running download
+  nothing and stay off the page. A dot on the version line says an update is
+  ready.
 - A staged update starts on probation. If it crashes, or the app is killed
   before its first screen twice, the next start puts the previous bundle back
   and keeps that artifact in a crash history so it is not installed there
