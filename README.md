@@ -12194,21 +12194,56 @@ missing entry or failed listing falls back to checking the object directly.
 The index dies with the deploy. Never run a local upload during pruning.
 
 `ota-storage.yml` runs Thursdays at 03:17 Kuala Lumpur time. A manual run
-on main only previews both steps. The schedule does the following.
+on main only previews every step. The schedule does the following.
 
 1. Retire beta and production OTAs unchanged for 30 days only when five
    newer enabled, untargeted, 100% releases cover the same channel, platform,
    fingerprint and native compatibility key. Disable and delete by revision.
    A changed revision stops cleanup. An old device can still update, but
    may download a full file instead of a patch from a retired release.
-2. Run Hot Updater's [reference-aware prune](https://hot-updater.dev/docs/guides/storage-cleanup)
+2. Mark the store builds and delete their binaries, as `register` also
+   does after each one (below).
+3. Run Hot Updater's [reference-aware prune](https://hot-updater.dev/docs/guides/storage-cleanup)
    with seven days of object protection. This measures object age, not time
    since deletion. Promoted copies share files. Disabling alone frees no space.
    Uploads and pruning queue together so an unpublished asset cannot disappear.
 
-Never expire the entire bucket by age. Registered native binaries and their
-built-in patch bases are separate from OTAs and remain until explicitly
-retired. Storage can still grow with new fingerprints and store builds.
+Never expire the entire bucket by age. Registered native builds and their
+built-in patch bases are separate from OTAs.
+
+`register` imports every store build it submits (`native-build import`). That
+stores two things: the build's own JS bundle, as a bundle with a one-file
+manifest, and the whole .ipa (about 80 MB) or .aab (about 165 MB) under
+`native-builds/`. OTAs reach phones without either. The JS bundle only lets a
+deploy send a phone that has not taken an OTA since its store install a patch
+against it instead of the whole bundle. A deploy makes that patch from one
+build per channel, platform and fingerprint: the one marked as the store
+build, or else the newest. It reads only the JS bundle. Only `native-build download`, `install`
+and the build cache of `native-build ios|android` read the binary, and CI uses
+none of them; TestFlight and Play Console keep every binary anyway. The update plan's fingerprint check and `store-builds.sh versions` read
+the registered builds, which all stay.
+
+`ota-native-builds.mjs` keeps this in step without anyone running it:
+
+- **Marking.** Right before each OTA deploy, after each registration and
+  weekly, it marks the build most production installs ran in the last 14
+  days, by each install's latest update report, once at least 10 did (testers
+  and Play's test devices stay below that). That is the build the App Store or
+  Play sells, so patches fit the phones that have it. When a new store release
+  has more installs than the old one, it takes the mark; on a tie, the newer
+  build does. `npx hot-updater native-build mark <id>` picks a build by hand only
+  until the next run, which marks the most installed build again.
+- **Binaries.** After each registration and weekly, it deletes every binary
+  under `native-builds/` except a sandbox build's, and one no build points at
+  once it is a day old. Every registered build and its JS bundle stay, so a
+  build released weeks after its upload can still be marked and patched from.
+  A deleted binary can't be downloaded with `native-build download` any more,
+  and the download URL `native-build find --json` prints for it returns 404.
+
+Either step stops at the first unexpected row or object, and a failure only
+warns, in the deploy, in `register` and in the weekly job, which then still
+prunes: a deploy then patches from the build marked before, or the newest.
+Money2Time runs the same script.
 
 ### Trying an update on a device
 
