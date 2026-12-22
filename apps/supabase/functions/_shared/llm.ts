@@ -1874,9 +1874,9 @@ const JOINS_TWO_FOODS = [
   /[,;+&/、。・\n]/u,
   /(?<![\p{sc=Latin}\p{Nd}])\p{Nd}+(?![\p{sc=Latin}\p{Nd}])/u,
   /\b(two|three|four|five|six|seven|eight|nine|ten|a couple|a few)\b/iu,
-  // English and Malay, then Vietnamese and Filipino. Bounded by Latin letters
-  // rather than \b, which does not know that "à" is one.
-  /(?<!\p{sc=Latin})(and|with|plus|dan|dengan|serta|sama|dua|tiga|empat)(?!\p{sc=Latin})/iu,
+  // English, Malay and Indonesian, then Vietnamese and Filipino. Bounded by
+  // Latin letters rather than \b, which does not know that "à" is one.
+  /(?<!\p{sc=Latin})(and|with|plus|add|dan|dengan|serta|beserta|bersama|sama|tambah|pakai|pake|dua|tiga|empat)(?!\p{sc=Latin})/iu,
   /(?<!\p{sc=Latin})(và|với|kèm|cùng|thêm|hai|bốn|saka|tsaka|kasama|dalawang?|tatlong?)(?!\p{sc=Latin})/iu,
   // Filipino "and" and "with", which English also uses to say where or when.
   /(?<!\p{sc=Latin})(at|may) (?!(home|work|school|night|lunch|dinner|breakfast|the|a|my)\b)\p{Ll}/u,
@@ -1894,16 +1894,25 @@ const JOINS_TWO_FOODS = [
   // Japanese, then Korean, on the end of a word: 과일, 과자 and 와플 open with one.
   /[\p{L}\p{N})]と|[^\p{sc=Hiragana}\s]や/u,
   /\p{sc=Hangul}(와(?!플|인|사비)|(?<!사)과(?!일|자)|(?<!노)랑|하고)[\s\p{sc=Hangul}]/u,
-  /(^|\s)(및|그리고|두|세|네|다섯)\s/u,
-  /และ|กับ|พร้อม|สอง/u,
+  /(^|\s)(및|그리고|두|세|네|다섯)\s|추가/u,
+  /และ|กับ|พร้อม|เพิ่ม|สอง/u,
   // Hindi and Bengali, then Tamil's endings for "and" and "with".
   /(?<![\p{L}\p{M}])(और|एवं|तथा|व|साथ|दो|तीन|चार|এবং|আর|ও|সাথে|সঙ্গে|দুই|দুটি|দুটো|তিন)(?![\p{L}\p{M}])/u,
   /(ும்|டன்|ோடு)(?![\p{L}\p{M}])|இரண்டு|மூன்று/u,
 ]
 
-/** Names that hold a joining word and join nothing. 和牛奶 is "and milk". */
-const NAMES_WITH_A_JOIN =
-  /新加坡|加州|加拿大|和牛(?![奶肉腩排油筋杂雜])|和[风風]|三杯[鸡雞]|やきとり|とうふ|とんかつ|さといも/gu
+/**
+ * Names that hold a joining word and join nothing.
+ *
+ * 和牛 (wagyu) and 和风 (Japanese style) only where a dish begins: at the start,
+ * after "一份", or after where the beef is from. Anywhere else 和 is "and" before
+ * a food that starts with 牛 or 风: 咖啡和牛角包 is coffee and a croissant.
+ */
+const NAMES_WITH_A_JOIN = new RegExp(
+  `(?<=^|[一半二两兩三四五六七八九十][大中小]?${MEASURE}\\s*|日本|澳洲|澳大利亚|美国|美國|神户|神戶)和[牛风風]|` +
+    '新加坡|加州|加拿大|三杯[鸡雞]|やきとり|とうふ|とんかつ|さといも',
+  'gu',
+)
 
 /** Whether the sentence holds anything that could join two foods. */
 function joinsTwoFoods(text: string): boolean {
