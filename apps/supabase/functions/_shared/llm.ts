@@ -1855,11 +1855,45 @@ export async function describeMeal(
 }
 
 /**
- * Anything that can join two foods in a sentence. A number counts, because "2
- * roti canai" is a plural on its own, and so does a slash.
+ * Anything that can join two foods in a sentence, in every language the app
+ * speaks. A number counts, because "2 roti canai" is a plural on its own, and
+ * so does a slash.
+ *
+ * It read only English and Malay once, so "白粥，咸蛋" (a full-width comma) and
+ * "馒头和豆浆" counted as one food and lost the parts the person had typed. The
+ * two mistakes are not equal: a join seen where there is none leaves the model's
+ * answer alone, and one missed throws food away. So a doubtful word joins.
+ *
+ * Tested on NFKC text, which turns "，＋＆；２" into their ASCII forms.
  */
-const JOINS_TWO_FOODS =
-  /(\b(and|with|plus|dan|dengan|serta)\b|[,+&/]|\b(\d+|two|three|four|five|six|seven|eight|nine|ten|a couple|a few)\b)/i
+const JOINS_TWO_FOODS = [
+  /[,;+&/、。・\n]/u,
+  /\b(\d+|two|three|four|five|six|seven|eight|nine|ten|a couple|a few)\b/iu,
+  // Bounded by Latin letters rather than \b, which does not know that "à" is a
+  // letter. The last line is Filipino.
+  /(?<!\p{Script=Latin})(and|with|plus|dan|dengan|serta|sama|và|với|kèm|at|may|saka|kasama)(?!\p{Script=Latin})/iu,
+  // Chinese. Something has to come before the word: 和牛 and 加州卷 open with one.
+  /[\p{L}\p{N})]\s*(和|跟|与|與|及|配|加|搭|还有|還有)/u,
+  // Two or more of something, though 三杯鸡 is a dish. Then two helpings of one.
+  /[两兩二三四五六七八九十](?!杯[鸡雞])[个個颗顆粒片块塊碗碟盘盤份杯瓶罐包只隻条條串根件]/u,
+  /[一半][个個颗顆粒片块塊碗碟盘盤份杯瓶罐包只隻条條串根件].+[一半][个個颗顆粒片块塊碗碟盘盤份杯瓶罐包只隻条條串根件]/u,
+  // Chinese, Japanese and Thai put no space inside a name, so one parts two.
+  // Not after a helping: "一碗 云吞面" is one bowl.
+  /(?<![一半]\p{Script=Han})(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])\s+[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u,
+  // Japanese, not at the start: とんかつ. Then Korean, on the end of a word.
+  /[\p{L}\p{N}]と/u,
+  /\p{Script=Hangul}(와|과|랑|하고)\s|(^|\s)(및|그리고)\s/u,
+  /และ|กับ|พร้อม/u,
+  // Hindi and Bengali, then Tamil's endings for "and" and "with".
+  /(?<![\p{L}\p{M}])(और|एवं|साथ|এবং|আর|ও|সাথে|সঙ্গে)(?![\p{L}\p{M}])/u,
+  /(ும்|டன்)(?![\p{L}\p{M}])/u,
+]
+
+/** Whether the sentence holds anything that could join two foods. */
+function joinsTwoFoods(text: string): boolean {
+  const plain = text.normalize('NFKC').trim()
+  return JOINS_TWO_FOODS.some((join) => join.test(plain))
+}
 
 /**
  * A dish the person named as one thing stays one thing.
@@ -1876,7 +1910,7 @@ const JOINS_TWO_FOODS =
  * plate genuinely has parts nobody named.
  */
 function keepDishesWhole(text: string, vision: Vision): Vision {
-  if (JOINS_TWO_FOODS.test(text)) return vision
+  if (joinsTwoFoods(text)) return vision
   if (!vision.items.some((item) => item.components.length > 0)) return vision
 
   console.log(`[describe] "${text}" names one food; dropping an invented breakdown`)

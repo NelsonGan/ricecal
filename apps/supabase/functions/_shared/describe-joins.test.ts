@@ -1,0 +1,118 @@
+import { assertEquals } from 'jsr:@std/assert@1'
+import type { Meter } from './entitlement.ts'
+import { describeMeal } from './llm.ts'
+
+const METER: Meter = { record() {}, spent: () => 0, observe() {} }
+
+const part = (name: string) => ({
+  name,
+  specific_query: name,
+  generic_query: name,
+  grams: 100,
+  kcal: 150,
+})
+
+/** What `describeMeal` keeps of a two-part breakdown the model gave for `text`. */
+async function partsKept(text: string): Promise<number> {
+  const previousFetch = globalThis.fetch
+  const previousKey = Deno.env.get('OPENROUTER_API_KEY')
+  Deno.env.set('OPENROUTER_API_KEY', 'test-key')
+  const content = JSON.stringify({
+    scene: 'single',
+    items: [
+      {
+        name: 'A meal',
+        specific_query: 'a meal',
+        generic_query: 'meal',
+        count: 1,
+        components: [part('first'), part('second')],
+        serving_hint: '1 serving',
+        kcal_low: 250,
+        kcal_high: 350,
+        confidence: 0.8,
+      },
+    ],
+  })
+  globalThis.fetch = (() =>
+    Promise.resolve(
+      Response.json({ choices: [{ message: { content }, finish_reason: 'stop' }] }),
+    )) as typeof fetch
+  try {
+    const vision = await describeMeal(text, undefined, METER)
+    return vision.items[0].components.length
+  } finally {
+    globalThis.fetch = previousFetch
+    if (previousKey === undefined) Deno.env.delete('OPENROUTER_API_KEY')
+    else Deno.env.set('OPENROUTER_API_KEY', previousKey)
+  }
+}
+
+const SEVERAL: Record<string, string[]> = {
+  English: [
+    'nasi lemak with fried chicken',
+    'rice, egg',
+    'toast & jam',
+    '2 roti canai',
+    'rice\negg',
+  ],
+  Malay: ['nasi dan ayam', 'roti dengan telur', 'nasi sama ikan'],
+  'Simplified Chinese': [
+    '馒头和豆浆',
+    '面包和牛奶',
+    'tumeric rice和青菜',
+    '白粥，咸蛋，花生',
+    '白粥、咸蛋',
+    'toast，egg，milo',
+    '汉堡配薯条',
+    '云吞面加蛋',
+    '煎鸡扒 白饭一小碗',
+    '煮蛋一颗蛋白一颗',
+    '两颗鸡蛋',
+  ],
+  'Traditional Chinese': ['饅頭與豆漿', '漢堡跟薯條', '白飯還有青菜', '兩顆雞蛋'],
+  Japanese: ['ごはんと味噌汁', 'カレーとサラダ', '味噌汁、焼き魚'],
+  Korean: ['밥과 김치', '김치찌개랑 밥', '라면하고 김밥', '커피 및 빵'],
+  Vietnamese: ['cơm và trứng', 'phở với quẩy', 'bún kèm chả'],
+  Thai: ['ข้าวและไข่ดาว', 'ข้าวกับแกง', 'ข้าวผัด ไข่ดาว'],
+  Hindi: ['रोटी और दाल', 'चावल के साथ दाल'],
+  Bengali: ['ভাত এবং ডাল', 'ভাত ও মাছ', 'রুটি আর ডিম'],
+  Tamil: ['இட்லி மற்றும் சாம்பார்', 'இட்லியும் வடையும்', 'சாதத்துடன் மீன்'],
+  Filipino: ['kanin at adobo', 'pandesal na may itlog'],
+}
+
+for (const [language, texts] of Object.entries(SEVERAL)) {
+  Deno.test(`a typed meal of several foods keeps its breakdown in ${language}`, async () => {
+    for (const text of texts) assertEquals([text, await partsKept(text)], [text, 2])
+  })
+}
+
+Deno.test('a dish named as one thing loses an invented breakdown in every script', async () => {
+  for (const text of [
+    'chicken rice',
+    'a bowl of chicken porridge',
+    '200g grilled chicken breast',
+    'nasi goreng kampung',
+    'sandwich',
+    '海南鸡饭',
+    '一碗云吞面',
+    '一碗 雲吞麵',
+    '半碗鸡粥',
+    '和牛盖饭',
+    '加州卷',
+    '三杯鸡',
+    '三文鱼寿司',
+    '八宝饭',
+    'かつ丼',
+    'とんかつ',
+    '김치 찌개',
+    '와플',
+    'phở bò',
+    'ข้าวมันไก่',
+    'मसाला डोसा',
+    'মাছের ঝোল',
+    'மசாலா தோசை',
+    'chicken adobo',
+  ]) {
+    assertEquals([text, await partsKept(text)], [text, 0])
+  }
+})
