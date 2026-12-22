@@ -1866,32 +1866,52 @@ export async function describeMeal(
  *
  * Tested on NFKC text, which turns "，＋＆；２" into their ASCII forms.
  */
+const MEASURE = '[个個颗顆粒片块塊碗碟盘盤份杯瓶罐包只隻条條串根件笼籠勺匙]'
+// Scripts that put no space inside a name. By extension, so "ー" is Japanese.
+const UNSPACED = '[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Thai}]'
+
 const JOINS_TWO_FOODS = [
   /[,;+&/、。・\n]/u,
-  /\b(\d+|two|three|four|five|six|seven|eight|nine|ten|a couple|a few)\b/iu,
-  // Bounded by Latin letters rather than \b, which does not know that "à" is a
-  // letter. The last line is Filipino.
-  /(?<!\p{Script=Latin})(and|with|plus|dan|dengan|serta|sama|và|với|kèm|at|may|saka|kasama)(?!\p{Script=Latin})/iu,
-  // Chinese. Something has to come before the word: 和牛 and 加州卷 open with one.
-  /[\p{L}\p{N})]\s*(和|跟|与|與|及|配|加|搭|还有|還有)/u,
-  // Two or more of something, though 三杯鸡 is a dish. Then two helpings of one.
-  /[两兩二三四五六七八九十](?!杯[鸡雞])[个個颗顆粒片块塊碗碟盘盤份杯瓶罐包只隻条條串根件]/u,
-  /[一半][个個颗顆粒片块塊碗碟盘盤份杯瓶罐包只隻条條串根件].+[一半][个個颗顆粒片块塊碗碟盘盤份杯瓶罐包只隻条條串根件]/u,
-  // Chinese, Japanese and Thai put no space inside a name, so one parts two.
-  // Not after a helping: "一碗 云吞面" is one bowl.
-  /(?<![一半]\p{Script=Han})(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])\s+[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u,
-  // Japanese, not at the start: とんかつ. Then Korean, on the end of a word.
-  /[\p{L}\p{N}]と/u,
-  /\p{Script=Hangul}(와|과|랑|하고)\s|(^|\s)(및|그리고)\s/u,
-  /และ|กับ|พร้อม/u,
+  /(?<![\p{sc=Latin}\p{Nd}])\p{Nd}+(?![\p{sc=Latin}\p{Nd}])/u,
+  /\b(two|three|four|five|six|seven|eight|nine|ten|a couple|a few)\b/iu,
+  // English and Malay, then Vietnamese and Filipino. Bounded by Latin letters
+  // rather than \b, which does not know that "à" is one.
+  /(?<!\p{sc=Latin})(and|with|plus|dan|dengan|serta|sama|dua|tiga|empat)(?!\p{sc=Latin})/iu,
+  /(?<!\p{sc=Latin})(và|với|kèm|cùng|thêm|hai|bốn|saka|tsaka|kasama|dalawang?|tatlong?)(?!\p{sc=Latin})/iu,
+  // Filipino "and" and "with", which English also uses to say where or when.
+  /(?<!\p{sc=Latin})(at|may) (?!(home|work|school|night|lunch|dinner|breakfast|the|a|my)\b)\p{Ll}/u,
+  // Chinese. Something has to come before the word.
+  /[\p{L}\p{N})]\s*(和|跟|与|與|及|配|加|搭|同|还有|還有)/u,
+  // Two or more of something, then two helpings of one.
+  new RegExp(`[两兩二三四五六七八九十]${MEASURE}`, 'u'),
+  new RegExp(`[一半][大中小]?${MEASURE}.+[一半][大中小]?${MEASURE}`, 'u'),
+  // A space parts two foods, unless it only parts one from its helping: "一碗
+  // 云吞面", "白粥 一碗".
+  new RegExp(
+    `(?<!^[一半][大中小]?${MEASURE})(?<=${UNSPACED})\\s+(?![一半][大中小]?${MEASURE}$)${UNSPACED}`,
+    'u',
+  ),
+  // Japanese, then Korean, on the end of a word: 과일, 과자 and 와플 open with one.
+  /[\p{L}\p{N})]と|[^\p{sc=Hiragana}\s]や/u,
+  /\p{sc=Hangul}(와(?!플|인|사비)|(?<!사)과(?!일|자)|(?<!노)랑|하고)[\s\p{sc=Hangul}]/u,
+  /(^|\s)(및|그리고|두|세|네|다섯)\s/u,
+  /และ|กับ|พร้อม|สอง/u,
   // Hindi and Bengali, then Tamil's endings for "and" and "with".
-  /(?<![\p{L}\p{M}])(और|एवं|साथ|এবং|আর|ও|সাথে|সঙ্গে)(?![\p{L}\p{M}])/u,
-  /(ும்|டன்)(?![\p{L}\p{M}])/u,
+  /(?<![\p{L}\p{M}])(और|एवं|तथा|व|साथ|दो|तीन|चार|এবং|আর|ও|সাথে|সঙ্গে|দুই|দুটি|দুটো|তিন)(?![\p{L}\p{M}])/u,
+  /(ும்|டன்|ோடு)(?![\p{L}\p{M}])|இரண்டு|மூன்று/u,
 ]
+
+/** Names that hold a joining word and join nothing. 和牛奶 is "and milk". */
+const NAMES_WITH_A_JOIN =
+  /新加坡|加州|加拿大|和牛(?![奶肉腩排油筋杂雜])|和[风風]|三杯[鸡雞]|やきとり|とうふ|とんかつ|さといも/gu
 
 /** Whether the sentence holds anything that could join two foods. */
 function joinsTwoFoods(text: string): boolean {
-  const plain = text.normalize('NFKC').trim()
+  const plain = text
+    .normalize('NFKC')
+    // A full stop at the end of one dish joins nothing.
+    .replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, '')
+    .replace(NAMES_WITH_A_JOIN, '食')
   return JOINS_TWO_FOODS.some((join) => join.test(plain))
 }
 
