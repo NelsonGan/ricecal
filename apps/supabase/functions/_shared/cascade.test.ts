@@ -637,6 +637,28 @@ const dumplings: Partial<VisionItem> = {
   grams: 30,
 }
 
+const part = (name: string, kcal: number) => ({
+  name,
+  count: 1,
+  grams: 100,
+  kcal,
+  carbs_g: null,
+  protein_g: null,
+  fat_g: null,
+})
+
+// The catalogue search folds a name to a-z0-9, so there is nothing to ask it
+// about "豆浆". The part was skipped for it, and with it the whole breakdown.
+Deno.test('a part the search cannot spell is priced by the model, not dropped', async () => {
+  for (const names of [
+    ['馒头', '豆浆'],
+    ['toast', '豆浆'],
+    ['ข้าวสวย', 'ไข่ดาว'],
+  ]) {
+    await missesFor(empty, { components: names.map((name) => part(name, 225)) }, 2)
+  }
+})
+
 Deno.test('a search the catalogue answered empty is a miss', async () => {
   const misses = await missesFor(empty)
   eq(misses.join(', '), 'spaghetti bolognese, spaghetti', 'misses')

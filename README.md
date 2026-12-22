@@ -2378,7 +2378,9 @@ knew only English and Malay once, so "馒头和豆浆" and "白粥，咸蛋" cou
 food and the meal was priced without the parts the person typed. When in doubt a
 word counts as a join: that only leaves the model's breakdown in place, where a
 missed one throws food away. A new language needs its words there and in
-`describe-joins.test.ts`.
+`describe-joins.test.ts`. A part whose name has no Latin letters cannot be
+searched in the catalogue, so the model's own figures price it; it is never
+skipped.
 
 The client mirrors that difference only where it has to: a typed row wears the
 sentence until the dish lands, because a snapped row has its photograph and a
