@@ -2373,6 +2373,15 @@ matter how the prompt was worded, so on the typed path it is enforced instead:
 could join two foods. That check is possible here and only here, because this is
 the one path where the app knows exactly what the person wrote.
 
+**What joins two foods is read in all 13 app languages** (`JOINS_TWO_FOODS`). It
+knew only English and Malay once, so "馒头和豆浆" and "白粥，咸蛋" counted as one
+food and the meal was priced without the parts the person typed. When in doubt a
+word counts as a join: that only leaves the model's breakdown in place, where a
+missed one throws food away. A new language needs its words there and in
+`describe-joins.test.ts`. A part whose name has no Latin letters cannot be
+searched in the catalogue, so the model's own figures price it; it is never
+skipped.
+
 The client mirrors that difference only where it has to: a typed row wears the
 sentence until the dish lands, because a snapped row has its photograph and a
 typed one would otherwise be a spinner over an empty line.

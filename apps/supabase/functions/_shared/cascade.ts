@@ -638,8 +638,9 @@ async function resolveByComponents(
     })
   })
   for (const [index, component] of item.components.entries()) {
+    // Empty for a name with no Latin letters ("豆浆"). There is no row to find,
+    // but it is still food the person had: the model's figures below price it.
     const q = usable(component.name)
-    if (!q) continue
 
     const found = await searches[index]
     const rows = found ?? []
