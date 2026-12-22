@@ -55,6 +55,7 @@ const SEVERAL: Record<string, string[]> = {
     '2 roti canai',
     'rice\negg',
     'nasi lemak add egg',
+    'chicken rice extra egg',
   ],
   Malay: [
     'nasi dan ayam',
@@ -63,7 +64,13 @@ const SEVERAL: Record<string, string[]> = {
     'dua telur',
     'nasi lemak tambah telur',
   ],
-  Indonesian: ['nasi pakai telur', 'nasi pake ayam', 'nasi bersama tempe', 'nasi beserta ayam'],
+  Indonesian: [
+    'nasi pakai telur',
+    'nasi pake ayam',
+    'nasi bersama tempe',
+    'nasi beserta ayam',
+    'nasi goreng ditambah telur',
+  ],
   'Simplified Chinese': [
     '馒头和豆浆',
     '面包和牛奶',
@@ -89,6 +96,12 @@ const SEVERAL: Record<string, string[]> = {
     '两片面包和牛奶',
     '一碗白饭和牛柳',
     '鸡饭和风味茄子',
+    '白饭一碗和牛肉',
+    '面包一片和牛奶',
+    '咖啡一杯和牛角包',
+    '白饭一碗和风味茄子',
+    '和牛盖饭和沙拉',
+    '珍珠の奶茶和蛋糕',
   ],
   'Traditional Chinese': ['饅頭與豆漿', '漢堡跟薯條', '白飯還有青菜', '兩顆雞蛋'],
   Japanese: [
@@ -98,6 +111,7 @@ const SEVERAL: Record<string, string[]> = {
     'カレー サラダ',
     'ラーメンや餃子',
     'やきとりとビール',
+    '和風パスタとサラダ',
   ],
   Korean: [
     '밥과 김치',
@@ -114,7 +128,13 @@ const SEVERAL: Record<string, string[]> = {
   Hindi: ['रोटी और दाल', 'चावल के साथ दाल', 'दाल व चावल', '२ रोटी', 'दो रोटी'],
   Bengali: ['ভাত এবং ডাল', 'ভাত ও মাছ', 'রুটি আর ডিম', 'দুই রুটি'],
   Tamil: ['இட்லி மற்றும் சாம்பார்', 'இட்லியும் வடையும்', 'சாதத்துடன் மீன்', 'சாதத்தோடு மீன்', 'இரண்டு தோசை'],
-  Filipino: ['kanin at adobo', 'pandesal na may itlog', 'kanin tsaka itlog', 'dalawang itlog'],
+  Filipino: [
+    'kanin at adobo',
+    'pandesal na may itlog',
+    'kanin tsaka itlog',
+    'dalawang itlog',
+    'kanin dagdag itlog',
+  ],
 }
 
 for (const [language, texts] of Object.entries(SEVERAL)) {
@@ -145,6 +165,15 @@ Deno.test('a dish named as one thing loses an invented breakdown in every script
     '日本和牛',
     '一碗和牛丼',
     '和风沙拉',
+    '神戸和牛',
+    'A5和牛',
+    '澳洲M9和牛',
+    '黑毛和牛',
+    '国产和牛',
+    '一盒和牛寿司',
+    '黒毛和牛ステーキ',
+    'きのこの和風パスタ',
+    'おろし和風ハンバーグ',
     '海南鸡饭。',
     '一大碗 云吞面',
     '一小碗 粥',

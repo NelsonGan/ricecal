@@ -1866,7 +1866,7 @@ export async function describeMeal(
  *
  * Tested on NFKC text, which turns "，＋＆；２" into their ASCII forms.
  */
-const MEASURE = '[个個颗顆粒片块塊碗碟盘盤份杯瓶罐包只隻条條串根件笼籠勺匙]'
+const MEASURE = '[个個颗顆粒片块塊碗碟盘盤份杯瓶罐盒包客只隻条條串根件笼籠勺匙]'
 // Scripts that put no space inside a name. By extension, so "ー" is Japanese.
 const UNSPACED = '[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Thai}]'
 
@@ -1876,8 +1876,8 @@ const JOINS_TWO_FOODS = [
   /\b(two|three|four|five|six|seven|eight|nine|ten|a couple|a few)\b/iu,
   // English, Malay and Indonesian, then Vietnamese and Filipino. Bounded by
   // Latin letters rather than \b, which does not know that "à" is one.
-  /(?<!\p{sc=Latin})(and|with|plus|add|dan|dengan|serta|beserta|bersama|sama|tambah|pakai|pake|dua|tiga|empat)(?!\p{sc=Latin})/iu,
-  /(?<!\p{sc=Latin})(và|với|kèm|cùng|thêm|hai|bốn|saka|tsaka|kasama|dalawang?|tatlong?)(?!\p{sc=Latin})/iu,
+  /(?<!\p{sc=Latin})(and|with|plus|add|extra|dan|dengan|serta|beserta|bersama|sama|tambah|ditambah|pakai|pake|dua|tiga|empat)(?!\p{sc=Latin})/iu,
+  /(?<!\p{sc=Latin})(và|với|kèm|cùng|thêm|hai|bốn|saka|tsaka|kasama|dagdag|dalawang?|tatlong?)(?!\p{sc=Latin})/iu,
   // Filipino "and" and "with", which English also uses to say where or when.
   /(?<!\p{sc=Latin})(at|may) (?!(home|work|school|night|lunch|dinner|breakfast|the|a|my)\b)\p{Ll}/u,
   // Chinese. Something has to come before the word.
@@ -1905,14 +1905,19 @@ const JOINS_TWO_FOODS = [
  * Names that hold a joining word and join nothing.
  *
  * 和牛 (wagyu) and 和风 (Japanese style) only where a dish begins: at the start,
- * after "一份", or after where the beef is from. Anywhere else 和 is "and" before
- * a food that starts with 牛 or 风: 咖啡和牛角包 is coffee and a croissant.
+ * after a helping that opens the sentence ("一份"), or after what labels the
+ * beef ("日本", "A5"). Anywhere else 和 is "and" before a food that starts with
+ * 牛 or 风: 咖啡和牛角包 is coffee and a croissant, 白饭一碗和牛肉 rice and beef.
  */
 const NAMES_WITH_A_JOIN = new RegExp(
-  `(?<=^|[一半二两兩三四五六七八九十][大中小]?${MEASURE}\\s*|日本|澳洲|澳大利亚|美国|美國|神户|神戶)和[牛风風]|` +
+  `(?<=^|^[一半二两兩三四五六七八九十][大中小]?${MEASURE}\\s*|` +
+    '日本|澳洲|澳大利亚|美国|美國|神[户戶戸]|[黑黒]毛|国产|國產|国産|特[选選]|[AM]\\d{1,2})和[牛风風]|' +
     '新加坡|加州|加拿大|三杯[鸡雞]|やきとり|とうふ|とんかつ|さといも',
   'gu',
 )
+
+/** Japanese, where 和 never means "and". A lone の is also used in Chinese. */
+const JAPANESE = /(?!の)[\p{sc=Hiragana}\p{sc=Katakana}]/u
 
 /** Whether the sentence holds anything that could join two foods. */
 function joinsTwoFoods(text: string): boolean {
@@ -1921,6 +1926,7 @@ function joinsTwoFoods(text: string): boolean {
     // A full stop at the end of one dish joins nothing.
     .replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, '')
     .replace(NAMES_WITH_A_JOIN, '食')
+    .replace(/和/g, (join) => (JAPANESE.test(text) ? '食' : join))
   return JOINS_TWO_FOODS.some((join) => join.test(plain))
 }
 
