@@ -3,7 +3,7 @@ import { getInstallSourceModule } from '@modules/install-source'
 import { AppState } from 'react-native'
 
 import { env } from './env'
-import { reportError, reportMessage } from './errors'
+import { type ErrorContext, reportError, reportMessage } from './errors'
 import { setRunningBundle } from './ota-identity'
 import { type OtaStatus, setOtaStatus } from './ota-status'
 
@@ -80,13 +80,44 @@ function isNetworkFailure(error: unknown): boolean {
   )
 }
 
+/**
+ * What HotUpdater says about a failed download or install: fixed codes and an
+ * HTTP status, never a URL.
+ */
+type FailureInfo = {
+  stage?: string
+  reason?: string
+  resource?: string
+  transport?: string
+  httpStatus?: number
+}
+
+function failureInfo(error: unknown): FailureInfo {
+  return (error as { userInfo?: FailureInfo } | null)?.userInfo ?? {}
+}
+
+/**
+ * The message is "Failed to download bundle from server" whether the phone
+ * lost its signal or the server refused, so the codes go beside it.
+ */
+function failureContext(error: unknown): ErrorContext {
+  const { stage, reason, resource, transport, httpStatus } = failureInfo(error)
+  return {
+    ...(stage ? { ota_stage: stage } : {}),
+    ...(reason ? { ota_reason: reason } : {}),
+    ...(resource ? { ota_resource: resource } : {}),
+    ...(transport ? { ota_transport: transport } : {}),
+    ...(httpStatus ? { ota_http_status: httpStatus } : {}),
+  }
+}
+
 let reportedThisLaunch = false
 
 /** At most one report a launch, and none for a network that is simply down. */
 function reportUpdateFailure(error: unknown): void {
   if (reportedThisLaunch || isNetworkFailure(error)) return
   reportedThisLaunch = true
-  reportError(error, { scope: 'ota' })
+  reportError(error, { scope: 'ota', ...failureContext(error) })
 }
 
 /**
@@ -312,8 +343,8 @@ export function checkForUpdate(
       showSettled('failed')
       // The SDK also uses DOWNLOAD_FAILED for storage and protocol errors.
       // Only a network interruption gets one early retry, while active.
-      const info = (error as { userInfo?: { stage?: string; reason?: string } } | null)?.userInfo
-      if (!isRetry && info?.stage === 'download' && info.reason === 'network') {
+      const info = failureInfo(error)
+      if (!isRetry && info.stage === 'download' && info.reason === 'network') {
         nextIsRetry = true
         nextCheckAt = Date.now() + DOWNLOAD_RETRY_MS
         retryTimer = setTimeout(() => {
@@ -322,6 +353,9 @@ export function checkForUpdate(
           nextCheckAt = 0
           void checkForUpdate()
         }, DOWNLOAD_RETRY_MS)
+        // The retry reports what it meets. Reporting the lost signal here
+        // would spend the launch's one report on it.
+        return
       }
       reportUpdateFailure(error)
     }
