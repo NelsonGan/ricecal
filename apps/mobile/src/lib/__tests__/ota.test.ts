@@ -292,6 +292,22 @@ it('retries a network interruption once, then respects the normal interval', asy
   expect(reporter).toHaveBeenCalledTimes(1)
 })
 
+it('reports what the retry met, not the lost signal before it', async () => {
+  jest.useFakeTimers()
+  const { ota, client, reporter } = load()
+  const refused = Object.assign(new Error('Failed to download bundle from server'), {
+    userInfo: { stage: 'download', reason: 'http', httpStatus: 503 },
+  })
+  const found = update()
+  found.updateBundle.mockRejectedValueOnce(interrupted).mockRejectedValueOnce(refused)
+  client.checkForUpdate.mockResolvedValue(found)
+  await ota.checkForUpdate()
+  expect(reporter).not.toHaveBeenCalled()
+  await jest.advanceTimersByTimeAsync(30_000)
+  expect(reporter).toHaveBeenCalledTimes(1)
+  expect(reporter.mock.calls[0][1]).toMatchObject({ ota_reason: 'http', ota_http_status: 503 })
+})
+
 it('gives a manual check its own retry instead of using up the pending one', async () => {
   jest.useFakeTimers()
   const { ota, client } = load()
@@ -415,6 +431,7 @@ it('reports a failure once a launch, and a dead network never', async () => {
 })
 
 it('says why a download failed, so a server fault does not read like a lost signal', async () => {
+  jest.useFakeTimers()
   const report = async (userInfo: Record<string, unknown>) => {
     const { ota, client, reporter } = load()
     const found = update()
@@ -423,6 +440,7 @@ it('says why a download failed, so a server fault does not read like a lost sign
     )
     client.checkForUpdate.mockResolvedValue(found)
     await ota.checkForUpdate()
+    await jest.advanceTimersByTimeAsync(30_000)
     return reporter.mock.calls[0][1]
   }
   expect(

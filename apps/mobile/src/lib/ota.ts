@@ -353,6 +353,9 @@ export function checkForUpdate(
           nextCheckAt = 0
           void checkForUpdate()
         }, DOWNLOAD_RETRY_MS)
+        // The retry reports what it meets. Reporting the lost signal here
+        // would spend the launch's one report on it.
+        return
       }
       reportUpdateFailure(error)
     }
