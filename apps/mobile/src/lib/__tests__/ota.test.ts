@@ -414,6 +414,36 @@ it('reports a failure once a launch, and a dead network never', async () => {
   expect(reporter.mock.calls[0][1]).toEqual({ scope: 'ota' })
 })
 
+it('says why a download failed, so a server fault does not read like a lost signal', async () => {
+  const report = async (userInfo: Record<string, unknown>) => {
+    const { ota, client, reporter } = load()
+    const found = update()
+    found.updateBundle.mockRejectedValue(
+      Object.assign(new Error('Failed to download bundle from server'), { userInfo }),
+    )
+    client.checkForUpdate.mockResolvedValue(found)
+    await ota.checkForUpdate()
+    return reporter.mock.calls[0][1]
+  }
+  expect(
+    await report({ stage: 'download', reason: 'http', resource: 'patch', httpStatus: 503 }),
+  ).toEqual({
+    scope: 'ota',
+    ota_stage: 'download',
+    ota_reason: 'http',
+    ota_resource: 'patch',
+    ota_http_status: 503,
+  })
+  expect(
+    await report({ stage: 'download', reason: 'network', transport: 'dns', other: 'unread' }),
+  ).toEqual({
+    scope: 'ota',
+    ota_stage: 'download',
+    ota_reason: 'network',
+    ota_transport: 'dns',
+  })
+})
+
 it('files a launch that rolled back as a warning', () => {
   const { init, reporter } = load()
   const { onNotifyAppReady } = init.mock.calls.at(-1)[0]
