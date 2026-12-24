@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { DishPhoto } from "@/components/dish-photo";
-import { EmptyTable, RoundTable } from "@/components/home/round-table";
+import { EmptyTable, LONG, RoundTable } from "@/components/home/round-table";
 import { type CatalogueFood, REGION_DISHES } from "@/lib/catalogue";
 import { namesIn, plainName, printed, shortPortion } from "@/lib/dish";
 import type { RegionSlug } from "@/lib/regions";
@@ -53,9 +53,14 @@ export function FoodSearch({
 
   /*
    * Two of this market's own dishes: something to press for a reader who cannot
-   * think of a dish to type. From round the back, not the ones in front of them.
+   * think of a dish to type. From round the back, not the ones in front of them,
+   * and the two with the shortest names, so that both fit on a line.
    */
-  const suggestions = dishes.slice(ROWS, ROWS + 2).map((food) => plainName(food.name));
+  const suggestions = dishes
+    .slice(ROWS)
+    .map((food) => plainName(food.name))
+    .sort((a, b) => a.length - b.length)
+    .slice(0, 2);
 
   const { answer, ask, followed, pending, searchCount, searching, trimmed } =
     useFoodSearch();
@@ -101,7 +106,10 @@ export function FoodSearch({
   const [lit, setLit] = useState<number | null>(null);
 
   return (
-    <section className="table-top">
+    <section
+      className="table-top"
+      data-long={dishes.some((food) => plainName(food.name).length > LONG) || undefined}
+    >
       <div className="table-words mx-auto max-w-[860px] px-5 md:w-[58vw] md:px-0">
         {children}
 
@@ -164,7 +172,7 @@ export function FoodSearch({
                       : found.map((food, rank) => (
                           <li key={food.slug}>
                             <Link
-                              className="flex h-[60px] items-center gap-2 rounded-[20px] px-2 outline-offset-[-2px] hover:bg-page focus-visible:bg-page"
+                              className="flex min-h-[60px] items-center gap-2 rounded-[20px] px-2 py-1 outline-offset-[-2px] hover:bg-page focus-visible:bg-page"
                               href={`/food/${food.slug}`}
                               onBlur={() => setLit(null)}
                               onClick={() => followed(food.slug, rank, found.length)}
@@ -174,8 +182,8 @@ export function FoodSearch({
                             >
                               <DishPhoto className="h-[54px] w-[54px] shrink-0" food={food} sizes="54px" thumb />
                               <span className="min-w-0 flex-1 leading-snug">
-                                <b className="block truncate font-[550]">{names[rank]}</b>
-                                <span className="block truncate text-[15px] text-soft">
+                                <b className="block font-[550]">{names[rank]}</b>
+                                <span className="block text-[15px] text-soft">
                                   {shortPortion(food)}
                                 </span>
                               </span>
@@ -190,16 +198,13 @@ export function FoodSearch({
           </div>
         </div>
 
-        <div className="mx-auto mt-3.5 flex max-w-[540px] justify-between gap-6 px-5 text-[15px] text-soft">
-          {/* One line of them: a name with no room beside the count goes on to
-              the next, which is out of sight. */}
-          <p className="flex h-[1.5em] min-w-0 flex-wrap overflow-hidden">
+        <div className="mx-auto mt-3.5 flex max-w-[540px] flex-wrap justify-center gap-x-6 text-[15px] text-soft lg:justify-between lg:px-5">
+          <p className="flex flex-wrap justify-center gap-x-1">
             <span>Try</span>
             {suggestions.map((name, position) => (
-              <span className="max-w-full truncate" key={name}>
-                {position ? "," : ""}
+              <span key={name}>
                 <button
-                  className="link ml-1"
+                  className="link"
                   // No event of its own: a suggestion is a search somebody did
                   // not have to think of, so it is the same search with a
                   // different origin.
@@ -211,6 +216,7 @@ export function FoodSearch({
                 >
                   {name}
                 </button>
+                {position ? "" : ","}
               </span>
             ))}
           </p>

@@ -10891,8 +10891,11 @@ The rules that keep it that way:
   and `--fat` appear only beside their names and in the ring round a dish.
 - **Every dish is seen from straight above, in one light, near its real size.**
   Every picture fills its frame alike, so beside others a dish is drawn at
-  `scaleOf` its own: a glass of tea is not as wide as a plate of rice. Nothing
-  may crop a picture, because the frame outside the crockery is its shadow.
+  `scaleOf` its own: a glass of tea is not as wide as a plate of rice.
+- **Nothing is cut.** Nothing may crop a picture, because the frame outside the
+  crockery is its shadow. No dish is cut by the side of the screen. No food is
+  cut by its plate (*The food*, below). A long name takes a second line rather
+  than an ellipsis.
 - **Quiet type.** One family; 450 for text, 500 for a heading or a large number,
   550 to 600 for a name. Space and hairlines separate things. A box is for what
   is laid on the table: the prices, the search and its answers.
@@ -10911,12 +10914,18 @@ The rules that keep it that way:
 
 `RoundTable` (`src/components/home/round-table.tsx`) is the table's dishes. Where
 one stands is worked out in CSS from `--at` and `--turn`, both counted in dishes,
-so the component only ever says which one is in front. A browser from before 2023
-cannot do that sum and shows the one in front alone (the `@supports not` rules in
-`globals.css`). Until somebody touches it, only the dishes that can be seen are
-there to be fetched (three on a phone, seven on a desktop), and its links do not
-prefetch their pages. A search lays it again with what was found, and the same
-answers are listed under the box, which is the copy a screen reader hears.
+so the component only ever says which one is in front. Three can be seen on a
+phone and five on anything wider. How far apart they stand (`--reach`) follows
+from where the outermost has to be to stay whole, and below 1024 px the ones
+beside the front are smaller and have no names. While the table turns, one that
+goes round moves down the side and not past it, and fades there. A browser from
+before 2023 cannot do that sum and shows the one in front alone (the
+`@supports not` rules in `globals.css`).
+
+Until somebody touches it, only the dishes that can be seen are there to be
+fetched, and its links do not prefetch their pages. A search lays it again with
+what was found, and the same answers are listed under the box, which is the copy
+a screen reader hears.
 
 "Every item on the plate, counted" (`src/components/home/plate-log.tsx`) is the
 one part of the app a sentence cannot show, so it works: put something on the
@@ -10930,8 +10939,9 @@ dish's calories come from round its picture, on its own page.
 The phone screens (`src/components/home/screens.tsx`, drawn with the furniture in
 `phone.tsx`) are HTML rather than pictures, so they stay sharp, follow the colour
 scheme, show the reader's own country's food, and cost nothing to correct when a
-screen changes. Redraw them when the app's tabs or its log sheet change: they are
-a claim about what the reader is about to install.
+screen changes. From 1280 px all five are in view, in a row. Redraw them when the
+app's tabs or its log sheet change: they are a claim about what the reader is
+about to install.
 
 #### The food
 
@@ -10946,6 +10956,15 @@ list of them with how many centimetres wide each is (`src/lib/pictures.ts`). The
 same recipe always gives the same picture. All of it is committed: change a recipe
 and take the picture again rather than editing one. Run no more than two at once,
 because three run a Mac mini out of GPU memory.
+
+A recipe is written as if a plate were flat. It is not, and it would come up
+through an egg at its edge and hide it, so before a picture is taken `settle`
+raises everything on the slope by as much as the plate has risen there. What lies
+on other food goes inside `over`, which does the same with a height it is given
+(an egg on a mound of rice), or inside `atop`, which finds the height itself
+(leaves on pieces of chicken). `apart` and `off` keep solid things from running
+through each other. Look at a new picture at full size for a straight or a torn
+edge where there should be a whole one.
 
 They are not the app's icons because those are 192 px, and enlarged to half a
 screen they are soft. The phone screens keep the icons: they are pictures of the

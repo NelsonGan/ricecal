@@ -441,12 +441,24 @@
    * `--dish` is the frame of a picture, which the crockery fills four fifths of.
    * `--reach` is how far a dish stands from the middle, `--step` the angle from
    * one to the next. A very wide screen widens the table, and not where they stand.
+   *
+   * No dish is ever cut by the side of the screen. `--most` is as far to the side
+   * as one can stand and be whole, so `--reach` follows from that, and there are
+   * only `--seen` of them to either side of the front. Where room is short they
+   * are drawn smaller by `--less` for each one from the front, and never smaller
+   * than `--small`. `--name` is the height of what is under a dish: its name and
+   * its calories.
    */
   .table-top,
   .table-end {
-    --dish: min(60vw, 28svh, 250px);
-    --reach: min(82vw, 350px);
-    --step: 40deg;
+    --name: 41px;
+    --seen: 1;
+    --small: 0.56;
+    --less: 0.44;
+    --dish: min(52vw, 27svh, 230px);
+    --step: 38deg;
+    --most: calc(50vw - 14px - var(--dish) * 0.4 * var(--small));
+    --reach: calc(min(var(--most), 276px - var(--dish) * 0.4 * var(--small)) / sin(var(--step)));
     --rim: calc(var(--dish) * 0.4 + 22px);
     --radius: max(var(--reach) + var(--rim), 54vw);
     --edge: calc(var(--header) + 6px);
@@ -463,14 +475,17 @@
         var(--floor) calc(var(--radius) + 46px)
       );
   }
+  /* A name on this one takes two lines. */
+  .table-top[data-long] {
+    --name: 61px;
+  }
   /*
    * Its outer dishes stand higher than it does, in the space above it. `--clear`
-   * is the room under the buttons: on a narrow table the dishes either side of
-   * the middle one would otherwise reach them.
+   * is the room under the buttons.
    */
   .table-end {
     --edge: 40px;
-    --clear: 68px;
+    --clear: 28px;
     padding-bottom: calc(var(--edge) + var(--rim) + var(--dish) * 0.5 + var(--clear));
     background:
       linear-gradient(var(--page), var(--page)) 0 0 / 100%
@@ -509,20 +524,22 @@
     }
   }
   .susan > li {
-    /* The noughts are for a browser with no `@property` to give the two their own. */
-    --angle: calc(
-      (var(--at) + var(--turn, 0) + var(--nudge, 0)) * var(--step) + var(--from, 0deg)
-    );
+    /* Dishes from the front. The noughts are for a browser with no `@property`. */
+    --off: calc(var(--at) + var(--turn, 0) + var(--nudge, 0));
+    --far: max(var(--off), -1 * var(--off));
+    --angle: calc(var(--off) * var(--step) + var(--from, 0deg));
     position: absolute;
     top: calc(var(--dish) / -2);
     left: calc(var(--dish) / -2);
     width: var(--dish);
-    /* Round the back it is off the table, before the page would cut it off. */
-    opacity: clamp(0, calc((cos(var(--angle)) + 0.22) * 8), 1);
+    /* One that goes round goes down the side and not past it, and fades there. */
+    opacity: clamp(0, calc((var(--seen) + 0.6 - var(--far)) * 2), 1);
     transform: translate(
-      calc(var(--reach) * sin(var(--angle))),
-      calc(var(--reach) * -1 * cos(var(--angle)))
-    );
+        clamp(-1 * var(--most), var(--reach) * sin(var(--angle)), var(--most)),
+        calc(var(--reach) * -1 * cos(var(--angle)))
+      )
+      scale(max(var(--small), 1 - var(--far) * var(--less)));
+    transform-origin: 50% calc(var(--dish) / 2);
   }
   .susan > li[data-back] {
     pointer-events: none;
@@ -564,27 +581,35 @@
     --drop: calc(var(--reach) * (1 - cos(var(--step))));
     position: relative;
     padding-top: calc(
-      var(--edge) + var(--rim) + var(--dish) * 0.46 + 41px +
+      var(--edge) + var(--rim) + var(--dish) * 0.46 + var(--name) +
       max(24px, var(--drop) - var(--h1) * 1.04 + 8px)
     );
     padding-bottom: 36px;
     text-align: center;
   }
 
-  /* On a phone there is room for one dish and the edges of two more. */
-  @media (width < 768px) {
+  /* The small ones have no names, so the words have none to stay clear of. */
+  @media (width < 1024px) {
     .susan > li:not([data-front]) .susan-name {
       opacity: 0;
-    }
-    .susan[data-idle] > li[data-aside] {
-      display: none;
     }
     .susan-name {
       transition: opacity 0.3s;
     }
-    /* Nothing there has a name to stay clear of. */
+    /* Under a glass a name is as low as under a plate: clear of the two beside it. */
+    .susan img {
+      margin-bottom: calc(var(--dish) * (0.47 * max(1, var(--size)) - 0.5 * var(--size)));
+    }
     .table-words {
       --drop: 0px;
+    }
+  }
+  @media (width < 768px) {
+    .susan > li[data-aside] {
+      pointer-events: none;
+    }
+    .susan[data-idle] > li[data-aside] {
+      display: none;
     }
   }
 
@@ -593,9 +618,6 @@
     top: auto;
     bottom: calc(var(--edge) + var(--rim) + var(--reach));
     animation: none;
-  }
-  .table-end .susan > li {
-    opacity: 1;
   }
   @supports (animation-timeline: view()) {
     .table-end .susan {
@@ -809,17 +831,23 @@
     }
     .table-top,
     .table-end {
-      --dish: clamp(168px, min(17vw, 28.5svh), 300px);
-      --reach: clamp(348px, min(45vw, 82svh), 820px);
-      --step: 38deg;
-      --rim: calc(var(--dish) * 0.4 + 30px);
+      --seen: 2;
+      --small: 0.5;
+      --less: 0.28;
+      --dish: clamp(130px, min(33vw, 26svh), 270px);
+      --step: 36deg;
+      --most: calc(50vw - 16px - var(--dish) * 0.4 * var(--small));
+      --reach: clamp(240px, min(var(--most) / sin(2 * var(--step)), 82svh), 820px);
     }
     .susan > li[data-front] .susan-name {
       margin-inline: -18%;
     }
     .table-top {
-      /* As far down as the two dishes level with the middle. */
-      min-height: calc(var(--edge) + var(--rim) + var(--reach) + var(--dish) * 0.6 + 80px);
+      /* As far down as the outermost two, and the name under each. */
+      min-height: calc(
+        var(--edge) + var(--rim) + var(--reach) * (1 - cos(2 * var(--step))) + var(--dish) * 0.46 +
+          var(--name) + 39px
+      );
     }
     .table-end {
       --edge: 56px;
@@ -831,10 +859,40 @@
   @media (width >= 1024px) {
     .table-top,
     .table-end {
-      --step: 32deg;
+      --small: 1;
+      --less: 0;
+      --dish: clamp(150px, min(16.5vw, 28.5svh), 300px);
+      --rim: calc(var(--dish) * 0.4 + 30px);
     }
+    .susan > li:not([data-front], [data-aside]) .susan-name {
+      max-width: none;
+      margin-inline: -14%;
+    }
+    /* Under the outer two a name has the side of the screen to stay clear of. */
+    .susan > li[data-aside] .susan-name {
+      max-width: calc(var(--dish) * 0.8 + 28px);
+    }
+    /* Nearer together, or the outer two reach what is above. */
     .table-end {
+      --step: 32deg;
       --clear: 8px;
+    }
+  }
+
+  /* From here all five phones are in view, as large as that allows. */
+  @media (width >= 1280px) {
+    .phone {
+      --phone: 0.63;
+    }
+  }
+  @media (width >= 1440px) {
+    .phone {
+      --phone: 0.73;
+    }
+  }
+  @media (width >= 1700px) {
+    .phone {
+      --phone: 0.86;
     }
   }
 
@@ -862,7 +920,7 @@
       --drop: 0px;
     }
   }
-  /* Safari 15 would scroll sideways to the dishes half off a phone. */
+  /* Safari 15 would scroll sideways to the dishes that have gone round. */
   @supports not (overflow: clip) {
     .table-top,
     .table-end {

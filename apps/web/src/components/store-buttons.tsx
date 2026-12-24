@@ -50,7 +50,7 @@ function PlayMark() {
  * the height is fixed and neither label may wrap.
  */
 const BADGE =
-  "flex h-[54px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-fore px-3.5 text-left text-page sm:flex-none sm:pr-5 sm:pl-4";
+  "flex h-[54px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-fore px-3.5 text-left text-page max-[340px]:gap-2 max-[340px]:px-2.5 sm:flex-none sm:pr-5 sm:pl-4";
 const LIVE = "transition-colors hover:bg-[color-mix(in_srgb,var(--fore)_82%,var(--page))]";
 
 function StoreButton({
@@ -91,7 +91,7 @@ function StoreButton({
     <>
       {icon}
       <span className="min-w-0 leading-none">
-        <span className="block truncate text-[12px] opacity-75">
+        <span className="block truncate text-[12px] opacity-75 max-[340px]:text-[11px]">
           {live ? sub : "Coming soon"}
         </span>
         <span className="mt-1 block truncate text-[17px] leading-[1.15] font-[550] max-[340px]:text-[15px]">

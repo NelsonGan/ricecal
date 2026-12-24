@@ -13,7 +13,10 @@ const ANSWERS = [0, 1, -1, 2, -2];
 
 /** As far as a dish is seen either side of the front: on a phone, and at all. */
 const BESIDE = 1;
-const SHOWN = 3;
+const SHOWN = 2;
+
+/** Any longer than this, in letters, and a name takes two lines. */
+export const LONG = 25;
 
 /** A drag shorter than this is a press with an unsteady hand. */
 const SLOP = 6;
@@ -32,15 +35,15 @@ type Hand = {
   x: number;
 };
 
-const IMAGE_SIZES = "(width < 768px) 36vw, 17vw";
+const IMAGE_SIZES = "(width < 768px) 36vw, (width < 1024px) 24vw, 17vw";
 
 /**
  * The dishes on the table at the top of the home page, each with what it costs.
  *
  * It turns the way a lazy Susan does: by hand, by moving the focus along it, or
- * on a phone by pressing the dish that is half off the screen. Each dish is a
- * link to its own page. Where one stands is worked out in CSS (`.susan` in
- * `globals.css`) from `--at` and `--turn`, both counted in dishes.
+ * on a phone by pressing the next dish. Each dish is a link to its own page.
+ * Where one stands is worked out in CSS (`.susan` in `globals.css`) from `--at`
+ * and `--turn`, both counted in dishes.
  */
 export function RoundTable({
   answers,
@@ -152,10 +155,14 @@ export function RoundTable({
       {foods.map((food, index) => {
         const at = placeOf(index);
         const inFront = at === front;
+        const aside = Math.abs(at - front) > BESIDE;
+        // The words under an answer do not move to make room while somebody
+        // types, so where its name is long the calories share its last line.
+        const runsOn = answers && names[index].length > LONG;
 
         return (
           <li
-            data-aside={Math.abs(at - front) > BESIDE || undefined}
+            data-aside={aside || undefined}
             data-back={Math.abs(at - front) > SHOWN || undefined}
             data-front={inFront || undefined}
             data-lit={lit === index || undefined}
@@ -166,9 +173,9 @@ export function RoundTable({
               draggable={false}
               href={`/food/${food.slug}`}
               onClick={(event) => {
-                // On a phone the ones to the side are half off the screen, with
-                // no name under them: a press brings one round to be read.
-                if (!inFront && window.matchMedia("(width < 768px)").matches) {
+                // On a phone or a tablet the ones to the side are small, with no
+                // name under them: a press brings one round to be read.
+                if (!inFront && window.matchMedia("(width < 1024px)").matches) {
                   event.preventDefault();
                   setTurned(at);
                   return;
@@ -184,9 +191,15 @@ export function RoundTable({
               tabIndex={answers ? -1 : undefined}
             >
               <DishPhoto food={food} priority={index === opensOn} sizes={IMAGE_SIZES} />
-              <span className="susan-name block">
-                <b className="block truncate font-[550]">{names[index]}</b>
-                <span className="block text-soft tabular-nums">{printed(food.kcal)} kcal</span>
+              <span
+                className={`susan-name ${runsOn ? `text-balance ${aside ? "line-clamp-3" : "line-clamp-2"}` : "block"}`}
+              >
+                <b className={`font-[550] ${runsOn ? "" : "line-clamp-2 text-balance"}`}>
+                  {names[index]}
+                </b>{" "}
+                <span className={`text-soft tabular-nums ${runsOn ? "whitespace-nowrap" : "block"}`}>
+                  {printed(food.kcal)} kcal
+                </span>
               </span>
             </Link>
           </li>

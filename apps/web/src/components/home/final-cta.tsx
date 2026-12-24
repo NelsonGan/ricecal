@@ -35,7 +35,7 @@ export function FinalCta() {
             key={dish}
             style={{ "--at": index - 2, "--size": scaleOf(dish) } as CSSProperties}
           >
-            <DishPhoto food={dish} sizes="(width < 768px) 36vw, 17vw" />
+            <DishPhoto food={dish} sizes="(width < 768px) 36vw, (width < 1024px) 24vw, 17vw" />
           </li>
         ))}
       </ul>
