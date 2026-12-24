@@ -10911,11 +10911,12 @@ The rules that keep it that way:
 
 `RoundTable` (`src/components/home/round-table.tsx`) is the table's dishes. Where
 one stands is worked out in CSS from `--at` and `--turn`, both counted in dishes,
-so the component only ever says which one is in front. Until somebody touches it,
-only the dishes that can be seen are there to be fetched (three on a phone, seven
-on a desktop), and its links do not prefetch their pages. A search lays it again
-with what was found, and the same answers are listed under the box, which is the
-copy a screen reader hears.
+so the component only ever says which one is in front. A browser from before 2023
+cannot do that sum and shows the one in front alone (the `@supports not` rules in
+`globals.css`). Until somebody touches it, only the dishes that can be seen are
+there to be fetched (three on a phone, seven on a desktop), and its links do not
+prefetch their pages. A search lays it again with what was found, and the same
+answers are listed under the box, which is the copy a screen reader hears.
 
 "Every item on the plate, counted" (`src/components/home/plate-log.tsx`) is the
 one part of the app a sentence cannot show, so it works: put something on the

@@ -31,6 +31,7 @@ export function FinalCta() {
       <ul aria-hidden className="susan">
         {SPREAD.map((dish, index) => (
           <li
+            data-front={index === 2 || undefined}
             key={dish}
             style={{ "--at": index - 2, "--size": scaleOf(dish) } as CSSProperties}
           >

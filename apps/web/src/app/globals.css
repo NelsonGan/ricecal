@@ -503,7 +503,10 @@
     }
   }
   .susan > li {
-    --angle: calc((var(--at) + var(--turn) + var(--nudge)) * var(--step) + var(--from, 0deg));
+    /* The noughts are for a browser with no `@property` to give the two their own. */
+    --angle: calc(
+      (var(--at) + var(--turn, 0) + var(--nudge, 0)) * var(--step) + var(--from, 0deg)
+    );
     position: absolute;
     top: calc(var(--dish) / -2);
     left: calc(var(--dish) / -2);
@@ -823,6 +826,44 @@
     .table-top,
     .table-end {
       --step: 32deg;
+    }
+  }
+
+  /*
+   * A browser from before 2023 cannot work out where a dish stands, and would
+   * pile them all on the words. It gets the one in front, in sizes it can read.
+   */
+  @supports not (top: calc(1px * cos(1deg))) {
+    .table-top,
+    .table-end {
+      --dish: 200px;
+      --reach: 350px;
+    }
+    .susan > li {
+      opacity: 1;
+      transform: translateY(calc(var(--reach) * -1));
+    }
+    .table-end .susan > li {
+      transform: translateY(var(--reach));
+    }
+    .susan > li:not([data-front]) {
+      display: none;
+    }
+    .table-words {
+      --drop: 0px;
+    }
+  }
+  /* Safari 15 would scroll sideways to the dishes half off a phone. */
+  @supports not (overflow: clip) {
+    .table-top,
+    .table-end {
+      overflow-x: hidden;
+    }
+  }
+  /* Firefox before 2024 cannot scale a phone, and would draw it out of its frame. */
+  @supports not (zoom: 1) {
+    .phone {
+      --phone: 1;
     }
   }
 }
