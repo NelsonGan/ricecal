@@ -1,4 +1,6 @@
 import '../global.css'
+// Side-effect import: before any Skia canvas takes its number.
+import '@/lib/skia-view-ids'
 // Side-effect import: i18next has to be initialised before the first component
 // calls `t`. Its init is synchronous, so importing it here is enough — nothing
 // renders a raw key on the first frame.

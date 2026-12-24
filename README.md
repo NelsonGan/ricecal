@@ -5048,6 +5048,13 @@ is flattened to one layer on iOS (`shouldRasterizeIOS`): left as three, a month 
 them cost a turn a quarter of its frames on the simulator. The rings are one
 picture in the turn's canvas for the same reason.
 
+**Every JS runtime numbers its Skia canvases from a random start**
+(`lib/skia-view-ids.ts`, imported first in the root layout). Skia's native side
+outlives a reload and drops what is drawn for a number it has retired, while its JS
+counts from 1000 again. After the restart that applies an over-the-air update the
+first canvases stayed blank, so the pad had no rings and no curl. A cold start
+never shows it: test Skia drawing after a reload as well.
+
 **The two streaks ride in the title row while the month is open**
 (`CalendarStreaks`), as one white pill where the day view has its food streak
 pill alone: a flame and the days in a row with food logged, a hairline, then a
