@@ -4980,7 +4980,7 @@ nothing", and only then does an empty past day mean "missed".
 
 ### Or the whole month, as pictures
 
-The toggle beside the heading swaps the week strip for a month grid, and it
+The toggle beside the heading swaps the week strip for a month, and it
 **replaces** the screen under it. It is the app's one calendar: meals and
 training on the same days. Workouts used to have a month of their own on the
 Workouts page and on Progress, a second grid of the same days that could say
@@ -4992,15 +4992,68 @@ leaves the calendar and opens that day in the diary, as picking it on the week
 strip would. It used to select the day in place and list its meals and water
 under the grid, a second, smaller copy of the diary on one screen.
 
-**Every cell carries the day's biggest plate**, from `day_plates(from, to)`: the
-photograph where there is one and the drawing where there is not. Biggest rather
-than newest, because a 44pt cell has room for one dish and "what did I eat that
-day" is answered by the nasi lemak rather than by the teh tarik after it.
+**It is a pad of paper whose pages turn** (`features/logging/calendar/`),
+Money2Time's recurring calendar with plates where that has subscriptions, in the
+app's own colours. Money2Time offers several designs; this app has the one. A page
+lifts from its foot, rolls up and goes over what binds it, by the arrows or
+under a finger, left for the next month and right for the one before. The pieces:
 
-It is a separate function from `day_marks` rather than two more columns on it.
+- `FlipCalendar` holds the pages and plays the turn. The sheet that turns is a
+  picture of the real page (`makeImageFromView`), taken once a finger is down on
+  an arrow or pulls the page and never ahead of time, because taking one stops
+  the UI thread for a tenth of a second. Under reduced motion, or when no picture
+  can be had, the month just changes.
+- `pageCurl.ts` is the geometry and the shader. It takes a plain 0 to 1, so a
+  finger, a timed turn and a turn back all play the same motion, and a test holds
+  that it only travels up and never reaches past the room over the binding.
+- Only the shown month is mounted at first; the one before it follows once the
+  stickers have landed, which is also what fetches it.
+- Every page is `PAGE_HEIGHT` tall whatever its month, or a turning sheet would
+  not cover the next one. A month of six weeks shares the same paper.
+
+It was a grid of outlined cells between two arrows, on the grounds that a paging
+grid would fight the screen's vertical scroll. It does not: the pull starts after
+12pt sideways and gives up after 12pt up or down.
+
+**A day is a sticker of its biggest plate**, from `day_plates(from, to)`: the
+photograph where there is one and the drawing where there is not. Biggest rather
+than newest, because a 48pt day has room for one dish and "what did I eat that
+day" is answered by the nasi lemak rather than by the teh tarik after it. It is
+cut out in white; its rim is the verdict, pandan under goal and kaya over, with a
+pale wash of the same colour behind the dish. A past day with nothing on it is a
+date in a dashed ring. Today's date is filled in pandan, its sticker is held down
+with a strip of tape and its weekday's letter is green. Each day leans its own
+way, by its date, so it leans the same every time. Stickers swing up into place as
+the turning page uncovers them.
+
+**The paper is ruled in dots and lies on a pandan board**, with the last sheets of
+the pad showing between. The month's name has a highlighter under it, and where a
+month leaves two or more blank days in a row its corner has a small drawing in
+pencil, one of four by the month (`Doodle`). It is decoration and says nothing, so
+a screen reader never meets it. A turning sheet shows its print faintly through
+the back.
+
+`day_plates` is a separate function from `day_marks` rather than two more columns
+on it.
 The strip asks that one for a week on every swipe and has no use for a picture;
 joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
+
+Everything on a page is drawn with plain views, so that its picture has it. What a
+view cannot draw is a Skia still (`Still`), drawn once and kept: the arrows, the
+dashed ring, which Android draws as a solid square, and the stickers' cut edges and
+rims, which iOS leaves in steps when a bordered view is tilted. The app has no
+`react-native-svg`, and adding it would change the native fingerprint. Each sticker
+is flattened to one layer on iOS (`shouldRasterizeIOS`): left as three, a month of
+them cost a turn a quarter of its frames on the simulator. The rings are one
+picture in the turn's canvas for the same reason.
+
+**Every JS runtime numbers its Skia canvases from a random start**
+(`lib/skia-view-ids.ts`, imported first in the root layout). Skia's native side
+outlives a reload and drops what is drawn for a number it has retired, while its JS
+counts from 1000 again. After the restart that applies an over-the-air update the
+first canvases stayed blank, so the pad had no rings and no curl. A cold start
+never shows it: test Skia drawing after a reload as well.
 
 **The two streaks ride in the title row while the month is open**
 (`CalendarStreaks`), as one white pill where the day view has its food streak
@@ -5017,10 +5070,10 @@ a zero while its request is out, and each shows a lone `—` when it is held
 offline with nothing cached. The week streak is the server's, so a workout
 still in the outbox has its badge on the grid before it moves the pill.
 
-**A trained day carries a dumbbell badge** on its plate's lower corner, from
+**A trained day carries a dumbbell badge** on its sticker's top left corner, clear
+of the date of the sticker beside it, from
 `useWorkoutDates` plus the workouts still in this phone's outbox, so one
-finished offline is on its day before it syncs. On the plate rather than beside
-the date, where a two-digit day ran into it on a 50pt cell. A cell filled with
+finished offline is on its day before it syncs. A cell filled with
 its verdict, with a dumbbell under the plate, was tried and dropped in favour of
 this one, and so was a green dumbbell: the yellow one is the app's drawing for
 a workout everywhere else. A day's button says "workout logged" after its
@@ -5028,20 +5081,18 @@ verdict. The day a badge opens lists the same workouts, queued ones included
 (`useDayWorkouts`), tagged "Waiting to sync"; a tap on one offers to send it
 again or drop it, the sheet the Workouts history uses (`useQueuedWorkoutSheet`).
 
-**Under the grid, one flat strip counts the month** in four columns, which are
-the key as well: days under goal, over it and not logged, each count beside a
-cell outline in miniature, then workouts beside the dumbbell (every workout, so
-two on one day are two). A key that only decoded the colours wrapped into two
-ragged lines beside the add button and said nothing a reader wanted; counts are
-worth reading, and they explain the outlines on the way. It is the track's grey
-with no slab, a caption to the grid: a raised white card beside the raised add
-button read as a second control. The counts come from the same `markFor` the
-cells are drawn with, so they cannot disagree with the grid, and they wait for
-both halves to answer, for the reason the verdicts wait; a workout read held
-offline or failed leaves only its own column blank. The strip stops short
-of the add button's column: a month short enough not to scroll leaves the page
-at rest with the button over the strip's last count, and that is the screen as
-first seen.
+**Under the pad, one flat strip counts the month** in four columns, which are
+the key as well: days under goal, over it and not logged, each count beside its
+mark in miniature, then workouts beside the dumbbell (every workout, so two on
+one day are two). A key that only decoded the colours wrapped into two ragged
+lines beside the add button and said nothing a reader wanted; counts are worth
+reading, and they explain the rims on the way. It is the track's grey with no
+slab, a caption to the pad: a raised white card beside the raised add button read
+as a second control. The counts come from the same `useMonthDays` the pages draw,
+so they cannot disagree with them, and they wait for both halves to answer, for
+the reason the verdicts wait; a workout read held offline or failed leaves only
+its own column blank. The strip stops short of the add button's column, where the
+button floats over it at rest.
 
 **It reaches back a year, as the strip and the diary do**, so trained days
 older than that are no longer on any month: the Workouts page's own calendar
@@ -5049,14 +5100,11 @@ paged back without limit. Taking this one further would mean taking the day
 view further too, since a tap opens the day. Older training is in History and
 in Progress's all-time totals.
 
-Arrows rather than a pager: twelve taps reaches a year where the strip needs
-fifty-two swipes, and a paging grid a screen tall would fight the vertical
-scroll of the screen. The month title wraps between the arrows and the legend
-wraps onto extra rows in a long translation. The date cells' buttons announce
-full translated dates and verdicts.
+The days' buttons announce full translated dates and verdicts, and a page turned
+away from is hidden from a screen reader.
 
 The view mode is not persisted. The diary is the screen this app opens on, and a
-launch landing on a month grid because of a tap three days ago would be the app
+launch landing on a month because of a tap three days ago would be the app
 having changed its mind about what it is.
 
 ---
