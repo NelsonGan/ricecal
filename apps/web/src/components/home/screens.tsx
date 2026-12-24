@@ -245,9 +245,10 @@ export function TodayScreen() {
           </AppCard>
 
           <div className="flex flex-col gap-2.5">
-            {/* The tank IS the card: one silhouette, filling up. */}
+            {/* The tank IS the card: one silhouette, filling up. Not so full that
+                the water cuts through its name. */}
             <AppCard className="relative h-[88px] overflow-hidden p-0">
-              <span className="absolute inset-x-0 bottom-0 top-[25%] overflow-hidden">
+              <span className="absolute inset-x-0 bottom-0 top-[35%] overflow-hidden">
                 <span className="block h-full w-full rounded-t-[50%_9px] bg-water" />
               </span>
               <span className="absolute inset-0 flex flex-col justify-between px-3 py-2.5 text-[#1c2321]">
@@ -258,7 +259,7 @@ export function TodayScreen() {
                 </span>
                 <span>
                   <span className="block font-display text-[19px] font-extrabold leading-none">
-                    1,500 <span className="text-[12px]">ml</span>
+                    1,300 <span className="text-[12px]">ml</span>
                   </span>
                   <span className="mt-1 block font-sans text-[10px] font-extrabold leading-none">
                     Goal 2,000 ml
@@ -448,7 +449,7 @@ export function SnapScreen() {
       >
         <Glyph className="h-[18px] w-[18px]" src="/icons/system/sparkle.png" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-sans text-[13px] font-extrabold text-ink">
+          <span className="line-clamp-2 font-sans text-[13px] font-extrabold leading-tight text-ink">
             Looks like {scan.dish}
           </span>
           <span className="block truncate font-sans text-[11.5px] text-body">
@@ -583,7 +584,7 @@ export function RecipesScreen() {
                 </span>
                 <span className="mt-2 flex items-start gap-1.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-sans text-[13px] font-extrabold leading-tight text-ink">
+                    <span className="line-clamp-2 font-sans text-[13px] font-extrabold leading-tight text-ink">
                       {recipe.title}
                     </span>
                     <span className="block font-sans text-[11px] leading-tight text-muted">

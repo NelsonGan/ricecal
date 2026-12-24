@@ -285,7 +285,7 @@ const PREVIEWS = {
     log: {
       query: "biryani",
       rows: [
-        { detail: "1 plate (400 g)", icon: PLATE_CURRY_RICE, kcal: 720, title: "Hyderabadi chicken dum biryani" },
+        { detail: "1 plate (400 g)", icon: PLATE_CURRY_RICE, kcal: 720, title: "Hyderabadi dum biryani" },
         { detail: "1 bowl (300 g), no bread", icon: POT, kcal: 480, title: "Nihari" },
       ],
     },
@@ -337,8 +337,8 @@ const PREVIEWS = {
     log: {
       query: "chicken",
       rows: [
-        { detail: "1 plate", icon: PLATE_RICE, kcal: 600, title: "Hainanese chicken rice, steamed" },
-        { detail: "1 plate", icon: PLATE_CURRY_RICE, kcal: 720, title: "Nasi lemak Singapore, chicken wing" },
+        { detail: "1 plate", icon: PLATE_RICE, kcal: 600, title: "Hainanese chicken rice" },
+        { detail: "1 plate", icon: PLATE_CURRY_RICE, kcal: 720, title: "Nasi lemak, chicken wing" },
       ],
     },
     recipes: [
@@ -416,7 +416,7 @@ const PREVIEWS = {
       query: "fan",
       rows: [
         { detail: "1 bowl (300 g)", icon: PLATE_RICE, kcal: 480, title: "Lu rou fan" },
-        { detail: "1 bowl (600 g)", icon: BOWL_NOODLE, kcal: 620, title: "Taiwanese beef noodle soup" },
+        { detail: "1 bowl (600 g)", icon: BOWL_NOODLE, kcal: 620, title: "Beef noodle soup" },
       ],
     },
     recipes: [

@@ -117,7 +117,7 @@ export function AppRow({
         />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-sans text-[14px] font-extrabold leading-[1.25] text-ink">
+        <span className="line-clamp-2 font-sans text-[14px] font-extrabold leading-[1.25] text-ink">
           {title}
         </span>
         <span className="block truncate font-sans text-[12px] leading-[1.35] text-muted">
@@ -149,7 +149,7 @@ export function ScreenHead({
   return (
     <div className="flex items-center gap-2">
       {leading}
-      <span className="min-w-0 flex-1 truncate font-display text-[23px] font-extrabold leading-none text-heading">
+      <span className="min-w-0 flex-1 whitespace-nowrap font-display text-[23px] font-extrabold leading-none text-heading">
         {title}
       </span>
       {trailing}

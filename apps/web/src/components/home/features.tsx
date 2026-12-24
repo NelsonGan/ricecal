@@ -16,21 +16,21 @@ const SCREENS = [
 ];
 
 /**
- * The app, five screens in a row, in the order a meal goes through them. What a
- * reader wants before installing is to see what the thing looks like, at a size
- * where it can be read, so the row runs off the side rather than shrinking. It
- * is scrolled, and nothing in it turns by itself.
+ * The app, five screens in a row, in the order a meal goes through them. A wide
+ * screen has room for all of them. On a narrower one the row runs off the side
+ * rather than shrinking, because a reader wants to see what the thing looks like
+ * at a size where it can be read. It is scrolled, and nothing turns by itself.
  */
 export function Features() {
   return (
     <section className="section" id="tour">
-      <div className="wrap">
+      <div className="wrap xl:text-center">
         <h2>See it work</h2>
       </div>
 
       <ul
         aria-label="Screens from the app"
-        className="shelf mt-9 gap-7 pb-14 md:mt-12 md:gap-14"
+        className="shelf mt-9 gap-7 pb-14 md:mt-12 md:gap-14 xl:justify-center xl:gap-7 xl:[--side:40px]"
         // It scrolls on anything narrower than the row, and nothing in it takes
         // focus, so the arrow keys need something to hold.
         tabIndex={0}
