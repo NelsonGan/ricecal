@@ -85,7 +85,7 @@ export const CurlCanvas = React.memo(function CurlCanvasImpl({
   bleed: number
   paper: CalendarPaper
 }) {
-  const { pageHeight, headroom, progress, sheet, imageOf } = turn
+  const { pageHeight, headroom, progress, sheet, imageOf, redraw } = turn
   const canvas = useMemo<SkRect>(
     () => ({
       x: -bleed,
@@ -113,7 +113,10 @@ export const CurlCanvas = React.memo(function CurlCanvasImpl({
       ? { x: canvas.x, y: top, width: canvas.width, height: bottom - top }
       : NOTHING
   }
-  const frontArea = useDerivedValue(() => (turning.value ? areaOf(bands.value.front) : idle))
+  // The idle point moves with `redraw`: Skia only draws when something changes.
+  const frontArea = useDerivedValue(() =>
+    turning.value ? areaOf(bands.value.front) : { ...idle, y: redraw.value },
+  )
   const overArea = useDerivedValue(() =>
     turning.value && over.value > 0 ? areaOf(bands.value.back) : NOTHING,
   )

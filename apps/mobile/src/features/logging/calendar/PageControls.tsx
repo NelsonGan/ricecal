@@ -11,6 +11,8 @@ export type PageLinks = {
   canGoBack: boolean
   canGoOn: boolean
   onTurnTo: (offset: number) => void
+  /** A month on, or back. */
+  onStep: (by: 1 | -1) => void
   /** A finger is down on the way there. */
   onReachFor: (offset: number) => void
 }
@@ -29,11 +31,11 @@ export function PageControls({
   size?: number
 }) {
   const { t } = useTranslation('logging')
-  const { offset, canGoBack, canGoOn, onTurnTo, onReachFor } = links
-  const step = (to: number, way: 'back' | 'on', can: boolean, label: string) => (
+  const { offset, canGoBack, canGoOn, onTurnTo, onStep, onReachFor } = links
+  const step = (by: 1 | -1, way: 'back' | 'on', can: boolean, label: string) => (
     <Tappable
-      onPressIn={() => onReachFor(to)}
-      onPress={() => onTurnTo(to)}
+      onPressIn={() => onReachFor(offset + by)}
+      onPress={() => onStep(by)}
       disabled={!can}
       hitSlop={6}
       accessibilityRole="button"
@@ -71,8 +73,8 @@ export function PageControls({
           </Text>
         </Tappable>
       ) : null}
-      {step(offset - 1, 'back', canGoBack, t('calendar.previousMonth'))}
-      {step(offset + 1, 'on', canGoOn, t('calendar.nextMonth'))}
+      {step(-1, 'back', canGoBack, t('calendar.previousMonth'))}
+      {step(1, 'on', canGoOn, t('calendar.nextMonth'))}
     </View>
   )
 }

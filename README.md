@@ -5003,6 +5003,12 @@ under a finger, left for the next month and right for the one before. The pieces
   an arrow or pulls the page and never ahead of time, because taking one stops
   the UI thread for a tenth of a second. Under reduced motion, or when no picture
   can be had, the month just changes.
+  An arrow tapped while a page turns is a month to go on from where it lands
+  (`step`), so five quick taps are five months.
+- Skia drops what it draws while its view is off the screen and does not draw it
+  later. A turn that ended behind another tab or screen stayed half done over the
+  month on iOS, so the canvas is drawn again when its screen comes back
+  (`redraw`).
 - `pageCurl.ts` is the geometry and the shader. It takes a plain 0 to 1, so a
   finger, a timed turn and a turn back all play the same motion, and a test holds
   that it only travels up and never reaches past the room over the binding.

@@ -2,9 +2,10 @@ import { Skia } from '@shopify/react-native-skia'
 import { useState } from 'react'
 
 import '@/i18n'
-import { act, render, screen, userEvent, waitFor } from '@/test-utils'
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@/test-utils'
 import { ToastProvider } from '@/ui'
 import { titleParts } from '../calendar/CalendarPage'
+import type { PageTurn } from '../calendar/pageTurn'
 import { MonthCalendar } from '../MonthCalendar'
 
 /**
@@ -14,7 +15,8 @@ import { MonthCalendar } from '../MonthCalendar'
 
 const TODAY = '2026-08-19'
 
-jest.mock('expo-router/react-navigation', () => ({ useIsFocused: () => true }))
+let mockFocused = true
+jest.mock('expo-router/react-navigation', () => ({ useIsFocused: () => mockFocused }))
 
 // Reduced motion takes the path with no picture in it: the month just changes.
 jest.mock('react-native-reanimated', () => ({
@@ -24,7 +26,13 @@ jest.mock('react-native-reanimated', () => ({
 }))
 
 // Drawn by Skia, which Jest has none of.
-jest.mock('../calendar/CurlCanvas', () => ({ CurlCanvas: () => null }))
+let mockTurn: PageTurn
+jest.mock('../calendar/CurlCanvas', () => ({
+  CurlCanvas: ({ turn }: { turn: PageTurn }) => {
+    mockTurn = turn
+    return null
+  },
+}))
 
 const mockMark = (kcal: number) => ({ entryCount: 1, kcal, goalKcal: 2000, activeKcal: 0 })
 
@@ -75,6 +83,7 @@ function Harness() {
 const user = userEvent.setup()
 
 beforeEach(() => {
+  mockFocused = true
   onSelect.mockClear()
   onMonth.mockClear()
   jest
@@ -104,6 +113,38 @@ it('turns back with the arrow, and not past this month', async () => {
   await user.press(screen.getByLabelText('The month before'))
   await waitFor(() => expect(onMonth).toHaveBeenCalledWith('2026-07-01'))
   expect(await screen.findByLabelText(/31 July/)).toBeOnTheScreen()
+})
+
+it('goes a month for every tap, also while a page is turning', async () => {
+  await render(<Harness />)
+  const back = screen.getByLabelText('The month before')
+  for (let tap = 0; tap < 5; tap += 1) await fireEvent.press(back)
+  expect(await screen.findByLabelText(/31 March/)).toBeOnTheScreen()
+  expect(onMonth).toHaveBeenLastCalledWith('2026-03-01')
+})
+
+it('turns back after more taps than there are months ahead', async () => {
+  await render(<Harness />)
+  await user.press(screen.getByLabelText('The month before'))
+  await screen.findByLabelText(/31 July/)
+  await waitFor(() => expect(screen.getByLabelText('The month after')).toBeEnabled())
+  const on = screen.getByLabelText('The month after')
+  const back = screen.getByLabelText('The month before')
+  for (let tap = 0; tap < 3; tap += 1) await fireEvent.press(on)
+  await fireEvent.press(back)
+  await waitFor(() =>
+    expect(onMonth.mock.calls.flat()).toEqual(['2026-07-01', '2026-08-01', '2026-07-01']),
+  )
+})
+
+it('draws the canvas again when its screen comes back', async () => {
+  const { rerender } = await render(<Harness />)
+  mockFocused = false
+  await rerender(<Harness />)
+  expect(mockTurn.redraw.value).toBe(0)
+  mockFocused = true
+  await rerender(<Harness />)
+  await waitFor(() => expect(mockTurn.redraw.value).toBe(1))
 })
 
 it('turns to a month set from outside', async () => {

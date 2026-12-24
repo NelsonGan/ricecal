@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -85,7 +85,9 @@ export function MonthCalendar({
   const offset = monthOffset(month, today)
   /** The page the pad last said it was on: only a month set from outside turns it. */
   const shown = useRef(offset)
-  useEffect(() => {
+  // As the month is drawn, not after: with reduced motion the next turn may have
+  // moved `shown` on by then, and the pad would be sent back and forth for good.
+  useLayoutEffect(() => {
     if (offset === shown.current) return
     shown.current = offset
     pad.current?.turnTo(offset)
@@ -118,6 +120,7 @@ export function MonthCalendar({
           canGoBack: page > -MONTHS_BACK,
           canGoOn: page < 0,
           onTurnTo: (to) => pad.current?.turnTo(to),
+          onStep: (by) => pad.current?.step(by),
           onReachFor: (to) => pad.current?.reachFor(to),
         }}
         onSelect={(date) => select.current(date)}
