@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Breadcrumb } from "@/components/breadcrumb";
 import { CountryLinks } from "@/components/country-links";
-import { DishArt } from "@/components/dish-art";
+import { DishPhoto } from "@/components/dish-photo";
 import { DishList } from "@/components/dish-list";
 import { FinalCta } from "@/components/home/final-cta";
 import { Pricing } from "@/components/home/pricing";
@@ -18,6 +18,7 @@ import {
   dishesFor,
   label,
 } from "@/lib/countries";
+import { pictureFor, scaleOf } from "@/lib/plates";
 import { isRegion } from "@/lib/regions";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { RegionLock } from "@/lib/use-region";
@@ -164,36 +165,38 @@ export default async function CountryFoodPage({
             here="Food"
             via={[{ href: `/${countryCode(country)}`, label: label(country) }]}
           />
-          <div className="gap-x-10 lg:flex lg:items-end lg:justify-between">
+          <div className="gap-x-10 lg:flex lg:items-center lg:justify-between">
             <div>
-              <h1 className="mt-4 max-w-[13em]">{heading(country.adjective)}</h1>
+              <h1 className="mt-4 max-w-[11em]">{heading(country.adjective)}</h1>
               {/* Not `country.intro` — that is the pitch under the H1 on
                   `/{code}`. This page opens on the table. */}
-              <p className="mt-5 max-w-[34em] text-[19px] text-soft md:text-[21px]">
+              <p className="lede">
                 {dishes.length} dishes, in the portions they are served in. These are
                 the figures RiceCal gives you {country.preposition}, and each is
                 searchable in the app by name.
               </p>
             </div>
 
-            {/* The first three, standing on the top of the table. */}
-            <div aria-hidden className="-mb-9 hidden shrink-0 items-end lg:flex">
+            {/* The first three, at the sizes they really are, near enough. */}
+            <div aria-hidden className="-mr-6 hidden shrink-0 items-center lg:flex">
               {dishes.slice(0, 3).map((dish, index) => (
-                <DishArt
-                  className={`dish-shadow ${
-                    index === 1 ? "z-10 -mx-5 h-[210px] w-[250px]" : "h-[150px] w-[180px] max-xl:hidden"
+                <DishPhoto
+                  className={`h-auto w-[calc(17vw*var(--size))] max-w-[calc(250px*var(--size))] ${
+                    index === 2 ? "max-xl:hidden" : ""
                   }`}
                   food={dish}
                   key={dish.slug}
-                  stand
+                  priority
+                  sizes="250px"
+                  style={{ "--size": scaleOf(pictureFor(dish)) }}
                 />
               ))}
             </div>
           </div>
 
-          <DishList className="mt-10 md:mt-14" dishes={dishes} heading="h2" />
+          <DishList className="mt-10 md:mt-12" dishes={dishes} heading="h2" />
 
-          <p className="mt-5 max-w-[48em] text-[16px] text-soft">
+          <p className="mt-5 max-w-[48em] text-[15px] text-soft">
             {country.dishNote} Estimates for general wellness, not medical
             advice.
           </p>
@@ -201,13 +204,13 @@ export default async function CountryFoodPage({
         </section>
 
         <section className="section">
-          <div className="wrap grid gap-x-14 gap-y-9 lg:grid-cols-2">
-            <h2>Questions from {country.name}</h2>
-            <div className="grid gap-9">
+          <div className="wrap grid gap-x-14 gap-y-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <h2 className="max-w-[9em]">Questions from {country.name}</h2>
+            <div className="grid gap-7">
               {country.faq.map((item) => (
-                <div key={item.q}>
+                <div className="border-t border-rule pt-5" key={item.q}>
                   <h3>{item.q}</h3>
-                  <p className="mt-1.5 max-w-[36em] text-soft">{item.a}</p>
+                  <p className="mt-1.5 max-w-[40em] text-soft">{item.a}</p>
                 </div>
               ))}
             </div>

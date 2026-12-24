@@ -17,7 +17,7 @@ export function Figure({
   return (
     <>
       <span className="sr-only">{text}</span>
-      <span aria-hidden className="whitespace-nowrap">
+      <span aria-hidden className="whitespace-nowrap tabular-nums">
         {Array.from(text, (character, index) => (
           <span
             className={`inline-block ${moving ? "tick" : ""}`}
@@ -30,13 +30,5 @@ export function Figure({
         ))}
       </span>
     </>
-  );
-}
-
-/** How many ems wide a printed number is, near enough to size it to a box. */
-export function emsOf(value: number): number {
-  return Array.from(printed(value)).reduce(
-    (sum, character) => sum + (character === "," ? 0.24 : 0.52),
-    0,
   );
 }

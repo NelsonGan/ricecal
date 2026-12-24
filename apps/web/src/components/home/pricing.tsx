@@ -84,10 +84,10 @@ function proPlansFor(pricing: MarketPricing): ProPlan[] {
   return plans;
 }
 
-const CARD = "@container flex flex-col rounded-[28px] p-6 md:p-10";
+const CARD = "card @container flex flex-col p-6 md:p-9";
 /** From the width of its card, so "Rp1,249,000" fits the smallest phone. */
 const PRICE =
-  "mt-6 text-[min(17cqi,112px)] leading-none font-[700] tracking-[-0.035em]";
+  "mt-7 text-[min(15cqi,66px)] leading-none font-[500] tracking-[-0.04em]";
 
 export function Pricing() {
   const { region } = useRegion();
@@ -106,39 +106,39 @@ export function Pricing() {
   return (
     <section className="section" id="pricing">
       <div className="wrap">
-        <h2>Pricing</h2>
+        <h2 className="md:text-center">Pricing</h2>
 
         {/* The cards stretch to each other and the sentence takes up the
             slack, so both buttons sit on one line whichever says less. */}
-        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 md:mt-12 md:gap-5 lg:grid-cols-2">
-          <article className={`${CARD} bg-panel`}>
-            <h3 className="flex h-11 items-center">Free</h3>
+        <div className="mx-auto mt-9 grid max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-4 md:mt-12 lg:grid-cols-2">
+          <article className={CARD}>
+            <h3 className="flex h-10 items-center">Free</h3>
             <p className={PRICE}>
               {/* Nothing is nothing: "US$0" and not "US$0.00". */}
               {formatMoney({ amount: 0, currency: pricing.monthly.currency }).replace(/\.0+$/, "")}
             </p>
-            <p className="mt-3 font-[600]">No card needed</p>
+            <p className="mt-4">No card needed</p>
             {/* It names the daily figure, because "log your meals" reads as no
                 limit at all. */}
-            <p className="mt-1 mb-8 max-w-[27em] flex-1 text-soft">
+            <p className="mt-1 mb-9 max-w-[27em] flex-1 text-soft">
               {FREE_DAILY_SCANS} photo meals a day, the barcode scanner and the
               whole catalogue.
             </p>
-            <DownloadLink className="btn btn-line sm:self-start" placement="pricing" plan="free">
+            <DownloadLink className="btn btn-line" placement="pricing" plan="free">
               Download free
             </DownloadLink>
           </article>
 
-          <article className={`${CARD} leaf`}>
-            <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+          <article className={CARD}>
+            <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h3>Pro</h3>
 
               <fieldset>
                 <legend className="sr-only">Billing period</legend>
-                <div className="flex rounded-[11px] bg-[color-mix(in_srgb,var(--fore)_8%,transparent)] p-1 text-[16px] font-[600]">
+                <div className="flex rounded-full bg-page p-1 text-[15px] font-[550] shadow-[0_0_0_1px_var(--rule)]">
                   {proPlans.map((one) => (
                     <label
-                      className="relative cursor-pointer rounded-[8px] px-2.5 pt-2.5 pb-1.5 leading-none text-soft sm:px-3 has-checked:bg-fore has-checked:text-page has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+                      className="relative cursor-pointer rounded-full px-3 py-2 leading-none text-soft has-checked:bg-fore has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
                       key={one.name}
                     >
                       <input
@@ -158,7 +158,7 @@ export function Pricing() {
 
             <div aria-live="polite" className="flex flex-1 flex-col">
               <p className={PRICE}>{formatMoney(selected.price)}</p>
-              <p className="mt-3 font-[600]">
+              <p className="mt-4">
                 {selected.period === "once" ? "Once" : "A month"}. {selected.sub}.
                 {selected.badge ? (
                   <span className="text-accent"> {selected.badge}.</span>
@@ -166,19 +166,19 @@ export function Pricing() {
               </p>
               {/* The free card's sentence, answered. Every claim here is a row
                   of `PlanComparison` below, so the two cannot drift apart. */}
-              <p className="mt-1 mb-8 max-w-[27em] flex-1 text-soft">
+              <p className="mt-1 mb-9 max-w-[27em] flex-1 text-soft">
                 Unlimited photo meals, meals described in words, and a year of
                 trends.
               </p>
             </div>
 
-            <DownloadLink className="btn sm:self-start" placement="pricing" plan="pro">
+            <DownloadLink className="btn" placement="pricing" plan="pro">
               Get RiceCal Pro
             </DownloadLink>
           </article>
         </div>
 
-        <p className="mt-5 text-[16px] text-soft">
+        <p className="mx-auto mt-5 max-w-[1080px] text-[15px] text-soft md:text-center">
           App Store prices for your country, and they may change. You will see
           the exact figure before you confirm.
         </p>

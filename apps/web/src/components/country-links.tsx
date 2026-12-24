@@ -11,7 +11,7 @@ export function CountryLinks({ except, title }: { except?: string; title: string
     <section className="section">
       <div className="wrap">
         <h2>{title}</h2>
-        <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-2.5 text-[19px]">
+        <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-2.5 text-[18px]">
           {COUNTRIES.filter((country) => country.slug !== except).map((country) => (
             <li key={country.slug}>
               <Link className="link" href={`/${countryCode(country)}/food`}>

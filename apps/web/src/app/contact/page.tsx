@@ -34,54 +34,56 @@ export default function Contact() {
     <>
       <Header />
 
-      <main className="wrap flex-1 pt-6 pb-20 md:pt-10 md:pb-32">
-        <h1>Contact</h1>
-        <p className="mt-4 max-w-[34em] text-[19px] text-soft md:text-[21px]">
-          A person reads every message. Tell us what broke, what is missing, or
-          what would make the app better.
-        </p>
+      <main className="flex-1">
+        <div className="wrap pt-6 pb-20 md:pt-10 md:pb-32">
+          <h1>Contact</h1>
+          <p className="lede">
+            A person reads every message. Tell us what broke, what is missing, or
+            what would make the app better.
+          </p>
 
-        <div className="mt-10 grid gap-x-20 gap-y-14 md:mt-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <ContactForm />
+          <div className="mt-10 grid gap-x-20 gap-y-14 md:mt-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <ContactForm />
 
-          <div className="grid content-start gap-9">
-            {CHANNELS.map((channel) => (
-              <div key={channel.title}>
-                <h2 className="text-[21px] tracking-normal">{channel.title}</h2>
-                <p className="mt-1 text-soft">{channel.body}</p>
-                <a
-                  className="link mt-1 inline-block"
-                  href={channel.href}
-                  rel="noopener noreferrer"
-                  target={channel.href.startsWith("http") ? "_blank" : undefined}
-                >
-                  {channel.cta}
-                </a>
+            <div className="grid content-start gap-9">
+              {CHANNELS.map((channel) => (
+                <div key={channel.title}>
+                  <h2 className="text-[19px] font-[600] tracking-normal">{channel.title}</h2>
+                  <p className="mt-1 text-soft">{channel.body}</p>
+                  <a
+                    className="link mt-1 inline-block"
+                    href={channel.href}
+                    rel="noopener noreferrer"
+                    target={channel.href.startsWith("http") ? "_blank" : undefined}
+                  >
+                    {channel.cta}
+                  </a>
+                </div>
+              ))}
+
+              <div>
+                <h2 className="text-[19px] font-[600] tracking-normal">Before you write</h2>
+                <ul className="mt-1 grid gap-3 text-soft">
+                  <li>
+                    Deleting your account takes two taps{" "}
+                    <Link className="link" href="/data-deletion">
+                      inside the app
+                    </Link>
+                    ; the page says what to cancel first.
+                  </li>
+                  <li>
+                    Refunds go through Apple and Google, not us. The{" "}
+                    <Link className="link" href="/terms">
+                      Terms of Use
+                    </Link>{" "}
+                    explain why, and we will still help you make the case.
+                  </li>
+                  <li>
+                    Something wrong with a meal? The dish name and roughly when
+                    you logged it is enough for us to find it.
+                  </li>
+                </ul>
               </div>
-            ))}
-
-            <div>
-              <h2 className="text-[21px] tracking-normal">Before you write</h2>
-              <ul className="mt-1 grid gap-3 text-soft">
-                <li>
-                  Deleting your account takes two taps{" "}
-                  <Link className="link" href="/data-deletion">
-                    inside the app
-                  </Link>
-                  ; the page says what to cancel first.
-                </li>
-                <li>
-                  Refunds go through Apple and Google, not us. The{" "}
-                  <Link className="link" href="/terms">
-                    Terms of Use
-                  </Link>{" "}
-                  explain why, and we will still help you make the case.
-                </li>
-                <li>
-                  Something wrong with a meal? The dish name and roughly when
-                  you logged it is enough for us to find it.
-                </li>
-              </ul>
             </div>
           </div>
         </div>

@@ -50,8 +50,8 @@ function PlayMark() {
  * the height is fixed and neither label may wrap.
  */
 const BADGE =
-  "flex h-[56px] min-w-0 flex-1 items-center gap-2.5 rounded-[12px] bg-fore px-3 text-page sm:flex-none sm:pr-5 sm:pl-4";
-const LIVE = "transition-colors hover:bg-[color-mix(in_srgb,var(--fore)_84%,var(--page))]";
+  "flex h-[54px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-fore px-3.5 text-left text-page sm:flex-none sm:pr-5 sm:pl-4";
+const LIVE = "transition-colors hover:bg-[color-mix(in_srgb,var(--fore)_82%,var(--page))]";
 
 function StoreButton({
   href,
@@ -90,11 +90,11 @@ function StoreButton({
   const body = (
     <>
       {icon}
-      <span className="min-w-0 pt-1 leading-none">
-        <span className="block truncate text-[12px] opacity-80">
+      <span className="min-w-0 leading-none">
+        <span className="block truncate text-[12px] opacity-75">
           {live ? sub : "Coming soon"}
         </span>
-        <span className="mt-1 block truncate text-[17px] leading-[1.15] font-[640] max-[340px]:text-[15px]">
+        <span className="mt-1 block truncate text-[17px] leading-[1.15] font-[550] max-[340px]:text-[15px]">
           {label}
         </span>
       </span>
@@ -150,7 +150,7 @@ export function StoreButtons({
   placement: Placement;
 }) {
   return (
-    <div className={`flex w-full gap-2 sm:w-auto sm:gap-2.5 ${className}`}>
+    <div className={`flex w-full max-w-[400px] gap-2 sm:w-auto sm:max-w-none sm:gap-2.5 ${className}`}>
       <StoreButton
         href={APP_STORE_URL}
         icon={<AppleMark />}

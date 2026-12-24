@@ -53,7 +53,7 @@ export function RegionPicker() {
           id={id}
           value={region}
           onChange={(event) => handleChange(event.target.value)}
-          className="h-11 appearance-none rounded-[10px] bg-panel pt-0.5 pr-10 pl-4 font-[600] text-fore"
+          className="h-10 appearance-none rounded-full bg-panel pr-10 pl-4 text-fore"
         >
           {REGION_OPTIONS.map((option) => (
             <option key={option.slug} value={option.slug}>
@@ -72,7 +72,7 @@ export function RegionPicker() {
           <path
             d="m6 9 6 6 6-6"
             stroke="currentColor"
-            strokeWidth="3"
+            strokeWidth="2.4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />

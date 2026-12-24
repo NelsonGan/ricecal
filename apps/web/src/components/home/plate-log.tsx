@@ -1,39 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 
-import { DishArt } from "@/components/dish-art";
 import { Figure } from "@/components/figure";
 import { printed } from "@/lib/dish";
-import type { Drawing } from "@/lib/drawings";
 
 export type PlateItem = {
-  /** The food alone: the well it lies in is its plate. */
-  drawing: Drawing;
   /** `null` where the catalogue has no weight for the portion. */
   grams: number | null;
   kcal: number;
+  /** Where the line from its label stops, from the label's side of the picture. */
+  line: number;
+  /** Where it stands on the plate, across and down. */
+  middle: [number, number];
   name: string;
-  /** On the tray when the page arrives. */
+  /** Its picture in `public/dishes/plate`: the thing alone, where it stands. */
+  picture: string;
+  /** On the plate when the page arrives. */
   served: boolean;
+  /** Which side of the plate its label is on. */
+  side: "left" | "right";
   slug: string;
   unit: string;
 };
 
 /**
  * How big a portion is drawn. Three scoops drawn at three times the size of one
- * would fill the tray, and half of one would be a crumb.
+ * would fill the plate, and half of one would be a crumb.
  */
-const sizeOf = (amount: number) => amount ** 0.28;
+const sizeOf = (amount: number) => amount ** 0.26;
+
+/** How far into the picture the plate begins at a height. It is 0.45 in radius. */
+const rimAt = (down: number) => 0.5 - Math.sqrt(0.45 ** 2 - (down - 0.5) ** 2);
 
 /** What the steppers move by, and as far as they go. */
 const STEP = 0.5;
-const MOST = 3;
+const MOST = 2;
 
-const HALVES: Record<string, string> = { "0.5": "½", "1.5": "1½", "2.5": "2½" };
+const HALVES: Record<string, string> = { "0.5": "½", "1.5": "1½" };
 
 /** "½ scoop, 50 g": the portion in the word for it, and as a weight. */
 function portion(item: PlateItem, amount: number): string {
+  if (!amount) return "Not on the plate";
   const unit = amount > 1 ? `${item.unit}s` : item.unit;
   const weight = item.grams ? `, ${Math.round(item.grams * amount)} g` : "";
   return `${HALVES[amount] ?? amount} ${unit}${weight}`;
@@ -46,39 +54,41 @@ function Step({
   onClick,
 }: {
   children: string;
-  disabled?: boolean;
+  disabled: boolean;
   label: string;
-  onClick: (event: React.MouseEvent) => void;
+  onClick: () => void;
 }) {
   return (
     <button
       // Not `disabled`, which drops the focus of whoever has just pressed it.
       aria-disabled={disabled}
       aria-label={label}
-      className="relative h-9 w-9 rounded-[9px] bg-panel pt-0.5 text-[22px] leading-none font-[600] after:absolute after:-inset-y-1 after:inset-x-0 aria-disabled:cursor-default aria-disabled:opacity-35"
+      className="relative grid h-8 w-8 place-items-center rounded-full bg-panel text-[18px] leading-none shadow-[0_0_0_1px_var(--rule)] transition-shadow after:absolute after:-inset-1.5 hover:shadow-[0_0_0_1px_var(--soft)] aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:shadow-[0_0_0_1px_var(--rule)]"
       onClick={onClick}
       type="button"
     >
-      {children}
+      <span aria-hidden>{children}</span>
     </button>
   );
 }
 
 /**
  * A mixed plate and what it adds up to, for the reader to put things on and
- * take things off. It is the part of the app a sentence cannot show: every
- * item is its own line, and any line can be put right.
+ * take things off. It is the part of the app a sentence cannot show: every item
+ * has its own line, and any line can be put right.
+ *
+ * The plate is one picture and each thing on it another, all in the same frame,
+ * so a thing is put on the plate by showing its picture over the rest.
  */
 export function PlateLog({ items }: { items: PlateItem[] }) {
   const [amounts, setAmounts] = useState<Record<string, number>>(() =>
-    Object.fromEntries(items.filter((item) => item.served).map((item) => [item.slug, 1])),
+    Object.fromEntries(items.map((item) => [item.slug, item.served ? 1 : 0])),
   );
 
-  // Nothing on the tray moves until somebody has changed it.
+  // The total only counts up once somebody has changed it.
   const [touched, setTouched] = useState(false);
 
-  const served = items.filter((item) => amounts[item.slug]);
-  const total = served.reduce(
+  const total = items.reduce(
     (sum, item) => sum + Math.round(item.kcal * amounts[item.slug]),
     0,
   );
@@ -88,101 +98,87 @@ export function PlateLog({ items }: { items: PlateItem[] }) {
   };
 
   return (
-    <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-8 md:mt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      {/* A canteen tray. The rice and the fish get the long wells, at opposite
-          corners, so it reads as a tray and not as a grid of pictures. */}
-      <div
-        aria-label="On the plate"
-        className="grid grid-cols-4 gap-2 self-start rounded-[26px] bg-[var(--tray)] p-2.5 shadow-[var(--tray-shadow)] sm:grid-cols-5 sm:gap-3 sm:rounded-[36px] sm:p-5 lg:sticky lg:top-24"
-        role="group"
-      >
-        {items.map((item) => {
-          const amount = amounts[item.slug] ?? 0;
-          const on = amount > 0;
-
-          return (
-            <button
-              aria-pressed={on}
-              className="group relative flex flex-col items-center gap-1.5 rounded-[16px] bg-[var(--well)] px-1 pt-3 pb-2 text-[14px] leading-tight font-[560] shadow-[var(--well-shadow)] first:sm:col-span-2 last:sm:col-span-2 sm:gap-2 sm:rounded-[22px] sm:pt-6 sm:pb-3.5 sm:text-[17px]"
-              id={`plate-${item.slug}`}
-              key={item.slug}
-              onClick={() => set(item.slug, on ? 0 : 1)}
-              type="button"
-            >
-              <span
-                className={`served block h-[56px] w-full origin-[50%_85%] sm:h-[116px] ${
-                  on ? "" : "opacity-20 group-hover:opacity-50"
-                }`}
-                style={{ transform: `scale(${on ? sizeOf(amount) : 0.8})` }}
-              >
-                <DishArt className={`h-full w-full ${on ? "dish-shadow" : ""}`} food={item.drawing} stand />
-              </span>
-              <span className={`relative ${on ? "" : "text-soft"}`}>{item.name}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div>
-        <ul aria-live="polite" className="tabular-nums lg:min-h-[320px]">
-          {served.map((item) => {
+    <div className="plate mt-6 lg:mt-4">
+      <div className="plate-stage">
+        <div aria-hidden className="plate-pictures">
+          {/* eslint-disable-next-line @next/next/no-img-element -- as in `DishPhoto` */}
+          <img alt="" draggable={false} loading="lazy" src="/dishes/plate/empty.webp" />
+          {items.map((item) => {
             const amount = amounts[item.slug];
+            const [across, down] = item.middle;
+
+            return (
+              // eslint-disable-next-line @next/next/no-img-element -- as in `DishPhoto`
+              <img
+                alt=""
+                draggable={false}
+                key={item.slug}
+                loading="lazy"
+                src={`/dishes/plate/${item.picture}.webp`}
+                style={{
+                  opacity: amount ? 1 : 0,
+                  transform: `scale(${amount ? sizeOf(amount) : 0.86})`,
+                  transformOrigin: `${across * 100}% ${down * 100}%`,
+                }}
+              />
+            );
+          })}
+        </div>
+
+        <ul className="max-lg:border-t max-lg:border-rule">
+          {items.map((item) => {
+            const amount = amounts[item.slug];
+            const name = item.name.toLowerCase();
 
             return (
               <li
-                className={`grid h-16 grid-cols-[minmax(0,1fr)_auto_3.2rem] items-center gap-3 border-b border-rule ${
-                  touched ? "settle" : ""
-                }`}
+                className="callout grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 tabular-nums max-lg:border-b max-lg:border-rule lg:pt-2.5"
+                data-off={amount ? undefined : ""}
+                data-side={item.side}
                 key={item.slug}
+                style={
+                  {
+                    "--rim": rimAt(item.middle[1]),
+                    "--x": item.line,
+                    "--y": item.middle[1],
+                  } as CSSProperties
+                }
               >
-                <span className="truncate font-[600]">
-                  {item.name}
-                  <span className="block text-[16px] leading-tight font-[450] text-soft">
-                    {portion(item, amount)}
-                  </span>
+                <b className={`text-left font-[550] ${amount ? "" : "text-soft"}`}>{item.name}</b>
+                <span className={`text-right ${amount ? "" : "invisible"}`}>
+                  {printed(item.kcal * amount)} kcal
                 </span>
-                <span className="flex gap-1.5">
+                <span className="text-[15px] text-soft">{portion(item, amount)}</span>
+                <span className="flex gap-2">
                   <Step
-                    label={`Less ${item.name.toLowerCase()}`}
-                    onClick={(event) => {
-                      set(item.slug, amount - STEP);
-                      if (amount > STEP) return;
-                      // The row goes, and this button with it. Focus moves to
-                      // the item on the plate, which is what puts it back. A
-                      // press by hand (`detail`) must not scroll the page there.
-                      document
-                        .getElementById(`plate-${item.slug}`)
-                        ?.focus({ preventScroll: event.detail > 0 });
-                    }}
+                    disabled={!amount}
+                    label={`Less ${name}`}
+                    onClick={() => set(item.slug, amount - STEP)}
                   >
                     −
                   </Step>
                   <Step
                     disabled={amount === MOST}
-                    label={`More ${item.name.toLowerCase()}`}
-                    onClick={() => set(item.slug, amount + STEP)}
+                    label={`More ${name}`}
+                    // From nothing, a whole one: nobody adds half an egg first.
+                    onClick={() => set(item.slug, amount ? amount + STEP : 1)}
                   >
                     +
                   </Step>
-                </span>
-                <span className="text-right font-[640]">
-                  {printed(item.kcal * amount)}
                 </span>
               </li>
             );
           })}
         </ul>
-
-        <p aria-live="polite" className="mt-8 flex items-baseline justify-between">
-          <span className="font-[600]">Total</span>
-          <span>
-            <b className="text-[92px] leading-[0.8] font-[700] tracking-[-0.035em] md:text-[136px]">
-              <Figure moving={touched} value={total} />
-            </b>
-            <span className="ml-2 text-[20px] font-[600]">kcal</span>
-          </span>
-        </p>
       </div>
+
+      <p aria-live="polite" className="mt-6 text-center lg:mt-0">
+        <span className="block text-soft">Total</span>
+        <b className="text-[56px] leading-none font-[500] tracking-[-0.04em] md:text-[72px]">
+          <Figure moving={touched} value={total} />
+        </b>{" "}
+        <span className="text-[19px] text-soft">kcal</span>
+      </p>
     </div>
   );
 }

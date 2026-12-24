@@ -12,13 +12,13 @@ function Stars({ rating }: { rating: number }) {
   return (
     <span
       aria-label={`${rating} out of 5 stars`}
-      className="inline-flex gap-0.5"
+      className="flex gap-0.5"
       role="img"
     >
       {[0, 1, 2, 3, 4].map((index) => {
         const filled = Math.min(1, Math.max(0, rating - index));
         return (
-          <svg aria-hidden="true" className="h-[15px] w-[15px]" key={index} viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="h-[14px] w-[14px]" key={index} viewBox="0 0 24 24">
             <path d={STAR} fill="currentColor" opacity={0.2} />
             <path
               d={STAR}
@@ -39,20 +39,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-/** The first is set large and the last wide, so the eight are not one grid. */
-const SIZES: Record<string, { box: string; text: string }> = {
-  first: {
-    box: "w-[330px] sm:col-span-2 xl:row-span-2",
-    text: "text-[24px] leading-[1.25] font-[560] tracking-[-0.015em] md:text-[36px] md:leading-[1.16] md:tracking-[-0.025em]",
-  },
-  last: {
-    box: "w-[290px] sm:max-xl:col-span-1 xl:col-span-2",
-    text: "text-[17px] xl:text-[25px] xl:leading-[1.22] xl:font-[560] xl:tracking-[-0.015em]",
-  },
-  rest: { box: "w-[290px]", text: "text-[17px]" },
-};
-
-function Review({ review, size }: { review: AppReview; size: keyof typeof SIZES }) {
+function Review({ review }: { review: AppReview }) {
   const store =
     review.store === "appStore"
       ? {
@@ -62,16 +49,17 @@ function Review({ review, size }: { review: AppReview; size: keyof typeof SIZES 
       : { label: "Google Play", url: PLAY_STORE_URL };
 
   return (
-    <li className={`shrink-0 sm:w-auto ${SIZES[size].box}`}>
+    <li className="w-[300px] shrink-0 snap-start border-t border-rule pt-5 sm:w-auto">
       <figure>
-        <span className="text-soft">
-          <Stars rating={review.rating} />
-        </span>
-        {review.store === "appStore" ? <h3 className="mt-2">{review.title}</h3> : null}
-        <blockquote cite={store.url} className={`mt-2 ${SIZES[size].text}`}>
+        <Stars rating={review.rating} />
+        {review.store === "appStore" ? <h3 className="mt-3">{review.title}</h3> : null}
+        <blockquote
+          cite={store.url}
+          className={`max-w-[34em] text-pretty ${review.store === "appStore" ? "mt-1" : "mt-3"}`}
+        >
           {review.body}
         </blockquote>
-        <figcaption className="mt-3 text-[16px] text-soft">
+        <figcaption className="mt-3 text-[15px] leading-snug text-soft">
           <span className="break-words">{review.author}</span>
           <br />
           <a aria-label={`View reviews on ${store.label}`} className="link" href={store.url}>
@@ -96,32 +84,24 @@ const USERS = new Intl.NumberFormat("en", {
 export function Reviews() {
   return (
     <section className="section" id="reviews">
-      <div className="wrap">
-        <div className="flex flex-col gap-x-14 gap-y-6 md:flex-row md:items-end md:justify-between">
-          <h2 className="max-w-[11em]">What people say about RiceCal</h2>
-          <p className="flex items-end gap-4 text-[19px] leading-snug text-soft">
-            <b className="text-[92px] leading-[0.74] font-[700] tracking-[-0.035em] text-fore md:text-[136px]">
+      <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="self-start lg:sticky lg:top-28">
+          <h2 className="max-w-[9em]">What people say about RiceCal</h2>
+          <p className="mt-5 flex items-center gap-3">
+            <b className="text-[31px] leading-none font-[500] tracking-[-0.03em]">
               {REVIEW_SOCIAL_PROOF.rating.toFixed(1)}
             </b>
-            <span>
-              <span className="block text-fore">
-                <Stars rating={REVIEW_SOCIAL_PROOF.rating} />
-              </span>
-              {USERS} users
-            </span>
+            <Stars rating={REVIEW_SOCIAL_PROOF.rating} />
+            <span className="text-soft">{USERS} users</span>
           </p>
         </div>
-      </div>
 
-      <ul className="wrap mt-8 flex gap-9 overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-x-12 sm:gap-y-12 md:mt-16 xl:grid-cols-4">
-        {APP_REVIEWS.map((review, index) => (
-          <Review
-            key={review.id}
-            review={review}
-            size={index === 0 ? "first" : index === APP_REVIEWS.length - 1 ? "last" : "rest"}
-          />
-        ))}
-      </ul>
+        <ul className="mt-9 flex snap-x scroll-px-5 gap-8 overflow-x-auto pb-2 [scrollbar-width:none] max-sm:-mx-5 max-sm:px-5 sm:grid sm:grid-cols-2 sm:gap-x-12 sm:gap-y-11 lg:mt-2">
+          {APP_REVIEWS.map((review) => (
+            <Review key={review.id} review={review} />
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

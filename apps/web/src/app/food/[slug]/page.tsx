@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { CountryLinks } from "@/components/country-links";
 import { DishList } from "@/components/dish-list";
-import { DishPanel } from "@/components/dish-panel";
+import { DishPhoto } from "@/components/dish-photo";
+import { MacroRing } from "@/components/macro-ring";
 import { Footer, Header } from "@/components/site-chrome";
 import { StoreButtons } from "@/components/store-buttons";
-import { macrosOf, plainName } from "@/lib/dish";
+import { macrosOf, plainName, printed } from "@/lib/dish";
 import { bakedFoods, foodBySlug, relatedFoods } from "@/lib/food";
 import { jsonLd, pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -169,25 +170,37 @@ export default async function FoodPage({ params }: PageProps<"/food/[slug]">) {
       <Header />
 
       <main className="flex-1">
-        <section className="wrap grid gap-x-14 gap-y-8 pt-4 lg:grid-cols-2 lg:items-center lg:pt-2">
+        <section className="wrap grid gap-x-16 gap-y-6 pt-6 md:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center">
           <div>
             <Breadcrumb here={plainName(food.name)} />
-            <h1 className="mt-4 text-[clamp(38px,4.6vw,66px)]">{plainName(food.name)}</h1>
-            <p className="mt-3 text-[19px] text-soft md:text-[21px]">
+            <h1 className="mt-4 text-[clamp(34px,4vw,58px)]">{plainName(food.name)}</h1>
+            <p className="mt-3 text-[18px] text-soft">
               {food.brand ?? food.place[0].toUpperCase() + food.place.slice(1)},{" "}
               {portion(food)}
               {food.verified ? ". Verified." : ""}
             </p>
 
-            <table className="mt-7 w-full max-w-[460px] tabular-nums">
+            <p className="mt-6">
+              <b className="text-[clamp(60px,6.6vw,96px)] leading-none font-[500] tracking-[-0.045em]">
+                {printed(food.kcal)}
+              </b>{" "}
+              <span className="text-[21px] text-soft">kcal</span>
+            </p>
+
+            <table className="mt-6 w-full max-w-[460px] border-t border-rule tabular-nums">
               <caption className="sr-only">Where the calories come from</caption>
               <tbody>
                 {macros.map((macro) => (
                   <tr className="border-b border-rule" key={macro.key}>
-                    <th className="py-2.5 text-left font-[600]" scope="row">
+                    <th className="py-2.5 text-left font-[450]" scope="row">
+                      <span
+                        aria-hidden
+                        className="mr-3 inline-block h-2.5 w-2.5 rounded-full"
+                        style={{ background: `var(--${macro.label.toLowerCase()})` }}
+                      />
                       {macro.label}
                     </th>
-                    <td className="text-right font-[640]">{macro.grams} g</td>
+                    <td className="text-right font-[600]">{macro.grams} g</td>
                     <td className="w-[8.5em] text-right text-soft">
                       {macro.share}% of kcal
                     </td>
@@ -195,17 +208,17 @@ export default async function FoodPage({ params }: PageProps<"/food/[slug]">) {
                 ))}
                 {extras.map((row) => (
                   <tr className="border-b border-rule" key={row.label}>
-                    <th className="py-2.5 text-left font-[600]" scope="row">
+                    <th className="py-2.5 pl-[22px] text-left font-[450]" scope="row">
                       {row.label}
                     </th>
-                    <td className="text-right font-[640]">{row.value}</td>
+                    <td className="text-right font-[600]">{row.value}</td>
                     <td />
                   </tr>
                 ))}
               </tbody>
             </table>
 
-            <p className="mt-7 max-w-[32em]">
+            <p className="mt-8 max-w-[32em]">
               Log {plainName(food.name)} in two taps: snap the plate, describe it,
               scan a barcode or search 48,000 dishes by their local names.
             </p>
@@ -214,7 +227,7 @@ export default async function FoodPage({ params }: PageProps<"/food/[slug]">) {
             {/* Required, not decoration: a quarter of the catalogue comes
                 from Open Food Facts, whose licence makes the credit travel
                 with the numbers. So this prints whatever the row carries. */}
-            <p className="mt-7 max-w-[36em] text-[16px] text-soft">
+            <p className="mt-7 max-w-[38em] text-[15px] text-soft">
               {food.source_attribution
                 ? food.source_attribution
                 : food.source_name
@@ -225,11 +238,15 @@ export default async function FoodPage({ params }: PageProps<"/food/[slug]">) {
             </p>
           </div>
 
-          <DishPanel
-            className="order-first h-[min(96vw,430px)] lg:order-none lg:h-[clamp(520px,100svh-124px,760px)]"
-            food={food}
-            priority
-          />
+          <div className="relative order-first mx-auto aspect-square w-full max-w-[min(78vw,340px)] lg:order-none lg:max-w-[min(100%,72svh)] lg:self-start">
+            <DishPhoto
+              className="h-full w-full"
+              food={food}
+              priority
+              sizes="(width < 1024px) 340px, 640px"
+            />
+            <MacroRing macros={macros} />
+          </div>
         </section>
 
         {related.length ? (
@@ -242,7 +259,7 @@ export default async function FoodPage({ params }: PageProps<"/food/[slug]">) {
         ) : null}
 
         <CountryLinks title="Dishes by country" />
-        <div className="section" />
+        <div className="pb-24 md:pb-36" />
       </main>
 
       <Footer />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { DishPhoto } from "@/components/dish-photo";
 import { Footer, Header } from "@/components/site-chrome";
 
 /**
@@ -21,14 +22,23 @@ export default function NotFound() {
   return (
     <>
       <Header />
-      <main className="wrap flex-1 pt-16 pb-28 md:pt-28 md:pb-44">
-        <h1>Page not found</h1>
-        <p className="mt-4 text-[19px] text-soft md:text-[21px]">
-          The page you asked for is not here.
-        </p>
-        <Link className="btn mt-8" href="/">
-          Back to RiceCal
-        </Link>
+      <main className="flex flex-1 items-center">
+        <div className="wrap grid items-center gap-x-14 gap-y-4 pt-6 pb-24 md:grid-cols-2 md:py-16">
+          {/* Not `priority`: this page is sent along with every other one, and
+              each of them would fetch the plate. */}
+          <DishPhoto
+            className="h-auto w-full max-w-[300px] md:order-1 md:max-w-[480px]"
+            food="empty-plate"
+            sizes="480px"
+          />
+          <div>
+            <h1>Page not found</h1>
+            <p className="lede">The page you asked for is not here.</p>
+            <Link className="btn mt-8" href="/">
+              Back to RiceCal
+            </Link>
+          </div>
+        </div>
       </main>
       <Footer />
     </>

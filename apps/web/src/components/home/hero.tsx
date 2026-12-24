@@ -10,15 +10,24 @@ import type { Country } from "@/lib/countries";
  * same words its food page is written from.
  *
  * The words are passed in rather than written inside {@link FoodSearch}, so
- * they stay on the server while the search, the list and the dish, which are
- * one thing, share their state in the browser.
+ * they stay on the server while the search and the table, which are one thing,
+ * share their state in the browser.
  */
 export function Hero({ country }: { country?: Country }) {
+  /*
+   * "Calorie counter" over "for Malaysian food". The first line has a dish to
+   * either side of it and has to stay the short one.
+   */
+  const [what, whose] = (country?.title ?? "Calorie counter for Asian food").split(/ (?=for )/);
+
   return (
     <FoodSearch stores={<StoreButtons placement="hero" />}>
-      <h1>{country ? country.title : "Calorie counter for Asian food"}</h1>
+      <h1>
+        {what} <br className="max-md:hidden" />
+        {whose}
+      </h1>
 
-      <p className="mt-4 max-w-[27em] text-[19px] text-soft lg:text-[20px]">
+      <p className="mx-auto mt-3 max-w-[39em] text-[16px] leading-[1.45] text-pretty text-soft md:mt-4 md:text-[17px] md:leading-[1.5]">
         {country
           ? country.intro
           : "Phở, ramen, nasi lemak, bibimbap, biryani. Counted the way they are served."}
@@ -31,7 +40,7 @@ export function Hero({ country }: { country?: Country }) {
           `country.name` rather than `label`, because the article is part of
           the phrase: "for the Philippines", not "for Philippines". */}
       {country?.native ? (
-        <p className="mt-3 text-[17px] text-soft">
+        <p className="mt-2 text-[15px] text-soft">
           Calorie tracker for {country.name}:{" "}
           <span lang={country.native.lang}>{country.native.term}</span>
         </p>

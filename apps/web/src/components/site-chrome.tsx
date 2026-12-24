@@ -28,12 +28,12 @@ const FOOTER_LINKS = [
 export function Wordmark() {
   return (
     <Link
-      className="flex items-center gap-2.5 font-display text-[23px] leading-none font-extrabold md:text-[24px]"
+      className="flex items-center gap-2.5 font-display text-[21px] leading-none font-extrabold md:text-[22px]"
       href="/"
     >
       <Image
         alt=""
-        className="h-9 w-9 rounded-[22.5%]"
+        className="h-8 w-8 rounded-[22.5%]"
         height={128}
         priority
         src="/icon-128.png"
@@ -46,14 +46,14 @@ export function Wordmark() {
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 bg-page">
-      <div className="wrap flex h-16 items-center justify-between gap-6 md:h-[76px]">
+    <header className="site-header sticky top-0 z-50">
+      <div className="wrap flex h-full items-center justify-between gap-6">
         <Wordmark />
 
         <div className="flex items-center gap-7">
           <nav
             aria-label="Main"
-            className="hidden items-center gap-7 pt-0.5 font-[550] md:flex"
+            className="hidden items-center gap-7 text-[16px] md:flex"
           >
             {NAV_LINKS.map((link) => (
               <Link className="hover:underline" key={link.href} href={link.href}>
@@ -65,7 +65,7 @@ export function Header() {
           {/* The only call to action on every page. `DownloadLink` owns the
               redirect and the event, so the header and the price cards cannot
               disagree about what a download click is. */}
-          <DownloadLink className="btn h-11 px-[18px]" placement="header">
+          <DownloadLink className="btn h-10 px-[18px] text-[16px]" placement="header">
             Get the app
           </DownloadLink>
         </div>
@@ -88,7 +88,7 @@ export function Header() {
 function CountryNav() {
   return (
     <nav aria-labelledby="footer-countries">
-      <h2 className="text-[17px] tracking-normal" id="footer-countries">
+      <h2 className="text-[16px] font-[600] tracking-normal" id="footer-countries">
         Calorie tracker by country
       </h2>
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-soft">
@@ -106,8 +106,8 @@ function CountryNav() {
 
 export function Footer() {
   return (
-    <footer className="border-t border-rule text-[17px]">
-      <div className="wrap pt-10 pb-12">
+    <footer className="bg-floor text-[16px]">
+      <div className="wrap pt-12 pb-12">
         <CountryNav />
 
         <div className="mt-10 flex flex-col gap-6 text-soft lg:flex-row lg:items-center lg:justify-between">

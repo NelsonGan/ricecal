@@ -23,22 +23,24 @@ export default async function SharedFoodPage({
   return (
     <>
       <Header />
-      <main className="wrap flex-1 pt-16 pb-28 md:pt-28 md:pb-44">
-        <h1 className="max-w-[12em]">Someone shared a food with you</h1>
-        <p className="mt-4 max-w-[30em] text-[19px] text-soft md:text-[21px]">
-          Open RiceCal to see the food, its ingredients and one serving.
-        </p>
+      <main className="flex-1">
+        <div className="wrap pt-16 pb-28 md:pt-28 md:pb-44">
+          <h1 className="max-w-[12em]">Someone shared a food with you</h1>
+          <p className="lede">
+            Open RiceCal to see the food, its ingredients and one serving.
+          </p>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <a className="btn" href={appUrl}>
-            Open in RiceCal
-          </a>
-          {/* `/download` is a redirect-only route handler, so it needs a
-              document navigation rather than an RSC prefetch. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a className="btn btn-line" href="/download">
-            Get RiceCal
-          </a>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a className="btn" href={appUrl}>
+              Open in RiceCal
+            </a>
+            {/* `/download` is a redirect-only route handler, so it needs a
+                document navigation rather than an RSC prefetch. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a className="btn btn-line" href="/download">
+              Get RiceCal
+            </a>
+          </div>
         </div>
       </main>
       <Footer />

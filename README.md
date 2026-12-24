@@ -10694,8 +10694,8 @@ and an RSC file in the Worker version's Static Assets, under
   redirects and headers apply to cached pages as much as rendered ones. The
   excluded paths come straight from Static Assets with `public/_headers`
   applied, which gives the hashed build output and the fonts a year-long
-  immutable cache, and the drawings of the food, whose names do not change when
-  they are redrawn, a day.
+  immutable cache, and the pictures of the food, whose names do not change when
+  they are taken again, a day.
 
 **Deploy size bounds the baked dish count.** Each prerendered page is two asset
 files; the build makes about 6,700 files, ~600 MB. A Worker version holds at
@@ -10763,16 +10763,17 @@ letters.
 
 | Family | Sets | Files, copyright and license |
 |---|---|---|
-| Anek Latin | The site: headlines, numbers, text and dish names | `anek-*`, 2021 The Anek Project Authors, `anek-latin-OFL.txt` |
+| Hanken Grotesk | The site: headlines, numbers, text and dish names | `hanken-grotesk-*`, 2021 The Hanken Grotesk Project Authors, `hanken-grotesk-OFL.txt` |
 | Baloo 2 | The RiceCal wordmark, and the phones' headings | `baloo-2-*`, 2019 The Baloo 2 Project Authors, `baloo2-OFL.txt` |
 | Nunito | The phones' text | `nunito-*`, 2014 The Nunito Project Authors, `nunito-OFL.txt` |
 
-- **Anek because it holds up at both ends.** It is clear at 16px and has
-  character at 190px, and it has the Vietnamese letters, so "Phở Bò Tái" is set
-  in one font rather than half in Arial.
+- **Hanken Grotesk because it stays out of the way of the food.** It is quiet at
+  70px and clear at 15px, and it has the Vietnamese letters, so "Phở Bò Tái" is
+  set in one font rather than half in Arial.
 - **How its files were cut.** From the font on Google Fonts with `fonttools`:
   subset to the same Latin, Latin extended and Vietnamese ranges as the other
-  two, hinting dropped, and its axes limited to width 75–100 and weight 400–800.
+  two, hinting dropped, and its weight limited to 400–700. The OG card's
+  `hanken-grotesk-500.ttf` is one weight and only the letters the card draws.
 - Baloo 2 and Nunito are the unmodified files Next.js 16.3.1 emitted on 2 October
   2026. Nothing preloads them, and Nunito is not fetched until the phones are
   near, because they are not laid out before then (`content-visibility` on
@@ -10873,32 +10874,33 @@ are generated from `src/app`, per request.
 
 ### Where the design comes from
 
-The site makes one claim, that RiceCal already knows this food, so the first
-thing on it is a way to check: search the real catalogue, and the dish and its
-number are the largest things on the screen. Everything after that is the app,
-in plain words.
+The site makes one claim, that RiceCal already knows this food, so it opens on a
+table laid with a country's dishes, each with its calories, and a search of the
+real catalogue in the middle of it. Everything after that is the app, in plain
+words.
 
 The rules that keep it that way:
 
-- **One typeface, a white page, and colour that comes off the plate.** A dish
-  tints what it stands on: `.tint` in `src/app/globals.css` sets how strong, and
-  `tintOf` in `src/lib/plates.ts` says which hue, from the dish's own drawing. `--leaf`, a banana leaf's green,
-  is what is ours rather than the food's: the app's screens, Pro and the last
-  panel. `.leaf` turns the site's tokens over, so anything put on it needs no
-  colours of its own. `--panel` is for a thing that is neither. `--accent` is for
-  a tick, a saving and the focus ring.
-- **Food stands on something.** On its number in the dish panel, on a rule in
-  "Made for how Asia eats", in a well of the tray, on the edge of a tile. The
-  only other shadows are the tray's and the phones'.
-- **A section is not another grid of the one above it.** Leaf, tray, table,
-  type, tiles, in turn. Space separates them: no labels over headings, no icons
-  beside them.
-- **Motion answers somebody.** A dish that is chosen is put down on its number,
-  the digits that changed come up into place, and food on the tray grows with its
-  portion. The one thing that follows the page itself is the dishes over the last
-  panel, which drift up into place as it scrolls (`.drift`). Nothing moves on
-  arrival, nothing is hidden until it is scrolled to, no carousels, marquees or
-  counters, and `prefers-reduced-motion` turns all of it off.
+- **The page is a table, seen from above.** `.table-top` in
+  `src/app/globals.css` is one end of it, `.table-end` the other, and everything
+  between them stands on it. The floor shows only past the ends: under the
+  header, and under the footer.
+- **The food is the only colour on it.** The rest is greys: `--page` is the
+  table, `--floor` what it stands on, `--panel` a card or a field laid on it.
+  `--accent` is for a tick, a saving and the focus ring. `--carbs`, `--protein`
+  and `--fat` appear only beside their names and in the ring round a dish.
+- **Every dish is seen from straight above, in one light, near its real size.**
+  Every picture fills its frame alike, so beside others a dish is drawn at
+  `scaleOf` its own: a glass of tea is not as wide as a plate of rice. Nothing
+  may crop a picture, because the frame outside the crockery is its shadow.
+- **Quiet type.** One family; 450 for text, 500 for a heading or a large number,
+  550 to 600 for a name. Space and hairlines separate things. A box is for what
+  is laid on the table: the prices, the search and its answers.
+- **Motion is the table's, and it answers somebody.** It turns by hand, with the
+  focus, or to bring round what a search found, and food on the plate grows with
+  its portion. It also comes to rest once as a page opens, and at the far end as
+  that is scrolled to. No carousels, marquees or counters, nothing is hidden
+  until it is scrolled to, and `prefers-reduced-motion` turns all of it off.
 - **Say the thing.** A heading names what is under it ("Pricing", "Page not
   found"). No slogans, puns or jokes, and no sentence that would fit any other
   app.
@@ -10907,14 +10909,22 @@ The rules that keep it that way:
   Baloo 2 and Nunito) and draws the phone screens and nothing else, so a phone
   looks like the app rather than like the page round it.
 
-`DishPanel` (`src/components/dish-panel.tsx`) is the picture: a dish standing on
-its calories, which are set as large as its box allows, so whatever places it has
-to give it a height. The home page and every dish page use the same one. `DishList` is the table every list of dishes is.
+`RoundTable` (`src/components/home/round-table.tsx`) is the table's dishes. Where
+one stands is worked out in CSS from `--at` and `--turn`, both counted in dishes,
+so the component only ever says which one is in front. Until somebody touches it,
+only the dishes that can be seen are there to be fetched (three on a phone, seven
+on a desktop), and its links do not prefetch their pages. A search lays it again
+with what was found, and the same answers are listed under the box, which is the
+copy a screen reader hears.
 
 "Every item on the plate, counted" (`src/components/home/plate-log.tsx`) is the
 one part of the app a sentence cannot show, so it works: put something on the
-tray, take half a scoop off, and the picture and the total follow. Its rows are the
-catalogue's, by slug, and a slug the catalogue drops fails the build.
+plate, take half a scoop off, and the picture and the total follow. The plate and
+each thing on it are separate pictures in one frame, laid over each other. Its
+rows are the catalogue's, by slug, and a slug the catalogue drops fails the build.
+
+`DishList` is the table every list of dishes is, and `MacroRing` draws where a
+dish's calories come from round its picture, on its own page.
 
 The phone screens (`src/components/home/screens.tsx`, drawn with the furniture in
 `phone.tsx`) are HTML rather than pictures, so they stay sharp, follow the colour
@@ -10924,32 +10934,38 @@ a claim about what the reader is about to install.
 
 #### The food
 
-The site draws its own. `apps/web/scripts/dishes` holds a kit of crockery and
-food (`kit.mjs`) and a book of recipes that puts them together (`recipes.mjs`):
-a plate of pad thai is noodles, two prawns, bean sprouts, peanuts and a wedge of
-lime. `node scripts/dishes/draw.mjs` turns the book into 251 SVGs in
-`public/dishes/drawn` and the list of them, with the hue each one tints the page,
-in `src/lib/drawings.ts`. The same recipe always draws the same picture. Both are
-committed; change a recipe and run it again rather than editing either.
+The site takes its own pictures, in Blender. `apps/web/scripts/dishes` holds a
+studio (`kit.py`), crockery and food to put in it (`food.py`) and a book of
+recipes (`recipes.py`): a plate of pad thai is noodles, two prawns, bean sprouts,
+peanuts and a wedge of lime. `render.py` photographs them, all from straight above
+in the light of one window, and says at the top how it is run. It writes three
+sizes of each to `public/dishes`, the plate on the home page a layer at a time
+(`public/dishes/plate`), the share card's dish (`src/app/og-dish.jpg`), and the
+list of them with how many centimetres wide each is (`src/lib/pictures.ts`). The
+same recipe always gives the same picture. All of it is committed: change a recipe
+and take the picture again rather than editing one. Run no more than two at once,
+because three run a Mac mini out of GPU memory.
 
-They are drawings and not the app's icons because those are 192 px, and enlarged
-to half a screen they are soft. A drawing is sharp at any size and about 2 KB on
-the wire, so a table row and the panel share one file. The phone screens keep the
-app's icons: they are pictures of the app.
+They are not the app's icons because those are 192 px, and enlarged to half a
+screen they are soft. The phone screens keep the icons: they are pictures of the
+app.
 
-`src/lib/plates.ts` decides which drawing a dish gets: by slug for every dish a
+`src/lib/plates.ts` decides which picture a dish gets: by slug for every dish a
 country page shows, then by the app's icon, then a plate of home cooking. **It
 changes the picture and never the number.** `scripts/catalogue.mjs` does not know
 about it, so after regenerating the catalogue, look at any dish that is new to a
-country's page. The drawings named `tray-*` have no plate of their own, for the
-wells of the tray.
+country's page.
+
+`DishPhoto` (`src/components/dish-photo.tsx`) writes the `srcset`, since
+`next/image` has no optimizer to write one for. It puts a `priority` picture in a
+`picture` element, because React preloads any other eager one in a page that is
+only being prefetched.
 
 #### Store reviews
 
 `src/components/home/reviews.tsx` sets them as plain text before "Counted across
-Asia" on `/` and every `/{code}`, the first one large and the last one wide, a
-row to scroll on a phone. The header links to
-`/#reviews`.
+Asia" on `/` and every `/{code}`, two to a row, and in one row to scroll on a
+phone. The header links to `/#reviews`.
 
 The eight selected reviews in `reviews-data.ts` were read on 27 November 2026:
 the App Store's through App Store Connect (`asc reviews list --app
@@ -11093,8 +11109,7 @@ answers the question "which country", and there are exactly two answers, in
 
 - **The URL, on `/my` and the rest.** `RegionLock` is context, not a
   client-side swap, so `/my` is *prerendered* with Malaysian food in its HTML:
-  the search's five dishes and the one in the panel, all five phones and the
-  prices. A crawler is served the page a reader in Kuala
+  the dishes on the table, all five phones and the prices. A crawler is served the page a reader in Kuala
   Lumpur is served, which is the only thing that makes the URL worth having.
 - **The browser, on `/`.** `useSyncExternalStore` over `localStorage` plus the
   time zone, with the server snapshot fixed at `asia` — so the HTML served from
@@ -11114,13 +11129,13 @@ Around that:
 - **The picker shows `useRegion`'s answer**, which means the URL on a page that
   has a country in it and the reader's own choice everywhere else, so the
   control never disagrees with the page around it.
-- **`/` opens on nasi lemak**, not on its first dish: it is the picture the
-  whole site is judged by, so it is chosen (`OPENS_ON` in `food-search.tsx`).
+- **`/` opens with nasi lemak in front**, not its first dish: it is the picture
+  the whole site is judged by, so it is chosen (`OPENS_ON` in `food-search.tsx`).
   Every country opens on its own first dish.
 - **The phones use the small icons** in `src/lib/dish-icons.ts`, named for what
   they look like rather than what they are. At 26px an icon is a shape and a
-  colour, so a bowl of laksa can stand in for a bowl of phở. The dish panel
-  cannot borrow like that; see *The food*.
+  colour, so a bowl of laksa can stand in for a bowl of phở. The table cannot
+  borrow like that; see *The food*.
 
 The five phone screens follow the same region, from
 `src/lib/region-preview.ts`. Being HTML rather than screenshots is what makes

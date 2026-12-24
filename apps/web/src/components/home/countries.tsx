@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { DishArt } from "@/components/dish-art";
+import { DishPhoto } from "@/components/dish-photo";
 import {
   COUNTRIES,
   type Country,
@@ -8,7 +8,6 @@ import {
   dishesFor,
   label,
 } from "@/lib/countries";
-import { tintOf } from "@/lib/plates";
 
 /** The dish that stands for a country, where its first is not the one. */
 const PICTURED: Record<string, string> = {
@@ -46,41 +45,38 @@ export function Countries() {
     <section className="section">
       <div className="wrap">
         <h2>Counted across Asia</h2>
-        <p className="mt-4 text-[19px] text-soft md:text-[21px]">
-          Pick a country to see its dishes and their calories.
-        </p>
+        <p className="lede">Pick a country to see its dishes and their calories.</p>
 
-        <ul className="mt-6 grid grid-cols-2 gap-x-3 sm:grid-cols-3 md:mt-10 md:gap-x-5 lg:grid-cols-5">
-          {COUNTRIES.map((country) => {
-            const dish = dishOf(country);
-
-            return (
-              <li
-                className="tint group relative mt-14 rounded-[20px] px-4 pb-4 md:mt-20 md:rounded-[24px] md:px-5 md:pb-5"
-                key={country.slug}
-                style={tintOf(dish)}
-              >
-                <DishArt
-                  className="dish-shadow -mt-10 mb-4 h-[104px] w-full origin-bottom transition-transform duration-300 ease-out group-focus-within:-translate-y-2 group-focus-within:-rotate-3 group-hover:-translate-y-2 group-hover:-rotate-3 md:-mt-14 md:mb-5 md:h-[142px]"
-                  food={dish}
-                  stand
-                />
-                {/* The name's link covers the tile; the other sits on top. */}
+        <ul className="mt-9 grid gap-x-10 sm:grid-cols-2 md:mt-14 lg:grid-cols-3">
+          {COUNTRIES.map((country) => (
+            <li
+              className="group relative flex items-center gap-4 border-t border-rule py-2 md:gap-5 md:py-3"
+              key={country.slug}
+            >
+              <DishPhoto
+                className="h-[76px] w-[76px] shrink-0 transition-transform duration-500 ease-out group-focus-within:rotate-12 group-hover:rotate-12 md:h-[104px] md:w-[104px]"
+                food={dishOf(country)}
+                sizes="104px"
+                thumb
+              />
+              <div className="leading-snug">
+                {/* The name's link covers the row; the other sits on top. */}
                 <Link
-                  className="block leading-tight font-[620] text-[var(--tint-ink)] after:absolute after:inset-0 after:rounded-[inherit] md:text-[19px]"
+                  className="font-[600] after:absolute after:inset-0 md:text-[18px]"
                   href={`/${countryCode(country)}`}
                 >
-                  {label(country)} <span className="block">calorie tracker</span>
+                  {label(country)} calorie tracker
                 </Link>
+                <br />
                 <Link
-                  className="link relative z-10 mt-2 inline-block text-[16px] leading-snug text-soft"
+                  className="link relative z-10 mt-1 inline-block text-[15px] text-soft md:text-[16px]"
                   href={`/${countryCode(country)}/food`}
                 >
                   {country.adjective} food calories
                 </Link>
-              </li>
-            );
-          })}
+              </div>
+            </li>
+          ))}
         </ul>
       </div>
     </section>

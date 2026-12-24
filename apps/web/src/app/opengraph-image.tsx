@@ -29,10 +29,10 @@ const dataUrl = (type: string, bytes: ArrayBuffer) =>
 
 /** The home page's first screen, at the size of a link in a chat. */
 export default async function OpengraphImage() {
-  const [icon, dish, anek, baloo] = await Promise.all([
+  const [icon, dish, hanken, baloo] = await Promise.all([
     fetch(new URL("../../public/icon-128.png", import.meta.url)).then((res) => res.arrayBuffer()),
-    fetch(new URL("../../public/dishes/drawn/nasi-lemak.svg", import.meta.url)).then((res) => res.arrayBuffer()),
-    fetch(new URL("./fonts/anek-latin-650.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
+    fetch(new URL("./og-dish.jpg", import.meta.url)).then((res) => res.arrayBuffer()),
+    fetch(new URL("./fonts/hanken-grotesk-500.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
     fetch(new URL("./fonts/baloo-2-800-wordmark.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
   ]);
 
@@ -40,22 +40,23 @@ export default async function OpengraphImage() {
     (
       <div
         style={{
-          background: "#FFFFFF",
-          color: "#15201A",
+          // The dish is a JPEG on this colour: change one and change the other,
+          // in `scripts/dishes/render.py`.
+          background: "#f8f8f6",
+          color: "#171a18",
           display: "flex",
-          fontFamily: "Anek",
+          fontFamily: "Hanken",
           height: "100%",
-          padding: 40,
           width: "100%",
         }}
       >
         <div
           style={{
             display: "flex",
-            flex: 1,
             flexDirection: "column",
             justifyContent: "space-between",
-            padding: "8px 0",
+            padding: "64px 0 60px 64px",
+            width: 580,
           }}
         >
           <div
@@ -63,16 +64,16 @@ export default async function OpengraphImage() {
               alignItems: "center",
               display: "flex",
               fontFamily: "Baloo",
-              fontSize: 44,
+              fontSize: 42,
               gap: 16,
             }}
           >
             <img
               alt=""
-              height={64}
+              height={60}
               src={dataUrl("png", icon)}
               style={{ borderRadius: 14 }}
-              width={64}
+              width={60}
             />
             RiceCal
           </div>
@@ -80,9 +81,9 @@ export default async function OpengraphImage() {
             style={{
               display: "flex",
               flexDirection: "column",
-              fontSize: 88,
-              letterSpacing: -3,
-              lineHeight: 0.98,
+              fontSize: 78,
+              letterSpacing: -2.8,
+              lineHeight: 1.06,
             }}
           >
             <div style={{ display: "flex" }}>Calorie counter</div>
@@ -90,40 +91,17 @@ export default async function OpengraphImage() {
           </div>
         </div>
 
-        <div
-          style={{
-            background: "#F6E6C3",
-            borderRadius: 24,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            padding: "36px 36px 26px",
-            width: 480,
-          }}
-        >
+        <div style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center" }}>
           <img
             alt=""
-            height={292}
-            src={dataUrl("svg+xml", dish)}
-            style={{ marginBottom: -14 }}
-            width={400}
+            height={540}
+            src={dataUrl("jpeg", dish)}
+            style={{ marginTop: 4 }}
+            width={540}
           />
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ alignItems: "flex-end", display: "flex" }}>
-              <div
-                style={{
-                  color: "#3D2A00",
-                  display: "flex",
-                  fontSize: 176,
-                  letterSpacing: -6,
-                  lineHeight: 0.9,
-                }}
-              >
-                740
-              </div>
-              <div style={{ display: "flex", fontSize: 32, marginLeft: 14 }}>kcal</div>
-            </div>
-            <div style={{ display: "flex", fontSize: 28 }}>Nasi Lemak Ayam Goreng</div>
+          <div style={{ display: "flex", fontSize: 28, letterSpacing: -0.4, marginTop: -16 }}>
+            <span>Nasi Lemak Ayam Goreng</span>
+            <span style={{ color: "#5e655f", marginLeft: 14 }}>740 kcal</span>
           </div>
         </div>
       </div>
@@ -131,7 +109,7 @@ export default async function OpengraphImage() {
     {
       ...size,
       fonts: [
-        { data: anek, name: "Anek", style: "normal", weight: 600 },
+        { data: hanken, name: "Hanken", style: "normal", weight: 500 },
         { data: baloo, name: "Baloo", style: "normal", weight: 800 },
       ],
     },

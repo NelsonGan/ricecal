@@ -73,7 +73,7 @@ export function ContactForm() {
       ref={form}
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className="grid gap-1.5 font-[600]">
+        <label className="grid gap-1.5 font-[550]">
           Your name
           <input
             autoComplete="name"
@@ -83,7 +83,7 @@ export function ContactForm() {
           />
         </label>
 
-        <label className="grid gap-1.5 font-[600]">
+        <label className="grid gap-1.5 font-[550]">
           Email we should reply to
           <input
             autoComplete="email"
@@ -95,11 +95,11 @@ export function ContactForm() {
       </div>
 
       <fieldset>
-        <legend className="font-[600]">What is it about</legend>
+        <legend className="font-[550]">What is it about</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {TOPICS.map((option) => (
             <label
-              className="relative cursor-pointer rounded-[10px] bg-panel px-3.5 pt-3 pb-2 leading-none has-checked:bg-fore has-checked:text-page has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+              className="relative cursor-pointer rounded-full bg-panel px-4 py-2.5 leading-none shadow-[0_0_0_1px_var(--rule)] has-checked:bg-fore has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
               key={option}
             >
               <input
@@ -115,7 +115,7 @@ export function ContactForm() {
         </div>
       </fieldset>
 
-      <label className="grid gap-1.5 font-[600]">
+      <label className="grid gap-1.5 font-[550]">
         Your message
         <textarea
           className="field min-h-[180px] resize-y font-[450]"
@@ -128,7 +128,7 @@ export function ContactForm() {
         <button className="btn" disabled={!ready} type="submit">
           Open in your mail app
         </button>
-        <p className="mt-4 max-w-[34em] text-[16px] text-soft">
+        <p className="mt-4 max-w-[34em] text-[15px] text-soft">
           This fills in an email for you to send. Nothing is submitted to a
           server from this page, so nothing you type here is stored by us.
         </p>

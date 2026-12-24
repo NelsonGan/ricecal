@@ -1,7 +1,8 @@
-import { DishArt } from "@/components/dish-art";
+import { DishPhoto } from "@/components/dish-photo";
 import { type CatalogueFood, REGION_DISHES } from "@/lib/catalogue";
 import { type Country, dishesFor } from "@/lib/countries";
 import { plainName, printed } from "@/lib/dish";
+import { pictureFor, scaleOf } from "@/lib/plates";
 
 const POINTS = [
   {
@@ -58,44 +59,46 @@ export function Why({ country }: { country?: Country }) {
   return (
     <section className="section" id="features">
       <div className="wrap">
-        <div className="grid gap-x-14 gap-y-4 lg:grid-cols-2 lg:items-end">
+        <div className="md:text-center">
           <h2>Made for how Asia eats</h2>
-          <p className="max-w-[28em] text-[19px] text-soft md:text-[21px]">
+          <p className="lede md:mx-auto">
             Other trackers ask you to weigh 180 g of cooked rice. RiceCal asks
             whether it was a bowl or a plate, and moves on.
           </p>
         </div>
 
-        <ul className="mt-10 grid grid-cols-2 gap-y-10 md:mt-16 lg:grid-cols-4">
+        {/* Side by side at the sizes they really are, near enough. */}
+        <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 text-center md:mt-10 md:gap-x-6 lg:grid-cols-4">
           {portionsFor(country).map(({ food, portion }) => (
             <li key={food.slug}>
-              {/* The rule runs on from one to the next: one table. */}
-              <div className="border-b-2 border-fore">
-                <DishArt
-                  className="dish-shadow mx-auto h-[118px] w-[82%] md:h-[190px]"
+              <div className="mx-auto grid aspect-square max-w-[320px] place-items-center">
+                <DishPhoto
+                  className="h-auto w-[calc(100%*var(--size))]"
                   food={food}
-                  stand
+                  sizes="(width < 1024px) 46vw, 300px"
+                  style={{ "--size": scaleOf(pictureFor(food)) }}
                 />
               </div>
-              <p className="mt-4 pr-4 text-[30px] leading-none font-[660] tracking-[-0.03em] md:mt-5 md:text-[46px]">
+              <p className="text-[25px] leading-tight font-[500] tracking-[-0.025em] md:text-[31px]">
                 {portion}
               </p>
-              <p className="mt-1.5 pr-4 text-[17px] leading-snug text-soft md:mt-2.5 md:text-[18px]">
-                {plainName(food.name)}, {printed(food.kcal)} kcal
+              <p className="mt-1 text-[15px] leading-snug text-soft md:text-[17px]">
+                {plainName(food.name)},{" "}
+                <span className="whitespace-nowrap">{printed(food.kcal)} kcal</span>
               </p>
             </li>
           ))}
         </ul>
 
         <dl
-          className={`mt-14 grid gap-x-10 gap-y-8 sm:grid-cols-2 md:mt-20 ${
+          className={`mt-14 grid gap-x-10 gap-y-7 sm:grid-cols-2 md:mt-24 ${
             points.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
           }`}
         >
           {points.map((point) => (
-            <div key={point.title}>
-              <dt className="text-[21px] font-[620]">{point.title}</dt>
-              <dd className="mt-1 max-w-[34em] text-soft">{point.body}</dd>
+            <div className="border-t border-rule pt-4" key={point.title}>
+              <dt className="font-[600]">{point.title}</dt>
+              <dd className="mt-1 max-w-[32em] text-soft">{point.body}</dd>
             </div>
           ))}
         </dl>

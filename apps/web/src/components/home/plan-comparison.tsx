@@ -70,19 +70,19 @@ const ROWS: { free: Cell; label: string; pro: Cell }[] = [
  */
 export function PlanComparison() {
   return (
-    <section className="scroll-mt-20 pt-14 md:pt-20" id="free-vs-pro">
-      <div className="wrap grid gap-x-14 gap-y-4 lg:grid-cols-2">
-        <h3 className="text-[clamp(28px,2.8vw,40px)] tracking-[-0.025em] lg:sticky lg:top-28 lg:self-start" id="comparison">
+    <section className="scroll-mt-20 pt-16 md:pt-24" id="free-vs-pro">
+      <div className="wrap max-w-[1160px]">
+        <h3 className="sr-only" id="comparison">
           Free vs Pro
         </h3>
         <table aria-labelledby="comparison" className="w-full table-fixed border-collapse">
           <thead>
-            <tr className="border-b-2 border-fore text-left">
-              <td className="w-1/2" />
-              <th className="py-2 font-[620]" scope="col">
+            <tr className="border-b border-fore text-left">
+              <td className="w-1/2 py-3 pr-4 text-soft">Free vs Pro</td>
+              <th className="py-3 font-[600]" scope="col">
                 Free
               </th>
-              <th className="py-2 font-[620]" scope="col">
+              <th className="py-3 font-[600]" scope="col">
                 Pro
               </th>
             </tr>
@@ -90,7 +90,7 @@ export function PlanComparison() {
           <tbody>
             {ROWS.map((row) => (
               <tr className="border-b border-rule" key={row.label}>
-                <th className="py-3 pr-4 text-left leading-snug font-[560]" scope="row">
+                <th className="py-3.5 pr-4 text-left leading-snug font-[450]" scope="row">
                   {row.label}
                 </th>
                 <Value cell={row.free} />
@@ -114,7 +114,7 @@ export function PlanComparison() {
 function Value({ cell }: { cell: Cell }) {
   if (cell.kind === "yes") {
     return (
-      <td className="py-3 text-accent">
+      <td className="py-3.5 text-accent">
         <svg
           aria-label="Included"
           className="h-5 w-5"
@@ -123,7 +123,7 @@ function Value({ cell }: { cell: Cell }) {
           stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth="3"
+          strokeWidth="2.4"
           viewBox="0 0 24 24"
         >
           <path d="m4 12.5 5.5 5.5L20 6.5" />
@@ -134,7 +134,7 @@ function Value({ cell }: { cell: Cell }) {
 
   if (cell.kind === "no") {
     return (
-      <td className="py-3 text-soft">
+      <td className="py-3.5 text-soft">
         {/* An en dash, not an em: the mark for an empty cell, not a pause. */}
         <span aria-hidden>–</span>
         <span className="sr-only">Not included</span>
@@ -142,5 +142,5 @@ function Value({ cell }: { cell: Cell }) {
     );
   }
 
-  return <td className="py-3 leading-snug">{cell.text}</td>;
+  return <td className="py-3.5 leading-snug">{cell.text}</td>;
 }

@@ -12,7 +12,7 @@ export function Breadcrumb({
 }) {
   return (
     <nav aria-label="Breadcrumb">
-      <ol className="flex flex-wrap gap-x-2 text-[17px] text-soft">
+      <ol className="flex flex-wrap gap-x-2 text-[15px] text-soft">
         {[{ href: "/", label: SITE_NAME }, ...via].map((step) => (
           <li key={step.href}>
             <Link className="hover:underline" href={step.href}>

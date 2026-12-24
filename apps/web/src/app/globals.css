@@ -2,9 +2,8 @@
 @import "./fonts.css";
 
 /*
- * One typeface, a white page, and colour that comes off the plate: a dish tints
- * what it stands on, and the leaf green is the leaf it is served on. README,
- * *Where the design comes from*.
+ * The page is a table seen from above, and the food is the only colour on it.
+ * README, *Where the design comes from*.
  *
  * Two sets of tokens, and they must not mix. The first is the site. The second
  * is RiceCal's own design system, one for one, and it draws the phones and
@@ -14,27 +13,24 @@
   color-scheme: light;
 
   /* ---- The site */
-  --font-anek: "Anek Latin", "Anek Latin Fallback";
+  --font-hanken: "Hanken Grotesk", "Hanken Grotesk Fallback";
+  --header: 64px;
+  --h1: clamp(38px, 4.6vw, 70px);
 
-  --page: #ffffff;
-  --panel: #f0f2f0;
-  --fore: #15201a;
-  --soft: #59665e;
-  --rule: #dce1dd;
-  --accent: #117a43;
+  /* The table, the floor it stands on, and a card or a field laid on it. */
+  --page: #f8f8f6;
+  --floor: #ebece8;
+  --panel: #ffffff;
+  --fore: #171a18;
+  --soft: #5e655f;
+  --rule: #e0e2dd;
+  --accent: #1a7446;
+  --lift: 0 0 0 1px rgb(23 26 24 / 7%), 0 14px 34px -14px rgb(23 26 24 / 20%);
 
-  /* Banana leaf: what is ours rather than the food's. */
-  --leaf: #16482f;
-
-  /* The canteen tray, and the wells pressed into it. */
-  --tray: #edefec;
-  --well: #e0e4e0;
-  --tray-shadow: inset 0 1px 0 #fff, 0 1px 0 #cfd5d0, 0 26px 40px -26px rgb(14 24 18 / 40%);
-  --well-shadow: inset 0 3px 7px rgb(14 24 18 / 16%), 0 1px 0 #fff;
-
-  /* A dish's own hue at the strength of a tablecloth, and as an ink. */
-  --tint-lch: 0.93 0.05;
-  --tint-ink-lch: 0.31 0.07;
+  /* Where a dish's calories come from. Only ever beside their names. */
+  --carbs: #dfa32f;
+  --protein: #d4583c;
+  --fat: #5b8f6b;
 
   /* ---- The app */
   --font-baloo: "Baloo 2", "Baloo 2 Fallback";
@@ -87,22 +83,18 @@
   :root {
     color-scheme: dark;
 
-    --page: #101512;
-    --panel: #1b221e;
-    --fore: #eef2ef;
-    --soft: #a3aea7;
-    --rule: #2c352f;
-    --accent: #4cc883;
+    --page: #1b1e1c;
+    --floor: #111312;
+    --panel: #252927;
+    --fore: #f0f2f0;
+    --soft: #a4aba6;
+    --rule: #323633;
+    --accent: #5fcb8e;
+    --lift: 0 0 0 1px rgb(255 255 255 / 9%), 0 14px 34px -14px #000;
 
-    --leaf: #15402b;
-
-    --tray: #232c27;
-    --well: #181f1b;
-    --tray-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 26px 40px -26px #000;
-    --well-shadow: inset 0 3px 8px rgb(0 0 0 / 50%), 0 1px 0 rgb(255 255 255 / 6%);
-
-    --tint-lch: 0.3 0.045;
-    --tint-ink-lch: 0.93 0.045;
+    --carbs: #e6b14a;
+    --protein: #e0735a;
+    --fat: #79ad89;
 
     --canvas: #111716;
     --surface: #1a2220;
@@ -148,16 +140,35 @@
   }
 }
 
+/* What turns a table: a number of dishes, so that it can be animated. */
+@property --turn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --nudge {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* How far along the rim one dish is from the next, for a drag to be measured by. */
+@property --pitch {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 @theme inline {
   /* The site */
   --color-page: var(--page);
+  --color-floor: var(--floor);
   --color-panel: var(--panel);
   --color-fore: var(--fore);
   --color-soft: var(--soft);
   --color-rule: var(--rule);
   --color-accent: var(--accent);
 
-  --font-site: var(--font-anek), system-ui, sans-serif;
+  --font-site: var(--font-hanken), system-ui, sans-serif;
 
   /* The app */
   --color-canvas: var(--canvas);
@@ -217,35 +228,41 @@
   }
 
   body {
-    background: var(--page);
+    /* What shows past either end of the page. */
+    background: var(--floor);
     color: var(--fore);
     font-family: var(--font-site);
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 450;
-    line-height: 1.45;
+    line-height: 1.5;
   }
 
   h1,
   h2,
   h3 {
-    font-weight: 640;
+    font-weight: 500;
     text-wrap: balance;
   }
   h1 {
-    font-size: clamp(44px, 5.7vw, 82px);
-    letter-spacing: -0.034em;
-    line-height: 0.98;
+    font-size: var(--h1);
+    letter-spacing: -0.036em;
+    line-height: 1.04;
   }
   h2 {
-    font-size: clamp(38px, 4.3vw, 62px);
-    letter-spacing: -0.03em;
-    line-height: 1.02;
+    font-size: clamp(31px, 3.3vw, 50px);
+    letter-spacing: -0.032em;
+    line-height: 1.08;
   }
   h3 {
-    font-size: 21px;
-    font-weight: 620;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.3;
+  }
+
+  b,
+  strong {
+    font-weight: 600;
   }
 
   button,
@@ -263,7 +280,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
   /* A field is focused by a click as well, so its ring hugs it. */
@@ -273,8 +290,9 @@
 
   /* The browser's own clear button, in the page's colour rather than blue. */
   [type="search"]::-webkit-search-cancel-button {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
+    margin-left: 10px;
     appearance: none;
     background: var(--soft);
     cursor: pointer;
@@ -286,42 +304,62 @@
 @layer components {
   .wrap {
     width: 100%;
-    max-width: 1440px;
+    max-width: 1360px;
     margin-inline: auto;
-    padding-inline: 18px;
+    padding-inline: 20px;
+  }
+
+  /* A row that runs off the side of the screen, from where `.wrap` begins. */
+  .shelf {
+    --side: max(20px, (100vw - 1360px) / 2 + 20px);
+    display: flex;
+    overflow-x: auto;
+    padding-inline: var(--side);
+    scroll-padding-inline: var(--side);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
   }
 
   /* The space above a section. Nothing else separates one from the next. */
   .section {
-    padding-top: 80px;
-    scroll-margin-top: 0;
+    padding-top: 104px;
+    scroll-margin-top: -24px;
+  }
+
+  /* The sentence under a heading. */
+  .lede {
+    max-width: 33em;
+    margin-top: 16px;
+    color: var(--soft);
+    font-size: 18px;
+    text-wrap: pretty;
   }
 
   .link {
     text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
   .link:hover {
     text-decoration-color: currentColor;
   }
 
-  /* Anek sits high in its line box, so a label in a button is nudged down. */
   .btn {
     display: inline-flex;
-    height: 52px;
+    height: 48px;
     align-items: center;
     justify-content: center;
-    border-radius: 12px;
+    border-radius: 999px;
     background: var(--fore);
     color: var(--page);
-    font-weight: 620;
+    font-weight: 550;
     line-height: 1;
-    padding: 3px 22px 0;
+    padding-inline: 24px;
     transition: background-color 0.15s;
   }
   .btn:hover {
-    background: color-mix(in srgb, var(--fore) 84%, var(--page));
+    background: color-mix(in srgb, var(--fore) 82%, var(--page));
   }
   .btn:disabled {
     cursor: not-allowed;
@@ -329,82 +367,233 @@
   }
   .btn-line {
     background: none;
-    box-shadow: inset 0 0 0 2px var(--fore);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fore) 28%, transparent);
     color: var(--fore);
   }
   .btn-line:hover {
-    background: color-mix(in srgb, var(--fore) 7%, transparent);
+    background: color-mix(in srgb, var(--fore) 5%, transparent);
+  }
+
+  .card {
+    border-radius: 28px;
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--rule);
   }
 
   .field {
     width: 100%;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--panel);
-    padding: 13px 16px 10px;
+    box-shadow: 0 0 0 1px var(--rule);
+    padding: 12px 16px;
   }
   .field::placeholder {
     color: var(--soft);
   }
 
   /*
-   * A dish tints what it stands on. The hue is the picture's (`tintOf` in
-   * `lib/plates.ts`); how strong it is belongs to the colour scheme.
+   * Clear over whatever it is scrolled across. The page starts under it rather
+   * than below it, so at the top it cannot be told from the page.
    */
-  .tint {
-    --tint-ink: oklch(var(--tint-ink-lch) var(--hue, 130));
-    background-color: oklch(var(--tint-lch) var(--hue, 130));
-    transition: background-color 0.45s;
+  .site-header {
+    height: var(--header);
+    background: color-mix(in srgb, var(--page) 84%, transparent);
+    backdrop-filter: blur(14px);
   }
-
-  /*
-   * On the leaf the site's own tokens turn over, so a button, a badge or a grey
-   * line put on it needs no colours of its own.
-   */
-  .leaf {
-    --fore: #ffffff;
-    --page: var(--leaf);
-    --soft: #bcd3c5;
-    --accent: #ffd166;
-    background: var(--leaf);
-    color: var(--fore);
+  .site-header + main {
+    margin-top: calc(-1 * var(--header));
+    padding-top: var(--header);
+    background: var(--page);
   }
-
-  /* The renders are trimmed to what is drawn, so the shadow is the site's. */
-  .dish-art {
-    object-fit: contain;
-    user-select: none;
+  .site-header + main:has(> .table-top) {
+    padding-top: 0;
   }
-  .dish-shadow {
-    filter: drop-shadow(0 3px 3px rgb(14 24 18 / 16%)) drop-shadow(0 18px 16px rgb(14 24 18 / 20%));
+  body:has(.table-top) .site-header {
+    background: color-mix(in srgb, var(--floor) 84%, transparent);
   }
-
-  /*
-   * A dish and the number it stands on. The number is as wide as the panel lets
-   * it be: `--ems` is how wide its characters are, `--unit` what "kcal" takes.
-   */
-  .dish-panel {
-    --pad: 20px;
-    --unit: 50px;
-    --figure: min((100cqi - 2 * var(--pad) - var(--unit)) / var(--ems), 41cqh);
+  /* Off the floor and onto the table, with the page. */
+  @supports (animation-timeline: scroll()) {
+    body:has(.table-top) .site-header {
+      animation: onto-table linear both;
+      animation-range: 180px 520px;
+      animation-timeline: scroll(root);
+    }
   }
-  @container (width >= 512px) {
-    .dish-panel {
-      --pad: 36px;
-      --unit: 74px;
+  @keyframes onto-table {
+    to {
+      background: color-mix(in srgb, var(--page) 84%, transparent);
     }
   }
 
-  /* A dish that has just been chosen is put down on its number. */
-  .land {
-    animation: land 0.42s cubic-bezier(0.3, 1.5, 0.5, 1);
+  /*
+   * The round table. One end of it is the top of the home page and the other the
+   * end of any page with "Get RiceCal" on it, and the page between is the table.
+   *
+   * `--dish` is the frame of a picture, which the crockery fills four fifths of.
+   * `--reach` is how far a dish stands from the middle, `--step` the angle from
+   * one to the next. A very wide screen widens the table, and not where they stand.
+   */
+  .table-top,
+  .table-end {
+    --dish: min(60vw, 28svh, 250px);
+    --reach: min(82vw, 350px);
+    --step: 40deg;
+    --rim: calc(var(--dish) * 0.4 + 22px);
+    --radius: max(var(--reach) + var(--rim), 54vw);
+    --edge: calc(var(--header) + 6px);
+    position: relative;
+    overflow-x: clip;
+    background: radial-gradient(
+      circle at 50% calc(var(--edge) + var(--radius)),
+      var(--page) calc(var(--radius) - 0.6px),
+      color-mix(in srgb, var(--floor) 95%, #000) calc(var(--radius) + 0.6px),
+      var(--floor) calc(var(--radius) + 46px)
+    );
   }
-  @keyframes land {
+  .table-end {
+    --edge: 40px;
+    overflow: clip;
+    background: radial-gradient(
+      circle at 50% calc(100% - var(--edge) - var(--radius)),
+      var(--page) calc(var(--radius) - 0.6px),
+      color-mix(in srgb, var(--floor) 94%, #000) calc(var(--radius) + 0.6px),
+      var(--floor) calc(var(--radius) + 40px)
+    );
+  }
+
+  .susan {
+    --pitch: calc(var(--reach) * sin(var(--step)));
+    position: absolute;
+    top: calc(var(--edge) + var(--rim) + var(--reach));
+    left: 50%;
+    width: 0;
+    height: 0;
+    font-size: 15px;
+    line-height: 1.35;
+    text-align: center;
+    touch-action: pan-y;
+    user-select: none;
+    transition: --turn 0.9s cubic-bezier(0.22, 0.8, 0.24, 1);
+    animation: arrive 1.5s cubic-bezier(0.16, 0.84, 0.24, 1);
+  }
+  .susan[data-held] {
+    cursor: grabbing;
+    transition: none;
+  }
+  /* A table that has just been laid comes round the last of the way. */
+  @keyframes arrive {
+    from {
+      --nudge: 0.42;
+    }
+  }
+  .susan > li {
+    --angle: calc((var(--at) + var(--turn) + var(--nudge)) * var(--step) + var(--from, 0deg));
+    position: absolute;
+    top: calc(var(--dish) / -2);
+    left: calc(var(--dish) / -2);
+    width: var(--dish);
+    /* Round the back it is off the table, before the page would cut it off. */
+    opacity: clamp(0, calc((cos(var(--angle)) + 0.22) * 8), 1);
+    transform: translate(
+      calc(var(--reach) * sin(var(--angle))),
+      calc(var(--reach) * -1 * cos(var(--angle)))
+    );
+  }
+  .susan > li[data-back] {
+    pointer-events: none;
+  }
+  /* A picture with no box is not fetched. */
+  .susan[data-idle] > li[data-back] {
+    display: none;
+  }
+  .susan a {
+    display: block;
+    border-radius: 24px;
+  }
+  .susan img {
+    display: block;
+    width: calc(100% * var(--size));
+    height: auto;
+    margin: calc(var(--dish) * (1 - var(--size)) / 2) auto calc(var(--dish) * -0.045 * var(--size));
+    transition: scale 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .susan-name {
+    max-width: 94%;
+    margin-inline: auto;
+  }
+  .susan :is(a:hover, a:focus-visible, [data-lit]) img {
+    scale: 1.045;
+  }
+
+  /*
+   * The words stand in the middle of the table, under the dish in front. Its
+   * neighbours are a little further down, so the headline's second line starts
+   * clear of their names; its first is short enough to fit between them.
+   */
+  .table-words {
+    --drop: calc(var(--reach) * (1 - cos(var(--step))));
+    position: relative;
+    padding-top: calc(
+      var(--edge) + var(--rim) + var(--dish) * 0.46 + 41px +
+      max(24px, var(--drop) - var(--h1) * 1.04 + 8px)
+    );
+    padding-bottom: 36px;
+    text-align: center;
+  }
+
+  /* On a phone there is room for one dish and the edges of two more. */
+  @media (width < 768px) {
+    .susan > li:not([data-front]) .susan-name {
+      opacity: 0;
+    }
+    .susan[data-idle] > li[data-aside] {
+      display: none;
+    }
+    .susan-name {
+      transition: opacity 0.3s;
+    }
+    /* Nothing there has a name to stay clear of. */
+    .table-words {
+      --drop: 0px;
+    }
+  }
+
+  .table-end .susan {
+    --from: 180deg;
+    top: auto;
+    bottom: calc(var(--edge) + var(--rim) + var(--reach));
+    animation: none;
+  }
+  .table-end .susan > li {
+    opacity: 1;
+  }
+  @supports (animation-timeline: view()) {
+    .table-end .susan {
+      animation: arrive linear both;
+      /* Settled by the time it is all on the screen: under it is only a footer. */
+      animation-range: entry 0% entry 100%;
+      animation-timeline: view();
+    }
+  }
+
+  /* The answers, over whatever is under the box, so nothing moves for them. */
+  .answers {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 10px);
+    right: 0;
+    left: 0;
+    border-radius: 28px;
+    background: var(--panel);
+    box-shadow: var(--lift);
+    padding: 8px;
+    text-align: left;
+    animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(-34px) rotate(-2.5deg);
-    }
-    40% {
-      opacity: 1;
+      transform: translateY(-6px);
     }
   }
 
@@ -419,42 +608,112 @@
     }
   }
 
-  .settle {
-    animation: tick 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
-
-  /* Food on the tray: as big as the portion, and it bounces when served. */
-  .served {
-    transition:
-      transform 0.38s cubic-bezier(0.3, 1.7, 0.5, 1),
-      opacity 0.2s;
-  }
-
   /*
-   * The dishes over the last panel rise a little further than the page as it
-   * scrolls. They end where they are drawn, so a browser without scroll
-   * timelines loses nothing but the drift.
+   * A plate with a line from each thing on it to what that thing is. `--x` and
+   * `--y` are where the line ends and `--rim` where it comes onto the plate, as
+   * shares of the picture.
    */
-  @supports (animation-timeline: view()) {
-    .drift {
-      animation: drift linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 50%;
-    }
+  .plate {
+    --plate: 100%;
+    position: relative;
+    container-type: inline-size;
   }
-  @keyframes drift {
-    from {
-      transform: translateY(var(--drift, 40px));
+  .plate-pictures {
+    position: relative;
+    width: min(100%, 520px);
+    aspect-ratio: 1;
+    margin: -12px auto 4px;
+  }
+  .plate-pictures img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition:
+      transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1),
+      opacity 0.25s;
+  }
+  @media (width >= 1024px) {
+    .plate {
+      --plate: min(50cqw, 660px);
+      --label: 268px;
+    }
+    .plate-stage {
+      position: relative;
+      height: var(--plate);
+    }
+    .plate-pictures {
+      position: absolute;
+      top: 0;
+      left: calc(50% - var(--plate) / 2);
+      width: var(--plate);
+      margin: 0;
+    }
+    .callout {
+      --line: color-mix(in srgb, var(--fore) 36%, var(--page));
+      position: absolute;
+      top: calc(var(--y) * var(--plate));
+      width: var(--label);
+      border-top: 1px solid var(--line);
+    }
+    .callout[data-side="left"] {
+      left: 0;
+    }
+    .callout[data-side="right"] {
+      right: 0;
+    }
+    /* On from the label's own rule to the food. */
+    .callout::before,
+    .callout::after {
+      position: absolute;
+      top: -1px;
+      content: "";
+    }
+    .callout::before {
+      /* As far as the rim, and then across a plate that is pale in the dark too. */
+      --run: calc(50cqw - var(--label) - var(--plate) / 2);
+      width: calc(var(--run) + var(--x) * var(--plate));
+      height: 1px;
+      background: linear-gradient(
+        var(--to),
+        var(--line) calc(var(--run) + var(--rim) * var(--plate)),
+        rgb(23 26 24 / 45%) 0
+      );
+    }
+    .callout::after {
+      width: 9px;
+      height: 9px;
+      margin: -4px -4px 0;
+      border-radius: 50%;
+      background: var(--panel);
+      box-shadow: 0 0 0 1.5px var(--fore);
+    }
+    .callout[data-side="left"]::before {
+      --to: to right;
+      left: 100%;
+    }
+    .callout[data-side="right"]::before {
+      --to: to left;
+      right: 100%;
+    }
+    .callout[data-side="left"]::after {
+      left: calc(100% + 50cqw - var(--label) - var(--plate) / 2 + var(--x) * var(--plate));
+    }
+    .callout[data-side="right"]::after {
+      right: calc(100% + 50cqw - var(--label) - var(--plate) / 2 + var(--x) * var(--plate));
+    }
+    .callout[data-off]::before {
+      mask: repeating-linear-gradient(to right, #000 0 4px, transparent 0 8px);
     }
   }
 
   /* The phones are laid out in the app's own points and scaled whole. */
   .phone {
-    --phone: 0.78;
+    --phone: 0.82;
     width: calc(342px * var(--phone));
     height: calc(662px * var(--phone));
     border-radius: calc(52px * var(--phone));
-    box-shadow: 0 30px 44px -18px rgb(0 0 0 / 55%);
+    box-shadow: 0 34px 50px -26px rgb(23 26 24 / 45%);
     /* Five of them are a lot of page: none is laid out, and the app's fonts are
        not fetched, until the row is close. */
     content-visibility: auto;
@@ -465,7 +724,7 @@
 
   /* Long text: the legal pages. */
   .reading h2 {
-    font-size: clamp(25px, 2.3vw, 31px);
+    font-size: clamp(23px, 2vw, 28px);
     letter-spacing: -0.02em;
   }
   .reading ul {
@@ -480,41 +739,66 @@
   .reading table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 17px;
-    line-height: 1.4;
+    font-size: 16px;
+    line-height: 1.45;
   }
   .reading th {
-    border-bottom: 2px solid var(--fore);
-    padding: 6px 18px 8px 0;
+    border-bottom: 1px solid var(--fore);
+    padding: 6px 18px 9px 0;
+    font-weight: 600;
     text-align: left;
   }
   .reading td {
     border-bottom: 1px solid var(--rule);
-    padding: 11px 18px 10px 0;
+    padding: 11px 18px 11px 0;
     vertical-align: top;
   }
   .reading-note {
-    border-radius: 12px;
+    border-radius: 18px;
     background: var(--panel);
-    padding: 16px 20px 13px;
+    box-shadow: 0 0 0 1px var(--rule);
+    padding: 16px 20px;
   }
 
   @media (width >= 768px) {
+    :root {
+      --header: 72px;
+    }
     .wrap {
       padding-inline: 40px;
     }
+    .shelf {
+      --side: max(40px, (100vw - 1360px) / 2 + 40px);
+    }
     .section {
-      padding-top: 128px;
+      padding-top: 168px;
+      scroll-margin-top: -72px;
+    }
+    .lede {
+      font-size: 19px;
+    }
+    .table-top,
+    .table-end {
+      --dish: clamp(168px, min(17vw, 28.5svh), 300px);
+      --reach: clamp(348px, min(45vw, 82svh), 820px);
+      --step: 38deg;
+      --rim: calc(var(--dish) * 0.4 + 30px);
+    }
+    .table-top {
+      /* As far down as the two dishes level with the middle. */
+      min-height: calc(var(--edge) + var(--rim) + var(--reach) + var(--dish) * 0.6 + 80px);
+    }
+    .table-end {
+      --edge: 56px;
+    }
+    .phone {
+      --phone: 0.9;
     }
   }
-  @media (width >= 1280px) {
-    .phone {
-      --phone: 0.62;
-    }
-  }
-  @media (width >= 1440px) {
-    .phone {
-      --phone: 0.7;
+  @media (width >= 1024px) {
+    .table-top,
+    .table-end {
+      --step: 32deg;
     }
   }
 }
@@ -526,12 +810,13 @@
  * has utilities of its own to outrank.
  */
 .legal-action > div {
-  border-radius: 20px;
+  border-radius: 28px;
   background: var(--panel);
+  box-shadow: 0 0 0 1px var(--rule);
   padding: 28px;
 }
 .legal-action h2 {
-  font-size: 26px;
+  font-size: 24px;
 }
 .legal-action p {
   color: var(--soft);

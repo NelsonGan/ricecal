@@ -35,11 +35,11 @@ export const metadata: Metadata = {
   },
 };
 
-/** The browser's own bar takes the colour of the page. */
+/** The browser's own bar is more of the floor the table stands on. */
 export const viewport: Viewport = {
   themeColor: [
-    { color: "#ffffff", media: "(prefers-color-scheme: light)" },
-    { color: "#101512", media: "(prefers-color-scheme: dark)" },
+    { color: "#ebece8", media: "(prefers-color-scheme: light)" },
+    { color: "#111312", media: "(prefers-color-scheme: dark)" },
   ],
 };
 
@@ -58,7 +58,7 @@ export default function RootLayout({
             Nunito waits for the phones (`.phone` in `globals.css`). */}
         <link
           rel="preload"
-          href="/fonts/anek-latin-b6577d691990c8ee.woff2"
+          href="/fonts/hanken-grotesk-latin-9a622bb62f9530cf.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

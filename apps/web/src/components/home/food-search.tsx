@@ -3,24 +3,13 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { DishArt } from "@/components/dish-art";
-import { DishPanel } from "@/components/dish-panel";
-import { REGION_DISHES } from "@/lib/catalogue";
-import {
-  macrosOf,
-  namesIn,
-  plainName,
-  portionOf,
-  printed,
-  shortPortion,
-} from "@/lib/dish";
-import { drawingOf, pictureOf, tintOf } from "@/lib/plates";
+import { DishPhoto } from "@/components/dish-photo";
+import { EmptyTable, RoundTable } from "@/components/home/round-table";
+import { type CatalogueFood, REGION_DISHES } from "@/lib/catalogue";
+import { namesIn, plainName, printed, shortPortion } from "@/lib/dish";
 import type { RegionSlug } from "@/lib/regions";
 import { ROWS, useFoodSearch } from "@/lib/use-food-search";
 import { useRegion } from "@/lib/use-region";
-
-/** A pointer crossing a dish on its way elsewhere is not a question. */
-const POINT_MS = 90;
 
 /**
  * The dish a region opens on, where its first is not the best picture of it.
@@ -32,16 +21,19 @@ const OPENS_ON: Partial<Record<RegionSlug, string>> = {
 
 const COUNT_FORMATTER = new Intl.NumberFormat("en-US");
 
+/** What is on the table, and what it is there for. */
+type Laid = { answers: boolean; foods: CatalogueFood[]; id: string };
+
 /**
- * The top of the home page: a search of the real catalogue, and the dish it
- * finds.
+ * The top of the home page: a table laid with a country's food, and a search of
+ * the real catalogue in the middle of it.
  *
  * The rest of the page claims RiceCal already knows this food. This is the one
  * place a reader can check that claim rather than take it: type a dish, and the
- * figure the app would give you is the largest thing on the screen. Pointing at
- * any of the five answers shows that one, and each links to its own page.
+ * table is laid again with what was found, each with the figure the app would
+ * give you. The same answers are listed under the box, with their portions.
  *
- * The first five are baked, from `REGION_DISHES`, so landing here fires no
+ * The first table is baked, from `REGION_DISHES`, so landing here fires no
  * search. D1 bills rows read and one search reads about 1,500 of them, so
  * querying on mount would charge us for every visitor who scrolled past. Only
  * typing touches the network.
@@ -58,13 +50,12 @@ export function FoodSearch({
   const inputId = useId();
 
   const dishes = REGION_DISHES[region] ?? REGION_DISHES.asia;
-  const seed = dishes.slice(0, ROWS);
 
   /*
-   * This market's own dishes, the ones after the five on show: something to
-   * press for a reader who cannot think of a dish to type.
+   * Two of this market's own dishes: something to press for a reader who cannot
+   * think of a dish to type. From round the back, not the ones in front of them.
    */
-  const suggestions = dishes.slice(ROWS, ROWS + 3).map((food) => food.name);
+  const suggestions = dishes.slice(ROWS, ROWS + 2).map((food) => plainName(food.name));
 
   const { answer, ask, followed, pending, searchCount, searching, trimmed } =
     useFoodSearch();
@@ -81,77 +72,47 @@ export function FoodSearch({
   }, [ask]);
 
   /*
-   * In one column the keyboard covers whatever is under the box. So a search
-   * brings the box to the top, and the answers come straight after it, ahead of
-   * the dish.
+   * On a phone the keyboard covers whatever is under the box. So a search brings
+   * the box to the top, and the answers open straight under it.
    */
   useEffect(() => {
-    if (searching && window.matchMedia("(max-width: 1023px)").matches) {
+    if (searching && window.matchMedia("(width < 1024px)").matches) {
       box.current?.scrollIntoView();
     }
   }, [searching]);
 
-  const showing = searching ? (answer?.foods ?? []) : seed;
-  const names = namesIn(showing);
+  const found = answer?.foods ?? [];
+  const missing = Boolean(answer && !answer.failed && !found.length);
+  const names = namesIn(found);
 
   /*
-   * Which of them is in the panel. Kept with the list it was chosen from, so a
-   * new answer (or a new country) starts from its own first dish without an
-   * effect to reset anything.
+   * The table is laid again when there is something new to put on it. While the
+   * catalogue thinks, or if it cannot be reached, what is there stays there.
    */
-  const list = searching ? `find:${trimmed}` : region;
-  const [choice, setChoice] = useState({ index: 0, list: "" });
-  const opener = searching
-    ? 0
-    : Math.max(0, seed.findIndex((food) => food.slug === OPENS_ON[region]));
-  const index = choice.list === list ? choice.index : opener;
-  const show = (next: number) => setChoice({ index: next, list });
+  const next: Laid | null = !searching
+    ? { answers: false, foods: dishes, id: region }
+    : found.length
+      ? { answers: true, foods: found, id: `find:${trimmed}` }
+      : null;
+  const [laid, setLaid] = useState<Laid>(next ?? { answers: false, foods: dishes, id: region });
+  if (next && next.id !== laid.id) setLaid(next);
 
-  // While the catalogue thinks, or if it cannot be reached, the dish already
-  // there stays there. A new one settles into place if the reader asked for it,
-  // not if the page did, on arrival or on working out the country.
-  const found = showing[index];
-  const [panel, setPanel] = useState({ food: found ?? seed[opener], settle: false });
-  if (found && found !== panel.food) {
-    const settle =
-      found.slug === panel.food.slug ? panel.settle : searching || choice.list !== "";
-    setPanel({ food: found, settle });
-  }
-  const last = panel.food;
-  const missing = Boolean(answer && !answer.failed && !answer.foods.length);
-
-  /*
-   * The pictures of the rest of the list, fetched before anybody points at one,
-   * or the panel stands empty for as long as the file takes. Not on a phone,
-   * where pressing a dish opens its page instead.
-   */
-  const pictures = showing.map((food) => pictureOf(drawingOf(food))).join(" ");
-  useEffect(() => {
-    if (!pictures || !window.matchMedia("(hover: hover)").matches) return;
-    for (const src of pictures.split(" ")) {
-      const picture = new Image();
-      picture.fetchPriority = "low";
-      picture.src = src;
-    }
-  }, [pictures]);
-
-  /** Pointing at a dish shows it, once the pointer has settled. */
-  const pointing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(pointing.current), []);
+  /** The answer being pointed at, which its dish on the table picks up. */
+  const [lit, setLit] = useState<number | null>(null);
 
   return (
-    <section className="wrap grid grid-cols-[minmax(0,1fr)] gap-x-14 lg:grid-cols-2 lg:grid-rows-[1fr_repeat(4,auto)_1fr] lg:pt-2">
-      <div className="pt-3 lg:row-start-2 lg:pt-0">{children}</div>
+    <section className="table-top">
+      <div className="table-words mx-auto max-w-[860px] px-5 md:w-[58vw] md:px-0">
+        {children}
 
-      <div className="mt-6 lg:row-start-3 lg:mt-7">
-        <div className="relative">
+        <div className="relative mx-auto mt-7 max-w-[540px]">
           <svg
             aria-hidden
-            className="pointer-events-none absolute top-[21px] left-[18px] h-5 w-5 text-soft"
+            className="pointer-events-none absolute top-[19px] left-[22px] h-5 w-5 text-soft"
             fill="none"
             stroke="currentColor"
             strokeLinecap="round"
-            strokeWidth="2.4"
+            strokeWidth="2"
             viewBox="0 0 24 24"
           >
             <circle cx="10.5" cy="10.5" r="7" />
@@ -160,7 +121,7 @@ export function FoodSearch({
           <input
             aria-label="Search Asian dishes"
             autoComplete="off"
-            className="h-[62px] w-full scroll-mt-20 rounded-[12px] border-2 border-fore bg-page pt-1 pr-4 pl-[50px] text-[20px] placeholder:text-soft focus:border-accent"
+            className="h-[58px] w-full scroll-mt-[84px] rounded-full bg-panel pr-6 pl-[54px] text-[18px] shadow-[var(--lift)] placeholder:text-soft"
             enterKeyHint="search"
             id={inputId}
             onChange={(event) => ask(event.target.value, "typed")}
@@ -174,9 +135,62 @@ export function FoodSearch({
             ref={box}
             type="search"
           />
+
+          {/* Polite, and on the wrapper rather than each dish: a screen reader
+              should hear the answer once it settles, not every keystroke. */}
+          <div aria-live="polite">
+            {searching ? (
+              <div className="answers">
+                {answer?.failed ? (
+                  <p className="px-4 py-3.5 text-soft">
+                    Search is not answering. Try again shortly.
+                  </p>
+                ) : missing ? (
+                  <p className="px-4 py-3.5">
+                    No dish by that name.
+                    <span className="block text-soft">
+                      In the app you can photograph the plate instead.
+                    </span>
+                  </p>
+                ) : (
+                  <ul aria-busy={pending} className="tabular-nums">
+                    {pending
+                      ? Array.from({ length: ROWS }, (_, row) => (
+                          <li aria-hidden className="flex h-[60px] items-center gap-3.5 px-3" key={row}>
+                            <span className="h-10 w-10 rounded-full bg-page" />
+                            <span className="h-3 w-2/5 rounded-full bg-page" />
+                          </li>
+                        ))
+                      : found.map((food, rank) => (
+                          <li key={food.slug}>
+                            <Link
+                              className="flex h-[60px] items-center gap-2 rounded-[20px] px-2 outline-offset-[-2px] hover:bg-page focus-visible:bg-page"
+                              href={`/food/${food.slug}`}
+                              onBlur={() => setLit(null)}
+                              onClick={() => followed(food.slug, rank, found.length)}
+                              onFocus={() => setLit(rank)}
+                              onPointerEnter={() => setLit(rank)}
+                              onPointerLeave={() => setLit(null)}
+                            >
+                              <DishPhoto className="h-[54px] w-[54px] shrink-0" food={food} sizes="54px" thumb />
+                              <span className="min-w-0 flex-1 leading-snug">
+                                <b className="block truncate font-[550]">{names[rank]}</b>
+                                <span className="block truncate text-[15px] text-soft">
+                                  {shortPortion(food)}
+                                </span>
+                              </span>
+                              <span className="shrink-0 pr-2">{printed(food.kcal)} kcal</span>
+                            </Link>
+                          </li>
+                        ))}
+                  </ul>
+                )}
+              </div>
+            ) : null}
+          </div>
         </div>
 
-        <div className="mt-2.5 flex justify-between gap-6 text-[16px] text-soft">
+        <div className="mx-auto mt-3.5 flex max-w-[540px] justify-between gap-6 px-5 text-[15px] text-soft">
           <p className="min-w-0 truncate">
             Try{" "}
             {suggestions.map((name, position) => (
@@ -210,90 +224,26 @@ export function FoodSearch({
               : `${COUNT_FORMATTER.format(searchCount)} ${searchCount === 1 ? "search" : "searches"} so far`}
           </label>
         </div>
+
+        <div className="mt-6 flex justify-center">{stores}</div>
       </div>
 
       {missing ? (
-        <div className="mt-6 flex h-[min(104vw,430px)] flex-col rounded-[28px] bg-panel max-lg:order-1 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)]">
-          <DishArt className="dish-shadow min-h-0 flex-1 p-[12%]" food="empty-plate" />
-          <p className="p-5 text-[21px] font-[620] lg:p-9">
-            No dish by that name.
-            <span className="block text-[18px] font-[450] text-soft">
-              In the app you can photograph the plate instead.
-            </span>
-          </p>
-        </div>
+        <EmptyTable />
       ) : (
-        <DishPanel
-          className={`mt-6 h-[min(104vw,430px)] lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)] ${
-            searching ? "max-lg:order-1" : ""
-          }`}
-          food={last}
-          priority
-          settle={panel.settle}
-        >
-          <div className="mt-4 flex justify-between gap-6 text-[17px] @lg:mt-6 @lg:text-[18px]">
-            <p className="min-w-0 truncate font-[620]">
-              {plainName(last.name)}
-              <span className="font-[450] text-soft">, {portionOf(last)}</span>
-            </p>
-            <p className="hidden shrink-0 text-soft @xl:block">
-              {macrosOf(last)
-                .map((macro) => `${macro.grams} g ${macro.label.toLowerCase()}`)
-                .join(", ")}
-            </p>
-          </div>
-        </DishPanel>
+        <RoundTable
+          answers={laid.answers}
+          foods={laid.foods}
+          key={laid.id}
+          lit={laid.answers ? lit : null}
+          onFollow={followed}
+          opensOn={
+            laid.answers
+              ? 0
+              : Math.max(0, laid.foods.findIndex((food) => food.slug === OPENS_ON[region]))
+          }
+        />
       )}
-
-      {/* Polite, and on the wrapper rather than each dish: a screen reader
-          should hear the answer once it settles, not every keystroke. As tall
-          as five answers whatever is in it, so nothing below it moves. */}
-      <div aria-live="polite" className="mt-3 h-[230px] lg:row-start-4 lg:-mx-4">
-        {answer?.failed ? (
-          <p className="p-4 text-soft">Search is not answering. Try again shortly.</p>
-        ) : missing ? (
-          <p className="p-4 text-soft">Nothing found for that.</p>
-        ) : (
-          <ul aria-busy={pending}>
-            {pending
-              ? Array.from({ length: ROWS }, (_, row) => (
-                  <li aria-hidden className="flex h-[46px] items-center px-4" key={row}>
-                    <span className="h-3 w-2/5 rounded bg-panel" />
-                  </li>
-                ))
-              : showing.map((food, rank) => (
-                  <li key={food.slug}>
-                    <Link
-                      className={`grid h-[46px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-[12px] px-4 pt-1 tabular-nums ${
-                        rank === index ? "tint" : ""
-                      }`}
-                      href={`/food/${food.slug}`}
-                      onClick={() => followed(food.slug, rank, showing.length)}
-                      onFocus={() => show(rank)}
-                      onPointerEnter={(event) => {
-                        if (event.pointerType !== "mouse") return;
-                        clearTimeout(pointing.current);
-                        pointing.current = setTimeout(() => show(rank), POINT_MS);
-                      }}
-                      onPointerLeave={() => clearTimeout(pointing.current)}
-                      style={rank === index ? tintOf(food) : undefined}
-                    >
-                      <span className="truncate font-[600]">
-                        {names[rank]}
-                        <span className="ml-2.5 font-[450] text-soft">{shortPortion(food)}</span>
-                      </span>
-                      <span className="font-[640]">
-                        {printed(food.kcal)}
-                        <span className="sr-only"> kcal</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="mt-4 max-lg:order-2 lg:row-start-5">{stores}</div>
     </section>
   );
 }
