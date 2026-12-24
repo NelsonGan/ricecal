@@ -1,11 +1,12 @@
 """Crockery, and the things that go on it. Everything here is built out of `kit.py`."""
 
 import math
+from contextlib import contextmanager
 
 import numpy as np
 
 import kit as k
-from kit import TAU, between, blend, linear, material, pick, put, slab, soften
+from kit import TAU, between, blend, linear, material, pick, put, slab
 
 # ---------------------------------------------------------------- crockery
 
@@ -32,30 +33,101 @@ def glaze(name):
 
 # The plate a dip bowl is standing on, so that it can stand clear of the rim.
 _under = None
+# How much higher the crockery is than where food goes in it, by the distance from
+# its middle: `(distances, heights)`.
+_climb = None
+# The inside of a bowl, the same way, for what lies at the bottom of one.
+_inside = None
+# The dip bowls: where, and how wide. What is in one is not on the plate.
+_dips = []
 
 
 def clear():
     """For a new dish: nothing is on the table yet."""
-    global _under
-    _under = None
+    global _under, _climb, _inside
+    _under = _climb = _inside = None
+    _dips.clear()
+
+
+def settle():
+    """
+    Lays the food in its crockery. A recipe is written as if a plate were flat; a
+    plate is not, and it would come up through an egg at its edge and hide it. So
+    everything on the slope is raised by as much as the plate has risen there.
+    """
+    if not _climb:
+        return
+    height = lambda px, py: np.interp(np.hypot(px, py), *_climb)
+    dipped = lambda px, py: any(math.hypot(px - x, py - y) < r for x, y, r in _dips)
+    k.lift_all(k.loose(), height, dipped)
+
+
+@contextmanager
+def over(height, gap=0.0):
+    """What is put down in here lies on something of that height, and bends to it."""
+    before = {obj.name for obj in k.loose()}
+    yield
+    rise = np.vectorize(lambda px, py: height(px, py) + gap, otypes=[float])
+    k.lift_all([obj for obj in k.loose() if obj.name not in before], rise)
+
+
+@contextmanager
+def atop(gap=0.05):
+    """What is put down in here lies on the food there already, and takes its shape."""
+    before = k.loose()
+    names = {obj.name for obj in before}
+    yield
+    k.lay([obj for obj in k.loose() if obj.name not in names], before, gap)
+
+
+def heap(z=0.0):
+    """How high the food there already comes, and `z` where that is lower."""
+    top = k.top_of(k.loose())
+    return lambda px, py: max(z, top(px, py) or z)
+
+
+def peak(z, x, y, r):
+    """The highest of it within `r`, for what is to lie clear of all of it."""
+    return max(height(z, x + r * u * math.cos(a), y + r * u * math.sin(a)) for u in (0, 0.5, 1) for a in np.linspace(0, TAU, 16, endpoint=False))
+
+
+def floor(px, py):
+    """How high the inside of the bowl is there."""
+    return float(np.interp(math.hypot(px, py), *_inside))
+
+
+def pile(places, sizes, z=0.0):
+    """How high the middle of each ball is, dropped in that order on a floor of `z`."""
+    lie = []
+    for index, ((x, y), r) in enumerate(zip(places, sizes)):
+        high = height(z, x, y) + r
+        for j in range(index):
+            far = math.hypot(x - places[j][0], y - places[j][1])
+            if far < r + sizes[j]:
+                high = max(high, lie[j] + math.sqrt((r + sizes[j]) ** 2 - far**2))
+        lie.append(high)
+    return lie
 
 
 def _rounded(profile, count=70):
     return k.curve_through(profile, count)
 
 
+@k.fixed
 def plate(r=13.0, colour="white", band=None, deep=1.0, width=0.32):
     """A dinner plate. Returns how high its well is, for what stands in it."""
     h = 1.9 * deep
     k.rim(r, h)
     inside = [(0.0, 0.42), (r * 0.42, 0.42), (r * 0.62, 0.5), (r * 0.71, 0.92 * deep), (r * 0.8, 1.32 * deep), (r * 0.93, h * 0.9), (r - 0.06, h)]
     outside = [(r + 0.06, h - 0.14), (r * 0.94, h * 0.72), (r * 0.72, 0.6 * deep), (r * 0.56, 0.16), (r * 0.52, 0.0)]
-    put(k.lathe(np.vstack([_rounded(inside, 80), _rounded(outside, 40)]), glaze(colour), 220, wobble=0.0016))
+    inside = _rounded(inside, 80)
+    put(k.lathe(np.vstack([inside, _rounded(outside, 40)]), glaze(colour), 220, wobble=0.0016))
     if band:
         for at, wide, tone in band if isinstance(band, list) else [(0.955, width, band)]:
             _ring(r * at, wide, lambda q: np.interp(q, [r * 0.8, r * 0.93, r], [1.32 * deep, h * 0.9, h]) + 0.012, tone)
-    global _under
-    _under = lambda px, py: float(np.interp(math.hypot(px, py), [0, r * 0.62, r * 0.71, r * 0.8, r * 0.93, r], [0.42, 0.5, 0.92 * deep, 1.32 * deep, h * 0.9, h]))
+    global _under, _climb
+    _climb = inside[:, 0], inside[:, 1] - inside[0, 1]
+    _under = lambda px, py: float(np.interp(math.hypot(px, py), inside[:, 0], inside[:, 1]))
     return _under
 
 
@@ -74,6 +146,7 @@ def _ring(radius, wide, height, colour):
     put(k.mesh(verts, faces, material(colour, rough=0.2, coat=0.6)))
 
 
+@k.fixed
 def bowl(r=9.6, h=7.0, colour="white", band=None, inside=None, foot=0.48, fill=0.72):
     """A bowl. Returns the height its soup comes to and how wide it is there."""
     k.rim(r, h)
@@ -91,9 +164,13 @@ def bowl(r=9.6, h=7.0, colour="white", band=None, inside=None, foot=0.48, fill=0
             _ring(q - 0.02, thick, lambda s, q=q, z=z: z + (s - q) * 3.0 + 0.02, tone)
     if band:
         _ring(r - 0.16, 0.26, lambda s: h + 0.012, band)
+    global _climb, _inside
+    _climb = inner[:, 0], np.maximum(0.0, inner[:, 1] - level)
+    _inside = inner[:, 0], inner[:, 1]
     return level, wide
 
 
+@k.fixed
 def pot(r=9.4, h=6.4, colour="clay", fill=0.78):
     """A stone or clay pot, thick in the wall, with two ears."""
     k.rim(r + 0.6, h)
@@ -104,11 +181,15 @@ def pot(r=9.4, h=6.4, colour="clay", fill=0.78):
     for side in (-1, 1):
         path = [(side * (r - 0.1), -2.0, h * 0.72), (side * (r + 1.5), -1.3, h * 0.74), (side * (r + 1.75), 0, h * 0.75), (side * (r + 1.5), 1.3, h * 0.74), (side * (r - 0.1), 2.0, h * 0.72)]
         put(k.tube(k.curve_through(path, 30), 0.62, glaze(colour), 18))
+    global _climb
+    _climb = [0.0, r - wall - 0.15, r - wall], [0.0, 0.0, h * (1 - fill)]
     return h * fill, r - wall
 
 
+@k.fixed
 def saucer_bowl(x, y, z, r=2.7, colour="white", sauce="#7a2a12", rough=0.08):
     """The little dish of something that comes with something else."""
+    _dips.append((x, y, r))
     h = 1.5
     inner = [(0.0, 0.3), (r * 0.6, 0.36), (r * 0.9, h * 0.8), (r - 0.08, h)]
     outer = [(r, h - 0.1), (r * 0.9, h * 0.6), (r * 0.6, 0.0)]
@@ -126,6 +207,7 @@ def saucer_bowl(x, y, z, r=2.7, colour="white", sauce="#7a2a12", rough=0.08):
 # ---------------------------------------------------------------- wet things
 
 
+@k.fixed
 def liquid(r, z0, colour, second=None, rough=0.05, x=0.0, y=0.0, z=0.0, ripple=0.11, scale=0.35, alpha=1.0, sss=0.0, around=()):
     """
     The top of a broth or a sauce. It is never quite flat: it climbs the bowl, and
@@ -298,6 +380,7 @@ def noodles(r, h=1.8, z=0.42, colour="#ecc766", thick=0.13, bundles=26, each=7, 
 # ---------------------------------------------------------------- eggs
 
 
+@k.whole
 def egg(x=0.0, y=0.0, z=0.0, turn=0.0, tip=(0, 0), size=1.0, yolk="#e8720a", soft=True, tea=False):
     """Half a boiled egg, cut side up."""
     n, rings = 96, 30
@@ -332,7 +415,7 @@ def egg(x=0.0, y=0.0, z=0.0, turn=0.0, tip=(0, 0), size=1.0, yolk="#e8720a", sof
     core, skin = np.array(linear(yolk)), np.array(linear(blend(yolk, "#ffc64a", 0.6)))
     n, rings = 72, 22
     offset = k.rng.uniform(-9, 9, 2)
-    verts.append((0.0, 0.0, 0.11))
+    verts.append((0.0, 0.0, 0.125))
     colours.append(core)
     for i in range(1, rings + 1):
         t = i / rings
@@ -507,6 +590,7 @@ def cucumber(x, y, z, turn=0.0, tip=(0, 0), r=2.0, thick=0.34):
             bean.matrix_world = obj.matrix_world @ k.Matrix.Translation((q * math.cos(a), q * math.sin(a), thick / 2)) @ k.Matrix.Rotation(a, 4, "Z") @ k.Matrix.Diagonal((0.13, 0.055, 0.03, 1))
 
 
+@k.whole
 def lime(x, y, z, turn=0.0, tip=(0, 0), r=2.1, colour="#8fae3a", rind="#4f7f2a"):
     """Half of one, cut side up."""
     n, rings = 160, 46
@@ -542,6 +626,7 @@ def lime(x, y, z, turn=0.0, tip=(0, 0), r=2.1, colour="#8fae3a", rind="#4f7f2a")
 
 def prawn(x, y, z, turn=0.0, size=1.0, tip=(0, 0), colour="#e8612c"):
     """Shelled to the tail and curled by the heat."""
+    z = peak(z, x, y, 2.6 * size) if callable(z) else z
     n, seg = 90, 24
     t = np.linspace(0, 1, n)
     a = -0.55 + t * 4.15
@@ -549,7 +634,8 @@ def prawn(x, y, z, turn=0.0, size=1.0, tip=(0, 0), colour="#e8612c"):
     path = np.column_stack([r * np.cos(a), r * np.sin(a), 0.1 * np.sin(t * math.pi)])
     fat = 0.98 * np.clip(np.sin(np.clip(t * 1.02 + 0.1, 0, 1) * math.pi) ** 0.5, 0, 1) * (1 - 0.5 * t) + 0.12
     ridge = np.abs(np.sin(t * math.pi * 6.2)) ** 0.5
-    fat = fat * (0.9 + 0.12 * ridge)
+    # Round where the head was: cut square, it looks like half a prawn.
+    fat = fat * (0.9 + 0.12 * ridge) * np.sqrt(np.clip(1 - (1 - np.clip(t / 0.09, 0, 1)) ** 2, 0.004, 1))
     white, coral = np.array(linear("#f7e3d2")), np.array(linear(colour))
     verts, colours = [], []
     along = np.gradient(path, axis=0)
@@ -671,6 +757,7 @@ def tofu_puffs(places, z, size=1.35):
         put(k.mesh(cube, faces, mat), px, py, h + size * 0.55, between(0, 90), (between(-10, 10), between(-10, 10)))
 
 
+@k.fixed
 def banana_leaf(r=11.6, z=0.5, turn=20.0, colour="#3f7a2f", bed=None):
     """A round cut from the leaf: one rib, and the fine ribs that run off it."""
     n, rings = 200, 60
@@ -930,7 +1017,7 @@ def fish(x, y, z, turn=0.0, size=1.0, colour="#8a4d1c", dark="#3f1b07", slashes=
 # ---------------------------------------------------------------- vegetables
 
 
-def greens(x, y, z, r=4.0, leaves=13, stalks=16, colour="#2c5a1e", stalk="#8fb35a", turn=0.0, squash=0.7):
+def greens(x, y, z, r=4.0, leaves=13, stalks=16, colour="#2c5a1e", stalk="#8fb35a", turn=0.0, squash=0.7, size=1.0):
     """Kangkung out of the wok: slack leaves, hollow stalks, everything shining."""
     a = math.radians(turn)
     c, s = math.cos(a), math.sin(a)
@@ -939,13 +1026,26 @@ def greens(x, y, z, r=4.0, leaves=13, stalks=16, colour="#2c5a1e", stalk="#8fb35
         px, py = between(-0.7, 0.7) * r, between(-0.6, 0.6) * r * squash
         lie = turn + between(-28, 28)
         q = math.radians(lie)
-        long = between(3.0, 6.0)
-        sag = between(-0.8, 0.8)
+        long = between(3.0, 6.0) * size
+        sag = between(-0.8, 0.8) * size
         path = [(x + c * px - s * py + u * long * math.cos(q) - sag * math.sin(u * math.pi) * math.sin(q), y + s * px + c * py + u * long * math.sin(q) + sag * math.sin(u * math.pi) * math.cos(q), z + 0.35 + 0.075 * index + 0.2 * math.sin(u * 3 + index)) for u in np.linspace(-0.5, 0.5, 14)]
         put(k.tube(path, between(0.17, 0.27), pipe, 12))
     for index in range(leaves):
         px, py = between(-0.85, 0.7) * r, between(-0.8, 0.8) * r * squash
-        leaf(between(4.0, 6.0), between(1.5, 2.3), pick([colour, blend(colour, "#4f8a2c", 0.45), blend(colour, "#0f2a0c", 0.35)]), x + c * px - s * py, y + s * px + c * py, z + 0.7 + 0.09 * index, turn + between(-70, 70) + (180 if k.rng.uniform() < 0.35 else 0), (between(-26, 26), between(-12, 10)), curl=between(-0.9, 0.5), fold=between(-0.4, 0.5), veins=7, wilt=0.42, rough=0.36, coat=0.45, quilt=0.35)
+        leaf(between(4.0, 6.0) * size, between(1.5, 2.3) * size, pick([colour, blend(colour, "#4f8a2c", 0.45), blend(colour, "#0f2a0c", 0.35)]), x + c * px - s * py, y + s * px + c * py, z + 0.7 + 0.09 * index, turn + between(-70, 70) + (180 if k.rng.uniform() < 0.35 else 0), (between(-26, 26), between(-12, 10)), curl=between(-0.9, 0.5), fold=between(-0.4, 0.5), veins=7, wilt=0.42, rough=0.36, coat=0.45, quilt=0.35)
+
+
+def lettuce(x, y, z, r=6.9, colour="#7fae3e"):
+    """One leaf of it, frilled all the way round."""
+    seed = between(-40, 40)
+    frill = lambda a: 0.62 * math.sin(a * 15 + 2.2 * math.sin(a * 3 + seed)) + 0.38 * math.sin(a * 26 + seed)
+    outline = []
+    for a in np.linspace(0, TAU, 480, endpoint=False):
+        q = r * (1 + 0.05 * k.fractal((math.cos(a) * 1.5 + seed, math.sin(a) * 1.5, 0), 1.0) + 0.02 * frill(a))
+        outline.append((q * math.cos(a), q * math.sin(a)))
+    lift = lambda px, py: 0.5 * max(0.0, (math.hypot(px, py) / r - 0.7) / 0.3) ** 1.3 * frill(math.atan2(py, px))
+    paint = lambda px, py, t: tone(tone("#dfe6a4", colour, (t - 0.62) / 0.3), "#4f8a2c", max(0.0, 0.5 * frill(math.atan2(py, px))) * (t > 0.8))
+    slab(put(k.sheet(outline, material("#ffffff", rough=0.38, sss=0.3, sss_scale=0.12, coat=0.35, paint=True), rings=30, lift=lift, paint=paint), x, y, z), 0.05)
 
 
 def bokchoy(x, y, z, turn=0.0, size=1.0):
@@ -1016,6 +1116,7 @@ def onion(places, z, colour="#8a2f5c", r=1.3):
         put(k.tube(path, 0.12, material("#ffffff", rough=0.2, sss=0.5, sss_scale=0.15, coat=0.8, paint=True), 10, paint=colours, flat=1.5, caps=False), px, py, height(z, px, py) + 0.2, between(0, 360), (between(-12, 12), between(-12, 12)))
 
 
+@k.whole
 def tomato(x, y, z, turn=0.0, r=1.7, tip=(0, 0), colour="#c42a14"):
     """Cut across, wet, with its seeds."""
     n, rings = 130, 40
@@ -1035,7 +1136,7 @@ def tomato(x, y, z, turn=0.0, r=1.7, tip=(0, 0), colour="#c42a14"):
                 fall = (i - (rings - 12)) / 12 * math.pi / 2
                 verts.append((r * math.cos(fall) * math.cos(a), r * math.cos(fall) * math.sin(a), -r * 0.8 * math.sin(fall)))
                 colours.append(tone(colour, "#8a1206", 0.35))
-    faces = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [tuple(v + 1 for v in f) for f in _grid(rings, n, True)]
+    faces = [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)] + [tuple(v + 1 for v in f) for f in _grid(rings, n, True)]
     body = put(k.mesh(verts, faces, material("#ffffff", rough=0.12, sss=0.5, sss_scale=0.3, coat=0.95, paint=True), paint=colours), x, y, z + r * 0.72, turn, tip)
     seed = k.mesh(*k.sphere(2), material("#e8c987", rough=0.3, coat=0.7))
     for index in range(lobes * 5):
@@ -1072,7 +1173,7 @@ def mushrooms(places, z, colour="#a87f58", size=1.0):
     for px, py in places:
         seed = between(-40, 40)
         data = k.sheet(outline, material("#ffffff", rough=0.3, sss=0.35, sss_scale=0.2, coat=0.6, paint=True), rings=12, lift=lambda x, y: 0.12 * k.fractal((x + seed, y, 0), 0.8), paint=lambda x, y, t: tone(tone("#e8d8bd", "#cfb68e", 0.5 + k.fractal((x * 2 + seed, y * 2, 0), 1.0)), blend(colour, "#4a2c14", 0.35), (t - 0.8) / 0.14 if y > -0.4 else (t - 0.9) / 0.1))
-        slab(put(data, px, py, height(z, px, py) + 0.3, between(0, 360), (between(-16, 16), between(-16, 16)), between(0.85, 1.12)), 0.24)
+        slab(put(data, px, py, height(z, px, py) + 0.42, between(0, 360), (between(-7, 7), between(-7, 7)), between(0.85, 1.12)), 0.24)
 
 
 # ---------------------------------------------------------------- cubes, cakes and dough
@@ -1135,6 +1236,7 @@ def siumai(x, y, z, r=1.95):
         put(roe, x + px, y + py, z + 2.93 - 0.2 * math.hypot(px, py), size=0.145)
 
 
+@k.fixed
 def steamer(r=10.4, h=3.6, liner=True):
     """Bamboo, bound with a strip of itself. Returns the height of its floor."""
     k.rim(r, h)
@@ -1295,7 +1397,8 @@ def bonito(places, z, colour="#c58a68"):
 def drizzle(points, z, colour, r=0.17, second=None):
     """Sauce out of a bottle, in one go."""
     path = k.curve_through([(px, py, height(z, px, py) + r * 0.7) for px, py in points], len(points) * 14)
-    size = [r * (1 + 0.25 * k.fractal((i * 0.12, r * 9, 0), 1.0)) for i in range(len(path))]
+    ends = np.sqrt(np.clip(np.minimum(np.arange(len(path)), np.arange(len(path))[::-1]) / 9, 0.02, 1))
+    size = [r * (1 + 0.25 * k.fractal((i * 0.12, r * 9, 0), 1.0)) * end for i, end in enumerate(ends)]
     put(k.tube(path, size, material(colour, rough=0.14, sss=0.25, sss_scale=0.15, coat=0.9, vary=(second, 1.0) if second else None), 14, flat=0.62))
 
 
@@ -1314,7 +1417,7 @@ def flatbread(x, y, z, r=8.6, kind="roti", turn=0.0, squash=1.0, colour=None, cu
     burnt = blend(colour, "#4a1c05", 0.75)
     for i in range(1, rings + 1):
         t = i / rings
-        for a in np.linspace(0, TAU, n, endpoint=False):
+        for j, a in enumerate(np.linspace(0, TAU, n, endpoint=False)):
             edge = 1 + 0.045 * k.fractal((math.cos(a) * 1.4 + o[0], math.sin(a) * 1.4 + o[1], 0), 1.0) + 0.012 * k.fractal((math.cos(a) * 7 + o[0], math.sin(a) * 7, 0), 1.0)
             px, py = r * t * edge * math.cos(a), r * t * edge * math.sin(a) * squash
             big = k.fractal((px * 0.28 + o[0], py * 0.28 + o[1], 0), 1.0)
@@ -1344,20 +1447,19 @@ def flatbread(x, y, z, r=8.6, kind="roti", turn=0.0, squash=1.0, colour=None, cu
             if flecks:
                 shade = tone(shade, flecks, (k.fractal((px * 1.9 + o[1], py * 1.9 + o[0], 5), 1.0, 2) - 0.34) / 0.06)
             if cut:
-                middle = (math.floor(a / TAU * cut) + 0.5) * TAU / cut
+                middle = (j * cut // n + 0.5) * TAU / cut
                 px, py = px + gap * math.cos(middle), py + gap * math.sin(middle) * squash
             verts.append((px, py, max(0.03, zed)))
             colours.append(shade)
-    faces = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [tuple(v + 1 for v in f) for f in _grid(rings, n, True)]
+    faces = [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)] + [tuple(v + 1 for v in f) for f in _grid(rings, n, True)]
     if cut:
-        slice_of = lambda v: math.floor((v - 1) % n / n * cut)
+        slice_of = lambda v: (v - 1) % n * cut // n
         faces = [face for face in faces if 0 not in face and len({slice_of(v) for v in face}) == 1]
     put(k.mesh(verts, faces, material("#ffffff", rough=0.46, sss=0.12, sss_scale=0.3, coat=0.28 if kind in ("roti", "naan") else 0.15, coat_rough=0.3, paint=True, bump=("noise", 5.0, 0.04)), paint=colours), x, y, z, turn)
 
 
 def dosa(x, y, z, turn=0.0, long=25.0, r=2.5, colour="#d08a30"):
     """Rolled up, crisp as paper, and longer than the plate."""
-    seed = between(-40, 40)
 
     def paint(u, a, big, fine):
         ring = 0.5 + 0.5 * math.sin(u * 46 + 3 * big + a * 0.7)
@@ -1429,7 +1531,6 @@ def loaf(x, y, z, turn=0.0, long=22.0, r=3.4, colour="#b8691e", gap=0.0):
 
 def slab_of(x, y, z, w, l, h, colour, crust=None, turn=0.0, rough=0.5, coat=0.1, layers=None, tip=(0, 0), soft=0.05, bump=("noise", 3.0, 0.05), vary=None):
     """A cut block: toast, cake, kuih. `layers` colour it from the bottom up."""
-    n = 26
     verts, colours, faces = [], [], []
     seed = between(-40, 40)
     outline = _around(120, w / 2, l / 2, 9.0, 0.02, seed)
@@ -1598,7 +1699,7 @@ def snow(r, z, h=5.0, colour="#f4f9fb", x=0.0, y=0.0):
         for a in np.linspace(0, TAU, n, endpoint=False):
             px, py = r * t * math.cos(a), r * t * math.sin(a)
             verts.append((px, py, h * (1 - t**2.0) + 0.55 * k.fractal((px * 0.5 + o[0], py * 0.5 + o[1], 0), 1.0) + 0.24 * k.fractal((px * 2.2 + o[1], py * 2.2, 1), 1.0)))
-    faces = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [tuple(v + 1 for v in f) for f in _grid(rings, n, True)]
+    faces = [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)] + [tuple(v + 1 for v in f) for f in _grid(rings, n, True)]
     put(k.mesh(verts, faces, material(colour, rough=0.4, sss=0.7, sss_scale=0.6, coat=0.35, bump=[("noise", 6.0, 0.09), ("cells", 9.0, 0.05)])), x, y, z)
     shard = k.lump((0.16, 0.12, 0.07), material("#ffffff", rough=0.15, sss=0.4, coat=0.8), rough=0.5, level=2)
     top = lambda px, py: z + h * (1 - (min(1.0, math.hypot(px - x, py - y) / r)) ** 2.0) + 0.1
@@ -1633,11 +1734,12 @@ def fruit(x, y, z, r=4.0, colour="#e8791a", second=None, squash=1.0, stem=True, 
         q = math.hypot(vert.co.x, vert.co.y) / r
         if vert.co.z > 0 and q < 0.35:
             vert.co.z -= r * 0.13 * math.exp(-((q / 0.13) ** 2))
-    put(data, x, y, z + r * high)
+    whole = put(data, x, y, z + r * high)
     if stem:
         put(k.tube([(0, 0, 0), (0.15, 0.1, 0.8), (0.55, 0.3, 1.5)], [0.22, 0.15, 0.18], material("#5a3c1c", rough=0.7), 10), x, y, z + r * high * 1.78)
     if foliage:
-        leaf(r * 0.95, r * 0.42, "#3d7430", x + 0.3, y + 0.2, z + r * high * 1.9, 28, (0, -6), curl=-0.6, fold=0.4)
+        k.lay([leaf(r * 0.95, r * 0.42, "#3d7430", x + 0.3, y + 0.2, z + r * high * 1.9, 28, (0, -6), curl=-0.6, fold=0.4)], [whole], 0.08)
+    return whole
 
 
 def packet(w=15.0, l=20.0, colour="#c8331c", band="#f2e6cc", mark="#e2a33c"):
@@ -1672,7 +1774,8 @@ def can(r=6.6, h=7.0, colour="#c8331c"):
     metal = material("#d6d8da", rough=0.24, metal=1.0, bump=("noise", 9.0, 0.004))
     put(k.lathe(np.array([(0, h - 0.7), (r * 0.7, h - 0.7), (r * 0.74, h - 0.85), (r * 0.8, h - 0.85), (r * 0.84, h - 0.1), (r * 0.88, h), (r * 0.92, h - 0.1), (r * 0.93, h - 0.5)]), metal, 200))
     put(k.lathe(np.array([(r * 0.93, h - 0.45), (r, h - 1.7), (r, 0)]), material(blend(colour, "#000000", 0.12), rough=0.3, coat=0.6), 200))
-    put(k.sheet([(px * 1.5, py * 1.15) for px, py in _around(80, 1, 1)], material("#c4c6c9", rough=0.3, metal=1.0), rings=4), 0, r * 0.36, h - 0.66)
+    # Scored, for the tab to push in.
+    put(k.tube([(1.5 * math.cos(a), 1.2 * math.sin(a), 0) for a in np.linspace(0, TAU, 90)], 0.09, metal, 10, flat=0.7, caps=False), 0, r * 0.36, h - 0.7)
     tab = [(px, py) for px, py in _around(80, 1.05, 1.9, 2.6)]
     ring = k.curve_through([(*p, 0) for p in tab] + [(*tab[0], 0)], 90)
     put(k.tube(ring, 0.2, metal, 12, flat=0.6, caps=False), 0, -0.9, h - 0.4)
@@ -1731,7 +1834,7 @@ def bottle(x, y, z, turn=0.0, body="#3a190a", cap="#c8331c", label="#f2e6cc", ma
         for b in np.linspace(0, TAU, n, endpoint=False):
             u, v = 1.75 * i / rings * math.cos(b), 1.75 * i / rings * math.sin(b)
             verts.append((-half * 0.29 + u, (r + 0.06) * math.sin(v / r), (r + 0.06) * math.cos(v / r)))
-    faces = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [tuple(v + 1 for v in g) for g in _grid(rings, n, True)]
+    faces = [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)] + [tuple(v + 1 for v in g) for g in _grid(rings, n, True)]
     put(k.mesh(verts, faces, material(mark, rough=0.5, coat=0.1))).matrix_world = k.Matrix.Translation((x, y, z + r)) @ k.Matrix.Rotation(a, 4, "Z")
 
 

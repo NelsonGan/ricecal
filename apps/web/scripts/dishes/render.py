@@ -75,6 +75,7 @@ def shoot(name, folder):
     kit.studio(across / 0.8, PIXELS, SAMPLES)
     food.clear()
     draw()
+    food.settle()
     kit.compose(across)
     raw = os.path.join(folder, f"{name}.png")
     kit.shoot(raw)
@@ -86,6 +87,7 @@ def shoot_plate(folder):
     for name, draw in [("empty", None), *recipes.PLATE.items()]:
         kit.reseed(f"plate {name}")
         scene = kit.studio(recipes.PLATE_ACROSS / 0.8, PIXELS, SAMPLES)
+        food.clear()
         well = recipes.empty_plate()
         crockery = [thing for thing in scene.objects if thing.type == "MESH"]
         kit.compose(recipes.PLATE_ACROSS, fill=0.9)
@@ -93,6 +95,7 @@ def shoot_plate(folder):
             for thing in crockery:
                 thing.is_shadow_catcher = True
             draw(well)
+            food.settle()
         raw = os.path.join(folder, f"plate-{name}.png")
         kit.shoot(raw)
         save(finish(Image.open(raw), 0.9 if draw else 0.56), 1000, 78, f"plate/{name}.webp")

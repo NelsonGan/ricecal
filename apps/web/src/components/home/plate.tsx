@@ -13,9 +13,9 @@ import { bakedFoods } from "@/lib/food";
 const PLATE: Omit<PlateItem, "grams" | "kcal">[] = [
   { line: 0.315, middle: [0.417, 0.467], name: "Rice", picture: "rice", served: true, side: "left", slug: "nasi-putih-sesenduk", unit: "scoop" },
   { line: 0.3, middle: [0.643, 0.337], name: "Fried chicken", picture: "chicken", served: true, side: "right", slug: "ayam-goreng-paha-bawah", unit: "drumstick" },
-  { line: 0.345, middle: [0.6, 0.713], name: "Fried egg", picture: "egg", served: true, side: "right", slug: "fried-egg-chinese-style", unit: "egg" },
-  { line: 0.3, middle: [0.343, 0.707], name: "Kangkung", picture: "greens", served: true, side: "left", slug: "kangkung-goreng", unit: "serving" },
-  { line: 0.355, middle: [0.41, 0.24], name: "Prawns", picture: "prawns", served: false, side: "left", slug: "udang-goreng", unit: "serving" },
+  { line: 0.328, middle: [0.613, 0.707], name: "Fried egg", picture: "egg", served: true, side: "right", slug: "fried-egg-chinese-style", unit: "egg" },
+  { line: 0.29, middle: [0.313, 0.687], name: "Kangkung", picture: "greens", served: true, side: "left", slug: "kangkung-goreng", unit: "serving" },
+  { line: 0.297, middle: [0.335, 0.215], name: "Prawns", picture: "prawns", served: false, side: "left", slug: "udang-goreng", unit: "serving" },
   { line: 0.235, middle: [0.74, 0.53], name: "Rendang", picture: "rendang", served: true, side: "right", slug: "rendang-padang", unit: "serving" },
 ];
 

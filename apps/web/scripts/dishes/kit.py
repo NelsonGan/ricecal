@@ -8,11 +8,13 @@ of tea beside a plate of rice is the size it would be on a table.
 `recipes.py` puts these together into dishes and `render.py` photographs them.
 """
 
+import functools
 import math
 
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 TAU = math.tau
 rng = np.random.default_rng(1)
@@ -200,6 +202,10 @@ def material(
 
 def add(obj):
     bpy.context.scene.collection.objects.link(obj)
+    if _fixing:
+        _fixed.add(obj.name)
+    if _group:
+        _whole[obj.name] = _group
     return obj
 
 
@@ -229,12 +235,6 @@ def put(data, x=0.0, y=0.0, z=0.0, turn=0.0, tip=(0.0, 0.0), size=1.0):
         @ Matrix.Rotation(math.radians(tip[1]), 4, "Y")
         @ Matrix.Diagonal((*scale, 1))
     )
-    return obj
-
-
-def soften(obj, levels=2):
-    obj.modifiers.new("s", "SUBSURF").render_levels = levels
-    obj.modifiers["s"].levels = 0
     return obj
 
 
@@ -341,7 +341,7 @@ def sheet(outline, mat, rings=8, lift=None, paint=None, thick=0.0):
     """A flat thing cut to an outline `[(x, y)]` round the origin, then bent."""
     outline = np.asarray(outline, float)
     n = len(outline)
-    verts, colours, uv = [np.zeros(3)], [], [(0.0, 0.0)]
+    verts, colours = [np.zeros(3)], []
     for ring in range(1, rings + 1):
         t = ring / rings
         for p in outline * t:
@@ -403,6 +403,194 @@ def spread(count, radius, gap=0.0, x=0.0, y=0.0, squash=1.0, tries=14):
     return placed
 
 
+def off(places, x, y, r):
+    """Those of them further than `r` from there."""
+    return [p for p in places if math.hypot(p[0] - x, p[1] - y) > r]
+
+
+def apart(places, gap, radius=None, clear=()):
+    """
+    Pushes places away from each other until no two are nearer than `gap`, inside
+    a round of `radius`. `clear` is what else to keep off, as `(x, y, how far)`.
+    """
+    p = np.array(places, float)
+    for _ in range(600):
+        still = True
+        for i in range(len(p)):
+            for j in range(i):
+                away = p[i] - p[j]
+                far = np.hypot(*away)
+                if far < gap - 1e-3:
+                    push = (away / far if far > 1e-6 else np.array([1.0, 0.0])) * (gap - far) / 2
+                    p[i], p[j], still = p[i] + push, p[j] - push, False
+            for x, y, room in clear:
+                away = p[i] - (x, y)
+                far = np.hypot(*away)
+                if far < room - 1e-3:
+                    p[i], still = np.array((x, y)) + away / max(far, 1e-6) * room, False
+            if radius and np.hypot(*p[i]) > radius:
+                p[i] *= radius / np.hypot(*p[i])
+        if still:
+            break
+    return [tuple(map(float, q)) for q in p]
+
+
+# ---------------------------------------------------------------- lying on things
+
+
+# What a dish stands in, which the food gives way to: the crockery and the soup.
+_fixed = set()
+_fixing = 0
+# The parts of what goes up in one piece, by name.
+_whole = {}
+_group = None
+
+
+def whole(build):
+    """Marks what a function makes as one solid thing, which stays level on a slope."""
+
+    @functools.wraps(build)
+    def built(*args, **options):
+        global _group
+        outside, _group = _group, _group or object()
+        try:
+            return build(*args, **options)
+        finally:
+            _group = outside
+
+    return built
+
+
+def fixed(build):
+    """Marks what a function puts on the table as something that does not give."""
+
+    @functools.wraps(build)
+    def built(*args, **options):
+        global _fixing
+        _fixing += 1
+        try:
+            return build(*args, **options)
+        finally:
+            _fixing -= 1
+
+    return built
+
+
+def loose():
+    """Everything on the table that is food."""
+    bpy.context.view_layer.update()
+    return [obj for obj in bpy.context.scene.objects if obj.type in ("MESH", "CURVE") and obj.name != "floor" and obj.name not in _fixed]
+
+
+def lift(obj, height, still=lambda px, py: False):
+    """
+    Raises a thing by `height(x, y)`, which takes arrays. A crumb goes up whole.
+    Anything bigger bends, each part of it going up by the height under that part,
+    so from above it has not moved. `still` is where a thing is left alone.
+    """
+    if obj.type == "CURVE":
+        for spline in obj.data.splines:
+            points = np.empty(len(spline.points) * 4)
+            spline.points.foreach_get("co", points)
+            points = points.reshape(-1, 4)
+            if not still(*points[:, :2].mean(axis=0)):
+                points[:, 2] += height(points[:, 0], points[:, 1])
+                spline.points.foreach_set("co", points.ravel())
+        return
+    data, matrix = obj.data, np.array(obj.matrix_world)
+    local = np.empty(len(data.vertices) * 3)
+    data.vertices.foreach_get("co", local)
+    local = local.reshape(-1, 3)
+    world = local @ matrix[:3, :3].T + matrix[:3, 3]
+    middle = (world.min(axis=0) + world.max(axis=0)) / 2
+    if still(*middle[:2]):
+        return
+    if np.ptp(world, axis=0).max() < 1.2:
+        obj.matrix_world = Matrix.Translation((0, 0, float(height(middle[:1], middle[1:2])[0]))) @ obj.matrix_world
+        return
+    rise = height(world[:, 0], world[:, 1])
+    if np.abs(rise).max() < 1e-3:
+        return
+    if data.users > 1:
+        obj.data = data = data.copy()
+    local += np.outer(rise, np.linalg.inv(matrix[:3, :3]) @ (0, 0, 1))
+    data.vertices.foreach_set("co", local.ravel())
+    data.update()
+
+
+def lift_all(things, height, still=lambda px, py: False):
+    """`lift`, for a lot of things, with whatever is `whole` raised as one."""
+    solid = {}
+    for obj in things:
+        if obj.name in _whole:
+            solid.setdefault(_whole[obj.name], []).append(obj)
+        else:
+            lift(obj, height, still)
+    for parts in solid.values():
+        corners = np.array([obj.matrix_world @ Vector(corner) for obj in parts for corner in obj.bound_box])
+        x, y = ((corners.min(axis=0) + corners.max(axis=0)) / 2)[:2]
+        if not still(x, y):
+            up = Matrix.Translation((0, 0, float(height(np.array([x]), np.array([y]))[0])))
+            for obj in parts:
+                obj.matrix_world = up @ obj.matrix_world
+
+
+def top_of(things):
+    """How high some things come, as `height(x, y)`. It is None beside them."""
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    corners, faces, count = [], [], 0
+    for obj in things:
+        shown = obj.evaluated_get(graph)
+        data = shown.to_mesh()
+        data.calc_loop_triangles()
+        local = np.empty(len(data.vertices) * 3)
+        data.vertices.foreach_get("co", local)
+        three = np.empty(len(data.loop_triangles) * 3, int)
+        data.loop_triangles.foreach_get("vertices", three)
+        matrix = np.array(obj.matrix_world)
+        corners.append(local.reshape(-1, 3) @ matrix[:3, :3].T + matrix[:3, 3])
+        faces.append(three.reshape(-1, 3) + count)
+        count += len(data.vertices)
+        shown.to_mesh_clear()
+    if not count:
+        return lambda x, y: None
+    tree = BVHTree.FromPolygons(np.vstack(corners).tolist(), np.vstack(faces).tolist(), all_triangles=True)
+
+    def height(x, y):
+        hit = tree.ray_cast(Vector((x, y, 1e3)), Vector((0, 0, -1)))[0]
+        return hit and hit.z
+
+    return height
+
+
+def lay(things, on, gap=0.05, slope=0.8):
+    """
+    Lays thin things, one after another, on what is there and on each other: no
+    part of one is left inside anything. Where one is held up it comes down again
+    no steeper than `slope`, as a leaf does and a cloth would not.
+    """
+    tops = [top_of(on)]
+    for obj in things:
+        if obj.data.users > 1:
+            obj.data = obj.data.copy()
+        matrix = np.array(obj.matrix_world)
+        local = np.empty(len(obj.data.vertices) * 3)
+        obj.data.vertices.foreach_get("co", local)
+        local = local.reshape(-1, 3)
+        at = local @ matrix[:3, :3].T + matrix[:3, 3]
+        under = np.array([max((h for h in (top(x, y) for top in tops) if h is not None), default=-1e9) for x, y, _ in at])
+        rise = np.maximum(0, under + gap - at[:, 2])
+        held = np.flatnonzero(rise)
+        held = held[:: len(held) // 600 + 1]
+        for i in held:
+            rise = np.maximum(rise, rise[i] - slope * np.hypot(*(at[:, :2] - at[i, :2]).T))
+        local += np.outer(rise, np.linalg.inv(matrix[:3, :3]) @ (0, 0, 1))
+        obj.data.vertices.foreach_set("co", local.ravel())
+        obj.data.update()
+        tops.append(top_of([obj]))
+
+
 # ---------------------------------------------------------------- the studio
 
 
@@ -430,6 +618,8 @@ def studio(width=32.0, pixels=1000, samples=192, tilt=0.0):
     _materials.clear()
     _ball = {}
     _rims.clear()
+    _fixed.clear()
+    _whole.clear()
 
     scene = bpy.context.scene
     prefs = bpy.context.preferences.addons["cycles"].preferences

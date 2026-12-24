@@ -9,7 +9,7 @@ import numpy as np
 
 import food as f
 import kit as k
-from kit import between, blend
+from kit import between
 
 DISHES = {}
 
@@ -29,6 +29,18 @@ def ring(count, r, start=0.0, sweep=360.0, x=0.0, y=0.0):
         a = start + sweep * i / count
         out.append((x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a)), a))
     return out
+
+
+def soft_corners(corners, step=0.2, passes=8):
+    """An outline with straight sides, and its corners taken off."""
+    path = []
+    for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
+        count = max(1, round(math.hypot(bx - ax, by - ay) / step))
+        path += [(ax + (bx - ax) * i / count, ay + (by - ay) * i / count) for i in range(count)]
+    path = np.array(path)
+    for _ in range(passes):
+        path = (np.roll(path, 1, 0) + 2 * path + np.roll(path, -1, 0)) / 4
+    return [tuple(p) for p in path]
 
 
 GREEN, BLUE, RED = "#2f6f66", "#2b5f8f", "#a8321c"
@@ -71,8 +83,8 @@ def _():
 def _():
     bed, w = on_plate(band=GREEN, leaf=True)
     f.rice(4.8, h=3.3, x=-1.4, y=1.6, z=w)
-    for x, y in ((-7.2, 1.2), (-6.7, -2.0)):
-        f.cucumber(x, y, w + 0.3, tip=(4, -10))
+    for x, y in ((-7.6, 1.3), (-6.9, -2.2)):
+        f.cucumber(x, y, w + 0.3, tip=(4, -4))
     f.egg(5.2, 4.8, w, turn=60, size=1.05)
     f.chunks(k.spread(9, 3.1, x=0.6, y=-4.8, squash=0.7), w, (1.75, 1.4, 1.2), "#4a1f0b", "#241006", crust=("#8a5a2c", 2.4, 0.6, 0.72))
     f.sauce(2.6, 2.0, *SAMBAL, x=6.4, y=-1.0, z=w, h=1.1, seeds="#c98444")
@@ -178,12 +190,12 @@ def _():
     bed, w = on_plate(11.6, "yellow")
     f.noodles(8.2, 2.5, z=w, colour="#c9691c", second="#9c3f0c", thick=0.17, bundles=54, each=6, rough=0.22)
     top = lambda x, y: w + 2.0 * (1 - (math.hypot(x, y) / 9) ** 2)
-    f.tofu_puffs([(-4.4, 2.8), (3.8, -3.6), (-1.6, -5.4)], top, 0.95)
-    f.prawn(3.4, 3.6, top(3.4, 3.6), turn=10, size=1.0)
+    f.tofu_puffs([(-4.8, 1.8), (3.8, -3.6), (-1.6, -5.4)], top, 0.95)
     f.egg(-0.4, 0.6, top(0, 0) - 0.2, turn=20, size=1.0)
     f.tomato(-5.6, -1.6, top(-5.6, -1.6) - 0.3, r=1.35, tip=(6, -10))
     f.lime(7.0, -0.6, w + 0.2, r=1.7, tip=(4, 8))
-    f.greens(0.4, 4.9, top(0.4, 4.9) - 0.3, r=2.0, leaves=4, stalks=4)
+    f.greens(-1.4, 5.3, top(-1.4, 5.3) + 0.3, r=1.7, leaves=5, stalks=5, turn=-8, size=0.84)
+    f.prawn(3.8, 3.2, f.heap(w), turn=10, size=1.0)
     f.shallots(k.spread(30, 3.0, x=2.0, y=-1.0), lambda x, y: top(x, y) + 0.2)
 
 
@@ -194,8 +206,8 @@ def _():
     for x, y, t in ((-3.4, 3.4, 60), (0.6, 4.4, 10), (4.4, 2.2, -40)):
         f.prawn(x, y, z, turn=t, size=1.12)
     f.slices("belly", f.fan(4, -3.2, -3.0, 40, 1.2), z - 0.1, w=2.2, h=4.0, thick=0.3)
-    f.egg(3.6, -3.4, z - 0.8, turn=-30)
-    f.greens(5.4, -0.4, z - 0.1, r=2.0, leaves=4, stalks=5, turn=70)
+    f.egg(2.8, -4.6, z - 0.3, turn=-24)
+    f.greens(6.0, -0.8, z - 0.1, r=1.6, leaves=4, stalks=5, turn=80, size=0.62)
     f.shallots(k.spread(34, 1.9, x=0.2, y=-0.4), z + 1.0)
 
 
@@ -210,7 +222,7 @@ def _():
         f.put(k.tube([(x - 2.1 * math.cos(a), y - 2.1 * math.sin(a), level + 0.7), (x - 3.4 * math.cos(a), y - 3.4 * math.sin(a), level + 0.9)], [0.62, 0.7], f.material("#e9dcc0", rough=0.45, vary=("#c9a878", 1.0)), 18))
     for x, y in ((4.4, -2.8), (3.0, -4.6), (-3.6, -4.6)):
         f.put(k.lump((0.85, 0.7, 0.62), f.material("#ecd9b0", rough=0.3, sss=0.5, coat=0.6), rough=0.1, level=4), x, y, level + 0.2)
-    f.mushrooms([(4.8, 0.2), (0.6, 4.6)], level + 0.1, "#6a4426")
+    f.mushrooms([(6.6, -0.4), (0.9, 6.3)], level + 0.1, "#6a4426")
     f.coriander(0.4, 0.4, level + 1.0, size=0.95)
 
 
@@ -227,7 +239,6 @@ def _():
 
 @dish("kaya-toast", 27.0)
 def _():
-    k.studio  # three things, no tray
     for x, y, t in ((-7.2, 5.0, 7), (-6.8, -1.6, 3)):
         f.slab_of(x, y, 0.1, 9.8, 5.2, 0.7, "#b8742c", crust="#6a320c", turn=t, bump=("noise", 5.0, 0.06))
         f.slab_of(x + 0.2, y - 0.25, 0.78, 9.4, 4.9, 0.28, "#8a9a3a", turn=t, coat=0.7, rough=0.22, bump=("noise", 1.6, 0.12), vary=None)
@@ -269,13 +280,16 @@ def _():
 def _():
     bed, w = on_plate(11.8, "sand")
     top = f.rice(7.2, h=3.0, x=-0.4, y=0.2, z=w, tones=("#b8702a", "#a55d1e", "#c98a3c", "#8f4a16"), cover=3.6)
-    f.beans(k.spread(12, 6), lambda x, y: top(x, y) - 0.1, colour="#4f8a34", length=1.0, r=0.2, spread=180)
-    f.chilli_rings(k.spread(9, 5.8), lambda x, y: top(x, y))
-    f.fried_egg(-0.6, 0.8, w + 2.7, r=4.0, turn=40)
-    f.cucumber(7.6, 2.4, w + 0.3, tip=(4, 10))
-    f.cucumber(7.4, -0.6, w + 0.5, tip=(-4, 12))
+    # Beside the egg: what is under it comes through.
+    beside = lambda places: k.off(places, -0.6, 0.8, 4.9)
+    f.beans(beside(k.spread(22, 6.4)), lambda x, y: top(x, y) - 0.1, colour="#4f8a34", length=1.0, r=0.2, spread=180)
+    f.chilli_rings(beside(k.spread(16, 6.4)), lambda x, y: top(x, y))
+    with f.over(top, 0.3):
+        f.fried_egg(-0.6, 0.8, 0, r=4.0, turn=40)
+    f.cucumber(8.1, 2.4, w + 0.3, tip=(4, 4))
+    f.cucumber(7.8, -0.8, w + 0.5, tip=(-4, 4))
     f.tomato(6.2, -3.8, w + 0.2, r=1.5, tip=(-6, 8))
-    f.shallots(k.spread(46, 2.6, x=-1.8, y=-4.4), lambda x, y: top(x, y))
+    f.shallots(beside(k.spread(60, 2.6, x=-1.8, y=-5.0)), lambda x, y: top(x, y))
     crackers = [(-7.4, 4.4, 30), (-5.0, 7.0, 80)]
     for x, y, t in crackers:
         f.put(k.sheet(f._around(80, 2.7, 2.1, 2.2, 0.16, x), f.material("#f1dcae", rough=0.45, sss=0.4, coat=0.2, vary=("#dcb878", 0.8), bump=[("cells", 2.6, 0.12)]), rings=14, lift=lambda px, py: 0.5 * math.sin(px * 1.2) * math.cos(py * 1.5) + 0.7), x, y, w + 0.8, t, (12, 8))
@@ -287,9 +301,11 @@ def _():
     f.liquid(r, z, "#3a1706", "#5a2a0c", scale=0.6, ripple=0.2)
     f.chunks(k.spread(15, 6.0), z + 0.1, (2.1, 1.7, 1.45), "#5c2a11", "#2f1507", crust=("#a8743a", 2.6, 0.54, 0.68), coat=0.7)
     f.chunks(k.spread(5, 3.4), z + 1.7, (1.9, 1.5, 1.3), "#602d12", "#331808", crust=("#a8743a", 2.6, 0.54, 0.68), coat=0.7)
-    for x, y, t in ((1.0, 1.6, 40), (-1.6, -0.6, 200), (0.6, -2.6, -60)):
-        f.leaf(4.0, 1.4, "#2f5f22", x, y, z + 3.0, t, (6, -6), curl=0.5, fold=0.4)
-    f.chilli_rings(k.spread(7, 3.6), z + 2.8)
+    with f.atop():
+        for x, y, t in ((1.0, 1.6, 40), (-1.6, -0.6, 200), (0.6, -2.6, -60)):
+            f.leaf(4.0, 1.4, "#2f5f22", x, y, z + 3.0, t, (6, -6), curl=0.5, fold=0.4)
+    heap = f.heap(z)
+    f.chilli_rings(k.spread(7, 3.6), lambda x, y: heap(x, y) + 0.1)
 
 
 @dish("sate-ayam", 24.4)
@@ -308,12 +324,12 @@ def _():
 def _():
     bed, w = on_plate(11.8, "celadon")
     f.greens(-4.4, 3.6, w, r=3.2, leaves=8, stalks=8, turn=30)
-    f.beans(k.spread(12, 2.6, x=-5.8, y=-2.4), w, turn=70, spread=16)
+    f.beans(k.spread(10, 1.6, x=-6.6, y=-0.4), w, turn=70, spread=14)
     f.sprouts(k.spread(34, 2.8, x=3.6, y=5.2), w)
     f.tofu_puffs([(6.6, 1.0), (5.4, -1.6), (7.6, -1.0)], w, 1.15)
-    f.cubes([(1.6, -6.4), (3.8, -5.6), (-0.6, -7.0)], w, 1.1, "#f1f0dc", second="#dfe3bd", rough=0.45, coat=0.2)
-    f.egg(6.0, -5.0, w, turn=-40)
-    for x, y in ((-3.8, -5.8), (-5.4, -4.6)):
+    f.cubes([(0.8, -6.8), (3.0, -6.4), (-1.5, -7.2)], w, 1.1, "#f1f0dc", second="#dfe3bd", rough=0.45, coat=0.2)
+    f.egg(6.3, -4.9, w, turn=-40)
+    for x, y in ((-4.2, -6.1), (-6.2, -5.0)):
         f.cucumber(x, y, w + 0.3, r=1.7, tip=(0, 12))
     f.sauce(5.2, 4.2, "#a8662c", "#7a4216", x=-0.2, y=0.2, z=w + 0.7, h=1.5, lumpy=0.4, scale=0.8)
     f.peanuts(k.spread(13, 2.8), w + 1.9, skin=0.1)
@@ -325,7 +341,7 @@ def _():
     z, r = soup("#c98f1c", "#dfae3c", glaze="white", band=GREEN, around=[(-3.6, 2.8, 2.2), (3.4, 3.0, 2.0)], oil=300, oil_colour="#d9901c", alpha=0.94)
     f.noodles(5.6, 1.8, z=z - 0.9, colour="#f3ecd6", thick=0.085, bundles=26, each=9, x=0.4, y=-0.6, dip=0.8, heap=False)
     f.shreds(k.spread(46, 2.1, x=3.6, y=2.4), z + 0.2, "#ead6b4", 2.6, 0.17, limp=0.5, rough=0.45, coat=0.25)
-    f.egg(-3.8, 2.9, z - 0.9, turn=140)
+    f.egg(-4.2, 3.2, z - 0.6, turn=140)
     f.sprouts(k.spread(20, 2.0, x=-3.8, y=-2.8), z + 0.2)
     f.lime(4.6, -3.6, z - 0.5, r=1.6)
     f.shallots(k.spread(34, 1.8, x=0.8, y=-0.6), z + 1.0)
@@ -367,11 +383,11 @@ def _():
     top = lambda x, y: w + 1.9 * (1 - (math.hypot(x, y) / 9.6) ** 2)
     for x, y, t in ((-3.6, 3.0, 40), (2.4, 4.2, -40), (-1.4, -3.6, 200)):
         f.prawn(x, y, top(x, y), turn=t, size=1.15)
-    f.sprouts(k.spread(34, 2.5, x=6.6, y=-4.6), lambda x, y: bed(x, y) + 0.1)
+    f.sprouts(k.spread(34, 2.5, x=6.6, y=-4.6), w + 0.1)
     f.lime(6.6, 3.6, w + 0.2, r=1.9, tip=(-4, 6))
     f.beans(k.spread(12, 6.0), top, colour="#4a7f2c", length=2.8, r=0.13, spread=180)
-    f.chunks(k.spread(60, 1.7, x=-7.4, y=-4.4), bed, (0.34, 0.28, 0.24), "#c08a4a", "#8a5a26", rough=0.5, coat=0.1)
-    f.chunks(k.spread(46, 1.1, x=-4.0, y=-8.2), bed, (0.17, 0.13, 0.08), "#a8200c", "#6a1206", rough=0.5, coat=0.1)
+    f.chunks(k.spread(60, 1.7, x=-7.4, y=-4.4), w, (0.34, 0.28, 0.24), "#c08a4a", "#8a5a26", rough=0.5, coat=0.1)
+    f.chunks(k.spread(46, 1.1, x=-4.0, y=-8.2), w, (0.17, 0.13, 0.08), "#a8200c", "#6a1206", rough=0.5, coat=0.1)
     f.cubes(k.spread(8, 5.0), lambda x, y: top(x, y) - 0.1, 0.6, "#d9a050", second="#b8742a", rough=0.5, coat=0.15)
 
 
@@ -382,9 +398,9 @@ def _():
     for x, y, t in ((-3.4, 3.2, 50), (3.0, 3.4, -20), (0.6, -3.8, 170)):
         f.prawn(x, y, z, turn=t, size=1.25)
     f.mushrooms([(-5.4, -1.2), (5.4, -0.4), (-2.8, -4.8), (4.2, -4.2)], z + 0.1, "#c9a878", 1.1)
-    f.tomato(-1.0, 6.0, z - 0.6, r=1.35)
+    f.tomato(-0.2, 6.7, z - 0.6, r=1.35)
     f.beans([(-0.4, 0.6), (1.0, -0.4)], z + 0.2, colour="#c9cf8a", length=4.6, r=0.42, turn=-35, spread=10)
-    for x, y, t in ((5.0, 1.8, 60), (-6.4, 1.8, 200), (2.4, -6.4, -20)):
+    for x, y, t in ((5.0, 1.8, 60), (-7.6, -2.8, -48), (2.4, -6.4, -20)):
         f.leaf(3.2, 1.6, "#2f6524", x, y, z + 0.4, t, (4, 4), curl=0.2, fold=0.3, coat=0.7)
     f.chilli_rings(k.spread(12, 5.6), z + 0.1)
     f.coriander(-0.6, 0.6, z + 0.9, size=1.15)
@@ -432,13 +448,16 @@ def _():
 @dish("basil-pork-rice", 23.4)
 def _():
     bed, w = on_plate(11.7, "pink")
-    f.rice(5.2, h=3.2, x=-3.6, y=2.4, z=w)
+    mound = f.rice(5.2, h=3.2, x=-3.6, y=2.4, z=w)
     f.chunks(k.spread(80, 4.8, x=3.0, y=-1.8), lambda x, y: w + 0.9 * (1 - (math.hypot(x - 3, y + 1.8) / 5.2) ** 2), (0.85, 0.62, 0.5), "#7a4320", "#4a240e", rough=0.32, uneven=0.4)
-    for x, y in k.spread(12, 4.2, x=3.0, y=-1.8):
-        f.leaf(2.9, 1.5, "#2a5a1e", x, y, w + 1.5, between(0, 360), (between(-20, 20), between(-20, 20)), curl=between(-0.6, 0.6), wilt=0.4, coat=0.5)
-    f.shreds(k.spread(12, 4.0, x=3.0, y=-1.8), w + 1.8, "#c8240f", 1.8, 0.2)
-    f.beans(k.spread(9, 4.0, x=3.0, y=-1.8), w + 1.3, length=1.4, r=0.24, spread=180)
-    f.fried_egg(-4.0, 3.0, w + 2.8, r=3.9, turn=70, crisp=1.25)
+    with f.atop():
+        for x, y in k.spread(12, 4.2, x=3.0, y=-1.8):
+            f.leaf(2.9, 1.5, "#2a5a1e", x, y, w + 1.5, between(0, 360), (between(-20, 20), between(-20, 20)), curl=between(-0.6, 0.6), wilt=0.4, coat=0.5)
+    heap = f.heap(w)
+    f.shreds(k.spread(12, 4.0, x=3.0, y=-1.8), heap, "#c8240f", 1.8, 0.2)
+    f.beans(k.spread(9, 4.0, x=3.0, y=-1.8), heap, length=1.4, r=0.24, spread=180)
+    with f.over(mound, 0.3):
+        f.fried_egg(-4.0, 3.0, 0, r=3.9, turn=70, crisp=1.25)
 
 
 @dish("beef-curry", 19.4)
@@ -502,7 +521,7 @@ def _():
         return f.tone(f.tone("#a85a24", "#6f3010", 0.5 + heat), "#1f0c05", 0.7 * bars + 0.7 * max(0.0, t - 0.86) / 0.14)
 
     chop = k.curve_through([(-5.0, 0.4, 0), (-3.6, 2.7, 0), (0.0, 3.1, 0), (3.8, 2.4, 0), (5.2, 0.4, 0), (3.8, -2.0, 0), (0.4, -2.7, 0), (-3.4, -2.2, 0), (-5.0, 0.4, 0)], 130)[:-1, :2]
-    obj = f.slab(f.put(k.sheet(chop, f.material("#ffffff", rough=0.3, coat=0.6, paint=True, bump=[("noise", 2.4, 0.1), ("noise", 8.0, 0.03)]), rings=40, lift=lambda x, y: 0.25 * k.fractal((x * 0.4, y * 0.4, 1), 1.0), paint=paint), 2.2, -3.4, w + 1.0, 14), 1.1)
+    f.slab(f.put(k.sheet(chop, f.material("#ffffff", rough=0.3, coat=0.6, paint=True, bump=[("noise", 2.4, 0.1), ("noise", 8.0, 0.03)]), rings=40, lift=lambda x, y: 0.25 * k.fractal((x * 0.4, y * 0.4, 1), 1.0), paint=paint), 2.2, -3.4, w + 1.0, 14), 1.1)
     f.fried_egg(4.8, 4.0, w + 0.3, r=3.4, turn=10)
     f.shreds(k.spread(50, 1.9, x=-6.2, y=-4.0), w + 0.2, "#e67a24", 2.6, 0.12)
     f.shreds(k.spread(40, 1.9, x=-6.4, y=-4.2), w + 0.4, "#f3efe0", 2.6, 0.12)
@@ -545,9 +564,9 @@ def _():
     z, r = soup("#d0a468", "#e3c595", r=10.1, h=7.4, glaze="iron", inside="#a8321c", around=spots, oil=380, oil_colour="#c98a34", sss=0.3)
     f.noodles(6.6, 1.9, z=z - 1.0, colour="#efd68c", thick=0.14, bundles=36, each=8, wave=0.05, dip=0.9, y=-1.2, heap=False)
     f.slices("chashu", [(-4.8, 3.4, 20), (-4.4, -0.8, -16)], z + 0.1, w=6.0, h=5.6, thick=0.4, lean=5, power=2.0)
-    f.egg(3.5, 3.9, z - 0.9, turn=40, tea=True, size=1.08)
-    f.put(k.sheet(f._around(80, 2.6, 3.6, 9, 0.02, 3), f.material("#17231c", rough=0.42, coat=0.35, bump=[("noise", 5.0, 0.05), ("cells", 7.0, 0.03)]), rings=12, lift=lambda x, y: 0.12 * k.fractal((x, y, 0), 0.8)), 6.6, 0.6, z + 1.0, -14, (16, -24))
-    f.beans(k.spread(9, 1.7, x=2.8, y=-4.2), z + 0.2, colour="#b8874a", length=3.6, r=0.34, turn=-30, spread=12)
+    f.egg(2.9, 5.0, z - 0.7, turn=30, tea=True, size=1.08)
+    f.put(k.sheet(f._around(80, 2.6, 3.6, 9, 0.02, 3), f.material("#17231c", rough=0.42, coat=0.35, bump=[("noise", 5.0, 0.05), ("cells", 7.0, 0.03)]), rings=12, lift=lambda x, y: 0.12 * k.fractal((x, y, 0), 0.8)), 6.0, -1.2, z + 1.7, -14, (6, -12))
+    f.beans(k.spread(9, 1.6, x=-0.9, y=-5.6), z + 0.2, colour="#b8874a", length=3.6, r=0.34, turn=-30, spread=12)
     f.spring_onion(k.spread(54, 1.9, x=0.4, y=0.4), z + 1.1)
 
 
@@ -555,8 +574,8 @@ def _():
 def _():
     bed, w = on_plate(12.0, "indigo")
     f.rice(5.6, 7.2, h=2.7, x=-4.8, y=0.4, z=w)
-    f.sauce(7.0, 7.6, "#7a3f12", "#5a2a0a", x=4.4, y=-0.2, z=w, h=1.0, lumpy=0.22, scale=0.6, rough=0.12)
-    for x, y, s, c in ((6.8, 5.4, 1.1, "#d9641c"), (8.2, -3.0, 1.0, "#d9641c"), (3.8, -6.2, 1.2, "#dcb050"), (7.4, 0.8, 1.1, "#dcb050")):
+    f.sauce(5.9, 7.0, "#7a3f12", "#5a2a0a", x=3.6, y=-0.2, z=w, h=1.0, lumpy=0.16, scale=0.6, rough=0.12)
+    for x, y, s, c in ((5.8, 4.6, 1.1, "#d9641c"), (7.0, -2.8, 1.0, "#d9641c"), (3.8, -5.6, 1.2, "#dcb050"), (7.2, 0.9, 1.1, "#dcb050")):
         f.cubes([(x, y)], w + 0.2, s, c, rough=0.25, soft=0.5, tilt=26)
     f.cutlet(0.8, 0.6, w + 1.0, 76, w=11.4, l=5.8, cuts=7)
     f.shreds(k.spread(40, 1.3, x=-6.6, y=-7.0), w + 0.1, "#a81c2c", 1.6, 0.16, coat=0.8)
@@ -568,7 +587,7 @@ def _():
     f.rice(r * 0.94, stray=0, h=2.2, z=z - 0.4)
     f.slices("beef", [(x, y, between(0, 360)) for x, y in k.spread(26, 6.4)], lambda x, y: z + 1.5 * (1 - (math.hypot(x, y) / 9) ** 2), w=2.5, h=5.0, thick=0.16, lean=14, limp=1.1, power=2.2)
     f.onion(k.spread(11, 5.4), z + 2.0, "#e0c79a", 1.4)
-    f.put(k.lump((1.6, 1.55, 1.1), f.material("#f08a10", rough=0.08, sss=0.45, sss_scale=0.4, coat=1.0, vary=("#ffad30", 0.5)), rough=0.02, flat=0.4), 0.8, 0.9, z + 2.7)
+    f.put(k.lump((1.6, 1.55, 1.1), f.material("#f08a10", rough=0.08, sss=0.45, sss_scale=0.4, coat=1.0, vary=("#ffad30", 0.5)), rough=0.02, flat=0.4), 0.8, 0.9, z + 3.3)
     f.shreds(k.spread(46, 1.4, x=-4.2, y=-3.8), z + 1.3, "#d83a4c", 1.8, 0.11, coat=0.8)
     f.spring_onion(k.spread(38, 2.0, x=3.2, y=-3.2), z + 1.9)
 
@@ -594,7 +613,7 @@ def _():
 def _():
     z, r = soup("#8a5a26", "#a8763a", glaze="sand", around=[(-3.6, 3.0, 2.4), (4.0, 2.6, 1.8)], oil=120, oil_colour="#d9b46a", alpha=0.86)
     f.noodles(6.8, 2.2, z=z - 1.1, colour="#f6efdc", thick=0.29, bundles=18, each=4, dip=0.9, heap=False, loose=0.8)
-    f.egg(-3.6, 3.2, z - 0.8, turn=150, tea=True)
+    f.egg(-3.9, 3.6, z - 0.3, turn=150, tea=True)
     f.nuggets([(4.2, 2.8), (5.2, 0.4), (2.6, 4.6)], z + 0.1, (1.6, 1.3, 1.0), "#d9a24a", dark="#a8641c")
     f.put(k.sheet(f._around(80, 1.9, 3.2, 9, 0.02, 3), f.material("#17231c", rough=0.42, coat=0.35, bump=[("noise", 5.0, 0.05)]), rings=12), -5.6, -2.2, z + 0.9, 24, (0, 18))
     f.spring_onion(k.spread(48, 2.3, x=0.6, y=-1.6), z + 1.2)
@@ -604,10 +623,9 @@ def _():
 @dish("nigiri", 23.2)
 def _():
     bed, w = on_plate(11.6, "iron")
-    for i, (x, y) in enumerate(((-4.4, 4.4), (-4.0, 0.0), (-3.6, -4.4), (4.4, 3.0))):
+    for x, y in ((-4.4, 4.4), (-4.0, 0.0), (-3.6, -4.4), (4.4, 3.0)):
         f.nigiri(x, y, w, turn=8, long=8.0, wide=3.5)
     f.sauce(1.5, 1.2, "#8fae4a", "#6f8f34", x=6.6, y=-2.2, z=w, h=1.0, rough=0.5, coat=0.05, scale=2.4)
-    f.slices("belly", [], w)
     ginger = f.material("#eeb3a4", rough=0.2, sss=0.5, sss_scale=0.15, coat=0.8, vary=("#f6d8c8", 0.8))
     for x, y in k.spread(9, 1.4, x=3.8, y=-6.0):
         f.slab(f.put(k.sheet(f._around(50, 1.3, 0.8, 2.2, 0.25, x), ginger, rings=10, lift=lambda px, py: 0.4 * math.sin(px * 2.4) + 0.2 * py), x, y, w + between(0.2, 0.7), between(0, 360), (between(-30, 30), 0)), 0.06)
@@ -617,11 +635,10 @@ def _():
 def _():
     bed, w = on_plate(11.5, "celadon")
     grain = f._grain(f.material("#fbf8ee", rough=0.34, sss=0.5, sss_scale=0.18, coat=0.3), 0.36)
-    for cx, cy, turn in ((-4.0, 2.4, 6), (4.2, -1.0, -14)):
+    # One stands on its base and one on its point, so their slopes run side by side.
+    for cx, cy, turn in ((-3.0, -1.5, 0), (3.0, 1.9, 180)):
         a = math.radians(turn)
         inside = lambda px, py: max(-py - 3.0, 0.866 * px + 0.5 * py - 3.0, -0.866 * px + 0.5 * py - 3.0)
-        verts, faces = k.sphere(5)
-        body = [(v[0] * 4.4, v[1] * 4.4, v[2] * 1.5) for v in verts]
         f.put(k.lathe([(0.01, 2.3), (2.6, 2.3), (3.0, 1.2), (2.6, 0)], f.material("#f3eddc", rough=0.6, sss=0.3), 3), cx, cy, w, turn - 90)
         for _ in range(2600):
             px, py = between(-5.4, 5.4), between(-3.2, 6.2)
@@ -632,8 +649,7 @@ def _():
             f.put(grain, cx + math.cos(a) * px - math.sin(a) * py, cy + math.sin(a) * px + math.cos(a) * py, w + zed + between(-0.1, 0.08), between(0, 360), (between(-14, 14), between(-14, 14)))
         nori = f.material("#17231c", rough=0.45, coat=0.3, bump=[("noise", 5.0, 0.05), ("cells", 7.0, 0.03)])
         f.slab(f.put(k.sheet(f._around(80, 1.7, 2.1, 9, 0.02, 3), nori, rings=10), cx + 1.3 * math.sin(a), cy - 1.3 * math.cos(a), w + 2.72, turn), 0.06)
-    f.put(k.lump((1.1, 1.05, 0.7), f.material("#a8203a", rough=0.2, sss=0.4, coat=0.8, vary=("#7a1226", 1.0), bump=("noise", 2.4, 0.12)), rough=0.12), -3.4, -6.4, w + 0.5)
-    f.slices("chicken", [], w)
+    f.put(k.lump((1.1, 1.05, 0.7), f.material("#a8203a", rough=0.2, sss=0.4, coat=0.8, vary=("#7a1226", 1.0), bump=("noise", 2.4, 0.12)), rough=0.12), 6.4, -4.6, w + 0.5)
 
 
 # ---------------------------------------------------------------- Korea
@@ -650,13 +666,13 @@ def _():
         return k.spread(count, spread, x=reach * math.cos(a), y=reach * math.sin(a))
 
     f.shreds(wedge(100, 90), top, "#e8761c", 3.2, 0.13, turn=100, spread=50)
-    f.greens(*wedge(38, 1, 0.1)[0], level + 0.5, r=2.5, leaves=9, stalks=9, turn=38, colour="#27521c", stalk="#5f8a34")
+    f.greens(*wedge(38, 1, 0.1, 5.7)[0], level + 0.5, r=1.6, leaves=9, stalks=9, turn=128, colour="#27521c", stalk="#5f8a34", size=0.58)
     f.sprouts(wedge(-22, 36), top, 0.95)
     f.shreds(wedge(-82, 90), top, "#7aa84a", 3.0, 0.14, turn=-82, spread=50)
     f.shreds(wedge(-140, 80), top, "#6a4022", 2.8, 0.2, turn=-140, spread=60, limp=0.6)
     f.chunks(wedge(165, 34, 2.0), top, (0.9, 0.62, 0.42), "#6a351a", "#3d1a0a", rough=0.3)
-    f.fried_egg(0, 0.1, level + 1.5, r=3.5, turn=20, crisp=0.6)
-    f.sauce(1.7, 1.4, "#9c1808", "#6a0c04", x=2.4, y=-2.8, z=level + 1.7, h=0.9)
+    f.fried_egg(0, 0.1, f.peak(f.heap(level), 0, 0.1, 3.3), r=3.5, turn=20, crisp=0.6)
+    f.sauce(1.7, 1.4, "#9c1808", "#6a0c04", x=3.2, y=-3.6, z=level + 1.4, h=0.9)
     f.chunks(k.spread(80, 5.2), lambda x, y: top(x, y) + 0.6, (0.15, 0.09, 0.05), "#efe2b8", "#d9c48a", rough=0.5, coat=0.2)
 
 
@@ -665,15 +681,15 @@ def _():
     level, r = f.pot(9.2, 6.4, fill=0.82)
     f.liquid(r, level, "#a82508", "#c9461a", scale=0.4, around=[(-2.8, 2.0, 2.0), (2.8, 1.6, 2.0), (0.2, -2.6, 2.0)])
     f.oil(420, r * 0.95, level, colour="#a01c04")
-    f.slices("chicken", [], level)
-    slab_ = f.material("#f6eedb", rough=0.26, sss=0.6, sss_scale=0.5, coat=0.6, vary=("#ecd9b8", 0.6))
     for x, y, t in ((-3.0, 2.4, 20), (2.6, 2.0, -14), (0.0, -2.4, 6), (4.4, -2.0, 40)):
         f.slab_of(x, y, level - 0.35, 3.6, 2.7, 1.1, "#f6eedb", turn=t, coat=0.6, rough=0.26, soft=0.08, bump=("noise", 2.4, 0.03), tip=(4, 4))
-    for x, y in k.spread(12, 6.0):
-        f.leaf(between(2.8, 4.0), between(1.8, 2.6), "#c0401a", x, y, level + 0.3, between(0, 360), (between(-14, 14), between(-14, 14)), curl=between(-0.6, 0.6), wilt=0.6, second="#7a1606", coat=0.8, rough=0.2)
-    f.chunks([(-5.2, -1.6), (5.4, 1.2), (-1.4, 5.4)], level - 0.4, (1.5, 1.1, 0.8), "#a8603c", "#7a3c20")
-    f.spring_onion(k.spread(36, 5.0), level + 0.9)
-    f.chilli_rings(k.spread(6, 4.4), level + 0.8)
+    f.chunks([(-5.2, -1.6), (5.6, 1.4), (-0.4, 5.4)], level - 0.4, (1.5, 1.1, 0.8), "#a8603c", "#7a3c20")
+    with f.atop(0.06):
+        for x, y in k.spread(12, 5.0):
+            f.leaf(between(2.8, 4.0), between(1.8, 2.6), "#c0401a", x, y, level + 0.3, between(0, 360), (between(-14, 14), between(-14, 14)), curl=between(-0.6, 0.6), wilt=0.6, second="#7a1606", coat=0.8, rough=0.2)
+    heap = f.heap(level)
+    f.spring_onion(k.spread(36, 5.0), lambda x, y: heap(x, y) + 0.1)
+    f.chilli_rings(k.spread(6, 4.4), lambda x, y: heap(x, y) + 0.1)
 
 
 @dish("rice-cakes", 22.8)
@@ -683,11 +699,13 @@ def _():
     f.rice_cakes([(x, y, between(0, 180)) for x, y in k.spread(15, 5.8)], lambda x, y: w + 0.35, r=0.86, length=5.0)
     f.rice_cakes([(x, y, between(0, 180)) for x, y in k.spread(7, 3.2)], w + 1.7, r=0.86, length=5.0)
     cake = f.material("#c98a4a", rough=0.24, coat=0.8, sss=0.2, vary=("#b8501c", 0.8), bump=("noise", 3.0, 0.05))
-    for x, y in k.spread(6, 5.6):
-        f.slab(f.put(k.sheet([(0, 2.0), (-1.9, -1.2), (1.9, -1.2)] and f._around(60, 1.9, 1.5, 1.6, 0.06, x), cake, rings=10, lift=lambda px, py: 0.4 * math.sin(px * 1.3)), x, y, w + 1.9, between(0, 360), (between(-16, 16), between(-16, 16))), 0.3)
-    f.egg(4.6, 4.2, w + 0.5, turn=40)
-    f.spring_onion(k.spread(40, 6.0), w + 2.4)
-    f.chunks(k.spread(70, 6.4), w + 2.3, (0.15, 0.09, 0.05), "#efe2b8", "#d9c48a", rough=0.5, coat=0.2)
+    with f.atop(0.2):
+        for x, y in k.apart(k.spread(6, 5.4), 3.4, clear=[(5.7, 5.0, 4.6)]):
+            f.slab(f.put(k.sheet(f._around(60, 1.9, 1.5, 1.6, 0.06, x), cake, rings=10, lift=lambda px, py: 0.4 * math.sin(px * 1.3)), x, y, w + 1.9, between(0, 360), (between(-16, 16), between(-16, 16))), 0.3)
+    f.egg(5.7, 5.0, w + 0.8, turn=40)
+    heap = f.heap(w)
+    f.spring_onion(k.spread(40, 6.0), lambda x, y: heap(x, y) + 0.1)
+    f.chunks(k.spread(70, 6.4), heap, (0.15, 0.09, 0.05), "#efe2b8", "#d9c48a", rough=0.5, coat=0.2)
 
 
 @dish("glass-noodles", 23.2)
@@ -698,9 +716,11 @@ def _():
     f.shreds(k.spread(50, 6.8), top, "#e8761c", 3.0, 0.14)
     f.shreds(k.spread(26, 6.6), top, "#c8240f", 2.6, 0.17)
     f.greens(0.4, 0.4, w + 1.7, r=5.0, leaves=9, stalks=8, colour="#27521c", stalk="#5f8a34")
-    f.slices("beef", [(x, y, between(0, 360)) for x, y in k.spread(9, 5.4)], top, w=1.4, h=3.6, thick=0.2, lean=12, limp=0.7)
-    f.mushrooms(k.spread(5, 5.6), lambda x, y: top(x, y) + 0.3, "#6a4022", 0.9)
-    f.chunks(k.spread(90, 7.0), lambda x, y: top(x, y) + 0.5, (0.15, 0.09, 0.05), "#efe2b8", "#d9c48a", rough=0.5, coat=0.2)
+    spots = k.apart(k.spread(13, 5.8), 2.9, 6.9)
+    with f.atop(0.16):
+        f.slices("beef", [(x, y, between(0, 360)) for x, y in spots[:8]], top, w=1.4, h=3.6, thick=0.2, lean=12, limp=0.7)
+        f.mushrooms(spots[8:], lambda x, y: top(x, y) + 0.3, "#6a4022", 0.9)
+    f.chunks(k.spread(90, 7.0), f.heap(w), (0.15, 0.09, 0.05), "#efe2b8", "#d9c48a", rough=0.5, coat=0.2)
 
 
 @dish("grilled-pork-belly", 23.6)
@@ -712,7 +732,7 @@ def _():
         half = math.sqrt(max(0.0, 9.9**2 - x * x))
         f.put(k.tube([(x, -half, 0.72), (x, half, 0.72)], 0.24, f.glaze("clay"), 10))
     f.slices("strip", [(-4.6, 4.6, 80), (-3.8, 1.6, 84), (-4.4, -1.6, 78), (-3.6, -4.8, 82), (4.8, 5.0, 96)], 0.9, w=2.5, h=9.2, thick=0.5, lean=0, limp=0.25, coat=0.85)
-    f.greens(5.6, -0.4, 0.8, r=2.4, leaves=5, stalks=3, colour="#a83014", stalk="#d9b46a", turn=80)
+    f.greens(5.4, 0.0, 0.8, r=2.2, leaves=6, stalks=3, colour="#a83014", stalk="#d9b46a", turn=80, size=0.62)
     f.mushrooms([(3.2, -5.8), (5.6, -5.2)], 0.8, "#a87f58", 1.35)
     for x, y in ((0.6, 7.6), (2.0, 7.0), (1.0, 6.2), (7.8, 2.6)):
         f.put(k.lump((0.8, 0.62, 0.5), f.material("#e6c98a", rough=0.35, sss=0.4, coat=0.4, vary=("#b8823a", 1.0)), rough=0.1, level=4), x, y, 1.1)
@@ -734,24 +754,26 @@ def _():
 def _():
     z, r = soup("#3f1a07", "#5f2c0e", glaze="celadon", fill=0.62, around=[(-2.6, 2.4, 2.4), (2.8, 1.8, 2.4), (0.0, -3.0, 2.4)], oil=320, oil_colour="#b8742c")
     f.chunks([(-3.2, 2.8), (2.8, 2.6), (-0.4, -0.2), (-3.6, -2.4), (2.8, -2.6), (0.0, 5.0)], z - 0.5, (2.5, 2.0, 1.6), "#8a4a1c", "#4a2009", rough=0.24, coat=0.9, uneven=0.2)
-    for x, y, t in ((1.0, 3.4, 30), (-2.0, -4.2, 200), (4.6, 0.0, 100)):
-        f.leaf(4.0, 1.7, "#5a6430", x, y, z + 1.3, t, (6, 0), curl=0.3, coat=0.3)
+    with f.atop():
+        for x, y, t in ((1.0, 3.4, 30), (-2.0, -4.2, 200), (4.6, 0.0, 100)):
+            f.leaf(4.0, 1.7, "#5a6430", x, y, z + 1.3, t, (6, 0), curl=0.3, coat=0.3)
+    heap = f.heap(z)
     for x, y in ((0.8, 0.8), (-1.2, 2.6), (3.6, -0.6), (-4.6, 0.6)):
-        f.put(k.lump((0.75, 0.6, 0.5), f.material("#d9a85a", rough=0.3, sss=0.4, coat=0.7, vary=("#b0742c", 1.0)), rough=0.1, level=4), x, y, z + 1.5)
-    f.chunks(k.spread(26, 4.6), z + 1.6, (0.17, 0.17, 0.15), "#1a100a", "#0a0604", rough=0.5, coat=0.2)
+        f.put(k.lump((0.75, 0.6, 0.5), f.material("#d9a85a", rough=0.3, sss=0.4, coat=0.7, vary=("#b0742c", 1.0)), rough=0.1, level=4), x, y, heap(x, y) + 0.2)
+    f.chunks(k.spread(26, 4.6), heap, (0.17, 0.17, 0.15), "#1a100a", "#0a0604", rough=0.5, coat=0.2)
 
 
 @dish("sour-soup", 19.6)
 def _():
-    spots = [(-3.0, 2.6, 2.2), (3.0, 2.8, 1.6), (0.4, -3.0, 2.2)]
+    spots = [(-4.8, 1.2, 2.2), (3.6, 3.6, 1.6), (1.8, -4.4, 2.2)]
     z, r = soup("#b39a58", "#cdb97c", glaze="white", band=GREEN, around=spots, oil=160, oil_colour="#d9c07a", alpha=0.8)
-    f.chunks([(-3.2, 2.6), (0.6, -2.8), (-4.4, -1.8)], z - 0.8, (2.4, 1.8, 1.5), "#b08a68", "#7f5a40", rough=0.4, coat=0.5)
-    f.tomato(3.0, 3.0, z - 0.7, r=1.6)
-    f.tomato(5.0, -0.6, z - 0.7, r=1.45)
-    f.beans(k.spread(8, 4.6), z + 0.2, length=3.6, r=0.27, spread=180)
-    f.greens(-0.4, 3.0, z, r=2.2, leaves=6, stalks=5, turn=4)
-    f.chilli_rings([(1.8, 0.4)], z + 0.3)
-    f.beans([(4.0, -3.8)], z + 0.2, colour="#6f9a34", length=4.0, r=0.36, turn=40, spread=4)
+    f.chunks([(-5.0, 1.0), (1.8, -4.6), (-3.2, -4.6)], z - 0.8, (2.4, 1.8, 1.5), "#b08a68", "#7f5a40", rough=0.4, coat=0.5)
+    f.tomato(4.6, 3.8, z - 0.7, r=1.6)
+    f.tomato(6.0, 0.2, z - 0.7, r=1.45)
+    f.beans([(-0.8, -1.6), (0.6, -1.0), (2.0, -1.5)], z + 0.2, length=3.8, r=0.27, turn=16, spread=16)
+    f.greens(-0.4, 4.4, z, r=1.8, leaves=6, stalks=5, turn=4, size=0.8)
+    f.chilli_rings([(2.4, 0.9), (-2.2, 0.6)], z + 0.3)
+    f.beans([(5.2, -3.2)], z + 0.2, colour="#6f9a34", length=4.0, r=0.36, turn=50, spread=4)
 
 
 @dish("crispy-pork", 23.2)
@@ -759,9 +781,9 @@ def _():
     bed, w = on_plate(11.6, "blue")
     f.slices("belly", f.fan(6, -1.0, 4.0, 5, 2.3), w + 0.3, w=2.5, h=5.4, thick=0.9, lean=16, coat=0.7)
     f.slices("belly", f.fan(5, -2.6, -2.2, 3, 2.3), w + 0.3, w=2.5, h=5.4, thick=0.9, lean=16, coat=0.7)
-    z = f.saucer_bowl(5.8, -5.0, w, r=2.9, sauce="#3a1806")
-    f.onion([(5.6, -4.8), (6.2, -5.4)], z + 0.05, r=0.7)
-    f.chilli_rings([(5.0, -5.6)], z + 0.1)
+    z = f.saucer_bowl(6.7, -5.2, w, r=2.9, sauce="#3a1806")
+    f.onion([(6.5, -5.0), (7.1, -5.6)], z + 0.05, r=0.7)
+    f.chilli_rings([(5.9, -5.8)], z + 0.1)
 
 
 @dish("pancit", 23.4)
@@ -771,9 +793,13 @@ def _():
     top = lambda x, y: w + 2.0 * (1 - (math.hypot(x, y) / 9.6) ** 2)
     f.shreds(k.spread(46, 6.8), top, "#e8761c", 2.6, 0.15)
     f.greens(0.2, 0.6, w + 1.5, r=4.6, leaves=7, stalks=9)
-    f.slices("chicken", [(x, y, between(0, 360)) for x, y in k.spread(8, 5.6)], top, w=1.4, h=2.8, thick=0.35, lean=8)
-    for x, y, t in ((-3.4, 3.2, 20), (3.6, -2.2, 150)):
-        f.prawn(x, y, top(x, y), turn=t, size=0.98)
+    prawns = ((-3.6, 3.6, 20), (4.2, -2.8, 150))
+    places = k.apart(k.spread(7, 5.8), 2.8, 7.0, clear=[(x, y, 3.6) for x, y, _ in prawns])
+    with f.atop(0.22):
+        f.slices("chicken", [(x, y, between(0, 360)) for x, y in places], top, w=1.4, h=2.8, thick=0.35, lean=8)
+    heap = f.heap(w)
+    for x, y, t in prawns:
+        f.prawn(x, y, heap, turn=t, size=0.98)
     f.lime(7.2, 3.8, w + 0.4, r=1.3)
     f.lime(6.0, 5.6, w + 0.4, r=1.3)
 
@@ -788,7 +814,8 @@ def _():
     f.put(k.sheet(f._around(200, 11.0, 8.0), iron, rings=50, lift=lambda x, y: 1.1 + 1.0 * max(0.0, math.hypot(x / 11.0, y / 8.0) - 0.84) / 0.16), 0, 0, 0)
     w = 1.2
     f.chunks(k.spread(150, 7.6, squash=0.7), lambda x, y: w + 0.9 * max(0.0, 1 - (x / 9) ** 2 - (y / 6) ** 2), (0.8, 0.62, 0.5), "#a8662c", "#6a3410", rough=0.32, uneven=0.4, crust=("#e6c48a", 1.6, 0.6, 0.7))
-    f.fried_egg(-1.0, 0.4, w + 1.0, r=3.5, turn=30, crisp=0.7)
+    with f.over(lambda x, y: w + 1.0 + 0.9 * max(0.0, 1 - (x / 9) ** 2 - (y / 6) ** 2)):
+        f.fried_egg(-0.4, 0.4, 0, r=3.1, turn=30, crisp=0.7)
     f.onion(k.spread(9, 6.6, squash=0.6), lambda x, y: w + 1.2, "#8a2f5c", 0.8)
     f.chilli_rings(k.spread(14, 6.8, squash=0.6), lambda x, y: w + 1.4)
     f.spring_onion(k.spread(30, 6.8, squash=0.6), lambda x, y: w + 1.3)
@@ -802,12 +829,11 @@ def _():
     top = f.snow(r * 0.86, z - 0.4, 3.0)
     f.chunks(k.spread(20, 1.7, x=-4.0, y=3.4), lambda x, y: top(x, y), (0.55, 0.4, 0.34), "#5a130a", "#3a0a05", rough=0.2, uneven=0.08)
     f.chunks(k.spread(18, 1.6, x=-5.0, y=-1.6), lambda x, y: top(x, y), (0.5, 0.42, 0.36), "#f0dca0", "#d9b86a", rough=0.25, uneven=0.1, coat=0.7)
-    f.cubes(k.spread(8, 1.7, x=-1.4, y=-5.2), lambda x, y: top(x, y), 0.58, "#c8203c", second="#8a1024", rough=0.08, coat=1.0, tilt=30)
-    f.cubes(k.spread(8, 1.7, x=3.8, y=-4.0), lambda x, y: top(x, y), 0.58, "#4f9a3c", second="#2f7024", rough=0.08, coat=1.0, tilt=30)
+    f.cubes(k.apart(k.spread(8, 1.7, x=-1.4, y=-5.2), 1.3), lambda x, y: top(x, y), 0.58, "#c8203c", second="#8a1024", rough=0.08, coat=1.0, tilt=30)
+    f.cubes(k.apart(k.spread(8, 1.7, x=3.8, y=-4.0), 1.3), lambda x, y: top(x, y), 0.58, "#4f9a3c", second="#2f7024", rough=0.08, coat=1.0, tilt=30)
     f.shreds(k.spread(30, 1.6, x=5.2, y=0.6), lambda x, y: top(x, y), "#e9a62c", 2.0, 0.16, coat=0.8)
     ube = f.material("#5f3a86", rough=0.45, sss=0.5, sss_scale=0.4, coat=0.25, vary=("#7a529c", 0.7), bump=("noise", 3.0, 0.08))
     f.put(k.lump((2.5, 2.4, 2.1), ube, rough=0.07, scale=1.4), 1.6, 2.6, z + 3.2)
-    flan = f.material("#e6a83a", rough=0.14, sss=0.5, coat=1.0, vary=("#b8661c", 0.5))
     f.slab_of(-0.8, 5.6, z + 1.7, 3.0, 1.9, 1.0, "#d98a24", turn=20, coat=1.0, rough=0.12, tip=(20, 0), bump=("noise", 2.0, 0.01))
 
 
@@ -821,7 +847,7 @@ def _():
     top = lambda x, y: z + 1.4 * (1 - (math.hypot(x, y) / 8) ** 2)
     f.chunks(k.spread(90, 3.4), lambda x, y: top(x, y) + 0.3, (0.55, 0.42, 0.34), "#6a3214", "#3d1a08", rough=0.35, uneven=0.4)
     f.peanuts(k.spread(16, 3.6), lambda x, y: top(x, y) + 0.8, skin=0.2)
-    f.bokchoy(3.4, -3.4, z + 0.5, 40, 0.82)
+    f.bokchoy(1.2, -5.2, z + 0.7, 24, 0.8)
     f.spring_onion(k.spread(40, 4.2), lambda x, y: top(x, y) + 0.9)
     f.chunks(k.spread(50, 4.6), lambda x, y: top(x, y) + 0.8, (0.14, 0.12, 0.05), "#b01c08", "#7a1004", rough=0.4, coat=0.3)
 
@@ -829,7 +855,7 @@ def _():
 @dish("mapo-tofu", 19.4)
 def _():
     z, r = soup("#8a1e06", "#b8400f", glaze="iron", fill=0.66, oil=520, oil_colour="#a81c04")
-    f.cubes(k.spread(27, 6.2), z - 0.5, 1.2, "#f6ecd6", second="#ecd2a8", rough=0.2, coat=0.8, tilt=16)
+    f.cubes(k.apart(k.spread(25, 6.2), 2.5, 7.0), z - 0.5, 1.2, "#f6ecd6", second="#ecd2a8", rough=0.2, coat=0.8, tilt=16)
     f.chunks(k.spread(90, 6.4), z + 0.5, (0.5, 0.38, 0.3), "#5f2a10", "#381606", rough=0.35, uneven=0.4)
     f.spring_onion(k.spread(60, 5.8), z + 1.1)
     f.chunks(k.spread(80, 5.6), z + 1.2, (0.12, 0.12, 0.1), "#4a2a18", "#2a140a", rough=0.6, coat=0.05)
@@ -848,7 +874,7 @@ def _():
 @dish("soup-dumplings", 21.0)
 def _():
     w = f.steamer()
-    for x, y, a in ring(6, 5.7, 20):
+    for x, y, _ in ring(6, 5.7, 20):
         f.dumpling(x, y, w, r=2.62)
     f.dumpling(0, 0, w, r=2.62)
 
@@ -871,9 +897,9 @@ def _():
 def _():
     bed, w = on_plate(11.6, "white", band=RED)
     f.slices("charsiu", f.fan(9, -0.6, 1.4, 4, 1.5), w + 0.2, w=2.7, h=6.8)
-    f.bokchoy(-7.0, -4.6, w + 0.1, 6, 1.0)
-    f.bokchoy(-1.4, -6.0, w + 0.1, 0, 0.95)
-    f.saucer_bowl(6.4, -5.4, w, r=2.6, sauce="#5f200a")
+    f.bokchoy(-8.2, -4.4, w + 0.1, -2, 0.88)
+    f.bokchoy(-3.0, -6.9, w + 0.1, 2, 0.84)
+    f.saucer_bowl(7.0, -5.0, w, r=2.6, sauce="#5f200a")
 
 
 @dish("roast-duck", 23.6)
@@ -883,7 +909,7 @@ def _():
     f.slices("duck", f.fan(6, -2.4, -4.2, -6, 1.5), w + 0.2, w=2.6, h=5.2)
     f.saucer_bowl(6.2, -5.4, w, r=2.8, sauce="#9c3a10")
     for x, y in ((-8.0, -5.8), (-7.6, 6.2)):
-        f.coriander(x * 0.9, y * 0.9, bed(x * 0.9, y * 0.9) + 0.2, size=1.1)
+        f.coriander(x * 0.9, y * 0.9, w + 0.2, size=1.1)
 
 
 @dish("stir-fried-pork", 23.2)
@@ -926,7 +952,7 @@ def _():
     bed, w = on_plate(11.7, "white", band=RED)
     f.rice(6.4, h=2.6, x=-1.2, y=2.0, z=w)
     f.slices("duck", f.fan(8, 0.2, -2.4, 4, 1.5), w + 2.3, w=2.7, h=6.2)
-    f.bokchoy(-7.6, 1.2, w + 0.2, 34, 0.82)
+    f.bokchoy(-6.0, -7.7, w + 0.1, 3, 0.8)
     f.saucer_bowl(6.8, 4.6, w, r=2.4, sauce="#9c3a10")
 
 
@@ -935,7 +961,7 @@ def _():
     bed, w = on_plate(11.7, "yellow")
     f.rice(6.4, h=2.6, x=-1.2, y=2.0, z=w)
     f.slices("charsiu", f.fan(8, 0.2, -2.4, 4, 1.5), w + 2.3, w=2.7, h=6.2)
-    f.bokchoy(-7.6, 1.2, w + 0.2, 34, 0.82)
+    f.bokchoy(-6.0, -7.7, w + 0.1, 3, 0.8)
     f.egg(6.6, 4.2, w + 0.3, turn=40)
 
 
@@ -963,7 +989,7 @@ def _():
 @dish("siu-mai", 21.0)
 def _():
     w = f.steamer()
-    for x, y, a in ring(6, 5.4, 50):
+    for x, y, _ in ring(6, 5.4, 50):
         f.siumai(x, y, w, 2.1)
     f.siumai(0, 0, w, 2.1)
 
@@ -985,8 +1011,8 @@ def _():
     f.rice(r * 0.94, stray=0, h=1.5, z=level - 0.5, tones=("#f3e4bd", "#e9d29a", "#f8f0d8"))
     f.slices("charsiu", [(x, y, 30 + between(-8, 8)) for x, y in ((-4.8, 3.6), (-3.6, 2.6), (-2.4, 1.8), (-1.2, 0.9))], level + 0.9, w=1.8, h=4.6, thick=0.4, lean=12)
     f.chunks([(3.0, 3.2), (4.8, 1.4), (2.4, 0.6), (4.2, -1.0)], level + 0.7, (1.7, 1.4, 1.1), "#a8622c", "#6a3410")
-    f.mushrooms([(-3.6, -2.6), (-1.6, -4.4)], level + 0.9, "#5a3a20", 1.25)
-    f.bokchoy(0.4, -3.6, level + 0.7, -12, 0.95)
+    f.mushrooms([(-5.4, -1.4), (-3.4, -4.2)], level + 0.9, "#5a3a20", 1.25)
+    f.bokchoy(-0.6, -4.8, level + 0.8, 4, 0.84)
     f.drizzle([(-5, 5), (-1, 3), (2, 5), (5, 3.4), (1, 1), (-4, 0), (0, -2), (5, -3)], level + 1.3, "#2a0f04", r=0.13)
     f.spring_onion(k.spread(24, 5.0), level + 1.6)
 
@@ -1019,7 +1045,7 @@ def _():
     z, r = soup("#4f1f08", "#7a3510", r=9.9, h=7.4, glaze="stone", around=spots, oil=460, oil_colour="#b0430f")
     f.noodles(6.4, 2.0, z=z - 1.0, colour="#efdcae", thick=0.2, bundles=24, each=5, x=1.2, y=-1.0, dip=1.0, heap=False)
     f.chunks([(-3.6, 3.0), (0.4, 4.8), (-5.4, -0.6), (3.6, 3.6)], z - 0.4, (2.3, 1.9, 1.5), "#6f3415", "#3f1a08", rough=0.26, coat=0.8)
-    f.bokchoy(1.6, -5.0, z + 0.1, 24, 0.95)
+    f.bokchoy(0.6, -5.6, z + 0.1, 22, 0.9)
     f.chunks(k.spread(40, 1.5, x=-3.2, y=-4.4), z + 0.4, (0.5, 0.36, 0.24), "#8a8a34", "#5f6a24", rough=0.3, coat=0.6)
     f.spring_onion(k.spread(40, 3.4, x=0.6, y=0.4), z + 1.0)
     f.coriander(1.4, 1.2, z + 1.2, size=1.05)
@@ -1029,10 +1055,9 @@ def _():
 def _():
     z, r = f.bowl(8.9, 7.0, "white", band=RED, inside=RED, fill=0.62)
     f.rice(r * 0.94, stray=0, h=2.0, z=z - 0.4)
-    top = lambda x, y: z + 1.5 * (1 - (math.hypot(x, y) / 9) ** 2)
     f.sauce(4.8, 4.4, "#4a1c08", "#2f1004", x=-1.0, y=0.8, z=z + 1.1, h=0.9, lumpy=0.35, rough=0.06)
     f.chunks(k.spread(70, 4.0, x=-1.0, y=0.8), z + 1.6, (0.75, 0.6, 0.55), "#7a3a16", "#4a1f0a", rough=0.18, coat=1.0, crust=("#e0b886", 1.5, 0.6, 0.68))
-    f.egg(4.2, 2.6, z + 0.5, turn=60, tea=True, size=1.0)
+    f.egg(4.5, 2.8, z + 1.2, turn=60, tea=True, size=1.0)
     for x, y, t in ((3.6, -3.4, 20), (4.6, -2.4, 40)):
         f.put(k.sheet([(2.0 * math.cos(a), 2.0 * math.sin(a)) for a in np.linspace(0, math.pi, 40)] + [(-1.9, -0.05), (1.9, -0.05)], f.material("#edb920", rough=0.2, sss=0.5, coat=0.8), rings=8), x, y, z + 1.7, t, (6, 0))
     f.coriander(-1.0, 1.0, z + 2.8, size=0.9)
@@ -1054,9 +1079,10 @@ def _():
 def _():
     bed, w = on_plate(11.2, "white", band=GREEN)
     f.nuggets(k.spread(27, 6.4), lambda x, y: w + 1.5 * (1 - (math.hypot(x, y) / 8.6) ** 2), (1.8, 1.45, 1.2), "#b86c22")
-    for x, y in k.spread(12, 6.2):
-        f.leaf(2.6, 1.4, "#24481a", x, y, w + 3.0, between(0, 360), (between(-20, 20), between(-20, 20)), curl=between(-0.8, 0.8), wilt=0.5, coat=0.6)
-    f.chunks(k.spread(120, 6.6), w + 3.0, (0.09, 0.08, 0.05), "#7a2a10", "#3a1206", rough=0.7, coat=0.0)
+    with f.atop():
+        for x, y in k.spread(12, 6.2):
+            f.leaf(2.6, 1.4, "#24481a", x, y, w + 3.0, between(0, 360), (between(-20, 20), between(-20, 20)), curl=between(-0.8, 0.8), wilt=0.5, coat=0.6)
+    f.chunks(k.spread(120, 6.6), f.heap(w), (0.09, 0.08, 0.05), "#7a2a10", "#3a1206", rough=0.7, coat=0.0)
 
 
 @dish("fried-chicken", 23.2)
@@ -1073,16 +1099,17 @@ def _():
     bed, w = on_plate(11.8, "sand", leaf=True)
     f.drumstick(-2.0, 2.8, w, turn=14, size=1.6, colour="#a8480f", second="#3f1505", crisp=0.05)
     f.drumstick(1.2, -4.0, w, turn=-10, size=1.5, colour="#a0420c", second="#3a1204", crisp=0.05)
-    f.lime(7.4, 3.4, w + 0.2, r=1.7)
-    f.onion([(-7.2, -3.2), (-6.4, -4.6)], w, r=1.1)
-    f.saucer_bowl(7.0, -5.8, w, r=2.3, sauce="#5a2408")
+    f.lime(7.6, 0.6, w + 0.2, r=1.7)
+    f.saucer_bowl(-6.4, -5.2, w, r=2.3, sauce="#5a2408")
 
 
 @dish("scallion-pancake", 22.0)
 def _():
     bed, w = on_plate(11.0, "indigo")
-    f.flatbread(0, 0, w, 7.9, "scallion", cut=6, gap=0.34, flecks="#5f8a2c", turn=14)
-    f.chunks(k.spread(70, 6.6), w + 0.7, (0.15, 0.09, 0.05), "#efe2b8", "#d9c48a", rough=0.5, coat=0.2)
+    f.flatbread(0, 0, w, 7.9, "scallion", cut=6, gap=0.34, flecks="#5f8a2c", turn=42)
+    cuts = [math.radians(42 + 60 * i) for i in range(3)]
+    seeds = [(x, y) for x, y in k.spread(84, 6.6) if min(abs(x * math.sin(a) - y * math.cos(a)) for a in cuts) > 0.4]
+    f.chunks(seeds, w + 0.7, (0.15, 0.09, 0.05), "#efe2b8", "#d9c48a", rough=0.5, coat=0.2)
 
 
 @dish("omelette", 23.0)
@@ -1126,7 +1153,7 @@ def _():
     f.drumstick(-1.0, 0.6, w + 1.9, turn=24, size=1.3, colour="#a0440f", second="#4a1a06", crisp=0.05)
     f.chunks([(1.8, -4.4), (-4.6, -3.0)], lambda x, y: top(x, y) - 0.7, (1.9, 1.5, 1.2), "#8a3a10", "#4a1a06")
     f.egg(4.9, -0.6, w + 1.7, turn=70, size=1.1)
-    f.shallots(k.spread(70, 5.6), lambda x, y: top(x, y) + 0.1)
+    f.shallots(k.off(k.spread(70, 5.6), 4.9, -0.6, 3.5), lambda x, y: top(x, y) + 0.1)
     f.basil(-4.2, 3.6, w + 2.4, turn=30, size=0.9, colour="#4a8a34")
     f.coriander(3.8, 4.0, w + 2.0, size=1.0)
 
@@ -1144,8 +1171,8 @@ def _():
 @dish("puri-set", 26.0)
 def _():
     bed, w = on_plate(13.0, "steel")
-    f.puffed(-4.6, 3.6, w, 5.6, turn=30)
-    f.puffed(4.4, 4.6, w, 5.2, turn=120)
+    f.puffed(-5.4, 3.6, w, 5.3, turn=30)
+    f.puffed(5.3, 4.4, w, 4.9, turn=120)
     z = f.saucer_bowl(-3.6, -6.0, w, r=4.1, colour="steel", sauce="#8a3f12", rough=0.12)
     f.chunks(k.spread(26, 2.9, x=-3.6, y=-6.0), z - 0.35, (0.72, 0.64, 0.58), "#c08a42", "#8a5a20", rough=0.25, uneven=0.08, coat=0.8)
     f.coriander(-3.4, -5.6, z + 0.4, size=0.8)
@@ -1198,7 +1225,7 @@ def _hopper(egg):
             verts.append((q * math.cos(a), q * math.sin(a), 0.5 + 3.5 * t**3.2 + 0.08 * lace * t))
             brown = max(0.0, (t - 0.5) / 0.5) ** 1.5 + 0.5 * lace * t
             colours.append(f.tone(f.tone("#faf3e2", "#d99a44", brown * 1.5), "#7f3f0f", max(0.0, brown - 0.72) * 2.2))
-    faces = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [tuple(v + 1 for v in g) for g in f._grid(rings, n, True)]
+    faces = [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)] + [tuple(v + 1 for v in g) for g in f._grid(rings, n, True)]
     f.slab(f.put(k.mesh(verts, faces, f.material("#ffffff", rough=0.4, sss=0.3, sss_scale=0.3, coat=0.25, paint=True, bump=[("cells", 3.4, 0.07), ("noise", 5.0, 0.03)]), paint=colours), 0, 0, 0), 0.12)
     if egg:
         f.fried_egg(0, 0, 0.7, r=4.4, crisp=0.25)
@@ -1247,13 +1274,13 @@ def _():
 def _():
     bed, w = on_plate(11.7, "white", band=GREEN)
     crust = lambda v, push: f.tone("#7a3f18", "#3f1a08", 0.5 + 1.6 * push + 0.5 * k.fractal(v * 3 + 2, 1.0))
-    for x, y, r_ in ((-4.2, 3.4, 4.5), (3.4, -0.6, 4.6)):
+    for x, y, r_ in ((-4.5, 3.8, 4.4), (3.9, -0.4, 4.5)):
         f.put(k.lump((r_, r_ * 0.94, 1.15), f.material("#ffffff", rough=0.42, coat=0.45, coat_rough=0.2, paint=True, bump=[("noise", 2.4, 0.16), ("cells", 3.0, 0.08)]), rough=0.1, scale=1.6, flat=0.4, level=6, paint=crust), x, y, w + 0.6)
-    f.tomato(-5.0, -4.6, w - 0.2, r=1.7)
-    f.tomato(-2.0, -6.2, w - 0.2, r=1.7)
+    f.tomato(-6.4, -3.8, w, r=1.7)
+    f.tomato(-3.6, -6.2, w, r=1.7)
     f.onion([(6.4, 5.6), (5.0, 6.6), (7.4, 4.0)], w + 0.2, r=1.5)
-    f.lime(7.4, -5.0, w + 0.2, r=1.6)
-    f.saucer_bowl(1.6, -7.4, w, r=2.3, sauce="#5f8a34", rough=0.3)
+    f.lime(6.8, -6.0, w + 0.2, r=1.6)
+    f.saucer_bowl(1.6, -7.8, w, r=2.3, sauce="#5f8a34", rough=0.3)
 
 
 @dish("seekh-kebab", 24.0)
@@ -1261,10 +1288,10 @@ def _():
     bed, w = on_plate(12.0, "steel")
     char = lambda u, a, big, fine: f.tone(f.tone("#9a5424", "#6a3010", 0.5 + big), "#1f0d05", 1.2 * max(0.0, fine) + 0.5 * max(0.0, big))
     f.rolls([(-0.6, 4.2, 8), (-0.2, 0.8, 5), (0.0, -2.6, 9)], w, r=1.25, length=15.5, ends="#7a4020", filling="#4a2008", blister=1.0, paint=char, coat=0.55)
-    f.onion([(-6.0, -6.0), (-4.4, -6.8), (-7.4, -4.6)], w, r=1.5)
-    f.lime(6.6, -5.4, w + 0.2, r=1.6)
-    f.coriander(-1.4, -6.8, w + 0.4, size=1.1)
-    f.saucer_bowl(2.8, -7.4, w, r=2.2, colour="steel", sauce="#6f9a44", rough=0.3)
+    f.onion([(-7.6, -6.0), (-6.0, -7.0), (-7.0, -5.0)], w, r=1.4)
+    f.lime(7.4, -5.4, w + 0.2, r=1.6)
+    f.coriander(-2.2, -7.2, w + 0.4, size=1.05)
+    f.saucer_bowl(3.6, -7.4, w, r=2.2, colour="steel", sauce="#6f9a44", rough=0.3)
 
 
 @dish("naan", 23.6)
@@ -1293,7 +1320,7 @@ def _():
             path += [tuple(a + (b - a) * t) for t in np.linspace(0.07, 0.93, 34)]
         f.put(k.sheet(path, f.material("#ffffff", rough=0.4, coat=0.4, coat_rough=0.2, paint=True, bump=[("cells", 2.4, 0.09), ("noise", 5.0, 0.04)]), rings=40, lift=lambda x, y: 2.7 * max(0.0, 1 - (max(-y - 2.7, 0.866 * x + 0.5 * y - 2.5, -0.866 * x + 0.5 * y - 2.5) + 2.6) / 2.6) ** 0.55 if max(-y - 2.7, 0.866 * x + 0.5 * y - 2.5, -0.866 * x + 0.5 * y - 2.5) > -2.6 else 2.7, paint=paint), cx, cy, w, turn)
     f.saucer_bowl(6.6, -5.0, w, r=2.6, sauce="#4f7a2c", rough=0.3)
-    f.coriander(-7.0, -4.8, bed(-7, -4.8) + 0.2, size=1.1)
+    f.coriander(-7.0, -4.8, w + 0.2, size=1.1)
 
 
 @dish("fish-noodles", 19.4)
@@ -1316,7 +1343,7 @@ def _():
     for x, y in ((-3.9, 2.9), (-0.8, 4.8), (-5.4, 0.0)):
         f.put(k.lump((1.55, 1.5, 1.45), ball, rough=0.04), x, y, z + 0.2)
     f.slices("chicken", f.fan(4, 3.6, 2.6, -40, 1.1), z, w=1.8, h=4.0, thick=0.4)
-    f.bokchoy(1.2, -4.6, z + 0.1, 16, 0.9)
+    f.bokchoy(0.2, -5.0, z + 0.1, 14, 0.88)
     f.shallots(k.spread(22, 1.5, x=-0.2, y=0.4), z + 0.9)
     f.spring_onion(k.spread(40, 4.6), z + 0.7)
 
@@ -1328,7 +1355,8 @@ def _():
     top = lambda x, y: z + 1.9 * (1 - (math.hypot(x, y) / 9.4) ** 2)
     f.slices("charsiu", f.fan(5, -3.6, 3.4, 40, 1.2), lambda x, y: top(x, y) + 0.1, w=2.2, h=4.4)
     f.chunks(k.spread(56, 2.4, x=2.4, y=1.0), lambda x, y: top(x, y) + 0.2, (0.6, 0.45, 0.36), "#6a3214", "#3d1a08", rough=0.35, uneven=0.4)
-    f.bokchoy(-1.0, -4.8, z + 1.0, 10, 0.95)
+    with f.over(top, 0.45):
+        f.bokchoy(-2.4, -4.9, 0, 6, 0.9)
     f.shallots(k.spread(40, 2.0, x=1.0, y=2.4), lambda x, y: top(x, y) + 0.5)
     f.spring_onion(k.spread(46, 5.0), lambda x, y: top(x, y) + 0.3)
 
@@ -1341,7 +1369,8 @@ def _():
     f.slices("charsiu", f.fan(6, -2.6, 3.0, 24, 1.3), lambda x, y: top(x, y) + 0.1, w=2.3, h=4.8)
     for x, y in ((3.8, -2.4), (1.0, -4.8), (5.6, 0.8)):
         f.dumpling(x, y, top(x, y) - 0.4, r=1.75, pleats=9, colour="#f0dfb4", twist=0.6, knot=False)
-    f.bokchoy(-6.6, -3.0, z + 0.9, 4, 0.9)
+    with f.over(top, 0.45):
+        f.bokchoy(-6.6, -3.2, 0, 0, 0.84)
     f.spring_onion(k.spread(30, 4.4), lambda x, y: top(x, y) + 0.4)
 
 
@@ -1358,8 +1387,8 @@ def _():
 def _():
     bed, w = on_plate(11.8, "green")
     f.rice(5.0, h=3.0, x=-0.4, y=3.2, z=w)
-    f.greens(-4.1, -3.4, w, r=2.0, leaves=9, stalks=7, turn=40)
-    f.chunks(k.spread(7, 2.7, x=0.6, y=-5.2), w, (1.7, 1.35, 1.1), "#8a3a12", "#4f1c06", coat=0.8)
+    f.greens(-5.6, -3.0, w, r=1.8, leaves=9, stalks=7, turn=60, size=0.9)
+    f.chunks(k.spread(7, 2.5, x=1.2, y=-5.4), w, (1.7, 1.35, 1.1), "#8a3a12", "#4f1c06", coat=0.8)
     f.egg(6.4, 2.0, w + 0.2, turn=70, size=1.05)
     f.tofu_puffs([(5.4, -3.4), (7.0, -1.6)], w + 0.1, 1.15)
     f.shallots(k.spread(24, 1.8, x=-0.4, y=3.4), w + 3.1)
@@ -1381,15 +1410,15 @@ def _():
 @dish("fried-egg", 21.6)
 def _():
     bed, w = on_plate(10.8, "indigo")
-    f.fried_egg(-2.2, 1.6, w, r=4.7, turn=20, crisp=1.15)
-    f.fried_egg(3.2, -2.4, w + 0.2, r=4.5, turn=130, crisp=1.15)
+    f.fried_egg(-3.7, 2.8, w, r=4.15, turn=20, crisp=1.15)
+    f.fried_egg(3.8, -3.0, w, r=4.05, turn=130, crisp=1.15)
 
 
 @dish("boiled-egg", 20.4)
 def _():
     bed, w = on_plate(10.2, "celadon")
-    for x, y, t in ((-2.8, 2.8, 30), (3.2, 2.2, -40), (0.2, -3.2, 80)):
-        f.egg(x, y, w, turn=t, size=1.45)
+    for x, y, a in ring(3, 4.1, 30):
+        f.egg(x, y, w, turn=a + 180, size=1.4)
 
 
 @dish("half-boiled-eggs", 14.0)
@@ -1423,7 +1452,7 @@ def _():
 @dish("fried-tofu", 22.4)
 def _():
     bed, w = on_plate(11.2, "white", band=RED)
-    f.tofu_puffs(k.spread(15, 6.4, x=-0.8, y=1.0), lambda x, y: w + 0.8 * (1 - (math.hypot(x, y) / 8) ** 2), 1.5)
+    f.tofu_puffs(k.apart(k.spread(13, 6.4, x=-0.8, y=1.0), 3.4, 8.2, [(5.8, -6.0, 4.9), (-6.4, -5.2, 3.6)]), w, 1.5)
     f.saucer_bowl(5.8, -6.0, w, r=2.8, sauce="#a82a0c")
     f.coriander(-6.4, -5.2, w + 0.4, size=1.1)
 
@@ -1456,21 +1485,22 @@ def _():
 @dish("prawns", 23.4)
 def _():
     bed, w = on_plate(11.7, "indigo")
-    for index, (x, y) in enumerate(k.spread(9, 5.4, tries=40)):
-        f.prawn(x, y, w + 0.16 * (index % 3), turn=between(0, 360), size=between(1.18, 1.34))
-    f.lime(8.0, -4.6, w + 0.6, r=1.6)
-    f.coriander(-0.4, 0.2, w + 1.8, size=1.0)
+    for x, y, a in ring(6, 6.2, 8, 330):
+        f.prawn(x, y, w, turn=a + 100, size=1.04)
+    f.prawn(-0.6, 0.2, w + 0.1, turn=60, size=1.12)
+    f.lime(8.2, -3.0, w + 0.4, r=1.6)
+    f.coriander(1.4, -1.9, w + 0.4, size=0.75, sprigs=4)
 
 
 @dish("chilli-prawns", 22.6)
 def _():
     bed, w = on_plate(11.3, "white", band=GREEN)
     f.sauce(8.2, 7.6, "#a01c08", "#6a0d04", z=w, h=1.0, lumpy=0.2, scale=0.8, seeds="#d98a4a", rough=0.1)
-    for index, (x, y) in enumerate(k.spread(7, 4.6, tries=40)):
-        f.prawn(x, y, w + 0.7 + 0.16 * (index % 3), turn=between(0, 360), size=1.24, colour="#dc4a1c")
-    f.sauce(3.0, 2.2, "#a01c08", "#6a0d04", x=0.6, y=-0.4, z=w + 1.4, h=0.8, lumpy=0.6, seeds="#d98a4a", rough=0.1, turn=30)
-    f.onion(k.spread(5, 5.0), w + 2.0, r=1.0)
-    f.coriander(0.4, 0.2, w + 2.4, size=1.0)
+    for x, y, a in ring(6, 5.4, 20):
+        f.prawn(x, y, w + 0.6, turn=a + 100, size=0.98, colour="#dc4a1c")
+    f.prawn(-0.5, 0.1, w + 0.8, turn=60, size=1.0, colour="#dc4a1c")
+    f.onion([(4.4, 2.6), (-3.4, -4.0), (-2.6, 4.2)], w + 1.2, r=0.8)
+    f.coriander(1.4, -1.9, w + 1.2, size=0.75, sprigs=4)
 
 
 @dish("steak", 24.0)
@@ -1501,7 +1531,7 @@ def _():
     z, r = f.bowl(9.8, 5.0, "stone", fill=0.5)
     f.liquid(r, z, "#5a2a0e", "#7a3e18", scale=0.5)
     ball = f.material("#7a4a2c", rough=0.3, sss=0.15, coat=0.7, vary=("#5a321a", 1.0), bump=[("noise", 3.0, 0.1), ("cells", 4.0, 0.05)])
-    for x, y in k.spread(12, 5.8):
+    for x, y in k.apart(k.spread(11, 5.8), 4.0, 6.3):
         s = between(1.75, 2.05)
         f.put(k.lump((s, s, s * 0.95), ball, rough=0.07), x, y, z + 0.8)
     f.spring_onion(k.spread(30, 5.4), z + 2.8)
@@ -1526,10 +1556,11 @@ def _():
     bed, w = on_plate(11.3, "celadon")
     top = lambda x, y: w + 1.2 * (1 - (math.hypot(x, y) / 9) ** 2)
     f.sauce(7.8, 7.2, "#3f1706", "#250b03", z=w, h=0.7, lumpy=0.2, scale=0.7, rough=0.07)
-    for colour, second, count in (("#edc23a", "#d99f1c", 10), ("#c8d98a", "#9fbb52", 9), ("#f3ecd4", "#dcd0a4", 8)):
-        f.cubes(k.spread(count, 6.4), top, 1.05, colour, second=second, rough=0.18, coat=0.8, sss=0.6, tilt=30, soft=0.42)
-    f.tofu_puffs(k.spread(6, 6.2), top, 1.0)
-    f.sauce(4.0, 3.4, "#4a1c08", "#2c0e04", x=0.4, y=0.6, z=w + 1.8, h=0.8, lumpy=0.5, rough=0.06)
+    spots = k.apart(k.spread(32, 6.4), 2.25, 7.3)
+    for i, (colour, second) in enumerate((("#edc23a", "#d99f1c"), ("#c8d98a", "#9fbb52"), ("#f3ecd4", "#dcd0a4"))):
+        f.cubes(spots[i:27:3], top, 1.05, colour, second=second, rough=0.18, coat=0.8, sss=0.6, tilt=24, soft=0.42)
+    f.tofu_puffs(spots[27:], top, 1.0)
+    f.sauce(4.0, 3.4, "#4a1c08", "#2c0e04", x=0.4, y=0.6, z=w + 0.7, h=0.6, lumpy=0.5, rough=0.06)
     f.chunks(k.spread(260, 6.6, tries=1), lambda x, y: top(x, y) + 1.1, (0.24, 0.18, 0.15), "#c89652", "#94632a", rough=0.6, coat=0.05)
 
 
@@ -1552,9 +1583,12 @@ def _():
 @dish("burger", 14.0)
 def _():
     k.rim(7.0, 3)
-    for x, y, a in ring(9, 5.6, 0):
-        f.leaf(4.6, 3.8, "#6fa03c", x * 0.55, y * 0.55, 1.4, a, (0, -4), curl=0.4, wilt=0.7, coat=0.2)
-    f.bun(0, 0, 1.6, 6.1, seeds="#f3e2b0", high=0.62)
+    f.lettuce(0, 0, 1.0, 6.9)
+    crust = lambda v, push: f.tone("#6f3a18", "#33180a", 0.5 + 1.6 * push + 0.5 * k.fractal(v * 3 + 2, 1.0))
+    f.put(k.lump((6.35, 6.3, 0.8), f.material("#ffffff", rough=0.45, coat=0.4, coat_rough=0.2, paint=True, bump=[("noise", 2.4, 0.14), ("cells", 3.0, 0.07)]), rough=0.05, scale=1.6, paint=crust), 0, 0, 1.9)
+    cheese = f.material("#f0ac22", rough=0.3, sss=0.4, coat=0.4)
+    f.slab(f.put(k.sheet(f._around(200, 5.35, 5.35, 11), cheese, rings=30, lift=lambda x, y: -1.1 * max(0.0, math.hypot(x, y) - 6.1)), 0, 0, 2.9, 24), 0.26)
+    f.bun(0, 0, 2.4, 6.0, seeds="#f3e2b0", high=0.62)
 
 
 @dish("pancakes", 21.6)
@@ -1570,11 +1604,14 @@ def _():
 def _():
     k.rim(12.0, 1.4)
     f.flatbread(0, 0, 0, 11.6, "naan", colour="#d9a552")
-    f.sauce(9.8, 9.8, "#c23a10", "#8f2206", z=0.5, h=0.5, lumpy=0.06, scale=1.2)
-    f.sauce(9.2, 9.2, "#f3dc9a", "#e6b85a", z=0.7, h=0.6, lumpy=0.22, scale=1.6, rough=0.2)
-    f.slices("charsiu", [(x, y, between(0, 360)) for x, y in k.spread(13, 7.6)], 1.2, w=2.5, h=2.5, thick=0.2, lean=0, power=2.0)
-    for x, y in k.spread(7, 7.4):
-        f.leaf(2.8, 1.6, "#2f6a24", x, y, 1.7, between(0, 360), curl=0.4, fold=0.4)
+    with f.atop(0.08):
+        f.sauce(9.8, 9.8, "#c23a10", "#8f2206", z=0.5, h=0.5, lumpy=0.06, scale=1.2)
+        f.sauce(9.2, 9.2, "#f3dc9a", "#e6b85a", z=0.7, h=0.6, lumpy=0.22, scale=1.6, rough=0.2)
+    with f.atop(0.14):
+        f.slices("charsiu", [(x, y, between(0, 360)) for x, y in k.spread(13, 7.4)], 1.2, w=2.5, h=2.5, thick=0.2, lean=0, power=2.0)
+    with f.atop():
+        for x, y in k.spread(7, 7.0):
+            f.leaf(2.8, 1.6, "#2f6a24", x, y, 1.7, between(0, 360), curl=0.4, fold=0.4)
 
 
 @dish("biscuits", 19.6)
@@ -1604,14 +1641,19 @@ def _():
             obj.matrix_world = k.Matrix.Rotation(math.radians(8), 4, "Z") @ k.Matrix.Translation((x, y, 0))
             mod = obj.modifiers.new("b", "BEVEL")
             mod.width, mod.segments = 0.12, 3
+    # One bar: the squares are only its top, and the floor does not show between them.
+    for x0, x1, y0, y1 in ((-7.1, 7.1, -4.7, 1.6), (-7.1, 3.5, 1.5, 4.7)):
+        corners = [(x, y, z) for z in (0, 0.4) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+        f.put(k.mesh(corners, [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], dark, smooth=False), turn=8)
 
 
 @dish("cake", 18.6)
 def _():
     bed, w = on_plate(9.3, "pink")
     wedge = [(-5.6, 0)] + [(-5.6 + 11.4 * math.cos(math.radians(a)), 11.4 * math.sin(math.radians(a))) for a in np.linspace(-19, 19, 24)]
+    wedge = soft_corners(wedge)
     cream = f.material("#fbf3e4", rough=0.38, sss=0.5, sss_scale=0.4, coat=0.25, bump=("noise", 1.2, 0.05))
-    data = k.sheet([(x + 0.6, y) for x, y in k.curve_through([(*p, 0) for p in wedge + [wedge[0]]], 160)[:-1, :2]], cream, rings=12)
+    data = k.sheet([(x + 0.6, y) for x, y in wedge], cream, rings=12)
     f.slab(f.put(data, 0, 0, w + 4.4), 0.7)
     f.slab(f.put(data, 0, 0, w + 2.2), 3.6)
     berry = f.material("#c21f1a", rough=0.18, sss=0.35, sss_scale=0.2, coat=0.9, vary=("#8f0f10", 0.9), bump=("cells", 4.4, 0.06))
@@ -1640,7 +1682,7 @@ def _():
     bed, w = on_plate(9.8, "iron", leaf=True)
     dough = f.material("#4f8a34", rough=0.4, sss=0.4, sss_scale=0.4, coat=0.3)
     flake = k.lump((0.28, 0.06, 0.05), f.material("#fbf6ea", rough=0.5, sss=0.4), rough=0.1, level=2)
-    for x, y, a in ring(6, 4.7, 10) + [(0, 0, 0)]:
+    for x, y, _ in ring(6, 4.7, 10) + [(0, 0, 0)]:
         s = between(1.85, 2.05)
         f.put(k.lump((s, s, s * 0.9), dough, rough=0.04), x, y, w + s * 0.85)
         for _ in range(130):
@@ -1656,7 +1698,7 @@ def _():
     faces = [(i * 220 + j, i * 220 + (j + 1) % 220, ((i + 1) % 48) * 220 + (j + 1) % 220, ((i + 1) % 48) * 220 + j) for i in range(48) for j in range(220)]
     f.put(k.mesh(ringed(4.4, 2.5, 2.0, 0.85), faces, f.material("#c98434", rough=0.42, coat=0.2, sss=0.1, vary=("#a8621c", 0.7), bump=("noise", 4.0, 0.03))))
     f.put(k.mesh(ringed(4.4, 2.34, 2.42, 0.86, 0.05), faces, f.material("#ee9ab0", rough=0.12, sss=0.35, coat=0.9)))
-    for i in range(90):
+    for _ in range(90):
         a, q = between(0, 6.283), 4.4 + between(-1.9, 1.9)
         z = 2.45 + 2.0 * math.sqrt(max(0.0, 1 - ((q - 4.4) / 2.34) ** 2))
         f.put(k.tube([(-0.32, 0, 0), (0.32, 0, 0)], 0.09, f.material(k.pick(["#f3c83a", "#fbf6ea", "#5fa85a", "#4a8fc0", "#d9486a"]), rough=0.3, coat=0.5), 8), q * math.cos(a), q * math.sin(a), z, between(0, 360))
@@ -1682,21 +1724,25 @@ def _():
     for x, y in k.spread(5, 2.0, x=2.2, y=-0.8):
         f.put(k.lump((1.1, 0.95, 0.9), red, rough=0.05), x, y, z + 0.9, between(0, 360))
     f.chunks(k.spread(60, 2.0, x=-0.4, y=-3.2), z + 0.5, (0.42, 0.3, 0.2), "#c8924a", "#8f5c24", rough=0.55, coat=0.1)
-    f.basil(0.4, 1.0, z + 1.4, size=0.6)
+    with f.atop():
+        f.basil(0.4, 1.0, z + 1.4, size=0.6)
 
 
 @dish("jelly", 18.4)
 def _():
     bed, w = on_plate(9.2, "white", band="#c23a6a")
-    for colour, second, x, y in (("#d92a3c", "#a8101f", -2.8, 2.0), ("#4f9a3c", "#2f7024", 3.0, 2.2), ("#e9a01c", "#c97a0c", 0.0, -3.0)):
-        f.cubes(k.spread(5, 2.3, x=x, y=y), lambda px, py: w + 0.2, 1.05, colour, second=second, rough=0.06, coat=1.0, sss=0.8, tilt=20, soft=0.26)
+    heaps = (("#d92a3c", "#a8101f", -3.2, 2.2), ("#4f9a3c", "#2f7024", 3.4, 2.4), ("#e9a01c", "#c97a0c", 0.0, -3.4))
+    spots = k.apart([spot for _, _, x, y in heaps for spot in k.spread(5, 2.3, x=x, y=y)], 2.5, 6.6)
+    for i, (colour, second, _, _) in enumerate(heaps):
+        f.cubes(spots[i * 5 : i * 5 + 5], w, 1.05, colour, second=second, rough=0.06, coat=1.0, sss=0.8, tilt=5, soft=0.26)
 
 
 @dish("coconut-pudding", 18.0)
 def _():
     z, r = soup("#f0e4d6", "#e0ccb8", r=9.0, h=6.0, glaze="indigo", sss=0.5)
-    for colour, second, count in (("#e08a2c", "#c96a14", 8), ("#7a55a0", "#5a3a80", 8), ("#ecd9a0", "#d9bd70", 7)):
-        f.cubes(k.spread(count, 6.2), z - 0.5, 0.95, colour, second=second, rough=0.25, coat=0.7, sss=0.5, tilt=20, soft=0.4)
+    spots = k.apart(k.spread(23, 6.2), 2.3, 6.8)
+    for i, (colour, second) in enumerate((("#e08a2c", "#c96a14"), ("#7a55a0", "#5a3a80"), ("#ecd9a0", "#d9bd70"))):
+        f.cubes(spots[i::3], z - 0.5, 0.95, colour, second=second, rough=0.25, coat=0.7, sss=0.5, tilt=9, soft=0.4)
     pearl = k.mesh(*k.sphere(3), f.material("#f8f2ea", rough=0.08, sss=0.8, sss_scale=0.2, coat=1.0, alpha=0.75))
     for x, y in k.spread(170, r * 0.9, tries=1):
         f.put(pearl, x, y, z + 0.06, size=0.2)
@@ -1726,21 +1772,23 @@ def _():
 @dish("purple-fruit", 13.0)
 def _():
     k.rim(6.5, 3)
-    for x, y in ((-2.6, 1.8), (2.6, 2.0), (0.0, -2.6)):
+    for x, y in ((-2.8, 1.9), (2.8, 2.1), (0.0, -2.9)):
         f.fruit(x, y, 0, 2.7, colour="#4a2350", second="#2a1030", pores=False, foliage=False)
 
 
 @dish("banana", 20.0)
 def _():
     k.rim(10.0, 3)
-    for i in range(4):
-        t = np.linspace(0, 1, 70)
-        a = np.radians(-150 + 118 * t)
-        q = 9.0 - 1.9 * i
-        path = np.column_stack([q * np.cos(a) + 1.0, q * np.sin(a) + 5.4 - 0.2 * i, 1.5 + 0.35 * i + 0 * t])
-        r = np.interp(t, [0, 0.06, 0.16, 0.5, 0.86, 0.95, 1], [0.35, 0.8, 1.45, 1.65, 1.35, 0.55, 0.42])
-        tint = [f.tone(f.tone("#ecc02c", "#d9a01c", 0.5 + k.fractal((s * 4, i, 0), 1.0)), "#3f2a12", max(0.0, (s - 0.95) / 0.05) + max(0.0, (0.03 - s) / 0.03)) for s in t]
-        f.put(k.tube(path, r, f.material("#ffffff", rough=0.36, sss=0.15, coat=0.3, paint=True, spots=("#5a3a16", 1.3, 0.7, 0.76)), 7, paint=tint))
+    s = np.linspace(0, 1, 90)
+    peel = f.material("#ffffff", rough=0.36, sss=0.15, coat=0.3, paint=True, spots=("#5a3a16", 1.3, 0.7, 0.76))
+    wide = np.interp(s, [0, 0.07, 0.16, 0.34, 0.62, 0.86, 0.95, 1], [0.42, 0.46, 1.0, 1.55, 1.6, 1.15, 0.52, 0.4])
+    # One hand: every finger the same, each a little further round the stalk.
+    for i in range(5):
+        way = np.radians(-104 + 15 * i + 74 * s)
+        path = np.column_stack([np.cumsum(np.cos(way)), np.cumsum(np.sin(way)), 0 * s]) * 15.6 / len(s) + (-5.9, 4.6, 1.6 + 0.62 * i)
+        tint = [f.tone(f.tone(f.tone("#ecc02c", "#d9a01c", 0.5 + k.fractal((q * 4, i, 0), 1.0)), "#8f9a34", (0.13 - q) / 0.1), "#3f2a12", (q - 0.955) / 0.03) for q in s]
+        f.put(k.tube(path, wide, peel, 7, paint=tint))
+    f.put(k.lump((1.15, 0.95, 1.7), f.material("#7f8a34", rough=0.5, vary=("#5a4a20", 1.2)), rough=0.14), -5.9, 4.9, 2.6, 20)
 
 
 @dish("mango", 16.0)
@@ -1750,7 +1798,6 @@ def _():
     for x, y, t in ((-3.2, 1.6, 20), (3.4, -1.4, 12)):
         a = math.radians(t)
         f.put(k.lump((3.3, 5.2, 1.8), skin, rough=0.02, flat=0.6), x, y, 1.0, t)
-        flesh = f.material("#f2a418", rough=0.16, sss=0.6, sss_scale=0.6, coat=0.8, vary=("#f7bd44", 0.5))
         for u in np.arange(-2.4, 2.5, 1.2):
             for v in np.arange(-4.2, 4.3, 1.2):
                 if (u / 3.1) ** 2 + (v / 4.9) ** 2 < 0.92:
@@ -1777,21 +1824,20 @@ def _():
 @dish("watermelon", 20.0)
 def _():
     k.rim(10.0, 2)
-    for x, y, t in ((-3.6, 2.8, 14), (3.8, 1.4, -20), (0.2, -5.0, 4)):
-        path = [(6.0 * math.cos(b), 6.0 * math.sin(b) + 1.6) for b in np.linspace(math.radians(214), math.radians(326), 60)] + [(0.0, 4.2)]
-        path = [tuple(p) for p in np.vstack([np.array(path[:-1]), k.curve_through([(*path[-2], 0), (2.4, 0.9, 0), (0.0, 4.4, 0), (-2.4, 0.9, 0), (*path[0], 0)], 40)[1:-1, :2]])]
+    # Two and one, points up. The rind is a round about the point.
+    wedge = soft_corners([(0, 0)] + [(8.4 * math.cos(math.radians(a)), 8.4 * math.sin(math.radians(a))) for a in np.linspace(-30, 30, 40)])
 
-        def paint(px, py, q):
-            r_ = math.hypot(px, py - 1.6)
-            if r_ > 5.62 and py < 0:
-                return f.tone("#2f6a34", "#1c4a24", 0.5 + math.sin(math.atan2(py - 1.6, px) * 40) * 0.5)
-            return f.tone(f.tone("#dc3234", "#c2202a", 0.5 + k.fractal((px * 0.6, py * 0.6, 1), 1.0)), "#ecf0cf", (r_ - 4.9) / 0.5 if py < 0 else 0)
+    def paint(px, py, t):
+        out, a = math.hypot(px, py), math.atan2(py, px)
+        flesh = f.tone(f.tone("#dc3234", "#c2202a", 0.5 + k.fractal((px * 0.6, py * 0.6, 1), 1.0)), "#ecf0cf", (out - 7.25) / 0.4)
+        return f.tone(flesh, f.tone("#2f6a34", "#1c4a24", 0.5 + math.sin(a * 60) * 0.5), (out - 7.92) / 0.08)
 
-        obj = f.slab(f.put(k.sheet(path, f.material("#ffffff", rough=0.22, sss=0.5, sss_scale=0.3, coat=0.6, paint=True, bump=("noise", 4.0, 0.03)), rings=60, paint=paint), x, y, 0.9, t), 1.5)
-        pip = k.mesh(*k.sphere(3), f.material("#1a100c", rough=0.2, coat=0.8))
-        a = math.radians(t)
-        for px, py in ((-1.6, -1.6), (0.2, -2.2), (1.8, -1.4), (-0.6, -0.2), (0.9, 0.2), (0.0, 1.6)):
-            f.put(pip, x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a), 1.68, between(0, 360), size=(0.34, 0.2, 0.1))
+    pip = k.mesh(*k.sphere(3), f.material("#1a100c", rough=0.2, coat=0.8))
+    for x, y, turn in ((-5.0, 8.4, -84), (5.0, 8.2, -97), (0.0, -0.6, -88)):
+        f.slab(f.put(k.sheet(wedge, f.material("#ffffff", rough=0.22, sss=0.5, sss_scale=0.3, coat=0.6, paint=True, bump=("noise", 4.0, 0.03)), rings=70, paint=paint), x, y, 0.9, turn), 1.5)
+        for out, a in ((2.7, 0), (4.3, -13), (4.3, 13), (5.9, -20), (5.9, 0), (5.9, 20)):
+            q = math.radians(turn + a)
+            f.put(pip, x + out * math.cos(q), y + out * math.sin(q), 1.68, turn + a, size=(0.34, 0.2, 0.1))
 
 
 @dish("berries", 17.0)
@@ -1799,9 +1845,10 @@ def _():
     z, r = f.bowl(8.4, 5.0, "white", band=BLUE, fill=0.5)
     red = f.material("#8a1a3a", rough=0.18, sss=0.35, sss_scale=0.3, coat=0.7, vary=("#5a0f2a", 0.7))
     blue = f.material("#34406a", rough=0.35, coat=0.25, sss=0.1, vary=("#5a6a94", 0.9))
-    for x, y in k.spread(56, 6.4):
-        s = between(1.0, 1.25)
-        f.put(k.lump((s, s, s), red if k.rng.uniform() < 0.6 else blue, rough=0.03, level=4), x, y, z + 1.6 * (1 - (math.hypot(x, y) / 8) ** 2) + between(-0.3, 0.3))
+    places = k.apart(k.spread(42, 6.2), 1.75, 6.2)
+    sizes = [between(1.0, 1.25) for _ in places]
+    for (x, y), s, high in zip(places, sizes, f.pile(places, sizes, f.floor)):
+        f.put(k.lump((s, s, s), red if k.rng.uniform() < 0.6 else blue, rough=0.03, level=4), x, y, high)
 
 
 @dish("durian", 19.0)
@@ -1827,10 +1874,10 @@ def _():
 @dish("tomatoes", 14.0)
 def _():
     k.rim(7.0, 4)
-    for x, y, r_ in ((-2.8, 1.8, 3.0), (2.9, 1.4, 2.9), (0.0, -3.0, 2.8)):
-        f.fruit(x, y, 0, r_, colour="#c82a14", second="#9c1808", pores=False, stem=False, foliage=False, high=0.82)
+    for x, y, r_ in ((-3.05, 1.9, 3.0), (3.05, 1.6, 2.9), (0.0, -3.3, 2.8)):
+        whole = f.fruit(x, y, 0, r_, colour="#c82a14", second="#9c1808", pores=False, stem=False, foliage=False, high=0.82)
         for b in range(5):
-            f.leaf(1.5, 0.42, "#4a7a2a", x, y, 2 * r_ * 0.80, b * 72 + 10, (0, 8), curl=0.4, fold=0.3, veins=2)
+            k.lay([f.leaf(1.7, 0.5, "#4a7a2a", x, y, 2 * r_ * 0.7, b * 72 + 10, curl=0.4, fold=0.3, veins=2)], [whole], 0.06)
 
 
 @dish("roots", 17.0)
@@ -1844,7 +1891,7 @@ def _():
 @dish("vegetables", 18.6)
 def _():
     k.rim(9.3, 3)
-    for i, t in enumerate((62, 74, 86)):
+    for i in range(3):
         path = [(-4.6 + i * 2.6, 5.2, 1.2), (-4.8 + i * 2.6, -1, 1.2), (-5.0 + i * 2.7, -7.0, 0.5)]
         f.put(k.tube(k.curve_through(path, 40), np.interp(np.linspace(0, 1, 40), [0, 0.06, 0.4, 1], [0.7, 1.35, 1.1, 0.1]), f.material("#e2701c", rough=0.36, sss=0.2, coat=0.35, vary=("#c8560f", 0.6), bump=("noise", 2.4, 0.04), stretch=(1, 4, 1)), 24))
         f.coriander(-4.6 + i * 2.6, 6.2, 1.4, turn=90, size=1.0, sprigs=3)
@@ -1856,23 +1903,29 @@ def _():
 @dish("chillies", 17.0)
 def _():
     k.rim(8.5, 1.4)
-    for i, (x, y) in enumerate(k.spread(11, 5.6)):
+    for i, (x, y) in enumerate(k.spread(10, 4.3, squash=0.9)):
         t = np.linspace(0, 1, 40)
-        long, bend, a = between(7.4, 9.0), between(-1.0, 1.0), 40 + between(-26, 26)
+        long, bend, a = between(6.8, 8.2), between(-1.0, 1.0), 40 + between(-26, 26)
         tint = "#c2180f" if i % 4 else "#3f7a2a"
         path = np.column_stack([(t - 0.5) * long, bend * np.sin(t * math.pi), 0 * t])
-        f.put(k.tube(path, np.interp(t, [0, 0.08, 0.3, 0.8, 1], [0.35, 0.72, 0.78, 0.4, 0.04]), f.material(tint, rough=0.14, sss=0.15, coat=0.95), 22), x, y, 0.8 + 0.12 * i, a)
-        q = math.radians(a)
-        f.put(k.tube([(-long / 2, 0, 0), (-long / 2 - 0.9, 0.1, 0.15), (-long / 2 - 1.9, 0.5, 0.3)], [0.42, 0.18, 0.16], f.material("#4f7a2a", rough=0.5), 10), x, y, 0.8 + 0.12 * i, a)
+        # Each lies on those under it.
+        q, heap = math.radians(a), f.heap()
+        z = 0.7 + max(heap(x + px * math.cos(q) - py * math.sin(q), y + px * math.sin(q) + py * math.cos(q)) for px, py, _ in path)
+        f.put(k.tube(path, np.interp(t, [0, 0.08, 0.3, 0.8, 1], [0.35, 0.72, 0.78, 0.4, 0.04]), f.material(tint, rough=0.14, sss=0.15, coat=0.95), 22), x, y, z, a)
+        f.put(k.tube([(-long / 2, 0, 0), (-long / 2 - 0.9, 0.1, 0.15), (-long / 2 - 1.9, 0.5, 0.3)], [0.42, 0.18, 0.16], f.material("#4f7a2a", rough=0.5), 10), x, y, z, a)
 
 
 @dish("mushrooms", 16.0)
 def _():
     k.rim(8.0, 3)
     cap = f.material("#b8895a", rough=0.45, sss=0.2, coat=0.15, vary=("#8f633a", 0.5), bump=("noise", 4.0, 0.02))
-    for x, y, s in ((-3.4, 2.6, 3.0), (3.0, 3.2, 2.7), (0.2, -2.0, 3.1), (4.8, -2.8, 2.3)):
+    for x, y, s in ((-3.7, 3.4, 3.0), (3.2, 3.7, 2.8), (0.4, -2.3, 2.9)):
         f.put(k.lump((s, s * 0.97, s * 0.72), cap, rough=0.05, flat=0.1), x, y, 1.6)
-    f.mushrooms([(-4.6, -3.6)], 0, "#a87f58", 1.8)
+    # One on its back: gills, and the foot it stood on.
+    gills = lambda x, y, t: f.tone(f.tone("#c9a57c", "#ead6b4", 0.5 + 0.5 * math.cos(math.atan2(y, x) * 72)), "#8f633a", (t - 0.86) / 0.1)
+    f.slab(f.put(k.sheet(f._around(260, 2.35, 2.3), f.material("#ffffff", rough=0.6, sss=0.2, paint=True), rings=30, lift=lambda x, y: 0.09 * math.cos(math.atan2(y, x) * 72) + 0.1 * (x * x + y * y), paint=gills), 5.6, -2.4, 0.5), 0.3)
+    f.put(k.tube([(5.6, -2.4, 0.5), (5.7, -2.3, 1.7), (5.9, -2.1, 2.7)], [0.75, 0.62, 0.7], f.material("#ead9bd", rough=0.5, sss=0.3, vary=("#d2b88f", 0.8)), 24))
+    f.mushrooms([(-5.0, -3.3)], 0.2, "#a87f58", 1.75)
 
 
 @dish("corn", 27.0)
@@ -1916,10 +1969,11 @@ for _name, _drink, _second, _ice, _straw in (
     @dish(_name, 9.4)
     def _(drink=_drink, second=_second, ice=_ice, straw=_straw, name=_name):
         level, r = f.tumbler(r=4.7, h=10, drink=drink, second=second, ice=ice, straw=straw)
+        # On the ice, and not in the drink, which would hide half of it.
         if name in ("lime-juice", "iced-tea"):
-            f.lime(-1.7, 1.5, level - 1.2, r=1.5, tip=(8, -6))
+            f.lime(-1.9, 1.5, level + 0.8, r=1.5, tip=(4, -4))
         if name == "orange-juice":
-            f.lime(-1.7, 1.5, level - 1.3, r=1.6, tip=(8, -6), colour="#ee8a1c", rind="#d96a0c")
+            f.lime(-1.9, 1.5, level + 0.7, r=1.6, tip=(4, -4), colour="#ee8a1c", rind="#d96a0c")
 
 
 @dish("chocolate-malt", 9.4)
@@ -2029,7 +2083,7 @@ def _():
 def _():
     z, r = f.bowl(8.5, 5.4, "yellow", fill=0.72)
     f.liquid(r, z, "#faf6ec", "#f0e8d6", rough=0.08, sss=0.5, ripple=0.08)
-    hoop = [k.tube([(0.62 * math.cos(a), 0.62 * math.sin(a), 0) for a in np.linspace(0, k.TAU, 24)], 0.3, f.material(c, rough=0.6, coat=0.05, vary=("#94601c", 1.0), bump=("noise", 5.0, 0.05)), 12, caps=False) for c in ("#d9a04a", "#c98a34")]
+    hoop = [k.tube([(0.62 * math.cos(a), 0.62 * math.sin(a), 0) for a in np.linspace(0, k.TAU + 0.2, 26)], 0.3, f.material(c, rough=0.6, coat=0.05, vary=("#94601c", 1.0), bump=("noise", 5.0, 0.05)), 12, caps=False) for c in ("#d9a04a", "#c98a34")]
     for x, y in k.spread(120, r * 0.86, tries=3):
         f.put(k.pick(hoop), x, y, z + between(0.0, 0.35), between(0, 360), (between(-18, 18), between(-18, 18)))
 
@@ -2074,8 +2128,8 @@ def _():
 def _():
     bed, w = on_plate(11.8, "steel", leaf=True)
     cake = f.material("#fbf5e6", rough=0.55, sss=0.5, sss_scale=0.4, coat=0.05, vary=("#f3e9d2", 0.5), bump=[("noise", 4.0, 0.05), ("cells", 3.0, 0.03)], warm=False)
-    for x, y in ((-4.6, 3.4), (0.6, 5.0), (-1.6, -0.6)):
-        f.put(k.lump((2.9, 2.9, 1.25), cake, rough=0.03, flat=0.7), x, y, w + 0.9)
+    for x, y in ((-5.8, 3.0), (-0.3, 5.8), (-2.4, -1.9)):
+        f.put(k.lump((2.75, 2.75, 1.25), cake, rough=0.03, flat=0.7), x, y, w + 0.9)
     z = f.saucer_bowl(5.4, -1.0, w, r=3.1, colour="steel", sauce="#b8640f")
     f.coriander(5.2, -0.8, z + 0.3, size=0.8)
     z = f.saucer_bowl(0.6, -6.6, w, r=2.8, colour="steel", sauce="#efe8d6")
@@ -2087,10 +2141,10 @@ def _():
 def _():
     bed, w = on_plate(11.8, "steel")
     f.rice(5.4, 7.0, h=2.7, x=-4.2, y=0.2, z=w, length=0.56)
-    f.sauce(6.6, 7.4, "#8a2f10", "#5f1c08", x=4.0, y=-0.2, z=w, h=1.1, lumpy=0.2, scale=0.6, rough=0.1)
-    f.chunks(k.spread(120, 5.6, x=4.2, y=-0.2, squash=1.1), lambda x, y: w + 1.0 * (1 - (math.hypot(x - 4.2, (y + 0.2) / 1.1) / 7) ** 2), (0.72, 0.44, 0.4), "#7a2414", "#4f1408", rough=0.2, uneven=0.06, coat=0.9)
+    f.sauce(5.6, 6.6, "#8a2f10", "#5f1c08", x=3.6, y=-0.2, z=w, h=1.1, lumpy=0.16, scale=0.6, rough=0.1)
+    f.chunks(k.spread(120, 5.0, x=3.9, y=-0.2, squash=1.15), lambda x, y: w + 1.0 * (1 - (math.hypot(x - 3.9, (y + 0.2) / 1.15) / 7) ** 2), (0.72, 0.44, 0.4), "#7a2414", "#4f1408", rough=0.2, uneven=0.06, coat=0.9)
     f.coriander(4.4, 1.4, w + 2.0, size=1.1)
-    f.onion([(-5.8, -6.6), (-4.4, -7.0)], w + 0.4, r=1.2)
+    f.onion([(6.2, -2.8), (3.4, -4.6)], w + 1.7, r=1.0)
     f.lime(-7.6, -5.0, w + 0.6, r=1.4)
 
 
@@ -2117,7 +2171,7 @@ def _():
     z, r = f.bowl(10.2, 5.6, "clay", fill=0.62)
     f.liquid(r, z, "#5f1c08", "#8a3410", scale=0.5)
     f.oil(300, r * 0.96, z, colour="#c8420f")
-    f.tofu_puffs(k.spread(11, 6.2, tries=30), z - 0.1, 1.7)
+    f.tofu_puffs(k.apart(k.spread(10, 6.2, tries=30), 3.7, 6.4), z - 0.1, 1.7)
     f.greens(0.4, 4.6, z, r=2.4, leaves=6, stalks=5)
     f.dried_chillies(k.spread(6, 5.6), z + 1.2)
     f.spring_onion(k.spread(40, 5.6), z + 1.4)
@@ -2128,7 +2182,7 @@ def _():
 def _():
     bed, w = on_plate(11.5, "yellow", leaf=True)
     top = lambda x, y: w + 1.0 * (1 - (math.hypot(x, y) / 8.6) ** 2)
-    f.cubes(k.spread(34, 6.2), top, 1.12, "#7a4a1c", second="#3f1d08", rough=0.18, coat=0.9, sss=0.15, tilt=24, soft=0.38)
+    f.cubes(k.apart(k.spread(30, 6.2), 2.35, 7.2), top, 1.12, "#7a4a1c", second="#3f1d08", rough=0.22, coat=0.7, sss=0.15, tilt=8, soft=0.38)
     egg_ = f.material("#e6b040", rough=0.3, sss=0.3, coat=0.5, vary=("#b8741c", 1.0), bump=("noise", 3.0, 0.08))
     for x, y in k.spread(15, 6.0):
         s = between(1.1, 1.9)
@@ -2210,7 +2264,7 @@ def _():
     f.beans(k.spread(7, 1.8, x=-4.4, y=-2.0), z + 0.4, length=4.0, r=0.3, turn=30, spread=14)
     aubergine = f.material("#4a2350", rough=0.16, coat=0.9, vary=("#2a1030", 0.6))
     flesh = f.material("#e6d3a4", rough=0.3, sss=0.3, coat=0.5, vary=("#c9ab6c", 0.9))
-    for x, y in ((4.6, -2.0), (2.4, -4.6), (5.6, 0.6)):
+    for x, y in ((0.1, 6.0), (2.7, -6.5), (-2.6, -6.5)):
         f.put(k.lump((1.35, 1.35, 0.5), aubergine, rough=0.03, level=4), x, y, z + 0.3)
         f.put(k.lump((1.18, 1.18, 0.42), flesh, rough=0.04, level=4), x, y, z + 0.5)
     f.chunks(k.spread(90, 5.8, tries=2), z + 0.5, (0.24, 0.18, 0.15), "#c89652", "#94632a", rough=0.6, coat=0.05)
@@ -2220,7 +2274,6 @@ def _():
 def _():
     bed, w = on_plate(11.6, "indigo")
     f.noodles(7.2, 2.2, z=w, colour="#f0d68a", thick=0.14, bundles=40, each=8, rough=0.2)
-    top = lambda x, y: w + 1.9
     for a, tone_, kind in ((90, "#8fb35a", "shred"), (18, "#e9b73a", "shred"), (306, "#e8a08a", "shred"), (234, "#c2321c", "tomato"), (162, "#a9705c", "shred")):
         q = math.radians(a)
         x, y = 4.3 * math.cos(q), 4.3 * math.sin(q)
@@ -2230,7 +2283,7 @@ def _():
         else:
             f.shreds(k.spread(54, 1.5, x=x, y=y), w + 2.0, tone_, 4.0, 0.12, turn=a, spread=16)
     f.egg(0, 0, w + 2.0, turn=20, size=0.95)
-    f.sauce(7.8, 7.4, "#4a2408", "#331604", z=w - 0.1, h=0.4, lumpy=0.2, rough=0.05)
+    f.sauce(7.3, 7.0, "#4a2408", "#331604", z=w, h=0.3, lumpy=0.1, rough=0.05)
     f.chunks(k.spread(60, 5.0), w + 2.6, (0.15, 0.09, 0.05), "#efe2b8", "#d9c48a", rough=0.5, coat=0.2)
 
 
@@ -2308,7 +2361,7 @@ def _():
     f.shreds(k.spread(20, 1.4, x=-3.6, y=-3.2), z + 0.5, "#ecd08a", 2.2, 0.11)
     f.chilli_rings(k.spread(8, 4.8), z + 0.4, colour="#4f8a2c")
     f.coriander(0.6, 3.8, z + 0.6, size=1.1)
-    f.lime(-5.6, 2.6, z + 0.2, r=1.3)
+    f.lime(-4.9, 5.0, z + 0.2, r=1.3)
 
 
 @dish("haleem", 19.0)
@@ -2335,10 +2388,10 @@ def _():
 def _():
     bed, w = on_plate(12.0, "white", band=GREEN)
     f.rice(5.5, 7.2, h=2.7, x=-4.7, y=0.2, z=w)
-    f.sauce(7.0, 7.8, "#8f4c14", "#6a340c", x=4.2, y=-0.2, z=w, h=1.0, lumpy=0.2, scale=0.6, rough=0.12)
+    f.sauce(5.9, 7.0, "#8f4c14", "#6a340c", x=3.6, y=-0.2, z=w, h=1.0, lumpy=0.16, scale=0.6, rough=0.12)
     f.chunks([(2.4, 3.6), (6.0, 2.2), (3.0, 0.0), (6.6, -1.8), (3.2, -3.8)], w + 0.5, (1.9, 1.5, 1.2), "#7a4220", "#4a240e", rough=0.3, coat=0.8, uneven=0.2)
-    f.cubes([(4.4, 5.4), (7.8, 0.4), (5.0, -5.8), (0.8, 2.0)], w + 0.6, 1.15, "#e0b45a", second="#c08a30", rough=0.26, coat=0.7, soft=0.5, tilt=24)
-    f.cubes([(8.4, 3.4), (1.2, -2.2)], w + 0.6, 0.95, "#d9641c", rough=0.25, coat=0.7, soft=0.5, tilt=24)
+    f.cubes([(4.2, 5.2), (7.6, 0.4), (4.8, -5.4), (0.8, 2.0)], w + 0.6, 1.15, "#e0b45a", second="#c08a30", rough=0.26, coat=0.7, soft=0.5, tilt=24)
+    f.cubes([(7.2, 3.6), (1.2, -2.2)], w + 0.6, 0.95, "#d9641c", rough=0.25, coat=0.7, soft=0.5, tilt=24)
     f.coriander(4.4, 1.0, w + 2.2, size=1.0)
 
 
@@ -2392,7 +2445,7 @@ def _():
             faces += [tuple(v + side * n * rings for v in g) for g in f._grid(rings, n, True)]
         for ring_ in (0, rings - 1):
             faces += [(ring_ * n + j, ring_ * n + (j + 1) % n, (rings + ring_) * n + (j + 1) % n, (rings + ring_) * n + j) for j in range(n)]
-        f.put(k.mesh(verts, faces, flesh), x, y, w + 0.5 * i, t, (2, -2))
+        f.put(k.mesh(verts, faces, flesh), x, y, w + 1.2 * i, t)
 
 
 @dish("mussels", 21.0)
@@ -2402,7 +2455,7 @@ def _():
     outer = f.material("#1c2430", rough=0.2, coat=0.8, vary=("#33405a", 0.7), bump=("noise", 2.0, 0.03), stretch=(1, 3, 1))
     inner = f.material("#b9c2cc", rough=0.18, coat=0.9, vary=("#7f8da0", 0.5))
     meat = f.material("#e08a34", rough=0.2, sss=0.4, coat=0.9, vary=("#c8661c", 0.8))
-    for i, (x, y) in enumerate(k.spread(15, 6.4, tries=30)):
+    for x, y in k.spread(15, 6.4, tries=30):
         t, lift = between(0, 360), 1.3 * (1 - (math.hypot(x, y) / 8.6) ** 2)
         shell = [(2.5 * math.cos(b) * (1 - 0.1 * math.cos(b)), 1.35 * math.sin(b) * (1 + 0.34 * math.cos(b))) for b in np.linspace(0, k.TAU, 60, endpoint=False)]
         tilt = (between(-16, 16), between(-16, 16))
@@ -2429,7 +2482,14 @@ def _():
 @dish("lemon", 11.6)
 def _():
     k.rim(5.8, 4)
-    f.fruit(0, 0, 0, 4.4, colour="#ecc42c", second="#d9a81c", squash=1.0, stem=False)
+    paint = lambda v, push: f.tone(f.tone("#efca2e", "#dda91a", 0.4 + 1.3 * k.fractal(v * 1.1 + 5, 1.0)), "#a9a83a", max(0.0, abs(v[0]) - 0.93) / 0.07 * 0.5)
+    data = k.lump((4.3, 3.3, 3.2), f.material("#ffffff", rough=0.3, sss=0.15, coat=0.45, coat_rough=0.2, paint=True, bump=("cells", 5.0, 0.035)), rough=0.03, scale=0.9, paint=paint, level=6)
+    # A nub at one end, and less of one where it hung.
+    for vert in data.vertices:
+        off = math.hypot(vert.co.y, vert.co.z) / 3.25
+        vert.co.x += math.copysign((1.15 if vert.co.x > 0 else 0.55) * math.exp(-((off / 0.3) ** 2)), vert.co.x)
+    whole = f.put(data, 0.5, -0.4, 3.2, 22)
+    k.lay([f.leaf(4.6, 2.0, "#3d7430", -3.9, -1.9, 3.4, 78, (0, -4), curl=-0.4, fold=0.4)], [whole], 0.08)
 
 
 # ---------------------------------------------------------------- the plate you can change
@@ -2437,13 +2497,13 @@ def _():
 # Each thing on it is its own picture, taken where it stands and with the shadow
 # it throws on the plate, so the page can lay any of them over the empty plate.
 PLATE = {
-    "greens": lambda w: f.greens(-4.7, -6.2, w, r=3.1, leaves=12, stalks=11, turn=18),
-    "egg": lambda w: f.fried_egg(3.0, -6.4, w, r=3.75, turn=24, crisp=1.15),
+    "greens": lambda w: f.greens(-5.6, -5.6, w, r=2.9, leaves=12, stalks=11, turn=18, size=0.84),
+    "egg": lambda w: f.fried_egg(3.4, -6.2, w, r=3.6, turn=24, crisp=1.15),
     "rendang": lambda w: (
         f.sauce(2.9, 2.5, "#4a1f0a", "#2f1105", x=7.2, y=-0.9, z=w, h=0.7, lumpy=0.3, rough=0.12),
         f.chunks([(6.4, 0.3), (8.1, -2.0)], w + 0.2, (2.2, 1.75, 1.4), "#5a2810", "#2f1206", coat=0.7),
     ),
-    "prawns": lambda w: [f.prawn(x, y, w + 0.1 * i, turn=t, size=1.02) for i, (x, y, t) in enumerate(((-5.4, 7.0, 40), (-2.6, 8.6, 150), (0.4, 7.7, 262)))],
+    "prawns": lambda w: [f.prawn(x, y, w, turn=t, size=0.84) for x, y, t in ((-8.1, 5.2, 60), (-4.9, 8.1, 30), (-0.6, 9.0, 0))],
     "rice": lambda w: f.rice(4.9, h=3.2, x=-2.5, y=1.0, z=w),
     "chicken": lambda w: f.drumstick(4.3, 4.9, w, turn=-24, size=1.2, crisp=0.09),
 }
