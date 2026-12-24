@@ -4,7 +4,7 @@ import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    background_color: "#FFFFFF",
+    background_color: "#f8f8f6",
     description:
       "A calorie tracker built for Asian food. Snap a plate, describe it, or scan a barcode.",
     display: "standalone",
@@ -15,6 +15,6 @@ export default function manifest(): MetadataRoute.Manifest {
     name: `${SITE_NAME}: ${SITE_TAGLINE}`,
     short_name: SITE_NAME,
     start_url: "/",
-    theme_color: "#FFFFFF",
+    theme_color: "#ebece8",
   };
 }

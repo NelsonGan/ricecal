@@ -82,7 +82,7 @@ export function RoundTable({
   return (
     <ul
       // The list under the box says the same, and is the one that is read out.
-      aria-hidden={answers}
+      aria-hidden={answers || undefined}
       aria-label="Dishes and their calories"
       className="susan"
       data-held={held || undefined}
