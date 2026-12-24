@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import { Footer, Header } from "@/components/site-chrome";
@@ -24,43 +23,22 @@ export default async function SharedFoodPage({
   return (
     <>
       <Header />
-      <main className="flex flex-1 items-center justify-center px-5 pt-28 pb-20">
-        <div className="w-full max-w-xl text-center">
-          <Image
-            src="/rice-bowl-224.png"
-            alt=""
-            width={224}
-            height={224}
-            className="bob mx-auto h-28 w-28"
-            priority
-          />
-          <p className="mt-6 font-sans text-[12px] font-extrabold uppercase tracking-[0.12em] text-pandan-deep">
-            Shared with you
-          </p>
-          <h1 className="mt-2 text-[36px] sm:text-[48px]">
-            Someone saved you a plate
-          </h1>
-          <p className="mx-auto mt-4 max-w-md text-[17px] text-muted">
-            Open RiceCal to see the food, its ingredients and one serving.
-          </p>
+      <main className="wrap flex-1 pt-16 pb-28 md:pt-28 md:pb-44">
+        <h1 className="max-w-[12em]">Someone shared a food with you</h1>
+        <p className="mt-4 max-w-[30em] text-[19px] text-soft md:text-[21px]">
+          Open RiceCal to see the food, its ingredients and one serving.
+        </p>
 
-          <div className="mx-auto mt-8 flex max-w-sm flex-col gap-4">
-            <a
-              href={appUrl}
-              className="squish bg-pandan text-on-fill [--squish-slab:var(--color-pandan-deep)] hover:brightness-[1.04]"
-            >
-              Open in RiceCal
-            </a>
-            {/* `/download` is a redirect-only route handler, so it needs a
-                document navigation rather than an RSC prefetch. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a
-              href="/download"
-              className="squish border border-line-strong bg-surface text-heading [--squish-slab:var(--color-line-strong)]"
-            >
-              Get RiceCal
-            </a>
-          </div>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <a className="btn" href={appUrl}>
+            Open in RiceCal
+          </a>
+          {/* `/download` is a redirect-only route handler, so it needs a
+              document navigation rather than an RSC prefetch. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="btn btn-line" href="/download">
+            Get RiceCal
+          </a>
         </div>
       </main>
       <Footer />

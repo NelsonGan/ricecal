@@ -1,60 +1,48 @@
-import Image from "next/image";
+import type { Country } from "@/lib/countries";
 
-import { SectionIntro } from "@/components/section";
-
-const CARDS = [
+const POINTS = [
   {
     body: "One bowl, half a plate, two pieces with curry, five sticks. The portions people actually order.",
-    icon: "/icons/food/portion-plate.png",
-    tint: "bg-pandan-soft",
     title: "Portions you recognise",
   },
   {
-    body: "Point at the plate. Every item gets named, the portion read as a weight, and anything can be fixed after.",
-    icon: "/icons/system/camera.png",
-    tint: "bg-kaya-soft",
-    title: "Photo logging",
+    body: "Search 48,000 dishes by the names you use for them, or scan any of 3,228,419 packets.",
+    title: "Food you actually eat",
   },
   {
     body: "Go over and RiceCal simply says so. It will nudge, never nag.",
-    icon: "/icons/system/lightbulb.png",
-    tint: "bg-hibiscus-soft",
     title: "A calmer tracker",
   },
 ];
 
-export function Why() {
-  return (
-    <section
-      id="features"
-      className="mx-auto max-w-[1200px] scroll-mt-24 px-5 pt-16 sm:px-8"
-    >
-      <SectionIntro
-        body="Other trackers ask you to weigh 180 g of cooked rice. RiceCal asks whether it was a bowl or a plate, and moves on."
-        eyebrow="Why RiceCal"
-        title="Made for how Asia eats"
-      />
+/** The case for the app, in words. A country's page adds where people eat there. */
+export function Why({ country }: { country?: Country }) {
+  const points = country
+    ? [
+        ...POINTS,
+        { body: `${country.contexts.join(", ")}.`, title: "Wherever you eat" },
+      ]
+    : POINTS;
 
-      <div className="mt-9 grid gap-5 md:grid-cols-3">
-        {CARDS.map((card) => (
-          <article key={card.title} className="card p-[26px]">
-            <span
-              className={`flex h-14 w-14 items-center justify-center rounded-[20px] ${card.tint}`}
-            >
-              <Image
-                src={card.icon}
-                alt=""
-                width={192}
-                height={192}
-                className="h-8 w-8"
-              />
-            </span>
-            <h3 className="mt-5 text-[23px]">{card.title}</h3>
-            <p className="mt-2 text-[15px] leading-[1.6] text-body">
-              {card.body}
-            </p>
-          </article>
-        ))}
+  return (
+    <section className="section" id="features">
+      <div className="wrap grid gap-x-14 gap-y-9 lg:grid-cols-2">
+        <div>
+          <h2>Made for how Asia eats</h2>
+          <p className="mt-4 max-w-[26em] text-[19px] text-soft md:text-[21px]">
+            Other trackers ask you to weigh 180 g of cooked rice. RiceCal asks
+            whether it was a bowl or a plate, and moves on.
+          </p>
+        </div>
+
+        <dl className="grid gap-8 lg:pt-2">
+          {points.map((point) => (
+            <div key={point.title}>
+              <dt className="text-[21px] font-[620]">{point.title}</dt>
+              <dd className="mt-1 max-w-[34em] text-soft">{point.body}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

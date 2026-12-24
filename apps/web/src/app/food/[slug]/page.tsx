@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Breadcrumb } from "@/components/breadcrumb";
+import { CountryLinks } from "@/components/country-links";
 import { DishList } from "@/components/dish-list";
-import { FoodIcon } from "@/components/food-icon";
+import { DishPanel } from "@/components/dish-panel";
 import { Footer, Header } from "@/components/site-chrome";
 import { StoreButtons } from "@/components/store-buttons";
-import { COUNTRIES, countryCode, label } from "@/lib/countries";
+import { macrosOf, plainName } from "@/lib/dish";
 import { bakedFoods, foodBySlug, relatedFoods } from "@/lib/food";
 import { jsonLd, pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -48,13 +49,6 @@ const RELATED_HEADING: Record<string, string> = {
 };
 
 const RELATED_FALLBACK = "More from the catalogue";
-
-/** Carbs kaya, protein hibiscus, fat teh — the app's colours and its order. */
-const MACROS = [
-  { energy: 4, fill: "bg-kaya", key: "carbs_g", label: "Carbs" },
-  { energy: 4, fill: "bg-hibiscus", key: "protein_g", label: "Protein" },
-  { energy: 9, fill: "bg-teh", key: "fat_g", label: "Fat" },
-] as const;
 
 /**
  * "1 plate · 450 g" out of a label and a weight that may each be missing.
@@ -129,13 +123,7 @@ export default async function FoodPage({ params }: PageProps<"/food/[slug]">) {
   const url = `${SITE_URL}/food/${food.slug}`;
   const related = relatedFoods(food);
 
-  const energies = MACROS.map((macro) => food[macro.key] * macro.energy);
-  const total = energies.reduce((sum, energy) => sum + energy, 0);
-  const macros = MACROS.map((macro, index) => ({
-    ...macro,
-    grams: Math.round(food[macro.key]),
-    share: total > 0 ? energies[index] / total : 0,
-  }));
+  const macros = macrosOf(food);
 
   /* Only the ones the catalogue carries — a dash is not a fact. */
   const extras = [
@@ -181,147 +169,80 @@ export default async function FoodPage({ params }: PageProps<"/food/[slug]">) {
       <Header />
 
       <main className="flex-1">
-        <section className="mx-auto max-w-[1200px] px-5 pt-28 pb-12 sm:px-8 lg:pt-[116px]">
-          <nav aria-label="Breadcrumb" className="mb-6">
-            <ol className="flex items-center gap-2 font-sans text-[14px] font-bold text-muted">
-              <li>
-                <Link href="/" className="transition-colors hover:text-pandan-deep">
-                  {SITE_NAME}
-                </Link>
-              </li>
-              <li aria-hidden>/</li>
-              <li className="truncate text-ink">{food.name}</li>
-            </ol>
-          </nav>
+        <section className="wrap grid gap-x-14 gap-y-8 pt-4 lg:grid-cols-2 lg:items-center lg:pt-2">
+          <div>
+            <Breadcrumb here={plainName(food.name)} />
+            <h1 className="mt-4 text-[clamp(38px,4.6vw,66px)]">{plainName(food.name)}</h1>
+            <p className="mt-3 text-[19px] text-soft md:text-[21px]">
+              {food.brand ?? food.place[0].toUpperCase() + food.place.slice(1)},{" "}
+              {portion(food)}
+              {food.verified ? ". Verified." : ""}
+            </p>
 
-          <div className="flex items-start gap-4 sm:gap-5">
-            <FoodIcon food={food} className="mt-1 h-16 w-16 sm:mt-1.5 sm:h-20 sm:w-20" />
-            <div className="min-w-0">
-              <h1 className="text-[34px] leading-[1.06] tracking-[-0.9px] sm:text-[44px]">
-                {food.name}
-              </h1>
-              <p className="mt-3 font-sans text-[16px] font-bold text-muted">
-                {portion(food)}
-                {food.brand ? ` · ${food.brand}` : ""}
-                {food.verified ? " · Verified" : ""}
-              </p>
-            </div>
+            <table className="mt-7 w-full max-w-[460px] tabular-nums">
+              <caption className="sr-only">Where the calories come from</caption>
+              <tbody>
+                {macros.map((macro) => (
+                  <tr className="border-b border-rule" key={macro.key}>
+                    <th className="py-2.5 text-left font-[600]" scope="row">
+                      {macro.label}
+                    </th>
+                    <td className="text-right font-[640]">{macro.grams} g</td>
+                    <td className="w-[8.5em] text-right text-soft">
+                      {macro.share}% of kcal
+                    </td>
+                  </tr>
+                ))}
+                {extras.map((row) => (
+                  <tr className="border-b border-rule" key={row.label}>
+                    <th className="py-2.5 text-left font-[600]" scope="row">
+                      {row.label}
+                    </th>
+                    <td className="text-right font-[640]">{row.value}</td>
+                    <td />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <p className="mt-7 max-w-[32em]">
+              Log {plainName(food.name)} in two taps: snap the plate, describe it,
+              scan a barcode or search 48,000 dishes by their local names.
+            </p>
+            <StoreButtons className="mt-5" placement="dish" />
+
+            {/* Required, not decoration: a quarter of the catalogue comes
+                from Open Food Facts, whose licence makes the credit travel
+                with the numbers. So this prints whatever the row carries. */}
+            <p className="mt-7 max-w-[36em] text-[16px] text-soft">
+              {food.source_attribution
+                ? food.source_attribution
+                : food.source_name
+                  ? `Source: ${food.source_name}.`
+                  : null}{" "}
+              Figures are estimates for a typical portion, for general wellness
+              rather than medical advice.
+            </p>
           </div>
 
-          {/* Main and a 360px aside, the same shape `/{code}/food` uses. At
-              the site's full 1200px the page needs the aside to fill it. */}
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px] lg:gap-12">
-            <div className="min-w-0">
-              <div className="card p-7 sm:p-9">
-                <div className="flex items-end gap-3">
-                  <span className="font-display text-[52px] font-extrabold leading-none text-heading sm:text-[64px]">
-                    {food.kcal}
-                  </span>
-                  <span className="pb-1.5 font-sans text-[15px] font-extrabold uppercase tracking-[0.1em] text-faint">
-                    kcal
-                  </span>
-                </div>
-
-                <div className="mt-8 grid gap-6 sm:grid-cols-3 sm:gap-8">
-                  {macros.map((macro) => (
-                    <div key={macro.key}>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-sans text-[14px] font-extrabold text-ink">
-                          {macro.label}
-                        </span>
-                        <span className="font-sans text-[14px] font-extrabold text-muted">
-                          {macro.grams} g
-                        </span>
-                      </div>
-                      <div
-                        aria-hidden
-                        className="mt-2 h-2.5 overflow-hidden rounded-pill bg-surface-sunk"
-                      >
-                        <div
-                          className={`h-full rounded-pill ${macro.fill}`}
-                          style={{ width: `${Math.round(macro.share * 100)}%` }}
-                        />
-                      </div>
-                      <p className="mt-1.5 font-sans text-[12.5px] text-faint">
-                        {Math.round(macro.share * 100)}% of calories
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
-                {extras.length ? (
-                  <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-3 border-t border-line pt-6">
-                    {extras.map((row) => (
-                      <div key={row.label}>
-                        <dt className="font-sans text-[12px] font-extrabold uppercase tracking-[0.08em] text-faint">
-                          {row.label}
-                        </dt>
-                        <dd className="mt-0.5 font-sans text-[16px] font-extrabold text-ink">
-                          {row.value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
-              </div>
-
-              {/* Required, not decoration: a quarter of the catalogue comes
-                  from Open Food Facts, whose licence makes the credit travel
-                  with the numbers. So this prints whatever the row carries. */}
-              <p className="mt-4 font-sans text-[13px] leading-[1.6] text-faint">
-                {food.source_attribution
-                  ? food.source_attribution
-                  : food.source_name
-                    ? `Source: ${food.source_name}.`
-                    : null}{" "}
-                Figures are estimates for a typical portion, for general wellness
-                rather than medical advice.
-              </p>
-            </div>
-
-            <aside className="h-fit rounded-[20px] bg-pandan-soft p-7 lg:sticky lg:top-24">
-              <h2 className="text-[22px] sm:text-[24px]">
-                Log {food.name} in two taps
-              </h2>
-              <p className="mt-2 text-[15.5px] leading-[1.6] text-body">
-                This figure is the one RiceCal gives you. Snap the plate,
-                describe it in your own words, scan a barcode or search 48,000
-                dishes by their local names.
-              </p>
-              <StoreButtons className="mt-6" placement="dish" />
-            </aside>
-          </div>
+          <DishPanel
+            className="order-first h-[min(96vw,430px)] lg:order-none lg:h-[clamp(520px,100svh-124px,760px)]"
+            food={food}
+            priority
+          />
         </section>
 
         {related.length ? (
-          <section className="mx-auto max-w-[1200px] px-5 pb-14 sm:px-8">
-            <h2 className="text-[24px] sm:text-[30px]">
-              {RELATED_HEADING[food.place] ?? RELATED_FALLBACK}
-            </h2>
-            <p className="mt-2 text-[16px] text-body">
-              Counted the same way, in the portion each one is served in.
-            </p>
-            <DishList className="mt-6" dishes={related} />
+          <section className="section">
+            <div className="wrap">
+              <h2>{RELATED_HEADING[food.place] ?? RELATED_FALLBACK}</h2>
+              <DishList className="mt-8" dishes={related} />
+            </div>
           </section>
         ) : null}
 
-        <section className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8">
-          <h2 className="text-[22px] sm:text-[26px]">Dishes by country</h2>
-          <p className="mt-2 text-[16px] text-body">
-            The catalogue, market by market, with the figures for each.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {COUNTRIES.map((country) => (
-              <Link
-                key={country.slug}
-                href={`/${countryCode(country)}/food`}
-                className="chip px-4 py-2 font-sans text-[14px] font-extrabold text-ink transition hover:text-pandan-deep"
-              >
-                {label(country)}
-              </Link>
-            ))}
-          </div>
-        </section>
+        <CountryLinks title="Dishes by country" />
+        <div className="section" />
       </main>
 
       <Footer />

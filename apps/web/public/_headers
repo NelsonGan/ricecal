@@ -6,3 +6,7 @@
 # These font filenames also carry their content fingerprint.
 /fonts/*.woff2
   Cache-Control: public, max-age=31536000, immutable
+
+# The renders keep their names when they are redrawn, so a day and no more.
+/dishes/*
+  Cache-Control: public, max-age=86400

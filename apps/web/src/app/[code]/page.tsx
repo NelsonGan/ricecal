@@ -20,9 +20,9 @@ import { RegionLock } from "@/lib/use-region";
  * The home page, localised: `/my`, `/sg`, `/jp`.
  *
  * Same layout as `/`, with the country settled by the path instead of guessed
- * in the browser. `RegionLock` is what makes that worth a URL: the marquee and
- * the feature cards render this country's food into the HTML, so a crawler is
- * served the page a reader in Kuala Lumpur is served.
+ * in the browser. `RegionLock` is what makes that worth a URL: the calendar,
+ * the belt and the phones render this country's food into the HTML, so a
+ * crawler is served the page a reader in Kuala Lumpur is served.
  *
  * The dish table and the FAQ live at `/{code}/food` instead. Two pages about
  * one market only earn their keep by answering different questions, and this

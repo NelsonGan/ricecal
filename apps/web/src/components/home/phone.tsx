@@ -1,7 +1,8 @@
 import Image from "next/image";
 
 /**
- * The handset the tour runs inside, and the app's own furniture drawn in HTML.
+ * The handset the app's screens are shown in, and the app's own furniture drawn
+ * in HTML.
  *
  * Everything here is a piece of RiceCal's design system rebuilt for the web at
  * the size a 320pt screen would show it. The screens in `screens.tsx` are
@@ -9,8 +10,8 @@ import Image from "next/image";
  * one edit rather than five.
  *
  * Not screenshots: fifteen regions times five screens times two colour schemes
- * is 150 pictures to reshoot whenever a button moves. Drawn, the tour follows
- * the reader's theme, stays sharp on any display, and shows the food of
+ * is 150 pictures to reshoot whenever a button moves. Drawn, they follow the
+ * reader's theme, stays sharp on any display, and shows the food of
  * whichever country the page settled on — see `lib/region-preview.ts`.
  */
 
@@ -27,8 +28,8 @@ export const SCREEN_HEIGHT = 640;
 export const SCREEN_TOP = "pt-[40px]";
 
 /**
- * A card's slab in light mode, its hairline in dark. Read from the same custom
- * properties `.card` uses, so the phone cannot drift from the page around it.
+ * A card's slab in light mode, its hairline in dark, from the app's tokens in
+ * `globals.css`.
  */
 const CARD_STYLE = {
   border: "var(--card-border)",
@@ -87,6 +88,7 @@ export function AppRow({
   className = "",
   detail,
   icon,
+  small,
   style,
   title,
   unit = "kcal",
@@ -95,6 +97,8 @@ export function AppRow({
   className?: string;
   detail: string;
   icon: string;
+  /** Today's list, which has to clear the add button floating over it. */
+  small?: boolean;
   style?: React.CSSProperties;
   title: string;
   unit?: string;
@@ -102,8 +106,15 @@ export function AppRow({
 }) {
   return (
     <div className={`flex items-center gap-2.5 ${className}`} style={style}>
-      <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[17px] bg-surface-sunk">
-        <Glyph className="h-[38px] w-[38px]" src={icon} />
+      <span
+        className={`flex shrink-0 items-center justify-center bg-surface-sunk ${
+          small ? "h-[42px] w-[42px] rounded-[14px]" : "h-[52px] w-[52px] rounded-[17px]"
+        }`}
+      >
+        <Glyph
+          className={small ? "h-[32px] w-[32px]" : "h-[38px] w-[38px]"}
+          src={icon}
+        />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-sans text-[14px] font-extrabold leading-[1.25] text-ink">
@@ -138,9 +149,9 @@ export function ScreenHead({
   return (
     <div className="flex items-center gap-2">
       {leading}
-      <h3 className="min-w-0 flex-1 truncate font-display text-[23px] leading-none text-heading">
+      <span className="min-w-0 flex-1 truncate font-display text-[23px] font-extrabold leading-none text-heading">
         {title}
-      </h3>
+      </span>
       {trailing}
     </div>
   );
@@ -173,10 +184,11 @@ export function Squish({
   );
 }
 
+/** The app's own tabs, in its order (`apps/mobile/app/(tabs)/_layout.tsx`). */
 const NAV = [
   { icon: "/icons/ui/home.png", label: "Today" },
-  { icon: "/icons/food/cooking-pot.png", label: "Food" },
-  { icon: "/icons/body/running-shoe.png", label: "Activity" },
+  { icon: "/icons/food/cooking-pot.png", label: "Recipes" },
+  { icon: "/icons/system/users-group.png", label: "Social" },
   { icon: "/icons/ui/trends.png", label: "Trends" },
   { icon: "/icons/ui/profile.png", label: "Me" },
 ];
@@ -248,45 +260,31 @@ function StatusBar() {
 }
 
 /**
- * The bezel. Fixed at 320x640 and scaled down bodily below 360px rather than
- * reflowed — the screens inside are laid out in points the way the app lays
- * them out, and a phone that reflowed would stop being a picture of the app.
+ * The bezel. Fixed at 320x640 and scaled whole by `.phone` in `globals.css`
+ * rather than reflowed — the screens inside are laid out in points the way the
+ * app lays them out, and a phone that reflowed would stop being a picture of
+ * the app.
  */
-export function PhoneFrame({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+export function PhoneFrame({ children }: { children: React.ReactNode }) {
   return (
-    /*
-     * Two boxes, because a transform does not change a layout box: scaled
-     * alone, the phone still ASKED for 342px on a 320px screen and gave the
-     * whole page a horizontal scrollbar. The outer one states the size the
-     * scaled phone actually occupies.
-     */
-    <div className={`max-[359px]:h-[530px] max-[359px]:w-[274px] ${className}`}>
-      <div
-        className="relative origin-top-left max-[359px]:scale-[0.8]"
-        style={{ height: SCREEN_HEIGHT + 22, width: SCREEN_WIDTH + 22 }}
-      >
-        {/* The rim is what keeps the phone visible in dark mode, where the
-            bezel and the canvas behind it are four hex digits apart and the
-            drop shadow under it lands on a surface already that dark. */}
-        <div className="h-full w-full rounded-[52px] border border-white/10 bg-[#0d1211] p-[11px] shadow-[0_30px_60px_-28px_rgba(12,19,16,0.55)]">
-          <div
-            className="relative overflow-hidden rounded-[42px] bg-canvas"
-            style={{ height: SCREEN_HEIGHT, width: SCREEN_WIDTH }}
-          >
-            <StatusBar />
-            {children}
-          </div>
+    <div
+      className="relative font-sans font-normal"
+      style={{ height: SCREEN_HEIGHT + 22, width: SCREEN_WIDTH + 22 }}
+    >
+      {/* The rim is what keeps the phone visible in dark mode, where the bezel
+          and the page behind it are nearly the same colour. */}
+      <div className="h-full w-full rounded-[52px] border border-white/10 bg-[#0d1211] p-[11px]">
+        <div
+          className="relative overflow-hidden rounded-[42px] bg-canvas"
+          style={{ height: SCREEN_HEIGHT, width: SCREEN_WIDTH }}
+        >
+          <StatusBar />
+          {children}
         </div>
-
-        {/* The island, over the screen rather than cut out of it. */}
-        <span className="pointer-events-none absolute left-1/2 top-[20px] h-[24px] w-[84px] -translate-x-1/2 rounded-pill bg-[#0d1211]" />
       </div>
+
+      {/* The island, over the screen rather than cut out of it. */}
+      <span className="pointer-events-none absolute left-1/2 top-[20px] h-[24px] w-[84px] -translate-x-1/2 rounded-pill bg-[#0d1211]" />
     </div>
   );
 }

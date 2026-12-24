@@ -1,7 +1,3 @@
-import Image from "next/image";
-
-import { Eyebrow } from "@/components/section";
-
 /**
  * How many plates a free account may photograph in a day.
  *
@@ -67,68 +63,44 @@ const ROWS: { free: Cell; label: string; pro: Cell }[] = [
   { free: text("30 days"), label: "Your meal photos", pro: text("Unlimited") },
 ];
 
-/** How wide each value column is. Enough for "Unlimited" on one line. */
-const COLUMN = "w-[74px] shrink-0 text-center sm:w-[92px]";
-
 /**
- * Free against Pro, in a section of its own rather than as a ticked list
- * inside each plan card. A card's job is to say what a plan costs, and only a
- * two-column table can say "you already have this" about a row.
+ * Free against Pro, in a table of its own rather than as a list inside each
+ * price card: a card's job is to say what a plan costs, and only a two-column
+ * table can say "you already have this" about a row.
  */
 export function PlanComparison() {
   return (
-    <section
-      id="free-vs-pro"
-      className="mx-auto max-w-[1200px] scroll-mt-24 px-5 pt-20 sm:px-8 sm:pt-24"
-    >
-      {/* The eyebrow alone. The table below is the whole argument, and a
-          sentence above it would restate in prose what the ticks show. */}
-      <div className="text-center">
-        <Eyebrow>Free vs Pro</Eyebrow>
-      </div>
-
-      <div className="card mx-auto mt-7 max-w-[680px] rounded-[30px] p-[22px] sm:p-[30px]">
-        <div className="flex items-end gap-2 pb-2.5">
-          <div className="flex-1" />
-          <Heading className={COLUMN}>Free</Heading>
-          {/* The one coloured thing in the table, because it is the column
-              being sold. A right-hand side tinted throughout would read as a
-              highlight rather than as a comparison. */}
-          <Heading className={`${COLUMN} text-pandan-deep`}>Pro</Heading>
-        </div>
-
-        {ROWS.map((row, index) => (
-          <div
-            key={row.label}
-            className={`flex items-center gap-2 py-3 ${
-              index === 0 ? "border-t border-[var(--line)]" : ""
-            } border-b border-[var(--line)] last:border-b-0`}
-          >
-            <span className="flex-1 font-sans text-[14px] font-bold leading-[1.4] text-ink sm:text-[15px]">
-              {row.label}
-            </span>
-            <Value cell={row.free} className={COLUMN} muted />
-            <Value cell={row.pro} className={COLUMN} />
-          </div>
-        ))}
+    <section className="scroll-mt-20 pt-14 md:pt-20" id="free-vs-pro">
+      <div className="wrap grid gap-x-14 gap-y-4 lg:grid-cols-2">
+        <h3 className="text-[26px]" id="comparison">
+          Free vs Pro
+        </h3>
+        <table aria-labelledby="comparison" className="w-full table-fixed border-collapse">
+          <thead>
+            <tr className="border-b-2 border-fore text-left">
+              <td className="w-1/2" />
+              <th className="py-2 font-[620]" scope="col">
+                Free
+              </th>
+              <th className="py-2 font-[620]" scope="col">
+                Pro
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map((row) => (
+              <tr className="border-b border-rule" key={row.label}>
+                <th className="py-3 pr-4 text-left leading-snug font-[560]" scope="row">
+                  {row.label}
+                </th>
+                <Value cell={row.free} />
+                <Value cell={row.pro} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
-  );
-}
-
-function Heading({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className: string;
-}) {
-  return (
-    <span
-      className={`font-sans text-[11px] font-extrabold uppercase tracking-[0.08em] text-faint ${className}`}
-    >
-      {children}
-    </span>
   );
 }
 
@@ -137,47 +109,38 @@ function Heading({
  *
  * A dash rather than a cross for "not included" — a cross is a mark against
  * the thing beside it, and the free column is what somebody already has, not a
- * list of failings. For the same reason the free tick is `muted` rather than
- * the lightest grey, which reads as disabled.
+ * list of failings.
  */
-function Value({
-  cell,
-  className,
-  muted,
-}: {
-  cell: Cell;
-  className: string;
-  muted?: boolean;
-}) {
+function Value({ cell }: { cell: Cell }) {
   if (cell.kind === "yes") {
     return (
-      <span className={`${className} flex justify-center`}>
-        <Image
-          src="/icons/ui/check.png"
-          alt="Included"
-          width={192}
-          height={192}
-          className={`h-[18px] w-[18px] ${muted ? "opacity-45" : ""}`}
-        />
-      </span>
+      <td className="py-3 text-accent">
+        <svg
+          aria-label="Included"
+          className="h-5 w-5"
+          fill="none"
+          role="img"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="3"
+          viewBox="0 0 24 24"
+        >
+          <path d="m4 12.5 5.5 5.5L20 6.5" />
+        </svg>
+      </td>
     );
   }
 
   if (cell.kind === "no") {
     return (
-      <span className={`${className} font-sans text-[15px] font-bold text-faint`}>
+      <td className="py-3 text-soft">
         {/* An en dash, not an em: the mark for an empty cell, not a pause. */}
         <span aria-hidden>–</span>
         <span className="sr-only">Not included</span>
-      </span>
+      </td>
     );
   }
 
-  return (
-    <span
-      className={`${className} font-sans text-[13px] font-bold leading-[1.3] text-ink`}
-    >
-      {cell.text}
-    </span>
-  );
+  return <td className="py-3 leading-snug">{cell.text}</td>;
 }
