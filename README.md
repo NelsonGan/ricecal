@@ -5093,6 +5093,10 @@ in Progress's all-time totals.
 The days' buttons announce full translated dates and verdicts, whatever the
 design, and a page turned away from is hidden from a screen reader.
 
+Every page but this month's has a Today button in its heading, so the diary's
+floating one stands aside while the month is open: it covered the design button.
+With two panes it stays, to lead back from the day beside the month.
+
 The view mode is not persisted. The diary is the screen this app opens on, and a
 launch landing on a month because of a tap three days ago would be the app
 having changed its mind about what it is.
