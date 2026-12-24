@@ -10,6 +10,7 @@ import { MealPhoto } from '../../shared/MealPhoto'
 import type { CalendarPaper } from './calendarPaper'
 import type { CalendarDay } from './days'
 import { type PageMotion, PageMotionContext } from './pageTurn'
+import { CUT, RIM, StickerArt, stickerCorner, Tape } from './StickerArt'
 
 /**
  * What a sticker shows when its day was logged but nothing knows what the meal
@@ -19,13 +20,13 @@ import { type PageMotion, PageMotionContext } from './pageTurn'
  */
 const PLACEHOLDER_ICON = { set: 'food', name: 'empty-plate' } as const
 
-const RING = 2.5
-const ART_SCALE = 0.84
-const CORNER = 0.3
-const MAX_TILT_DEG = 6
+const ART_SCALE = 0.94
+const MAX_TILT_DEG = 5
 /** A sticker pops up while the sheet travels this far past it. */
 const POP_TRAVEL = 74
 const POP_FROM = 0.3
+/** How much further round it starts, as if put down by hand. */
+const POP_TWIST_DEG = 16
 /** The share of the arrival one sticker's pop takes; the rest staggers them. */
 const ARRIVAL_POP = 0.42
 
@@ -59,7 +60,7 @@ function Popping({
   motion: PageMotion
   centerY: number
   order: number
-  tilt: string
+  tilt: number
   children: ReactNode
 }) {
   const { arrival, uncovered } = motion
@@ -72,13 +73,18 @@ function Popping({
         : (centerY - uncovered.value) / POP_TRAVEL,
     ),
   )
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }, { rotate: tilt }] }))
+  // It overshoots with the size, so it swings past its lean and settles back.
+  const style = useAnimatedStyle(() => {
+    const twist = ((1 - pop.value) / (1 - POP_FROM)) * POP_TWIST_DEG * Math.sign(tilt)
+    return { transform: [{ scale: pop.value }, { rotate: `${tilt + twist}deg` }] }
+  })
   return <Animated.View style={style}>{children}</Animated.View>
 }
 
 /**
  * The biggest thing eaten on a day, stuck on it. THE VERDICT IS THE STICKER'S
- * RIM: pandan under goal, kaya over, and plain while there is none.
+ * RIM: pandan under goal, kaya over, and plain while there is none, with a pale
+ * wash of the same colour behind the dish. Today's is held down with tape.
  *
  * It pops up as a turning page uncovers it, and once when the calendar opens.
  */
@@ -97,42 +103,42 @@ export const DaySticker = memo(function DaySticker({
   order: number
   paper: CalendarPaper
 }) {
-  const colors = useThemeColors()
   const motion = useContext(PageMotionContext)
   const { plate, mark } = day
   const { data: photoUrl, isLoading } = useMealPhotoUrl(plate?.photoPath)
   const photo = storedImageSource(plate?.photoPath, photoUrl)
 
-  const rim = mark === 'under' ? colors.pandan : mark === 'over' ? colors.kaya : paper.edge
-  const inside = size - RING * 2
-  const tilt = `${stickerTilt(day.date)}deg`
+  const colors = paper.stickers[mark === 'under' || mark === 'over' ? mark : 'plain']
+  // The rim is drawn over the picture's edge, so the picture reaches half under it.
+  const inset = CUT + RIM / 2
+  const inside = size - inset * 2
+  const tilt = stickerTilt(day.date)
   const sticker = (
-    <View
-      style={[
-        styles.sticker,
-        paper.isDark ? styles.shadowDark : styles.shadow,
-        {
-          width: size,
-          height: size,
-          borderRadius: size * CORNER,
-          borderColor: rim,
-          backgroundColor: paper.tile,
-        },
-      ]}
-    >
-      {photo ? (
-        <View style={[styles.photo, { borderRadius: size * CORNER - RING }]}>
+    // Flattened to one layer: a month of them is a hundred, each drawn again on
+    // every frame of a turn.
+    <View shouldRasterizeIOS style={{ width: size, height: size }}>
+      <StickerArt half="back" size={size} colors={colors} />
+      <View
+        style={[
+          styles.picture,
+          { inset },
+          photo && { overflow: 'hidden', borderRadius: stickerCorner(size, inset) },
+        ]}
+      >
+        {photo ? (
           <MealPhoto source={photo} />
-        </View>
-      ) : isLoading && plate?.photoPath ? (
-        <Skeleton width={inside} height={inside} rounded={false} className="rounded-[9px]" />
-      ) : plate ? (
-        <Icon {...(plate.icon ?? PLACEHOLDER_ICON)} size={Math.round(inside * ART_SCALE)} />
-      ) : null}
+        ) : isLoading && plate?.photoPath ? (
+          <Skeleton width={inside} height={inside} rounded={false} className="rounded-[9px]" />
+        ) : plate ? (
+          <Icon {...(plate.icon ?? PLACEHOLDER_ICON)} size={Math.round(inside * ART_SCALE)} />
+        ) : null}
+      </View>
+      <StickerArt half="front" size={size} colors={colors} />
+      {day.isToday ? <Tape size={size} color={paper.accent} /> : null}
     </View>
   )
 
-  if (!motion) return <View style={{ transform: [{ rotate: tilt }] }}>{sticker}</View>
+  if (!motion) return <View style={{ transform: [{ rotate: `${tilt}deg` }] }}>{sticker}</View>
   return (
     <Popping motion={motion} centerY={centerY} order={order} tilt={tilt}>
       {sticker}
@@ -142,7 +148,8 @@ export const DaySticker = memo(function DaySticker({
 
 /**
  * A day with a workout: the app's dumbbell on a disc ringed in pandan, the same
- * drawing as the workout streak over the calendar and the key's last column.
+ * drawing as the workout streak over the calendar and the key's last column. At
+ * the top, clear of the date of the sticker beside it.
  */
 export function WorkoutBadge() {
   const colors = useThemeColors()
@@ -157,14 +164,15 @@ export function WorkoutBadge() {
 }
 
 const styles = StyleSheet.create({
-  sticker: { alignItems: 'center', justifyContent: 'center', borderWidth: RING },
-  photo: { width: '100%', height: '100%', overflow: 'hidden' },
-  shadow: { boxShadow: '0 1px 4px rgba(50, 40, 28, 0.22)' },
-  shadowDark: { boxShadow: '0 1px 4px rgba(0, 0, 0, 0.45)' },
+  picture: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     position: 'absolute',
-    left: -5,
-    bottom: -5,
+    left: -6,
+    top: -6,
     width: 17,
     height: 17,
     borderRadius: 8.5,

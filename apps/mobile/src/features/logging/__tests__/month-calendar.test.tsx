@@ -116,7 +116,7 @@ it('turns to a month set from outside', async () => {
 
 it('tells the year from the month in either order', () => {
   expect(titleParts('August 2026')).toEqual([
-    { text: 'August ', isYear: false },
+    { text: 'August', isYear: false },
     { text: '2026', isYear: true },
   ])
   expect(titleParts('2026年8月')).toEqual([

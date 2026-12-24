@@ -18,19 +18,19 @@ export type PageLinks = {
 /** A page's way back to today and to the months beside it, in its own colours. */
 export function PageControls({
   links,
-  color,
+  arrow: { ink, background },
   today,
-  size = 32,
+  size = 30,
 }: {
   links: PageLinks
-  color: string
+  arrow: { ink: string; background: string }
   /** The Today button, there on every page but this month's. */
   today: { ink: string; background: string }
   size?: number
 }) {
   const { t } = useTranslation('logging')
   const { offset, canGoBack, canGoOn, onTurnTo, onReachFor } = links
-  const arrow = (to: number, way: 'back' | 'on', can: boolean, label: string) => (
+  const step = (to: number, way: 'back' | 'on', can: boolean, label: string) => (
     <Tappable
       onPressIn={() => onReachFor(to)}
       onPress={() => onTurnTo(to)}
@@ -39,21 +39,26 @@ export function PageControls({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !can }}
-      className="items-center justify-center active:opacity-60"
-      style={{ width: size, height: size, opacity: can ? undefined : 0.25 }}
+      className="items-center justify-center rounded-full active:opacity-60"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: background,
+        opacity: can ? undefined : 0.4,
+      }}
     >
-      <Chevron to={way} size={Math.round(size * 0.62)} color={color} />
+      <Chevron to={way} size={Math.round(size * 0.6)} color={ink} />
     </Tappable>
   )
   return (
-    <View className="flex-row items-center">
+    <View className="flex-row items-center gap-1.5">
       {offset !== 0 ? (
         <Tappable
           onPressIn={() => onReachFor(0)}
           onPress={() => onTurnTo(0)}
           hitSlop={6}
           accessibilityRole="button"
-          className="mr-1 rounded-full px-2.5 py-0.5 active:opacity-60"
+          className="rounded-full px-2.5 py-1 active:opacity-60"
           style={{ backgroundColor: today.background }}
         >
           <Text
@@ -66,8 +71,8 @@ export function PageControls({
           </Text>
         </Tappable>
       ) : null}
-      {arrow(offset - 1, 'back', canGoBack, t('calendar.previousMonth'))}
-      {arrow(offset + 1, 'on', canGoOn, t('calendar.nextMonth'))}
+      {step(offset - 1, 'back', canGoBack, t('calendar.previousMonth'))}
+      {step(offset + 1, 'on', canGoOn, t('calendar.nextMonth'))}
     </View>
   )
 }

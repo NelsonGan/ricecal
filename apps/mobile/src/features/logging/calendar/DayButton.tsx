@@ -26,6 +26,7 @@ export function DayButton({
       accessibilityRole="button"
       accessibilityState={{ disabled: day.ahead, selected }}
       accessibilityLabel={day.label}
+      className="active:scale-90"
       style={[styles.cell, style]}
     >
       {children}

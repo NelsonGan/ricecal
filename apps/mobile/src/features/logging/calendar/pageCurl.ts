@@ -168,7 +168,10 @@ half4 backOf(float2 p, float2 dir) {
   float glow = rim * smoothstep(-1.6, -0.4, edge);
   float dark = 0.15 * exp(-max(edge, 0.0) / 9.0) * smoothstep(4.0, 30.0, r) * fold;
   dark *= smoothstep(r, r * 0.4, x) * (1.0 - inside);
-  return half4(half3(paper * lit + glow), 1.0) * inside + half4(0.0, 0.0, 0.0, dark);
+  // What is printed on the other side shows through, faintly and back to front.
+  half4 printed = page.eval(clamp(at + dir * (arc - x), float2(0.0), size));
+  half3 sheet = mix(half3(paper), printed.rgb, 0.1 * printed.a);
+  return half4(sheet * lit + glow, 1.0) * inside + half4(0.0, 0.0, 0.0, dark);
 }
 
 half4 frontOf(float2 p, float2 dir) {
@@ -190,10 +193,12 @@ half4 frontOf(float2 p, float2 dir) {
     float2 paperAt = x > 0.0 ? at + dir * (climb * r - x) : p;
     half4 printed = page.eval(clamp(paperAt, float2(0.0), size));
     float lit = 1.0 - 0.26 * pow(climb / (PI * 0.5), 1.6);
-    front = half4(printed.rgb * lit, printed.a) * ink(outside(paperAt));
+    // Light along the top of the roll, where the paper bends towards it.
+    float sheen = 0.07 * exp(-pow((climb - 0.55) * 4.0, 2.0)) * smoothstep(4.0, 30.0, r);
+    front = half4(min(printed.rgb * lit + sheen * printed.a, half3(printed.a)), printed.a) * ink(outside(paperAt));
   }
   float gap = max(along - r * 0.6, 0.0);
-  float shadow = 0.26 * exp(-gap / (10.0 + r * 0.6)) * ink(outside(p)) * fold;
+  float shadow = 0.3 * exp(-gap / (10.0 + r * 0.6)) * ink(outside(p)) * fold;
   return front + half4(0.0, 0.0, 0.0, shadow) * (1.0 - front.a);
 }
 

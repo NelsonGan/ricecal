@@ -1,7 +1,7 @@
 import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { memo } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 
 import { datePattern } from '@/lib/dates'
 import { Text } from '@/ui'
@@ -11,7 +11,8 @@ import { type CalendarPaper, faded, PAGE_HEIGHT } from './calendarPaper'
 import { DayButton } from './DayButton'
 import { DaySticker, isStuck, WorkoutBadge } from './DaySticker'
 import type { CalendarDay } from './days'
-import { DashedRing } from './Ink'
+import { DashedRing, Doodle, Highlighter } from './Ink'
+import { DotGrid } from './Pad'
 import { PageControls, type PageLinks } from './PageControls'
 
 const SIDE = 12
@@ -23,7 +24,10 @@ const FOOT = 12
 const HEADER_HEIGHT = TOP + TITLE_HEIGHT + WEEKDAY_HEIGHT
 /** Shared out among the weeks: about 60 each for five, 50 for six. */
 const GRID_HEIGHT = PAGE_HEIGHT - HEADER_HEIGHT - FOOT
-const MAX_STICKER = 48
+const MAX_STICKER = 46
+/** Blank days in a row it takes to leave room for a doodle. */
+const DOODLE_DAYS = 2
+const DOODLE_WIDTH = 96
 const DATE_SIZE = 30
 
 export type CalendarPageProps = {
@@ -41,6 +45,7 @@ export type CalendarPageProps = {
 export function titleParts(title: string): { text: string; isYear: boolean }[] {
   return title
     .split(/(\d{4}[年년]?)/)
+    .map((text) => text.trim())
     .filter(Boolean)
     .map((text) => ({ text, isYear: /^\d{4}/.test(text) }))
 }
@@ -86,12 +91,19 @@ const DayCell = memo(function DayCell({
         <View>
           <DaySticker
             day={day}
-            size={Math.min(MAX_STICKER, height - 14, width - 8)}
+            size={Math.min(MAX_STICKER, height - 12, width - 4)}
             centerY={top + height / 2}
             order={order}
             paper={paper}
           />
-          <View style={[styles.tag, { backgroundColor: day.isToday ? paper.accent : paper.page }]}>
+          <View
+            style={[
+              styles.tag,
+              day.isToday
+                ? { backgroundColor: paper.accent, borderColor: paper.accent }
+                : { backgroundColor: paper.tag, borderColor: paper.edge },
+            ]}
+          >
             <Text
               className="font-body-black text-[10px] leading-[13px]"
               maxFontSizeMultiplier={1.2}
@@ -138,47 +150,86 @@ export const CalendarPage = memo(function CalendarPage({
   const weeks = monthWeeks(month)
   const cellWidth = (width - SIDE * 2) / 7
   const weekHeight = GRID_HEIGHT / weeks.length
-  const title = titleParts(format(parseISO(month), datePattern('monthYear')))
+  const title = format(parseISO(month), datePattern('monthYear'))
+  const todayColumn = weeks
+    .map((week) => week.findIndex((date) => date !== null && days[date]?.isToday))
+    .find((column) => column >= 0)
+  // Where the month ends short of its last week, or failing that starts late.
+  const after = (weeks.at(-1) ?? []).filter((date) => !date).length
+  const before = (weeks[0] ?? []).filter((date) => !date).length
+  const blanks = after >= DOODLE_DAYS ? after : before
+  const doodleWidth = Math.min(DOODLE_WIDTH, blanks * cellWidth - 8, weekHeight * 2 - 8)
 
   return (
     <View style={styles.page}>
-      <View style={styles.titleRow}>
-        <Text
-          variant="subtitle"
-          className="flex-1"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-          maxFontSizeMultiplier={1.2}
-          accessibilityRole="header"
+      <DotGrid paper={paper} width={width} height={PAGE_HEIGHT} />
+      {blanks >= DOODLE_DAYS ? (
+        <View
+          style={[
+            styles.doodle,
+            { width: doodleWidth, height: doodleWidth / 2 },
+            after >= DOODLE_DAYS
+              ? {
+                  right: SIDE + (Math.min(after, 3) * cellWidth - doodleWidth) / 2,
+                  bottom: FOOT + (weekHeight - doodleWidth / 2) / 2,
+                }
+              : {
+                  left: SIDE + (Math.min(before, 3) * cellWidth - doodleWidth) / 2,
+                  top: HEADER_HEIGHT + (weekHeight - doodleWidth / 2) / 2,
+                },
+          ]}
         >
-          {title.map(({ text, isYear }) => (
-            <Text
-              key={text}
-              variant="subtitle"
-              maxFontSizeMultiplier={1.2}
-              style={{ color: isYear ? paper.soft : paper.ink }}
-            >
-              {text}
-            </Text>
-          ))}
-        </Text>
+          <Doodle month={parseISO(month).getMonth()} width={doodleWidth} color={paper.soft} />
+        </View>
+      ) : null}
+      <View style={styles.titleRow}>
+        <View style={styles.title} accessible accessibilityRole="header" accessibilityLabel={title}>
+          {titleParts(title).map(({ text, isYear }) =>
+            isYear ? (
+              <Text
+                key={text}
+                className="font-display text-[15px] leading-[34px]"
+                maxFontSizeMultiplier={1.2}
+                style={[styles.year, { color: paper.soft }]}
+              >
+                {text}
+              </Text>
+            ) : (
+              <View key={text} style={styles.month}>
+                <Highlighter color={paper.marker} />
+                <Text
+                  className="font-display text-[25px] leading-[34px]"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                  maxFontSizeMultiplier={1.1}
+                  style={{ color: paper.ink }}
+                >
+                  {text}
+                </Text>
+              </View>
+            ),
+          )}
+        </View>
         <PageControls
           links={links}
-          color={paper.soft}
+          arrow={{ ink: paper.ink, background: paper.button }}
           today={{ ink: paper.accent, background: faded(paper.accent, 0.14) }}
         />
       </View>
 
       <View style={styles.weekdays}>
-        {weekdayColumns((date) => format(date, 'EEEEE')).map((column) => (
+        {weekdayColumns((date) => format(date, 'EEEEE')).map((column, index) => (
           <Text
             key={column.key}
             variant="micro"
             className="text-center"
             numberOfLines={1}
             maxFontSizeMultiplier={1.2}
-            style={{ width: cellWidth, color: paper.soft }}
+            style={{
+              width: cellWidth,
+              color: index === todayColumn ? paper.accentInk : paper.soft,
+            }}
           >
             {column.label}
           </Text>
@@ -217,10 +268,17 @@ const styles = StyleSheet.create({
   titleRow: {
     height: TITLE_HEIGHT,
     paddingLeft: 9,
+    paddingRight: 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
+  title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  // On the month's baseline. Not `alignItems: 'baseline'`, which Android reads as
+  // the top of a view holding text; and iOS sets type lower in a tall line.
+  year: { top: Platform.OS === 'ios' ? -1 : 3 },
+  month: { flexShrink: 1 },
+  doodle: { position: 'absolute', opacity: 0.45 },
   weekdays: { height: WEEKDAY_HEIGHT, flexDirection: 'row', alignItems: 'center' },
   week: { flexDirection: 'row' },
   selection: {
@@ -233,9 +291,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -5,
     bottom: -5,
-    minWidth: 16,
+    minWidth: 17,
     paddingHorizontal: 2.5,
-    borderRadius: 7,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
   },
   date: {

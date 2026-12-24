@@ -3,24 +3,24 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { spacing } from '@/theme/tokens'
-import type { DateStripMark } from '@/ui'
+import { useThemeColors } from '@/theme/useTheme'
 import { cn, Icon, Text, usePaneWidth } from '@/ui'
 
 import { CalendarPage } from './calendar/CalendarPage'
 import { type CalendarPaper, PAGE_HEIGHT, useCalendarPaper } from './calendar/calendarPaper'
 import { type MonthCounts, useMonthDays } from './calendar/days'
 import { FlipCalendar, type FlipCalendarHandle } from './calendar/FlipCalendar'
+import { DashedRing } from './calendar/Ink'
 import type { PageLinks } from './calendar/PageControls'
 import { MONTHS_BACK, monthAt, monthOffset, monthStart } from './month'
 
 /** The key's columns, in the order the eye meets them on the grid. */
 const LEGEND = ['under', 'over', 'missed', 'workout'] as const
 
-/** The key's miniature of each sticker's rim, and of the ring on an empty day. */
-const samples: Record<DateStripMark, string> = {
-  under: 'rounded-[5px] border-pandan bg-surface',
-  over: 'rounded-[5px] border-kaya bg-surface',
-  missed: 'rounded-full border-dotted border-faint',
+/** The key's miniature of each sticker. */
+const samples: Record<'under' | 'over', string> = {
+  under: 'border-pandan bg-pandan-soft',
+  over: 'border-kaya bg-kaya-soft',
 }
 
 /** On a wide pane it stays a calendar, not a poster. */
@@ -166,6 +166,7 @@ export function MonthCalendar({
  */
 function Legend({ month, today }: { month: string; today: string }) {
   const { t } = useTranslation('logging')
+  const colors = useThemeColors()
   const counts: MonthCounts | null = useMonthDays(month, today).counts
   return (
     <View className="mr-[66px] min-h-[54px] flex-row items-center rounded-[20px] bg-track px-1 py-2">
@@ -182,8 +183,12 @@ function Legend({ month, today }: { month: string; today: string }) {
             <View className="flex-row items-center gap-1.5">
               {kind === 'workout' ? (
                 <Icon set="body" name="dumbbell" size={18} />
+              ) : kind === 'missed' ? (
+                <View className="h-4 w-4">
+                  <DashedRing size={14} color={colors.muted} stroke={1.6} />
+                </View>
               ) : (
-                <View className={cn('h-4 w-4 border-2', samples[kind])} />
+                <View className={cn('h-4 w-4 rounded-[5px] border-2', samples[kind])} />
               )}
               <Text
                 variant="button"

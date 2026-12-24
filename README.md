@@ -5018,11 +5018,20 @@ grid would fight the screen's vertical scroll. It does not: the pull starts afte
 **A day is a sticker of its biggest plate**, from `day_plates(from, to)`: the
 photograph where there is one and the drawing where there is not. Biggest rather
 than newest, because a 48pt day has room for one dish and "what did I eat that
-day" is answered by the nasi lemak rather than by the teh tarik after it. The
-sticker's rim is the verdict, pandan under goal and kaya over; a past day with
-nothing on it is a date in a dashed ring, and today's date is filled in pandan.
-Each day leans its own way, by its date, so it leans the same every time.
-Stickers pop up as the turning page uncovers them.
+day" is answered by the nasi lemak rather than by the teh tarik after it. It is
+cut out in white; its rim is the verdict, pandan under goal and kaya over, with a
+pale wash of the same colour behind the dish. A past day with nothing on it is a
+date in a dashed ring. Today's date is filled in pandan, its sticker is held down
+with a strip of tape and its weekday's letter is green. Each day leans its own
+way, by its date, so it leans the same every time. Stickers swing up into place as
+the turning page uncovers them.
+
+**The paper is ruled in dots and lies on a pandan board**, with the last sheets of
+the pad showing between. The month's name has a highlighter under it, and where a
+month leaves two or more blank days in a row its corner has a small drawing in
+pencil, one of four by the month (`Doodle`). It is decoration and says nothing, so
+a screen reader never meets it. A turning sheet shows its print faintly through
+the back.
 
 `day_plates` is a separate function from `day_marks` rather than two more columns
 on it.
@@ -5030,10 +5039,14 @@ The strip asks that one for a week on every swipe and has no use for a picture;
 joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
 
-Everything on a page is drawn with plain views, so that its picture has it. Lines
-that a view cannot draw (the arrows, and the dashed ring, which Android draws as
-a solid square) are Skia stills (`Ink`): the app has no `react-native-svg`, and
-adding it would change the native fingerprint.
+Everything on a page is drawn with plain views, so that its picture has it. What a
+view cannot draw is a Skia still (`Still`), drawn once and kept: the arrows, the
+dashed ring, which Android draws as a solid square, and the stickers' cut edges and
+rims, which iOS leaves in steps when a bordered view is tilted. The app has no
+`react-native-svg`, and adding it would change the native fingerprint. Each sticker
+is flattened to one layer on iOS (`shouldRasterizeIOS`): left as three, a month of
+them cost a turn a quarter of its frames on the simulator. The rings are one
+picture in the turn's canvas for the same reason.
 
 **The two streaks ride in the title row while the month is open**
 (`CalendarStreaks`), as one white pill where the day view has its food streak
@@ -5050,7 +5063,8 @@ a zero while its request is out, and each shows a lone `—` when it is held
 offline with nothing cached. The week streak is the server's, so a workout
 still in the outbox has its badge on the grid before it moves the pill.
 
-**A trained day carries a dumbbell badge** on its sticker's corner, from
+**A trained day carries a dumbbell badge** on its sticker's top left corner, clear
+of the date of the sticker beside it, from
 `useWorkoutDates` plus the workouts still in this phone's outbox, so one
 finished offline is on its day before it syncs. A cell filled with
 its verdict, with a dumbbell under the plate, was tried and dropped in favour of
