@@ -1177,7 +1177,7 @@ jobs:
       # JS bundle. This marks the store build and deletes the binaries,
       # keeping every registered build (README: OTA storage and retention).
       # The registration above already succeeded, so a failure here only
-      # warns; the weekly OTA storage run deletes what is left.
+      # warns; the daily OTA storage run deletes what is left.
       # Money2Time's `register` does the same.
       - name: Mark the store build and delete the binaries
         if: steps.artifact.outputs.found == 'true'
@@ -1191,7 +1191,7 @@ jobs:
           HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
         run: |
           pnpm exec node ../../.github/scripts/ota-native-builds.mjs --platform "$PLATFORM" --apply \
-            || echo "::warning::Could not mark the $PLATFORM store build or delete its binaries; the weekly OTA storage run tries again."
+            || echo "::warning::Could not mark the $PLATFORM store build or delete its binaries; the daily OTA storage run tries again."
 
   # The over-the-air update (README: Over-the-air updates), on every merge
   # that changes the app (and on an `ota` dispatch), for each platform `plan`
@@ -1371,7 +1371,7 @@ jobs:
           node --import ../../.github/scripts/ota-store-base.mjs --import ../../.github/scripts/ota-compression.mjs ./node_modules/hot-updater/dist/index.mjs deploy "${platform_args[@]}" -c "$CHANNEL" -r "$ROLLOUT" -m "$message"
 
       # Each scope's catalog has a size limit (256 KiB), and every enabled
-      # release counts. Doctor warns at 80%. Weekly cleanup retires old releases.
+      # release counts. Doctor warns at 80%. Daily cleanup retires old releases.
       - name: Doctor
         if: always() && steps.deploy.outcome == 'success'
         working-directory: apps/mobile

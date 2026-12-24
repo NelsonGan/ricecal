@@ -12202,7 +12202,7 @@ A deploy lists R2's shared assets once and reuses exact content hashes. A
 missing entry or failed listing falls back to checking the object directly.
 The index dies with the deploy. Never run a local upload during pruning.
 
-`ota-storage.yml` runs Thursdays at 03:17 Kuala Lumpur time. A manual run
+`ota-storage.yml` runs daily at 03:17 Kuala Lumpur time. A manual run
 on main only previews every step. The schedule does the following.
 
 1. Retire beta and production OTAs unchanged for 30 days only when five
@@ -12235,14 +12235,14 @@ the registered builds, which all stay.
 `ota-native-builds.mjs` keeps this in step without anyone running it:
 
 - **Marking.** Right before each OTA deploy, after each registration and
-  weekly, it marks the build most production installs ran in the last 14
+  daily, it marks the build most production installs ran in the last 14
   days, by each install's latest update report, once at least 10 did (testers
   and Play's test devices stay below that). That is the build the App Store or
   Play sells, so patches fit the phones that have it. When a new store release
   has more installs than the old one, it takes the mark; on a tie, the newer
   build does. `npx hot-updater native-build mark <id>` picks a build by hand only
   until the next run, which marks the most installed build again.
-- **Binaries.** After each registration and weekly, it deletes every binary
+- **Binaries.** After each registration and daily, it deletes every binary
   under `native-builds/` except a sandbox build's, and one no build points at
   once it is a day old. Every registered build and its JS bundle stay, so a
   build released weeks after its upload can still be marked and patched from.
@@ -12250,7 +12250,7 @@ the registered builds, which all stay.
   and the download URL `native-build find --json` prints for it returns 404.
 
 Either step stops at the first unexpected row or object, and a failure only
-warns, in the deploy, in `register` and in the weekly job, which then still
+warns, in the deploy, in `register` and in the daily job, which then still
 prunes: a deploy then patches from the build marked before, or the newest.
 Money2Time runs the same script.
 
