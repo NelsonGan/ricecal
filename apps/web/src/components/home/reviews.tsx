@@ -39,7 +39,20 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-function Review({ review }: { review: AppReview }) {
+/** The first is set large and the last wide, so the eight are not one grid. */
+const SIZES: Record<string, { box: string; text: string }> = {
+  first: {
+    box: "w-[330px] sm:col-span-2 xl:row-span-2",
+    text: "text-[24px] leading-[1.25] font-[560] tracking-[-0.015em] md:text-[36px] md:leading-[1.16] md:tracking-[-0.025em]",
+  },
+  last: {
+    box: "w-[290px] sm:max-xl:col-span-1 xl:col-span-2",
+    text: "text-[17px] xl:text-[25px] xl:leading-[1.22] xl:font-[560] xl:tracking-[-0.015em]",
+  },
+  rest: { box: "w-[290px]", text: "text-[17px]" },
+};
+
+function Review({ review, size }: { review: AppReview; size: keyof typeof SIZES }) {
   const store =
     review.store === "appStore"
       ? {
@@ -49,13 +62,13 @@ function Review({ review }: { review: AppReview }) {
       : { label: "Google Play", url: PLAY_STORE_URL };
 
   return (
-    <li className="w-[290px] shrink-0 sm:w-auto">
+    <li className={`shrink-0 sm:w-auto ${SIZES[size].box}`}>
       <figure>
         <span className="text-soft">
           <Stars rating={review.rating} />
         </span>
         {review.store === "appStore" ? <h3 className="mt-2">{review.title}</h3> : null}
-        <blockquote cite={store.url} className="mt-2 text-[17px]">
+        <blockquote cite={store.url} className={`mt-2 ${SIZES[size].text}`}>
           {review.body}
         </blockquote>
         <figcaption className="mt-3 text-[16px] text-soft">
@@ -84,19 +97,29 @@ export function Reviews() {
   return (
     <section className="section" id="reviews">
       <div className="wrap">
-        <h2>What people say about RiceCal</h2>
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 text-[19px] text-soft md:text-[21px]">
-          {REVIEW_SOCIAL_PROOF.rating.toFixed(1)}
-          <span className="text-fore">
-            <Stars rating={REVIEW_SOCIAL_PROOF.rating} />
-          </span>
-          {USERS} users
-        </p>
+        <div className="flex flex-col gap-x-14 gap-y-6 md:flex-row md:items-end md:justify-between">
+          <h2 className="max-w-[11em]">What people say about RiceCal</h2>
+          <p className="flex items-end gap-4 text-[19px] leading-snug text-soft">
+            <b className="text-[92px] leading-[0.74] font-[700] tracking-[-0.035em] text-fore md:text-[136px]">
+              {REVIEW_SOCIAL_PROOF.rating.toFixed(1)}
+            </b>
+            <span>
+              <span className="block text-fore">
+                <Stars rating={REVIEW_SOCIAL_PROOF.rating} />
+              </span>
+              {USERS} users
+            </span>
+          </p>
+        </div>
       </div>
 
-      <ul className="wrap mt-8 flex gap-9 overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-x-12 sm:gap-y-12 md:mt-12 xl:grid-cols-4">
-        {APP_REVIEWS.map((review) => (
-          <Review key={review.id} review={review} />
+      <ul className="wrap mt-8 flex gap-9 overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-x-12 sm:gap-y-12 md:mt-16 xl:grid-cols-4">
+        {APP_REVIEWS.map((review, index) => (
+          <Review
+            key={review.id}
+            review={review}
+            size={index === 0 ? "first" : index === APP_REVIEWS.length - 1 ? "last" : "rest"}
+          />
         ))}
       </ul>
     </section>

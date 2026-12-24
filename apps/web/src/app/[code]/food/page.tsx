@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Breadcrumb } from "@/components/breadcrumb";
 import { CountryLinks } from "@/components/country-links";
+import { DishArt } from "@/components/dish-art";
 import { DishList } from "@/components/dish-list";
 import { FinalCta } from "@/components/home/final-cta";
 import { Pricing } from "@/components/home/pricing";
@@ -163,14 +164,32 @@ export default async function CountryFoodPage({
             here="Food"
             via={[{ href: `/${countryCode(country)}`, label: label(country) }]}
           />
-          <h1 className="mt-4 max-w-[13em]">{heading(country.adjective)}</h1>
-          {/* Not `country.intro` — that is the pitch under the H1 on
-              `/{code}`. This page opens on the table. */}
-          <p className="mt-5 max-w-[34em] text-[19px] text-soft md:text-[21px]">
-            {dishes.length} dishes, in the portions they are served in. These are
-            the figures RiceCal gives you {country.preposition}, and each is
-            searchable in the app by name.
-          </p>
+          <div className="gap-x-10 lg:flex lg:items-end lg:justify-between">
+            <div>
+              <h1 className="mt-4 max-w-[13em]">{heading(country.adjective)}</h1>
+              {/* Not `country.intro` — that is the pitch under the H1 on
+                  `/{code}`. This page opens on the table. */}
+              <p className="mt-5 max-w-[34em] text-[19px] text-soft md:text-[21px]">
+                {dishes.length} dishes, in the portions they are served in. These are
+                the figures RiceCal gives you {country.preposition}, and each is
+                searchable in the app by name.
+              </p>
+            </div>
+
+            {/* The first three, standing on the top of the table. */}
+            <div aria-hidden className="-mb-9 hidden shrink-0 items-end lg:flex">
+              {dishes.slice(0, 3).map((dish, index) => (
+                <DishArt
+                  className={`dish-shadow ${
+                    index === 1 ? "z-10 -mx-5 h-[210px] w-[250px]" : "h-[150px] w-[180px] max-xl:hidden"
+                  }`}
+                  food={dish}
+                  key={dish.slug}
+                  stand
+                />
+              ))}
+            </div>
+          </div>
 
           <DishList className="mt-10 md:mt-14" dishes={dishes} heading="h2" />
 

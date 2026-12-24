@@ -84,10 +84,10 @@ function proPlansFor(pricing: MarketPricing): ProPlan[] {
   return plans;
 }
 
-const CARD = "@container flex flex-col rounded-[20px] bg-panel p-6 md:p-9";
+const CARD = "@container flex flex-col rounded-[28px] p-6 md:p-10";
 /** From the width of its card, so "Rp1,249,000" fits the smallest phone. */
 const PRICE =
-  "mt-6 text-[min(17cqi,88px)] leading-none font-[660] tracking-[-0.03em]";
+  "mt-6 text-[min(17cqi,112px)] leading-none font-[700] tracking-[-0.035em]";
 
 export function Pricing() {
   const { region } = useRegion();
@@ -111,7 +111,7 @@ export function Pricing() {
         {/* The cards stretch to each other and the sentence takes up the
             slack, so both buttons sit on one line whichever says less. */}
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 md:mt-12 md:gap-5 lg:grid-cols-2">
-          <article className={CARD}>
+          <article className={`${CARD} bg-panel`}>
             <h3 className="flex h-11 items-center">Free</h3>
             <p className={PRICE}>
               {/* Nothing is nothing: "US$0" and not "US$0.00". */}
@@ -129,13 +129,13 @@ export function Pricing() {
             </DownloadLink>
           </article>
 
-          <article className={CARD}>
+          <article className={`${CARD} leaf`}>
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
               <h3>Pro</h3>
 
               <fieldset>
                 <legend className="sr-only">Billing period</legend>
-                <div className="flex rounded-[11px] bg-page p-1 text-[16px] font-[600]">
+                <div className="flex rounded-[11px] bg-[color-mix(in_srgb,var(--fore)_14%,transparent)] p-1 text-[16px] font-[600]">
                   {proPlans.map((one) => (
                     <label
                       className="relative cursor-pointer rounded-[8px] px-2.5 pt-2.5 pb-1.5 leading-none text-soft sm:px-3 has-checked:bg-fore has-checked:text-page has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"

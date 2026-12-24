@@ -1,4 +1,7 @@
+import type { CSSProperties } from "react";
+
 import type { CatalogueFood } from "@/lib/catalogue";
+import { TINTS } from "@/lib/tints";
 
 /**
  * Which of the app's food renders also have a large copy.
@@ -298,4 +301,14 @@ export function plateFor(
   return !thumb && LARGE.has(icon)
     ? { large: true, src: `/dishes/large/${icon.split("/")[1]}.webp` }
     : { large: false, src: `/icons/${icon}.png` };
+}
+
+/**
+ * The colour a dish brings with it, for whatever it is standing on: the hue
+ * `.tint` in `globals.css` is mixed from. One with no large picture has none,
+ * and `.tint` falls back to the page's own.
+ */
+export function tintOf(food: Drawn): CSSProperties {
+  const hue = TINTS[iconFor(food).split("/")[1]];
+  return hue === undefined ? {} : ({ "--hue": hue } as CSSProperties);
 }

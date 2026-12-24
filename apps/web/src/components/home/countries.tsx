@@ -8,6 +8,7 @@ import {
   dishesFor,
   label,
 } from "@/lib/countries";
+import { tintOf } from "@/lib/plates";
 
 /** The dish that stands for a country, where its first is not the one. */
 const PICTURED: Record<string, string> = {
@@ -49,21 +50,37 @@ export function Countries() {
           Pick a country to see its dishes and their calories.
         </p>
 
-        <ul className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2 md:mt-12 lg:grid-cols-3">
-          {COUNTRIES.map((country) => (
-            <li className="flex items-center gap-5" key={country.slug}>
-              <DishArt className="h-16 w-20 shrink-0" food={dishOf(country)} thumb />
-              <div>
-                <Link className="font-[620] hover:underline" href={`/${countryCode(country)}`}>
-                  {label(country)} calorie tracker
+        <ul className="mt-6 grid grid-cols-2 gap-x-3 sm:grid-cols-3 md:mt-10 md:gap-x-5 lg:grid-cols-5">
+          {COUNTRIES.map((country) => {
+            const dish = dishOf(country);
+
+            return (
+              <li
+                className="tint group relative mt-14 rounded-[20px] px-4 pb-4 md:mt-20 md:rounded-[24px] md:px-5 md:pb-5"
+                key={country.slug}
+                style={tintOf(dish)}
+              >
+                <DishArt
+                  className="dish-shadow -mt-10 mb-4 h-[104px] w-full origin-bottom transition-transform duration-300 ease-out group-focus-within:-translate-y-2 group-focus-within:-rotate-3 group-hover:-translate-y-2 group-hover:-rotate-3 md:-mt-14 md:mb-5 md:h-[142px]"
+                  food={dish}
+                  stand
+                />
+                {/* The name's link covers the tile; the other sits on top. */}
+                <Link
+                  className="block leading-tight font-[620] text-[var(--tint-ink)] after:absolute after:inset-0 after:rounded-[inherit] md:text-[19px]"
+                  href={`/${countryCode(country)}`}
+                >
+                  {label(country)} <span className="block">calorie tracker</span>
                 </Link>
-                <br />
-                <Link className="link text-[17px] text-soft" href={`/${countryCode(country)}/food`}>
+                <Link
+                  className="link relative z-10 mt-2 inline-block text-[16px] leading-snug text-soft"
+                  href={`/${countryCode(country)}/food`}
+                >
                   {country.adjective} food calories
                 </Link>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>

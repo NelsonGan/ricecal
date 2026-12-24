@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { DishArt } from "@/components/dish-art";
+import { Figure } from "@/components/figure";
 import { printed } from "@/lib/dish";
 
 export type PlateItem = {
@@ -12,12 +13,17 @@ export type PlateItem = {
   icon_set: string | null;
   kcal: number;
   name: string;
+  /** On the tray when the page arrives. */
+  served: boolean;
   slug: string;
   unit: string;
 };
 
-/** On the plate when the page arrives. */
-const SERVED = 5;
+/**
+ * How big a portion is drawn. Three scoops drawn at three times the size of one
+ * would fill the tray, and half of one would be a crumb.
+ */
+const sizeOf = (amount: number) => amount ** 0.28;
 
 /** What the steppers move by, and as far as they go. */
 const STEP = 0.5;
@@ -64,43 +70,53 @@ function Step({
  */
 export function PlateLog({ items }: { items: PlateItem[] }) {
   const [amounts, setAmounts] = useState<Record<string, number>>(() =>
-    Object.fromEntries(items.slice(0, SERVED).map((item) => [item.slug, 1])),
+    Object.fromEntries(items.filter((item) => item.served).map((item) => [item.slug, 1])),
   );
+
+  // Nothing on the tray moves until somebody has changed it.
+  const [touched, setTouched] = useState(false);
 
   const served = items.filter((item) => amounts[item.slug]);
   const total = served.reduce(
     (sum, item) => sum + Math.round(item.kcal * amounts[item.slug]),
     0,
   );
-  const set = (slug: string, amount: number) =>
+  const set = (slug: string, amount: number) => {
+    setTouched(true);
     setAmounts((now) => ({ ...now, [slug]: Math.min(MOST, Math.max(0, amount)) }));
+  };
 
   return (
     <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-8 md:mt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      {/* A canteen tray. The rice and the fish get the long wells, at opposite
+          corners, so it reads as a tray and not as a grid of pictures. */}
       <div
         aria-label="On the plate"
-        className="grid grid-cols-4 gap-y-3 self-start rounded-[20px] bg-panel px-2 py-6 sm:px-6 sm:py-9 lg:sticky lg:top-24"
+        className="grid grid-cols-4 gap-2 self-start rounded-[26px] bg-[var(--tray)] p-2.5 shadow-[var(--tray-shadow)] sm:grid-cols-5 sm:gap-3 sm:rounded-[36px] sm:p-5 lg:sticky lg:top-24"
         role="group"
       >
         {items.map((item) => {
-          const on = Boolean(amounts[item.slug]);
+          const amount = amounts[item.slug] ?? 0;
+          const on = amount > 0;
 
           return (
             <button
               aria-pressed={on}
-              className="group flex flex-col items-center gap-2 rounded-[12px] px-1 py-2 text-[15px] leading-tight font-[560] sm:text-[17px]"
+              className="group relative flex flex-col items-center gap-1.5 rounded-[16px] bg-[var(--well)] px-1 pt-3 pb-2 text-[14px] leading-tight font-[560] shadow-[var(--well-shadow)] first:sm:col-span-2 last:sm:col-span-2 sm:gap-2 sm:rounded-[22px] sm:pt-6 sm:pb-3.5 sm:text-[17px]"
               id={`plate-${item.slug}`}
               key={item.slug}
               onClick={() => set(item.slug, on ? 0 : 1)}
               type="button"
             >
-              <DishArt
-                className={`h-[62px] w-full transition-opacity sm:h-[118px] ${
-                  on ? "dish-shadow" : "opacity-25 group-hover:opacity-50"
+              <span
+                className={`served block h-[56px] w-full origin-[50%_85%] sm:h-[116px] ${
+                  on ? "" : "opacity-20 group-hover:opacity-50"
                 }`}
-                food={item}
-              />
-              <span className={on ? "" : "text-soft"}>{item.name}</span>
+                style={{ transform: `scale(${on ? sizeOf(amount) : 0.8})` }}
+              >
+                <DishArt className={`h-full w-full ${on ? "dish-shadow" : ""}`} food={item} stand />
+              </span>
+              <span className={`relative ${on ? "" : "text-soft"}`}>{item.name}</span>
             </button>
           );
         })}
@@ -113,7 +129,9 @@ export function PlateLog({ items }: { items: PlateItem[] }) {
 
             return (
               <li
-                className="grid h-16 grid-cols-[minmax(0,1fr)_auto_3.2rem] items-center gap-3 border-b border-rule"
+                className={`grid h-16 grid-cols-[minmax(0,1fr)_auto_3.2rem] items-center gap-3 border-b border-rule ${
+                  touched ? "settle" : ""
+                }`}
                 key={item.slug}
               >
                 <span className="truncate font-[600]">
@@ -154,11 +172,11 @@ export function PlateLog({ items }: { items: PlateItem[] }) {
           })}
         </ul>
 
-        <p aria-live="polite" className="mt-6 flex items-baseline justify-between">
+        <p aria-live="polite" className="mt-8 flex items-baseline justify-between">
           <span className="font-[600]">Total</span>
           <span>
-            <b className="text-[76px] leading-[0.8] font-[660] tracking-[-0.035em] md:text-[96px]">
-              {printed(total)}
+            <b className="text-[92px] leading-[0.8] font-[700] tracking-[-0.035em] md:text-[136px]">
+              <Figure moving={touched} value={total} />
             </b>
             <span className="ml-2 text-[20px] font-[600]">kcal</span>
           </span>

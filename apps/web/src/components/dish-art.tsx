@@ -11,12 +11,15 @@ export function DishArt({
   className = "",
   food,
   priority,
+  stand,
   thumb,
 }: {
   /** The box it stands in. The picture is fitted inside. */
   className?: string;
   food: Parameters<typeof plateFor>[0];
   priority?: boolean;
+  /** On the floor of the box rather than in the middle of it. */
+  stand?: boolean;
   /** Always the small file, for somewhere a dish is under 100px. */
   thumb?: boolean;
 }) {
@@ -24,10 +27,10 @@ export function DishArt({
   const size = large ? 640 : 192;
 
   return (
-    <span className={`grid grid-cols-[100%] grid-rows-[100%] place-items-center ${className}`}>
+    <span className={`grid grid-cols-[100%] grid-rows-[100%] justify-items-center ${stand ? "items-end" : "items-center"} ${className}`}>
       <Image
         alt=""
-        className={`dish-art ${large || thumb ? "h-full w-full" : "h-1/2 w-1/2"}`}
+        className={`dish-art ${stand ? "object-bottom" : ""} ${large || thumb ? "h-full w-full" : "h-1/2 w-1/2"}`}
         draggable={false}
         height={size}
         priority={priority}

@@ -72,7 +72,7 @@ export function PlanComparison() {
   return (
     <section className="scroll-mt-20 pt-14 md:pt-20" id="free-vs-pro">
       <div className="wrap grid gap-x-14 gap-y-4 lg:grid-cols-2">
-        <h3 className="text-[26px]" id="comparison">
+        <h3 className="text-[clamp(28px,2.8vw,40px)] tracking-[-0.025em] lg:sticky lg:top-28 lg:self-start" id="comparison">
           Free vs Pro
         </h3>
         <table aria-labelledby="comparison" className="w-full table-fixed border-collapse">

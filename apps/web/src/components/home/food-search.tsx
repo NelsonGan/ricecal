@@ -14,7 +14,7 @@ import {
   printed,
   shortPortion,
 } from "@/lib/dish";
-import { plateFor } from "@/lib/plates";
+import { plateFor, tintOf } from "@/lib/plates";
 import type { RegionSlug } from "@/lib/regions";
 import { ROWS, useFoodSearch } from "@/lib/use-food-search";
 import { useRegion } from "@/lib/use-region";
@@ -216,7 +216,7 @@ export function FoodSearch({
       </div>
 
       {missing ? (
-        <div className="mt-6 flex h-[min(104vw,430px)] flex-col rounded-[20px] bg-panel max-lg:order-1 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)]">
+        <div className="mt-6 flex h-[min(104vw,430px)] flex-col rounded-[28px] bg-panel max-lg:order-1 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)]">
           <DishArt className="dish-shadow min-h-0 flex-1 p-[12%]" food={NOTHING} />
           <p className="p-5 text-[21px] font-[620] lg:p-9">
             No dish by that name.
@@ -239,7 +239,7 @@ export function FoodSearch({
               {plainName(last.name)}
               <span className="font-[450] text-soft">, {portionOf(last)}</span>
             </p>
-            <p className="hidden shrink-0 text-soft @lg:block">
+            <p className="hidden shrink-0 text-soft @xl:block">
               {macrosOf(last)
                 .map((macro) => `${macro.grams} g ${macro.label.toLowerCase()}`)
                 .join(", ")}
@@ -267,8 +267,8 @@ export function FoodSearch({
               : showing.map((food, rank) => (
                   <li key={food.slug}>
                     <Link
-                      className={`grid h-[46px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-[10px] px-4 pt-1 tabular-nums ${
-                        rank === index ? "bg-panel" : ""
+                      className={`grid h-[46px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-[12px] px-4 pt-1 tabular-nums ${
+                        rank === index ? "tint" : ""
                       }`}
                       href={`/food/${food.slug}`}
                       onClick={() => followed(food.slug, rank, showing.length)}
@@ -279,6 +279,7 @@ export function FoodSearch({
                         pointing.current = setTimeout(() => show(rank), POINT_MS);
                       }}
                       onPointerLeave={() => clearTimeout(pointing.current)}
+                      style={rank === index ? tintOf(food) : undefined}
                     >
                       <span className="truncate font-[600]">
                         {names[rank]}

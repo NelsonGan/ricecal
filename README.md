@@ -10880,15 +10880,25 @@ in plain words.
 
 The rules that keep it that way:
 
-- **One typeface, a white page and one grey.** `--panel` is what a thing stands
-  on: the dish, the plate, a price, a field. No other fills, and no shadows
-  except the one a dish casts. **The food is the only thing in colour**, with
-  `--accent`, the app's green, for a tick, a saving and the focus ring.
-- **Space separates sections.** No bands of colour, no rules between them, no
-  labels over headings, no icons beside them.
-- **Nothing moves until somebody touches it.** No carousels, marquees, counters
-  or things that appear on scroll. A dish that has just been chosen settles into
-  place in a quarter of a second, and that is all of it.
+- **One typeface, a white page, and colour that comes off the plate.** A dish
+  tints what it stands on: `.tint` in `src/app/globals.css` sets how strong, and
+  `tintOf` in `src/lib/plates.ts` says which hue. `--leaf`, a banana leaf's green,
+  is what is ours rather than the food's: the app's screens, Pro and the last
+  panel. `.leaf` turns the site's tokens over, so anything put on it needs no
+  colours of its own. `--panel` is for a thing that is neither. `--accent` is for
+  a tick, a saving and the focus ring.
+- **Food stands on something.** On its number in the dish panel, on a rule in
+  "Made for how Asia eats", in a well of the tray, on the edge of a tile. The
+  only other shadows are the tray's and the phones'.
+- **A section is not another grid of the one above it.** Leaf, tray, table,
+  type, tiles, in turn. Space separates them: no labels over headings, no icons
+  beside them.
+- **Motion answers somebody.** A dish that is chosen is put down on its number,
+  the digits that changed come up into place, and food on the tray grows with its
+  portion. The one thing that follows the page itself is the dishes over the last
+  panel, which drift up into place as it scrolls (`.drift`). Nothing moves on
+  arrival, nothing is hidden until it is scrolled to, no carousels, marquees or
+  counters, and `prefers-reduced-motion` turns all of it off.
 - **Say the thing.** A heading names what is under it ("Pricing", "Page not
   found"). No slogans, puns or jokes, and no sentence that would fit any other
   app.
@@ -10897,13 +10907,13 @@ The rules that keep it that way:
   Baloo 2 and Nunito) and draws the phone screens and nothing else, so a phone
   looks like the app rather than like the page round it.
 
-`DishPanel` (`src/components/dish-panel.tsx`) is the picture: a dish, and its
-calories set as large as its box allows. The home page and every dish page use
-the same one. `DishList` is the table every list of dishes is.
+`DishPanel` (`src/components/dish-panel.tsx`) is the picture: a dish standing on
+its calories, which are set as large as its box allows, so whatever places it has
+to give it a height. The home page and every dish page use the same one. `DishList` is the table every list of dishes is.
 
 "Every item on the plate, counted" (`src/components/home/plate-log.tsx`) is the
 one part of the app a sentence cannot show, so it works: put something on the
-plate, take half a scoop off, and the total follows. Its rows are the
+tray, take half a scoop off, and the picture and the total follow. Its rows are the
 catalogue's, by slug, and a slug the catalogue drops fails the build.
 
 The phone screens (`src/components/home/screens.tsx`, drawn with the furniture in
@@ -10927,10 +10937,15 @@ number.** A dish with no large render keeps its 192 px icon at half the size.
 `scripts/catalogue.mjs` does not know about either table, so after regenerating
 the catalogue, look at any dish that is new to a country's first five.
 
+`src/lib/tints.ts` holds each large picture's hue, read off its pixels by
+`scripts/tints.py` (its first lines say how to run it). Run it after adding or
+redrawing one. A picture that is not in it stands on a pale leaf green.
+
 #### Store reviews
 
 `src/components/home/reviews.tsx` sets them as plain text before "Counted across
-Asia" on `/` and every `/{code}`, a row to scroll on a phone. The header links to
+Asia" on `/` and every `/{code}`, the first one large and the last one wide, a
+row to scroll on a phone. The header links to
 `/#reviews`.
 
 The eight selected reviews in `reviews-data.ts` were read on 27 November 2026:

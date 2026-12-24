@@ -2,8 +2,9 @@
 @import "./fonts.css";
 
 /*
- * One typeface, a white page and one grey to stand things on. The food is the
- * only thing in colour. README, *Where the design comes from*.
+ * One typeface, a white page, and colour that comes off the plate: a dish tints
+ * what it stands on, and the leaf green is the leaf it is served on. README,
+ * *Where the design comes from*.
  *
  * Two sets of tokens, and they must not mix. The first is the site. The second
  * is RiceCal's own design system, one for one, and it draws the phones and
@@ -21,6 +22,19 @@
   --soft: #59665e;
   --rule: #dce1dd;
   --accent: #117a43;
+
+  /* Banana leaf: what is ours rather than the food's. */
+  --leaf: #16482f;
+
+  /* The canteen tray, and the wells pressed into it. */
+  --tray: #edefec;
+  --well: #e0e4e0;
+  --tray-shadow: inset 0 1px 0 #fff, 0 1px 0 #cfd5d0, 0 26px 40px -26px rgb(14 24 18 / 40%);
+  --well-shadow: inset 0 3px 7px rgb(14 24 18 / 16%), 0 1px 0 #fff;
+
+  /* A dish's own hue at the strength of a tablecloth, and as an ink. */
+  --tint-lch: 0.93 0.05;
+  --tint-ink-lch: 0.31 0.07;
 
   /* ---- The app */
   --font-baloo: "Baloo 2", "Baloo 2 Fallback";
@@ -79,6 +93,16 @@
     --soft: #a3aea7;
     --rule: #2c352f;
     --accent: #4cc883;
+
+    --leaf: #15402b;
+
+    --tray: #232c27;
+    --well: #181f1b;
+    --tray-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 26px 40px -26px #000;
+    --well-shadow: inset 0 3px 8px rgb(0 0 0 / 50%), 0 1px 0 rgb(255 255 255 / 6%);
+
+    --tint-lch: 0.3 0.045;
+    --tint-ink-lch: 0.93 0.045;
 
     --canvas: #111716;
     --surface: #1a2220;
@@ -213,7 +237,7 @@
     line-height: 0.98;
   }
   h2 {
-    font-size: clamp(36px, 3.7vw, 52px);
+    font-size: clamp(38px, 4.3vw, 62px);
     letter-spacing: -0.03em;
     line-height: 1.02;
   }
@@ -322,23 +346,105 @@
     color: var(--soft);
   }
 
+  /*
+   * A dish tints what it stands on. The hue is the picture's (`tintOf` in
+   * `lib/plates.ts`); how strong it is belongs to the colour scheme.
+   */
+  .tint {
+    --tint-ink: oklch(var(--tint-ink-lch) var(--hue, 130));
+    background-color: oklch(var(--tint-lch) var(--hue, 130));
+    transition: background-color 0.45s;
+  }
+
+  /*
+   * On the leaf the site's own tokens turn over, so a button, a badge or a grey
+   * line put on it needs no colours of its own.
+   */
+  .leaf {
+    --fore: #ffffff;
+    --page: var(--leaf);
+    --soft: #bcd3c5;
+    --accent: #ffd166;
+    background: var(--leaf);
+    color: var(--fore);
+  }
+
   /* The renders are trimmed to what is drawn, so the shadow is the site's. */
   .dish-art {
     object-fit: contain;
     user-select: none;
   }
   .dish-shadow {
-    filter: drop-shadow(0 22px 20px rgb(14 24 18 / 20%));
+    filter: drop-shadow(0 3px 3px rgb(14 24 18 / 16%)) drop-shadow(0 18px 16px rgb(14 24 18 / 20%));
   }
 
-  /* A dish that has just been chosen settles into place. */
-  .settle {
-    animation: settle 0.24s cubic-bezier(0.2, 0.7, 0.3, 1);
+  /*
+   * A dish and the number it stands on. The number is as wide as the panel lets
+   * it be: `--ems` is how wide its characters are, `--unit` what "kcal" takes.
+   */
+  .dish-panel {
+    --pad: 20px;
+    --unit: 50px;
+    --figure: min((100cqi - 2 * var(--pad) - var(--unit)) / var(--ems), 41cqh);
   }
-  @keyframes settle {
+  @container (width >= 512px) {
+    .dish-panel {
+      --pad: 36px;
+      --unit: 74px;
+    }
+  }
+
+  /* A dish that has just been chosen is put down on its number. */
+  .land {
+    animation: land 0.42s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  @keyframes land {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(-34px) rotate(-2.5deg);
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+
+  /* The digits of a number that has just changed, left to right. */
+  .tick {
+    animation: tick 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  @keyframes tick {
+    from {
+      opacity: 0;
+      transform: translateY(0.28em);
+    }
+  }
+
+  .settle {
+    animation: tick 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  /* Food on the tray: as big as the portion, and it bounces when served. */
+  .served {
+    transition:
+      transform 0.38s cubic-bezier(0.3, 1.7, 0.5, 1),
+      opacity 0.2s;
+  }
+
+  /*
+   * The dishes over the last panel rise a little further than the page as it
+   * scrolls. They end where they are drawn, so a browser without scroll
+   * timelines loses nothing but the drift.
+   */
+  @supports (animation-timeline: view()) {
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(var(--drift, 40px));
     }
   }
 
@@ -347,6 +453,8 @@
     --phone: 0.78;
     width: calc(342px * var(--phone));
     height: calc(662px * var(--phone));
+    border-radius: calc(52px * var(--phone));
+    box-shadow: 0 30px 44px -18px rgb(0 0 0 / 55%);
     /* Five of them are a lot of page: none is laid out, and the app's fonts are
        not fetched, until the row is close. */
     content-visibility: auto;
@@ -401,12 +509,12 @@
   }
   @media (width >= 1280px) {
     .phone {
-      --phone: 0.645;
+      --phone: 0.62;
     }
   }
   @media (width >= 1440px) {
     .phone {
-      --phone: 0.74;
+      --phone: 0.7;
     }
   }
 }
