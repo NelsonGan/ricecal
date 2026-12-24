@@ -795,6 +795,15 @@ export const ko = {
       showDay: '하루 보기',
       previousMonth: '이전 달',
       nextMonth: '다음 달',
+      design: '달력 디자인',
+      designs: {
+        spiral: '스프링',
+        kuda: '경마 달력',
+        kopitiam: '코피티암',
+        journal: '다이어리',
+        recipe: '레시피 카드',
+        night: '야시장',
+      },
       legend: {
         under: '목표 이내',
         over: '목표 초과',

@@ -798,6 +798,15 @@ export const zhHans = {
       showDay: '看这一天',
       previousMonth: '上个月',
       nextMonth: '下个月',
+      design: '日历样式',
+      designs: {
+        spiral: '线圈',
+        kuda: '跑马日历',
+        kopitiam: '咖啡店',
+        journal: '手帐',
+        recipe: '食谱卡',
+        night: '夜市',
+      },
       legend: {
         under: '在目标以内',
         over: '超过目标',

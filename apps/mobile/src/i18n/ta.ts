@@ -802,6 +802,15 @@ export const ta = {
       showDay: 'நாளைக் காட்டு',
       previousMonth: 'முந்தைய மாதம்',
       nextMonth: 'அடுத்த மாதம்',
+      design: 'காலெண்டர் வடிவமைப்பு',
+      designs: {
+        spiral: 'சுருள்',
+        kuda: 'குதிரை காலெண்டர்',
+        kopitiam: 'கோபித்தியாம்',
+        journal: 'நாட்குறிப்பு',
+        recipe: 'சமையல் குறிப்பு அட்டை',
+        night: 'இரவுச் சந்தை',
+      },
       legend: {
         under: 'இலக்கிற்குள்',
         over: 'இலக்கைத் தாண்டி',

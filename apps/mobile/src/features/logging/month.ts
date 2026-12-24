@@ -1,10 +1,10 @@
 import { addDays } from 'date-fns/addDays'
 import { addMonths } from 'date-fns/addMonths'
+import { differenceInCalendarMonths } from 'date-fns/differenceInCalendarMonths'
 import { endOfMonth } from 'date-fns/endOfMonth'
 import { parseISO } from 'date-fns/parseISO'
 import { startOfMonth } from 'date-fns/startOfMonth'
 import { startOfWeek } from 'date-fns/startOfWeek'
-import { subMonths } from 'date-fns/subMonths'
 
 import { dateKey } from '@/data/client'
 import { WEEK_STARTS_ON } from './week'
@@ -39,19 +39,18 @@ export function monthEnd(start: string): string {
 }
 
 /**
- * The month before or after this one, clamped to what the calendar reaches.
- *
- * Null where there is nothing there, which is what the two chevrons read to
- * decide whether they are pressable: a month ahead of the current one has not
- * happened, and one more than a year back is past the point this screen offers.
- * Returning null rather than the same month again is what keeps a dead arrow
- * from looking alive.
+ * The pad's pages are numbered by month from today's: 0 is this one and
+ * `-MONTHS_BACK` the first. There is none ahead, since a month that has not
+ * happened has nothing on it.
  */
-export function stepMonth(start: string, by: -1 | 1, today: string): string | null {
-  const next = dateKey(by < 0 ? subMonths(parseISO(start), 1) : addMonths(parseISO(start), 1))
-  if (next > monthStart(today)) return null
-  if (next < monthStart(dateKey(subMonths(parseISO(today), MONTHS_BACK)))) return null
-  return next
+export function monthAt(offset: number, today: string): string {
+  return monthStart(dateKey(addMonths(parseISO(monthStart(today)), offset)))
+}
+
+/** The page a month is on, clamped to the ones there are. */
+export function monthOffset(start: string, today: string): number {
+  const months = differenceInCalendarMonths(parseISO(start), parseISO(today))
+  return Math.min(0, Math.max(-MONTHS_BACK, months))
 }
 
 /**
@@ -63,9 +62,13 @@ export function stepMonth(start: string, by: -1 | 1, today: string): string | nu
  * seven were laid out for draws three enormous days — and a whole empty week is
  * never added, so a month ending on a Sunday is exactly its own weeks.
  */
-export function monthWeeks(start: string): Array<Array<string | null>> {
+export function monthWeeks(
+  start: string,
+  /** Monday, save on a printed design whose weeks start on Sunday. */
+  weekStartsOn = WEEK_STARTS_ON,
+): Array<Array<string | null>> {
   const first = parseISO(start)
-  const lead = (first.getDay() - WEEK_STARTS_ON + 7) % 7
+  const lead = (first.getDay() - weekStartsOn + 7) % 7
   const last = endOfMonth(first).getDate()
 
   const cells: Array<string | null> = [

@@ -21,7 +21,7 @@ export {
   useMealShare,
 } from './MealShareCard'
 export { MonthCalendar, type MonthCalendarProps } from './MonthCalendar'
-export { MONTHS_BACK, monthEnd, monthStart, monthWeeks, stepMonth } from './month'
+export { MONTHS_BACK, monthEnd, monthStart, monthWeeks } from './month'
 export {
   NO_FIGURES,
   NutritionSheet,

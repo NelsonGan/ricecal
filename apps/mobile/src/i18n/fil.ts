@@ -815,6 +815,15 @@ export const fil = {
       showDay: 'Ipakita ang araw',
       previousMonth: 'Nakaraang buwan',
       nextMonth: 'Susunod na buwan',
+      design: 'Disenyo ng kalendaryo',
+      designs: {
+        spiral: 'Spiral',
+        kuda: 'Kalendaryong Kabayo',
+        kopitiam: 'Kopitiam',
+        journal: 'Journal',
+        recipe: 'Recipe card',
+        night: 'Night market',
+      },
       legend: {
         under: 'Mas mababa sa target',
         over: 'Lampas sa target',
