@@ -43,9 +43,8 @@ export function DishList({
           <li className="border-b border-rule" key={dish.slug}>
             <Link className={`${COLUMNS} group py-3`} href={`/food/${dish.slug}`}>
               <DishArt
-                className="h-12 w-14 md:h-14 md:w-[72px] [&>img]:object-left"
+                className="h-12 w-14 md:h-14 md:w-[72px]"
                 food={dish}
-                thumb
               />
               <span className="min-w-0 leading-snug">
                 <Name className="text-[18px] leading-[1.25] font-[620] tracking-normal group-hover:underline md:text-[19px]">

@@ -18,21 +18,20 @@ export const contentType = "image/png";
  * The faces are checked in rather than fetched from Google. The image renderer
  * has no weighted font fallback, so without the real file the headline comes
  * out in a system regular and reads as somebody else's app. They are cut to
- * the letters drawn here, and the dish to the size it is drawn at, because
- * every byte ships in the Worker.
+ * the letters drawn here, because every byte ships in the Worker.
  *
  * Inside the handler rather than at module scope: a Worker may not `fetch`
  * while its module loads, so if the pattern ever stopped being inlined, only
  * this route would fail.
  */
-const pngDataUrl = (bytes: ArrayBuffer) =>
-  `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`;
+const dataUrl = (type: string, bytes: ArrayBuffer) =>
+  `data:image/${type};base64,${Buffer.from(bytes).toString("base64")}`;
 
 /** The home page's first screen, at the size of a link in a chat. */
 export default async function OpengraphImage() {
   const [icon, dish, anek, baloo] = await Promise.all([
     fetch(new URL("../../public/icon-128.png", import.meta.url)).then((res) => res.arrayBuffer()),
-    fetch(new URL("./og-dish.png", import.meta.url)).then((res) => res.arrayBuffer()),
+    fetch(new URL("../../public/dishes/drawn/nasi-lemak.svg", import.meta.url)).then((res) => res.arrayBuffer()),
     fetch(new URL("./fonts/anek-latin-650.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
     fetch(new URL("./fonts/baloo-2-800-wordmark.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
   ]);
@@ -71,7 +70,7 @@ export default async function OpengraphImage() {
             <img
               alt=""
               height={64}
-              src={pngDataUrl(icon)}
+              src={dataUrl("png", icon)}
               style={{ borderRadius: 14 }}
               width={64}
             />
@@ -93,7 +92,7 @@ export default async function OpengraphImage() {
 
         <div
           style={{
-            background: "#F0F2F0",
+            background: "#F6E6C3",
             borderRadius: 24,
             display: "flex",
             flexDirection: "column",
@@ -104,17 +103,18 @@ export default async function OpengraphImage() {
         >
           <img
             alt=""
-            height={270}
-            src={pngDataUrl(dish)}
-            style={{ marginLeft: 4 }}
+            height={292}
+            src={dataUrl("svg+xml", dish)}
+            style={{ marginBottom: -14 }}
             width={400}
           />
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ alignItems: "flex-end", display: "flex" }}>
               <div
                 style={{
+                  color: "#3D2A00",
                   display: "flex",
-                  fontSize: 150,
+                  fontSize: 176,
                   letterSpacing: -6,
                   lineHeight: 0.9,
                 }}

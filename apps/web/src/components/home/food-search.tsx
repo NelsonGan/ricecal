@@ -14,7 +14,7 @@ import {
   printed,
   shortPortion,
 } from "@/lib/dish";
-import { plateFor, tintOf } from "@/lib/plates";
+import { drawingOf, pictureOf, tintOf } from "@/lib/plates";
 import type { RegionSlug } from "@/lib/regions";
 import { ROWS, useFoodSearch } from "@/lib/use-food-search";
 import { useRegion } from "@/lib/use-region";
@@ -31,9 +31,6 @@ const OPENS_ON: Partial<Record<RegionSlug, string>> = {
 };
 
 const COUNT_FORMATTER = new Intl.NumberFormat("en-US");
-
-/** An empty plate, for a dish nobody has heard of. */
-const NOTHING = { icon_name: "empty-plate", icon_set: "food" };
 
 /**
  * The top of the home page: a search of the real catalogue, and the dish it
@@ -128,7 +125,7 @@ export function FoodSearch({
    * or the panel stands empty for as long as the file takes. Not on a phone,
    * where pressing a dish opens its page instead.
    */
-  const pictures = showing.map((food) => plateFor(food).src).join(" ");
+  const pictures = showing.map((food) => pictureOf(drawingOf(food))).join(" ");
   useEffect(() => {
     if (!pictures || !window.matchMedia("(hover: hover)").matches) return;
     for (const src of pictures.split(" ")) {
@@ -217,7 +214,7 @@ export function FoodSearch({
 
       {missing ? (
         <div className="mt-6 flex h-[min(104vw,430px)] flex-col rounded-[28px] bg-panel max-lg:order-1 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)]">
-          <DishArt className="dish-shadow min-h-0 flex-1 p-[12%]" food={NOTHING} />
+          <DishArt className="dish-shadow min-h-0 flex-1 p-[12%]" food="empty-plate" />
           <p className="p-5 text-[21px] font-[620] lg:p-9">
             No dish by that name.
             <span className="block text-[18px] font-[450] text-soft">

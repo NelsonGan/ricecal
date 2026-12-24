@@ -39,7 +39,7 @@ export function DishPanel({
             line, so the plate touches them. */}
         <div className="relative z-10 min-h-0 flex-1">
           <DishArt
-            className={`dish-shadow absolute inset-x-[9%] top-[9%] -bottom-[calc(var(--figure)*0.075)] origin-bottom ${settle ? "land" : ""}`}
+            className={`dish-shadow absolute inset-x-[4%] top-[7%] -bottom-[calc(var(--figure)*0.1)] origin-bottom ${settle ? "land" : ""}`}
             food={food}
             key={food.slug}
             priority={priority}

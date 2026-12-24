@@ -5,12 +5,13 @@ import { useState } from "react";
 import { DishArt } from "@/components/dish-art";
 import { Figure } from "@/components/figure";
 import { printed } from "@/lib/dish";
+import type { Drawing } from "@/lib/drawings";
 
 export type PlateItem = {
+  /** The food alone: the well it lies in is its plate. */
+  drawing: Drawing;
   /** `null` where the catalogue has no weight for the portion. */
   grams: number | null;
-  icon_name: string | null;
-  icon_set: string | null;
   kcal: number;
   name: string;
   /** On the tray when the page arrives. */
@@ -114,7 +115,7 @@ export function PlateLog({ items }: { items: PlateItem[] }) {
                 }`}
                 style={{ transform: `scale(${on ? sizeOf(amount) : 0.8})` }}
               >
-                <DishArt className={`h-full w-full ${on ? "dish-shadow" : ""}`} food={item} stand />
+                <DishArt className={`h-full w-full ${on ? "dish-shadow" : ""}`} food={item.drawing} stand />
               </span>
               <span className={`relative ${on ? "" : "text-soft"}`}>{item.name}</span>
             </button>

@@ -10694,8 +10694,8 @@ and an RSC file in the Worker version's Static Assets, under
   redirects and headers apply to cached pages as much as rendered ones. The
   excluded paths come straight from Static Assets with `public/_headers`
   applied, which gives the hashed build output and the fonts a year-long
-  immutable cache, and the dish renders, whose names do not change when they
-  are redrawn, a day.
+  immutable cache, and the drawings of the food, whose names do not change when
+  they are redrawn, a day.
 
 **Deploy size bounds the baked dish count.** Each prerendered page is two asset
 files; the build makes about 6,700 files, ~600 MB. A Worker version holds at
@@ -10882,7 +10882,7 @@ The rules that keep it that way:
 
 - **One typeface, a white page, and colour that comes off the plate.** A dish
   tints what it stands on: `.tint` in `src/app/globals.css` sets how strong, and
-  `tintOf` in `src/lib/plates.ts` says which hue. `--leaf`, a banana leaf's green,
+  `tintOf` in `src/lib/plates.ts` says which hue, from the dish's own drawing. `--leaf`, a banana leaf's green,
   is what is ours rather than the food's: the app's screens, Pro and the last
   panel. `.leaf` turns the site's tokens over, so anything put on it needs no
   colours of its own. `--panel` is for a thing that is neither. `--accent` is for
@@ -10922,24 +10922,27 @@ scheme, show the reader's own country's food, and cost nothing to correct when a
 screen changes. Redraw them when the app's tabs or its log sheet change: they are
 a claim about what the reader is about to install.
 
-#### Large renders
+#### The food
 
-The dish panel draws a dish over 400 px wide. The app's icons are 192 px, so
-`public/dishes/large/` holds 158 of them enlarged: Real-ESRGAN (`x4plus`) run on
-the icon, its baked-in shadow removed because the site casts its own, trimmed to
-what is drawn, and saved as WebP at 640 px or less. They average 19 KB.
+The site draws its own. `apps/web/scripts/dishes` holds a kit of crockery and
+food (`kit.mjs`) and a book of recipes that puts them together (`recipes.mjs`):
+a plate of pad thai is noodles, two prawns, bean sprouts, peanuts and a wedge of
+lime. `node scripts/dishes/draw.mjs` turns the book into 251 SVGs in
+`public/dishes/drawn` and the list of them, with the hue each one tints the page,
+in `src/lib/drawings.ts`. The same recipe always draws the same picture. Both are
+committed; change a recipe and run it again rather than editing either.
 
-`src/lib/plates.ts` decides which picture a dish gets. The catalogue gives a dish
-a generic icon where the app has none of its own, which is fine at 26 px and
-wrong at 400: a plate of pad thai drawn as a nest of dry noodles. Two tables put
-those right, one by slug and one by icon. **They change the picture and never the
-number.** A dish with no large render keeps its 192 px icon at half the size.
-`scripts/catalogue.mjs` does not know about either table, so after regenerating
-the catalogue, look at any dish that is new to a country's first five.
+They are drawings and not the app's icons because those are 192 px, and enlarged
+to half a screen they are soft. A drawing is sharp at any size and about 2 KB on
+the wire, so a table row and the panel share one file. The phone screens keep the
+app's icons: they are pictures of the app.
 
-`src/lib/tints.ts` holds each large picture's hue, read off its pixels by
-`scripts/tints.py` (its first lines say how to run it). Run it after adding or
-redrawing one. A picture that is not in it stands on a pale leaf green.
+`src/lib/plates.ts` decides which drawing a dish gets: by slug for every dish a
+country page shows, then by the app's icon, then a plate of home cooking. **It
+changes the picture and never the number.** `scripts/catalogue.mjs` does not know
+about it, so after regenerating the catalogue, look at any dish that is new to a
+country's page. The drawings named `tray-*` have no plate of their own, for the
+wells of the tray.
 
 #### Store reviews
 
@@ -11117,7 +11120,7 @@ Around that:
 - **The phones use the small icons** in `src/lib/dish-icons.ts`, named for what
   they look like rather than what they are. At 26px an icon is a shape and a
   colour, so a bowl of laksa can stand in for a bowl of phở. The dish panel
-  cannot borrow like that; see *Large renders*.
+  cannot borrow like that; see *The food*.
 
 The five phone screens follow the same region, from
 `src/lib/region-preview.ts`. Being HTML rather than screenshots is what makes
