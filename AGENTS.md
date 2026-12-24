@@ -24,6 +24,10 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
   edge functions, app. A merge to `main` deploys all of them and, when it
   changes the app, sends an update to TestFlight at once and to every store
   install an hour later, so never merge or push to `main` unasked.
+- **When the user asks for a merge, wait for green CI, then squash merge
+  directly.** Never turn on auto-merge: `main` requires neither an approval nor
+  passing checks, so GitHub would not wait for CI. Only merge PRs opened by
+  NelsonGan, unless the user names the PR.
 - **Never push a hot update unasked.** Unless the user asks for it in this
   conversation, do not run `hot-updater deploy`, change a bundle's rollout,
   enable, promote or force-update a bundle, or dispatch `deploy.yml` with
