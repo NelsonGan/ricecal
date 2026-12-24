@@ -56,6 +56,8 @@ const FRESH_PAGE_MS = 140
 const BESIDE_MS = 120
 /** What a sheet handed over late takes to reach the finger. */
 const CATCH_UP_MS = 160
+/** The canvas is drawn for this long when its screen comes back. */
+const REDRAW_MS = 500
 /** A picture taken for a press that came to nothing is not used after this. */
 const PICTURE_KEEP_MS = 1500
 const PAGE_Z = 1000
@@ -74,6 +76,11 @@ function blank(): SkImage {
 export interface FlipCalendarHandle {
   /** Turns to a month, however far; does nothing outside the range. */
   turnTo: (offset: number) => void
+  /**
+   * Turns this many months on, or back if negative. Tapped again while a page
+   * turns, it goes on from where that one lands, so every tap is a month.
+   */
+  step: (by: number) => void
   /** A finger is on the way to `offset`: gets the sheet's picture ready. */
   reachFor: (offset: number) => void
 }
@@ -191,6 +198,8 @@ export function FlipCalendar({
   const announcedRef = useRef(initialOffset)
   const busyRef = useRef(false)
   const queuedRef = useRef<number | null>(null)
+  /** Months stepped while busy, counted from where the turn (or `queuedRef`) lands. */
+  const stepsRef = useRef(0)
   const mountedRef = useRef(true)
   const pageViews = useRef(new Map<number, React.ComponentRef<typeof View>>())
 
@@ -209,6 +218,7 @@ export function FlipCalendar({
   const imageOf = useSharedValue<number | null>(null)
   const [noImage] = useState(blank)
   const image = useSharedValue<SkImage>(noImage)
+  const redraw = useSharedValue(0)
   const arrival = useSharedValue(reduceMotion ? 1 : 0)
   /** Where a turn that will complete is going; null while a drag may still go back. */
   const landing = useSharedValue<number | null>(null)
@@ -230,10 +240,11 @@ export function FlipCalendar({
       forward,
       imageOf,
       image,
+      redraw,
       pageHeight,
       headroom,
     }),
-    [forward, headroom, image, imageOf, pageHeight, progress, sheet, under],
+    [forward, headroom, image, imageOf, pageHeight, progress, redraw, sheet, under],
   )
 
   useEffect(() => {
@@ -246,6 +257,18 @@ export function FlipCalendar({
   useEffect(() => {
     arrival.value = withTiming(1, { duration: reduceMotion ? 0 : ARRIVAL_MS })
   }, [arrival, reduceMotion])
+
+  // Skia drops what it is told to draw while its view is off the screen, and
+  // does not draw it later: a turn that ended there would stay half done.
+  const wasHidden = useRef(false)
+  useEffect(() => {
+    if (!isShown) wasHidden.current = true
+    else if (wasHidden.current) {
+      wasHidden.current = false
+      redraw.value = 0
+      redraw.value = withTiming(1, { duration: REDRAW_MS })
+    }
+  }, [isShown, redraw])
 
   const settled = useCallback(
     (offset: number) => {
@@ -264,9 +287,10 @@ export function FlipCalendar({
         announcedRef.current = offset
         onTurn(offset)
       }
-      const queued = queuedRef.current
+      const next = (queuedRef.current ?? offset) + stepsRef.current
       queuedRef.current = null
-      if (queued !== null && queued !== offset) turnToRef.current(queued)
+      stepsRef.current = 0
+      if (next !== offset) turnToRef.current(next)
     },
     [onTurn],
   )
@@ -359,6 +383,7 @@ export function FlipCalendar({
       const target = Math.min(maxOffset, Math.max(minOffset, offset))
       if (busyRef.current) {
         queuedRef.current = target
+        stepsRef.current = 0
         return
       }
       const from = currentRef.current
@@ -407,6 +432,10 @@ export function FlipCalendar({
   )
   const turnToRef = useRef(turnTo)
   turnToRef.current = turnTo
+  const step = useCallback((by: number) => {
+    if (busyRef.current) stepsRef.current += by
+    else turnToRef.current(currentRef.current + by)
+  }, [])
   const reachFor = useCallback(
     (offset: number) => {
       const from = currentRef.current
@@ -417,8 +446,8 @@ export function FlipCalendar({
   )
   useImperativeHandle(
     ref,
-    () => ({ turnTo: (offset) => void turnToRef.current(offset), reachFor }),
-    [reachFor],
+    () => ({ turnTo: (offset) => void turnToRef.current(offset), step, reachFor }),
+    [reachFor, step],
   )
 
   /** A finger started pulling: fetch the sheet's picture, then hand it over. */

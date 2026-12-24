@@ -19,6 +19,8 @@ export interface PageTurn {
   /** The page `image` is a picture of; null while nothing turns. */
   imageOf: SharedValue<number | null>
   image: SharedValue<SkImage>
+  /** Runs from 0 to 1 when the screen comes back, for the canvas to be drawn again. */
+  redraw: SharedValue<number>
   pageHeight: number
   headroom: number
 }

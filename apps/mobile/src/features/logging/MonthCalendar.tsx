@@ -118,6 +118,7 @@ export function MonthCalendar({
           canGoBack: page > -MONTHS_BACK,
           canGoOn: page < 0,
           onTurnTo: (to) => pad.current?.turnTo(to),
+          onStep: (by) => pad.current?.step(by),
           onReachFor: (to) => pad.current?.reachFor(to),
         }}
         onSelect={(date) => select.current(date)}
