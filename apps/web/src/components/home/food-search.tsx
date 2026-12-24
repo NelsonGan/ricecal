@@ -191,14 +191,15 @@ export function FoodSearch({
         </div>
 
         <div className="mx-auto mt-3.5 flex max-w-[540px] justify-between gap-6 px-5 text-[15px] text-soft">
-          <p className="min-w-0 truncate">
-            Try{" "}
+          {/* One line of them: a name with no room beside the count goes on to
+              the next, which is out of sight. */}
+          <p className="flex h-[1.5em] min-w-0 flex-wrap overflow-hidden">
+            <span>Try</span>
             {suggestions.map((name, position) => (
-              // A phone has room beside the count for one of them.
-              <span className={position ? "max-sm:hidden" : ""} key={name}>
-                {position ? ", " : ""}
+              <span className="max-w-full truncate" key={name}>
+                {position ? "," : ""}
                 <button
-                  className="link"
+                  className="link ml-1"
                   // No event of its own: a suggestion is a search somebody did
                   // not have to think of, so it is the same search with a
                   // different origin.

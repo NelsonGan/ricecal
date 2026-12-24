@@ -411,15 +411,24 @@
   body:has(.table-top) .site-header {
     background: color-mix(in srgb, var(--floor) 84%, transparent);
   }
-  /* Off the floor and onto the table, with the page. */
+  /* Not there at all to begin with, then off the floor and onto the table. */
   @supports (animation-timeline: scroll()) {
     body:has(.table-top) .site-header {
       animation: onto-table linear both;
-      animation-range: 180px 520px;
+      animation-range: 0px 520px;
       animation-timeline: scroll(root);
     }
   }
   @keyframes onto-table {
+    from {
+      background: color-mix(in srgb, var(--floor) 0%, transparent);
+      backdrop-filter: blur(0);
+    }
+    12%,
+    40% {
+      background: color-mix(in srgb, var(--floor) 84%, transparent);
+      backdrop-filter: blur(14px);
+    }
     to {
       background: color-mix(in srgb, var(--page) 84%, transparent);
     }
@@ -443,22 +452,29 @@
     --edge: calc(var(--header) + 6px);
     position: relative;
     overflow-x: clip;
-    background: radial-gradient(
-      circle at 50% calc(var(--edge) + var(--radius)),
-      var(--page) calc(var(--radius) - 0.6px),
-      color-mix(in srgb, var(--floor) 95%, #000) calc(var(--radius) + 0.6px),
-      var(--floor) calc(var(--radius) + 46px)
-    );
+    /* Round as far as its middle, and from there on as wide as the page. */
+    background:
+      linear-gradient(var(--page), var(--page)) 0 calc(var(--edge) + var(--radius)) / 100% 100%
+        no-repeat,
+      radial-gradient(
+        circle at 50% calc(var(--edge) + var(--radius)),
+        var(--page) calc(var(--radius) - 0.6px),
+        color-mix(in srgb, var(--floor) 95%, #000) calc(var(--radius) + 0.6px),
+        var(--floor) calc(var(--radius) + 46px)
+      );
   }
+  /* Its outer dishes stand higher than it does, in the space above it. */
   .table-end {
     --edge: 40px;
-    overflow: clip;
-    background: radial-gradient(
-      circle at 50% calc(100% - var(--edge) - var(--radius)),
-      var(--page) calc(var(--radius) - 0.6px),
-      color-mix(in srgb, var(--floor) 94%, #000) calc(var(--radius) + 0.6px),
-      var(--floor) calc(var(--radius) + 40px)
-    );
+    background:
+      linear-gradient(var(--page), var(--page)) 0 0 / 100%
+        max(0px, 100% - var(--edge) - var(--radius)) no-repeat,
+      radial-gradient(
+        circle at 50% calc(100% - var(--edge) - var(--radius)),
+        var(--page) calc(var(--radius) - 0.6px),
+        color-mix(in srgb, var(--floor) 94%, #000) calc(var(--radius) + 0.6px),
+        var(--floor) calc(var(--radius) + 40px)
+      );
   }
 
   .susan {
@@ -520,6 +536,11 @@
   .susan-name {
     max-width: 94%;
     margin-inline: auto;
+  }
+  /* The one in front has nothing beside its name. */
+  .susan > li[data-front] .susan-name {
+    max-width: none;
+    margin-inline: -7%;
   }
   .susan :is(a:hover, a:focus-visible, [data-lit]) img {
     scale: 1.045;
@@ -783,6 +804,9 @@
       --reach: clamp(348px, min(45vw, 82svh), 820px);
       --step: 38deg;
       --rim: calc(var(--dish) * 0.4 + 30px);
+    }
+    .susan > li[data-front] .susan-name {
+      margin-inline: -18%;
     }
     .table-top {
       /* As far down as the two dishes level with the middle. */
