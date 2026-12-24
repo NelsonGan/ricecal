@@ -463,9 +463,15 @@
         var(--floor) calc(var(--radius) + 46px)
       );
   }
-  /* Its outer dishes stand higher than it does, in the space above it. */
+  /*
+   * Its outer dishes stand higher than it does, in the space above it. `--clear`
+   * is the room under the buttons: on a narrow table the dishes either side of
+   * the middle one would otherwise reach them.
+   */
   .table-end {
     --edge: 40px;
+    --clear: 68px;
+    padding-bottom: calc(var(--edge) + var(--rim) + var(--dish) * 0.5 + var(--clear));
     background:
       linear-gradient(var(--page), var(--page)) 0 0 / 100%
         max(0px, 100% - var(--edge) - var(--radius)) no-repeat,
@@ -826,6 +832,9 @@
     .table-top,
     .table-end {
       --step: 32deg;
+    }
+    .table-end {
+      --clear: 8px;
     }
   }
 

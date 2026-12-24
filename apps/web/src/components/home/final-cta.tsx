@@ -15,7 +15,7 @@ const SPREAD: Picture[] = ["biryani", "laksa", "soup-dumplings", "bibimbap", "te
 export function FinalCta() {
   return (
     <section
-      className="table-end mt-[104px] scroll-mt-16 pb-[calc(var(--edge)+var(--rim)+var(--dish)*0.5+40px)] text-center md:mt-[128px] md:pb-[calc(var(--edge)+var(--rim)+var(--dish)*0.5+8px)]"
+      className="table-end mt-[104px] scroll-mt-16 text-center md:mt-[128px]"
       id="get"
     >
       <div className="relative z-10 px-5 md:pt-10">
