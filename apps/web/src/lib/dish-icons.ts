@@ -1,5 +1,5 @@
 /**
- * The picture vocabulary the localised home page draws from.
+ * The picture vocabulary the phone screens draw from.
  *
  * Nine dishes have their own render in `/public/dishes` and the generic food
  * icons fill the rest. At 24-26px an icon reads as a shape and a colour, so a
@@ -17,8 +17,6 @@ export const PLATE_FRIED_ALT = "/dishes/mee-goreng.png";
 export const PLATE_RICE = "/dishes/nasi-lemak.png";
 export const PLATE_CURRY_RICE = "/dishes/nasi-kandar.png";
 export const GRILLED = "/dishes/ikan-bakar.png";
-export const DRINK = "/dishes/teh-tarik.png";
-export const DESSERT = "/dishes/cendol.png";
 
 /** Generic enough to stand in for a raw ingredient as well as a dish. */
 export const MEAT = "/icons/food/chicken-drumstick.png";

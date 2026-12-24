@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 
+import { DishPhoto } from "@/components/dish-photo";
 import { Footer, Header } from "@/components/site-chrome";
 
 /**
@@ -22,27 +22,22 @@ export default function NotFound() {
   return (
     <>
       <Header />
-      <main className="flex flex-1 items-center justify-center px-5 pt-28 pb-20">
-        <div className="text-center">
-          <Image
-            src="/rice-bowl-224.png"
-            alt=""
-            width={224}
-            height={224}
-            className="bob mx-auto h-24 w-24"
+      <main className="flex flex-1 items-center">
+        <div className="wrap grid items-center gap-x-14 gap-y-4 pt-6 pb-24 md:grid-cols-2 md:py-16">
+          {/* Not `priority`: this page is sent along with every other one, and
+              each of them would fetch the plate. */}
+          <DishPhoto
+            className="h-auto w-full max-w-[300px] md:order-1 md:max-w-[480px]"
+            food="empty-plate"
+            sizes="480px"
           />
-          <h1 className="mt-5 text-[34px] sm:text-[44px]">
-            Nothing on this plate
-          </h1>
-          <p className="mx-auto mt-3 max-w-md text-[17px] text-muted">
-            The page you asked for is not here.
-          </p>
-          <Link
-            href="/"
-            className="squish mt-7 bg-pandan text-on-fill [--squish-slab:var(--color-pandan-deep)]"
-          >
-            Back to RiceCal
-          </Link>
+          <div>
+            <h1>Page not found</h1>
+            <p className="lede">The page you asked for is not here.</p>
+            <Link className="btn mt-8" href="/">
+              Back to RiceCal
+            </Link>
+          </div>
         </div>
       </main>
       <Footer />

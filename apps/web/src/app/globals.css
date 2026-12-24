@@ -2,13 +2,37 @@
 @import "./fonts.css";
 
 /*
- * Tokens are the RiceCal design system's, one for one.
- * Light values come from "RiceCal Foundations", dark from the conversion map
- * in the design system's CLAUDE.md. Colour is for state and data, never
- * decoration: two backgrounds only, canvas and surface.
+ * The page is a table seen from above, and the food is the only colour on it.
+ * README, *Where the design comes from*.
+ *
+ * Two sets of tokens, and they must not mix. The first is the site. The second
+ * is RiceCal's own design system, one for one, and it draws the phones and
+ * nothing else, so a phone looks like the app rather than like the page.
  */
 :root {
   color-scheme: light;
+
+  /* ---- The site */
+  --font-hanken: "Hanken Grotesk", "Hanken Grotesk Fallback";
+  --header: 64px;
+  --h1: clamp(38px, 4.6vw, 70px);
+
+  /* The table, the floor it stands on, and a card or a field laid on it. */
+  --page: #f8f8f6;
+  --floor: #ebece8;
+  --panel: #ffffff;
+  --fore: #171a18;
+  --soft: #5e655f;
+  --rule: #e0e2dd;
+  --accent: #1a7446;
+  --lift: 0 0 0 1px rgb(23 26 24 / 7%), 0 14px 34px -14px rgb(23 26 24 / 20%);
+
+  /* Where a dish's calories come from. Only ever beside their names. */
+  --carbs: #dfa32f;
+  --protein: #d4583c;
+  --fat: #5b8f6b;
+
+  /* ---- The app */
   --font-baloo: "Baloo 2", "Baloo 2 Fallback";
   --font-nunito: "Nunito", "Nunito Fallback";
 
@@ -59,6 +83,19 @@
   :root {
     color-scheme: dark;
 
+    --page: #1b1e1c;
+    --floor: #111312;
+    --panel: #252927;
+    --fore: #f0f2f0;
+    --soft: #a4aba6;
+    --rule: #323633;
+    --accent: #5fcb8e;
+    --lift: 0 0 0 1px rgb(255 255 255 / 9%), 0 14px 34px -14px #000;
+
+    --carbs: #e6b14a;
+    --protein: #e0735a;
+    --fat: #79ad89;
+
     --canvas: #111716;
     --surface: #1a2220;
     --surface-sunk: #2e3936;
@@ -97,13 +134,43 @@
 
     --on-fill: #0c1310;
 
-    /* Cards lose their slab in dark mode and take a line instead. */
+    /* The app's cards lose their slab in dark mode and take a line instead. */
     --card-slab: none;
     --card-border: 1px solid var(--line);
   }
 }
 
+/* What turns a table: a number of dishes, so that it can be animated. */
+@property --turn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --nudge {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* How far along the rim one dish is from the next, for a drag to be measured by. */
+@property --pitch {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 @theme inline {
+  /* The site */
+  --color-page: var(--page);
+  --color-floor: var(--floor);
+  --color-panel: var(--panel);
+  --color-fore: var(--fore);
+  --color-soft: var(--soft);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+
+  --font-site: var(--font-hanken), system-ui, sans-serif;
+
+  /* The app */
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-sunk: var(--surface-sunk);
@@ -145,15 +212,13 @@
   --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
   --font-sans: var(--font-nunito), system-ui, -apple-system, sans-serif;
 
-  /* 14 / 20 / 28 / 999 — nothing in this system has a sharp corner. */
   --radius-pill: 999px;
 }
 
 /*
  * These belong in `base`, not at the top level. An unlayered rule beats every
- * layered one, so a bare `h2 { color: … }` would win against `text-[#F2F5F3]`
- * on the dark section's heading and quietly ignore any colour utility put on a
- * heading anywhere else.
+ * layered one, so a bare `h2 { color: … }` would quietly ignore any utility
+ * put on a heading anywhere else.
  */
 @layer base {
   html {
@@ -163,406 +228,759 @@
   }
 
   body {
-    background: var(--canvas);
-    color: var(--body);
-    font-family: var(--font-sans);
+    /* What shows past either end of the page. */
+    background: var(--floor);
+    color: var(--fore);
+    font-family: var(--font-site);
     font-size: 17px;
-    line-height: 1.6;
+    font-weight: 450;
+    line-height: 1.5;
   }
 
   h1,
   h2,
-  h3,
-  h4 {
-    font-family: var(--font-display);
-    color: var(--heading);
-    font-weight: 800;
-    line-height: 1.12;
-    letter-spacing: -0.01em;
+  h3 {
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--h1);
+    letter-spacing: -0.036em;
+    line-height: 1.04;
+  }
+  h2 {
+    font-size: clamp(31px, 3.3vw, 50px);
+    letter-spacing: -0.032em;
+    line-height: 1.08;
+  }
+  h3 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.3;
   }
 
-  ::selection {
-    background: var(--pandan-soft);
-    color: var(--heading);
+  b,
+  strong {
+    font-weight: 600;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  /* A field is focused by a click as well, so its ring hugs it. */
+  :is(input, textarea, select):focus-visible {
+    outline-offset: 0;
+  }
+
+  /* The browser's own clear button, in the page's colour rather than blue. */
+  [type="search"]::-webkit-search-cancel-button {
+    width: 14px;
+    height: 14px;
+    margin-left: 10px;
+    appearance: none;
+    background: var(--soft);
+    cursor: pointer;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 3 10 10M13 3 3 13' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")
+      center / contain no-repeat;
   }
 }
 
-/*
- * Squishy buttons: a solid slab, not a blur. Press drops the control onto it
- * in 80ms and the release springs back.
- */
-.squish {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 56px;
-  padding: 0 1.75rem;
-  border-radius: 20px;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 17px;
-  letter-spacing: -0.01em;
-  text-align: center;
-  box-shadow: 0 6px 0 var(--squish-slab, var(--pandan-deep));
-  transition:
-    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform;
-}
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
 
-.squish:active {
-  transform: translateY(6px);
-  box-shadow: 0 0 0 var(--squish-slab, var(--pandan-deep));
-  transition:
-    transform 80ms ease-out,
-    box-shadow 80ms ease-out;
-}
+  /* A row that runs off the side of the screen, from where `.wrap` begins. */
+  .shelf {
+    --side: max(20px, (100vw - 1360px) / 2 + 20px);
+    display: flex;
+    overflow-x: auto;
+    padding-inline: var(--side);
+    scroll-padding-inline: var(--side);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
 
-.squish-sm {
-  min-height: 44px;
-  padding: 0 1.125rem;
-  border-radius: 14px;
-  font-size: 15px;
-  box-shadow: 0 4px 0 var(--squish-slab, var(--pandan-deep));
-}
+  /* The space above a section. Nothing else separates one from the next. */
+  .section {
+    padding-top: 104px;
+    scroll-margin-top: -24px;
+  }
 
-.squish-sm:active {
-  transform: translateY(4px);
-}
+  /* The sentence under a heading. */
+  .lede {
+    max-width: 33em;
+    margin-top: 16px;
+    color: var(--soft);
+    font-size: 18px;
+    text-wrap: pretty;
+  }
 
-/*
- * The header's copy of the primary button, on a small phone. `.squish` at full
- * size does not fit beside the wordmark, and the call site cannot shrink it
- * with a utility class, because everything in this file is unlayered and
- * outranks every Tailwind utility.
- *
- * The slab stays 6px deep: the box gives, and the depth is what makes it the
- * same button as the one at the bottom of the page.
- */
-@media (max-width: 639px) {
-  .squish-nav {
-    min-height: 46px;
-    padding: 0 0.875rem;
+  .link {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .btn {
+    display: inline-flex;
+    height: 48px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--fore);
+    color: var(--page);
+    font-weight: 550;
+    line-height: 1;
+    padding-inline: 24px;
+    transition: background-color 0.15s;
+  }
+  .btn:hover {
+    background: color-mix(in srgb, var(--fore) 82%, var(--page));
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+  .btn-line {
+    background: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fore) 28%, transparent);
+    color: var(--fore);
+  }
+  .btn-line:hover {
+    background: color-mix(in srgb, var(--fore) 5%, transparent);
+  }
+
+  .card {
+    border-radius: 28px;
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+
+  .field {
+    width: 100%;
     border-radius: 14px;
-    font-size: 14px;
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--rule);
+    padding: 12px 16px;
   }
-}
-
-/* A card: pillow in light mode, lined surface in dark. */
-.card {
-  background: var(--surface);
-  border: var(--card-border);
-  border-radius: 28px;
-  box-shadow: var(--card-slab);
-}
-
-.card-sm {
-  border-radius: 20px;
-}
-
-/* The dish strip loops by translating a doubled row exactly half its width. */
-@keyframes marquee {
-  from {
-    transform: translateX(0);
+  .field::placeholder {
+    color: var(--soft);
   }
-  to {
-    transform: translateX(-50%);
-  }
-}
 
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
+  /*
+   * Clear over whatever it is scrolled across. The page starts under it rather
+   * than below it, so at the top it cannot be told from the page.
+   */
+  .site-header {
+    height: var(--header);
+    background: color-mix(in srgb, var(--page) 84%, transparent);
+    backdrop-filter: blur(14px);
   }
-  50% {
-    transform: translateY(-9px);
+  .site-header + main {
+    margin-top: calc(-1 * var(--header));
+    padding-top: var(--header);
+    background: var(--page);
   }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
+  .site-header + main:has(> .table-top) {
+    padding-top: 0;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  body:has(.table-top) .site-header {
+    background: color-mix(in srgb, var(--floor) 84%, transparent);
   }
-}
-
-@keyframes bob {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-2deg);
+  /* Not there at all to begin with, then off the floor and onto the table. */
+  @supports (animation-timeline: scroll()) {
+    body:has(.table-top) .site-header {
+      animation: onto-table linear both;
+      animation-range: 0px 520px;
+      animation-timeline: scroll(root);
+    }
   }
-  50% {
-    transform: translateY(-10px) rotate(2deg);
+  @keyframes onto-table {
+    from {
+      background: color-mix(in srgb, var(--floor) 0%, transparent);
+      backdrop-filter: blur(0);
+    }
+    12%,
+    40% {
+      background: color-mix(in srgb, var(--floor) 84%, transparent);
+      backdrop-filter: blur(14px);
+    }
+    to {
+      background: color-mix(in srgb, var(--page) 84%, transparent);
+    }
   }
-}
 
-/* The tick a counter makes when it stops: one bright beat, then the resting
-   colour. Scale rather than a colour change alone, so it reads on a screen the
-   reader is not staring at. */
-@keyframes flash {
-  0% {
-    transform: scale(1);
-    filter: brightness(1);
+  /*
+   * The round table. One end of it is the top of the home page and the other the
+   * end of any page with "Get RiceCal" on it, and the page between is the table.
+   *
+   * `--dish` is the frame of a picture, which the crockery fills four fifths of.
+   * `--reach` is how far a dish stands from the middle, `--step` the angle from
+   * one to the next. A very wide screen widens the table, and not where they stand.
+   *
+   * No dish is ever cut by the side of the screen. `--most` is as far to the side
+   * as one can stand and be whole, so `--reach` follows from that, and there are
+   * only `--seen` of them to either side of the front. Where room is short they
+   * are drawn smaller by `--less` for each one from the front, and never smaller
+   * than `--small`. `--name` is the height of what is under a dish: its name and
+   * its calories.
+   */
+  .table-top,
+  .table-end {
+    --name: 41px;
+    --seen: 1;
+    --small: 0.56;
+    --less: 0.44;
+    --dish: min(52vw, 27svh, 230px);
+    --step: 38deg;
+    --most: calc(50vw - 14px - var(--dish) * 0.4 * var(--small));
+    --reach: calc(min(var(--most), 276px - var(--dish) * 0.4 * var(--small)) / sin(var(--step)));
+    --rim: calc(var(--dish) * 0.4 + 22px);
+    --radius: max(var(--reach) + var(--rim), 54vw);
+    --edge: calc(var(--header) + 6px);
+    position: relative;
+    overflow-x: clip;
+    /* Round as far as its middle, and from there on as wide as the page. */
+    background:
+      linear-gradient(var(--page), var(--page)) 0 calc(var(--edge) + var(--radius)) / 100% 100%
+        no-repeat,
+      radial-gradient(
+        circle at 50% calc(var(--edge) + var(--radius)),
+        var(--page) calc(var(--radius) - 0.6px),
+        color-mix(in srgb, var(--floor) 95%, #000) calc(var(--radius) + 0.6px),
+        var(--floor) calc(var(--radius) + 46px)
+      );
   }
-  35% {
-    transform: scale(1.09);
-    filter: brightness(1.35);
+  /* A name on this one takes two lines. */
+  .table-top[data-long] {
+    --name: 61px;
   }
-  100% {
-    transform: scale(1);
-    filter: brightness(1);
+  /*
+   * Its outer dishes stand higher than it does, in the space above it. `--clear`
+   * is the room under the buttons.
+   */
+  .table-end {
+    --edge: 40px;
+    --clear: 28px;
+    padding-bottom: calc(var(--edge) + var(--rim) + var(--dish) * 0.5 + var(--clear));
+    background:
+      linear-gradient(var(--page), var(--page)) 0 0 / 100%
+        max(0px, 100% - var(--edge) - var(--radius)) no-repeat,
+      radial-gradient(
+        circle at 50% calc(100% - var(--edge) - var(--radius)),
+        var(--page) calc(var(--radius) - 0.6px),
+        color-mix(in srgb, var(--floor) 94%, #000) calc(var(--radius) + 0.6px),
+        var(--floor) calc(var(--radius) + 40px)
+      );
   }
-}
 
-/* The catalogue total settles with a small lift whenever another search lands. */
-@keyframes search-count-pop {
-  0% {
-    color: var(--pandan-deep);
-    transform: translateY(2px) scale(0.97);
+  .susan {
+    --pitch: calc(var(--reach) * sin(var(--step)));
+    position: absolute;
+    top: calc(var(--edge) + var(--rim) + var(--reach));
+    left: 50%;
+    width: 0;
+    height: 0;
+    font-size: 15px;
+    line-height: 1.35;
+    text-align: center;
+    touch-action: pan-y;
+    user-select: none;
+    transition: --turn 0.9s cubic-bezier(0.22, 0.8, 0.24, 1);
+    animation: arrive 1.5s cubic-bezier(0.16, 0.84, 0.24, 1);
   }
-  55% {
-    transform: translateY(-1px) scale(1.025);
+  .susan[data-held] {
+    cursor: grabbing;
+    transition: none;
   }
-  100% {
-    color: var(--muted);
-    transform: translateY(0) scale(1);
+  /* A table that has just been laid comes round the last of the way. */
+  @keyframes arrive {
+    from {
+      --nudge: 0.42;
+    }
   }
-}
-
-.search-count-pop {
-  animation: search-count-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes ring-fill {
-  from {
-    stroke-dashoffset: 534;
+  .susan > li {
+    /* Dishes from the front. The noughts are for a browser with no `@property`. */
+    --off: calc(var(--at) + var(--turn, 0) + var(--nudge, 0));
+    --far: max(var(--off), -1 * var(--off));
+    --angle: calc(var(--off) * var(--step) + var(--from, 0deg));
+    position: absolute;
+    top: calc(var(--dish) / -2);
+    left: calc(var(--dish) / -2);
+    width: var(--dish);
+    /* One that goes round goes down the side and not past it, and fades there. */
+    opacity: clamp(0, calc((var(--seen) + 0.6 - var(--far)) * 2), 1);
+    transform: translate(
+        clamp(-1 * var(--most), var(--reach) * sin(var(--angle)), var(--most)),
+        calc(var(--reach) * -1 * cos(var(--angle)))
+      )
+      scale(max(var(--small), 1 - var(--far) * var(--less)));
+    transform-origin: 50% calc(var(--dish) / 2);
   }
-}
+  .susan > li[data-back] {
+    pointer-events: none;
+  }
+  /* A picture with no box is not fetched. */
+  .susan[data-idle] > li[data-back] {
+    display: none;
+  }
+  .susan a {
+    display: block;
+    border-radius: 24px;
+  }
+  .susan img {
+    display: block;
+    width: calc(100% * var(--size));
+    height: auto;
+    margin: calc(var(--dish) * (1 - var(--size)) / 2) auto calc(var(--dish) * -0.045 * var(--size));
+    transition: scale 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .susan-name {
+    max-width: 94%;
+    margin-inline: auto;
+  }
+  /* The one in front has nothing beside its name. */
+  .susan > li[data-front] .susan-name {
+    max-width: none;
+    margin-inline: -7%;
+  }
+  .susan :is(a:hover, a:focus-visible, [data-lit]) img {
+    scale: 1.045;
+  }
 
-.rise {
-  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
+  /*
+   * The words stand in the middle of the table, under the dish in front. Its
+   * neighbours are a little further down, so the headline's second line starts
+   * clear of their names; its first is short enough to fit between them.
+   */
+  .table-words {
+    --drop: calc(var(--reach) * (1 - cos(var(--step))));
+    position: relative;
+    padding-top: calc(
+      var(--edge) + var(--rim) + var(--dish) * 0.46 + var(--name) +
+      max(24px, var(--drop) - var(--h1) * 1.04 + 8px)
+    );
+    padding-bottom: 36px;
+    text-align: center;
+  }
 
-.bob {
-  animation: bob 3.6s ease-in-out infinite;
-  transform-origin: center bottom;
-}
+  /* The small ones have no names, so the words have none to stay clear of. */
+  @media (width < 1024px) {
+    .susan > li:not([data-front]) .susan-name {
+      opacity: 0;
+    }
+    .susan-name {
+      transition: opacity 0.3s;
+    }
+    /* Under a glass a name is as low as under a plate: clear of the two beside it. */
+    .susan img {
+      margin-bottom: calc(var(--dish) * (0.47 * max(1, var(--size)) - 0.5 * var(--size)));
+    }
+    .table-words {
+      --drop: 0px;
+    }
+  }
+  @media (width < 768px) {
+    .susan > li[data-aside] {
+      pointer-events: none;
+    }
+    .susan[data-idle] > li[data-aside] {
+      display: none;
+    }
+  }
 
-.float {
-  animation: float 6s ease-in-out infinite;
-}
+  .table-end .susan {
+    --from: 180deg;
+    top: auto;
+    bottom: calc(var(--edge) + var(--rim) + var(--reach));
+    animation: none;
+  }
+  @supports (animation-timeline: view()) {
+    .table-end .susan {
+      animation: arrive linear both;
+      /* Settled by the time it is all on the screen: under it is only a footer. */
+      animation-range: entry 0% entry 100%;
+      animation-timeline: view();
+    }
+  }
 
-.marquee {
-  animation: marquee 42s linear infinite;
-}
+  /* The answers, over whatever is under the box, so nothing moves for them. */
+  .answers {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 10px);
+    right: 0;
+    left: 0;
+    border-radius: 28px;
+    background: var(--panel);
+    box-shadow: var(--lift);
+    padding: 8px;
+    text-align: left;
+    animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
 
-/* A chip carries a shallower slab than a card. */
-.chip {
-  background: var(--surface);
-  border-radius: 999px;
-  box-shadow: 0 4px 0 var(--line);
-}
+  /* The digits of a number that has just changed, left to right. */
+  .tick {
+    animation: tick 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  @keyframes tick {
+    from {
+      opacity: 0;
+      transform: translateY(0.28em);
+    }
+  }
 
-.ring-fill {
-  stroke-dasharray: 534;
-  animation: ring-fill 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
+  /*
+   * A plate with a line from each thing on it to what that thing is. `--x` and
+   * `--y` are where the line ends and `--rim` where it comes onto the plate, as
+   * shares of the picture.
+   */
+  .plate {
+    --plate: 100%;
+    position: relative;
+    container-type: inline-size;
+  }
+  .plate-pictures {
+    position: relative;
+    width: min(100%, 520px);
+    aspect-ratio: 1;
+    margin: -12px auto 4px;
+  }
+  .plate-pictures img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition:
+      transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1),
+      opacity 0.25s;
+  }
+  @media (width >= 1024px) {
+    .plate {
+      --plate: min(50cqw, 660px);
+      --label: 268px;
+    }
+    .plate-stage {
+      position: relative;
+      height: var(--plate);
+    }
+    .plate-pictures {
+      position: absolute;
+      top: 0;
+      left: calc(50% - var(--plate) / 2);
+      width: var(--plate);
+      margin: 0;
+    }
+    .callout {
+      --line: color-mix(in srgb, var(--fore) 36%, var(--page));
+      position: absolute;
+      top: calc(var(--y) * var(--plate));
+      width: var(--label);
+      border-top: 1px solid var(--line);
+    }
+    .callout[data-side="left"] {
+      left: 0;
+    }
+    .callout[data-side="right"] {
+      right: 0;
+    }
+    /* On from the label's own rule to the food. */
+    .callout::before,
+    .callout::after {
+      position: absolute;
+      top: -1px;
+      content: "";
+    }
+    .callout::before {
+      /* As far as the rim, and then across a plate that is pale in the dark too. */
+      --run: calc(50cqw - var(--label) - var(--plate) / 2);
+      width: calc(var(--run) + var(--x) * var(--plate));
+      height: 1px;
+      background: linear-gradient(
+        var(--to),
+        var(--line) calc(var(--run) + var(--rim) * var(--plate)),
+        rgb(23 26 24 / 45%) 0
+      );
+    }
+    .callout::after {
+      width: 9px;
+      height: 9px;
+      margin: -4px -4px 0;
+      border-radius: 50%;
+      background: var(--panel);
+      box-shadow: 0 0 0 1.5px var(--fore);
+    }
+    .callout[data-side="left"]::before {
+      --to: to right;
+      left: 100%;
+    }
+    .callout[data-side="right"]::before {
+      --to: to left;
+      right: 100%;
+    }
+    .callout[data-side="left"]::after {
+      left: calc(100% + 50cqw - var(--label) - var(--plate) / 2 + var(--x) * var(--plate));
+    }
+    .callout[data-side="right"]::after {
+      right: calc(100% + 50cqw - var(--label) - var(--plate) / 2 + var(--x) * var(--plate));
+    }
+    .callout[data-off]::before {
+      mask: repeating-linear-gradient(to right, #000 0 4px, transparent 0 8px);
+    }
+  }
 
-.flash {
-  animation: flash 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transform-origin: left center;
+  /* The phones are laid out in the app's own points and scaled whole. */
+  .phone {
+    --phone: 0.82;
+    width: calc(342px * var(--phone));
+    height: calc(662px * var(--phone));
+    border-radius: calc(52px * var(--phone));
+    box-shadow: 0 34px 50px -26px rgb(23 26 24 / 45%);
+    /* Five of them are a lot of page: none is laid out, and the app's fonts are
+       not fetched, until the row is close. */
+    content-visibility: auto;
+  }
+  .phone > * {
+    zoom: var(--phone);
+  }
+
+  /* Long text: the legal pages. */
+  .reading h2 {
+    font-size: clamp(23px, 2vw, 28px);
+    letter-spacing: -0.02em;
+  }
+  .reading ul {
+    display: grid;
+    gap: 8px;
+    list-style: disc;
+    padding-left: 1.2em;
+  }
+  .reading li::marker {
+    color: var(--soft);
+  }
+  .reading table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .reading th {
+    border-bottom: 1px solid var(--fore);
+    padding: 6px 18px 9px 0;
+    font-weight: 600;
+    text-align: left;
+  }
+  .reading td {
+    border-bottom: 1px solid var(--rule);
+    padding: 11px 18px 11px 0;
+    vertical-align: top;
+  }
+  .reading-note {
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--rule);
+    padding: 16px 20px;
+  }
+
+  @media (width >= 768px) {
+    :root {
+      --header: 72px;
+    }
+    .wrap {
+      padding-inline: 40px;
+    }
+    .shelf {
+      --side: max(40px, (100vw - 1360px) / 2 + 40px);
+    }
+    .section {
+      padding-top: 168px;
+      scroll-margin-top: -72px;
+    }
+    .lede {
+      font-size: 19px;
+    }
+    .table-top,
+    .table-end {
+      --seen: 2;
+      --small: 0.5;
+      --less: 0.28;
+      --dish: clamp(130px, min(33vw, 26svh), 270px);
+      --step: 36deg;
+      --most: calc(50vw - 16px - var(--dish) * 0.4 * var(--small));
+      --reach: clamp(240px, min(var(--most) / sin(2 * var(--step)), 82svh), 820px);
+    }
+    .susan > li[data-front] .susan-name {
+      margin-inline: -18%;
+    }
+    .table-top {
+      /* As far down as the outermost two, and the name under each. */
+      min-height: calc(
+        var(--edge) + var(--rim) + var(--reach) * (1 - cos(2 * var(--step))) + var(--dish) * 0.46 +
+          var(--name) + 39px
+      );
+    }
+    .table-end {
+      --edge: 56px;
+    }
+    .phone {
+      --phone: 0.9;
+    }
+  }
+  @media (width >= 1024px) {
+    .table-top,
+    .table-end {
+      --small: 1;
+      --less: 0;
+      --dish: clamp(150px, min(16.5vw, 28.5svh), 300px);
+      --rim: calc(var(--dish) * 0.4 + 30px);
+    }
+    .susan > li:not([data-front], [data-aside]) .susan-name {
+      max-width: none;
+      margin-inline: -14%;
+    }
+    /* Under the outer two a name has the side of the screen to stay clear of. */
+    .susan > li[data-aside] .susan-name {
+      max-width: calc(var(--dish) * 0.8 + 28px);
+    }
+    /* Nearer together, or the outer two reach what is above. */
+    .table-end {
+      --step: 32deg;
+      --clear: 8px;
+    }
+  }
+
+  /* From here all five phones are in view, as large as that allows. */
+  @media (width >= 1280px) {
+    .phone {
+      --phone: 0.63;
+    }
+  }
+  @media (width >= 1440px) {
+    .phone {
+      --phone: 0.73;
+    }
+  }
+  @media (width >= 1700px) {
+    .phone {
+      --phone: 0.86;
+    }
+  }
+
+  /*
+   * A browser from before 2023 cannot work out where a dish stands, and would
+   * pile them all on the words. It gets the one in front, in sizes it can read.
+   */
+  @supports not (top: calc(1px * cos(1deg))) {
+    .table-top,
+    .table-end {
+      --dish: 200px;
+      --reach: 350px;
+    }
+    .susan > li {
+      opacity: 1;
+      transform: translateY(calc(var(--reach) * -1));
+    }
+    .table-end .susan > li {
+      transform: translateY(var(--reach));
+    }
+    .susan > li:not([data-front]) {
+      display: none;
+    }
+    .table-words {
+      --drop: 0px;
+    }
+  }
+  /* Safari 15 would scroll sideways to the dishes that have gone round. */
+  @supports not (overflow: clip) {
+    .table-top,
+    .table-end {
+      overflow-x: hidden;
+    }
+  }
+  /* Firefox before 2024 cannot scale a phone, and would draw it out of its frame. */
+  @supports not (zoom: 1) {
+    .phone {
+      --phone: 1;
+    }
+  }
 }
 
 /*
- * The tour — the phone in the features section, and the way its screens arrive.
- *
- * Each of these is a one-shot enter animation with `both`. The active screen is
- * remounted when it is picked, so they replay from the top rather than being
- * something the reader has to catch on first paint. The only loops are the two
- * things genuinely still happening: the scan line and the caret.
- *
- * They are transforms rather than widths or heights, so a bar growing beside a
- * dish name cannot reflow its row.
+ * The box a legal page can put above its text. Its markup lives in the page's
+ * own file, and any change to one of those moves the date readers are told the
+ * policy last changed, so it is dressed from out here. Unlayered on purpose: it
+ * has utilities of its own to outrank.
  */
-@keyframes tour-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
+.legal-action > div {
+  border-radius: 28px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--rule);
+  padding: 28px;
+}
+.legal-action h2 {
+  font-size: 24px;
+}
+.legal-action p {
+  color: var(--soft);
+  font-size: 18px;
+}
+.legal-action a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/*
+ * High contrast mode throws backgrounds away, and a background is all that shows
+ * which option is chosen. Unlayered, to outrank the option's own colours.
+ */
+@media (forced-colors: active) {
+  label:has(> input[type="radio"]:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
-}
-
-@keyframes tour-grow {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-@keyframes tour-fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-/* The arc is drawn from empty. `--ring-length` is the circumference, which the
-   ring itself sets — the same figure its `stroke-dasharray` carries. */
-@keyframes tour-ring {
-  from {
-    stroke-dashoffset: var(--ring-length);
-  }
-}
-
-@keyframes tour-rise {
-  from {
-    transform: translateY(100%);
-  }
-}
-
-/* The viewfinder's scan line, which is the one thing on that screen that is
-   still working while the reader looks at it. */
-@keyframes tour-sweep {
-  0% {
-    opacity: 0;
-    transform: translateY(0);
-  }
-  12%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(var(--sweep-to, 150px));
-  }
-}
-
-@keyframes tour-caret {
-  50% {
-    opacity: 0;
-  }
-}
-
-/* How long the current screen has left, drawn under its tab. */
-@keyframes tour-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.tour-in {
-  animation: tour-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.tour-grow {
-  animation: tour-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transform-origin: bottom;
-}
-
-.tour-fill {
-  animation: tour-fill 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transform-origin: left;
-}
-
-.tour-ring {
-  animation: tour-ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.tour-rise {
-  animation: tour-rise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.tour-sweep {
-  animation: tour-sweep 2.3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-.tour-caret {
-  animation: tour-caret 1.1s steps(1) infinite;
-}
-
-.tour-progress {
-  animation: tour-progress var(--tour-dwell, 6s) linear both;
-  transform-origin: left;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise,
-  .bob,
-  .float,
-  .marquee,
-  .ring-fill,
-  .flash,
-  /* The tour, which stops moving and shows every screen already arrived: the
-     enter animations all run `from` a hidden state, so removing them leaves
-     the finished frame rather than an empty one. */
-  .tour-in,
-  .tour-grow,
-  .tour-fill,
-  .tour-ring,
-  .tour-rise,
-  .tour-sweep,
-  .tour-caret,
-  .tour-progress,
-  .search-count-pop,
-  /* The search skeleton. It still holds the row's space, it just stops
-     breathing — which is the whole of what this preference asks for. */
-  .animate-ping,
-  .animate-pulse {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 
   html {
     scroll-behavior: auto;
   }
-}
-
-/* Long-form legal copy. */
-.prose-rice h2 {
-  font-size: 22px;
-  margin-bottom: 0.75rem;
-}
-
-.prose-rice h3 {
-  font-family: var(--font-sans);
-  font-weight: 800;
-  color: var(--ink);
-  font-size: 17px;
-  margin-bottom: 0.5rem;
-}
-
-.prose-rice ul {
-  list-style: none;
-  padding-left: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.prose-rice li {
-  position: relative;
-  padding-left: 1.5rem;
-}
-
-.prose-rice li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.65em;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--pandan);
-}
-
-.prose-rice a {
-  color: var(--pandan-deep);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }

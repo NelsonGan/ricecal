@@ -7933,8 +7933,8 @@ so on iPhone Duo it opens the pane beside the plans. The figures and quotes
 are in `reviews.ts`: the quotes stay in English in every language, since a
 review is quoted as it was written, and the website and the App Studio's brand
 panel show the same two figures, so the three change together. The laurel is
-the website's, rasterised to `assets/paywall/laurel.png` and tinted, because
-the app has no SVG renderer.
+rasterised to `assets/paywall/laurel.png` and tinted, because the app has no SVG
+renderer.
 
 **The reminder is a promise, so the app keeps it.** `useTrialReminderSync`
 (mounted with the tabs) books one local notification, `trial-reminder`, from the
@@ -9295,8 +9295,8 @@ names require a platform or `$lib` filter in mobile reports.
 | --- | --- | --- | --- |
 | Public page entry/client path change; explicitly managed page view | `$pageview`: query-free `$current_url`, `path`, `page_type` | `page_view`: `content_group`, query-free `page_location`, `page_title`, safe `page_referrer` | `src/components/analytics.tsx` |
 | Region selection changes | `Region Changed`: `from`, `to`, `fromLocalisedPage` | `ricecal_region_changed`: `region_from`, `region_to`, `from_localised_page` (`yes`/`no`) | `src/components/region-picker.tsx` |
-| Search answer/error settles, not each keystroke or aborted request | `Food Searched`: `query`, `results`, `failed`, `source` | `ricecal_food_searched`: `query_length` (Unicode code points), `results`, `search_failed` (`yes`/`no`), `source`; no query text | `src/components/home/food-search.tsx` |
-| Search/seeded result is chosen | `Search Result Clicked`: `query`, `rank`, `results`, `seeded`, `slug`, `source` | `ricecal_food_picked`: public `content_id`, `content_type: food`, `position`, `results`, `source`; no query text or separate seeded boolean | `src/components/home/food-search.tsx` |
+| Search answer/error settles, not each keystroke or aborted request | `Food Searched`: `query`, `results`, `failed`, `source` | `ricecal_food_searched`: `query_length` (Unicode code points), `results`, `search_failed` (`yes`/`no`), `source`; no query text | `src/lib/use-food-search.ts` |
+| Search/seeded result is chosen | `Search Result Clicked`: `query`, `rank`, `results`, `seeded`, `slug`, `source` | `ricecal_food_picked`: public `content_id`, `content_type: food`, `position`, `results`, `source`; no query text or separate seeded boolean | `src/lib/use-food-search.ts` |
 | Download/store call to action is pressed, before navigation | `App Download Clicked`: `placement`, `target`, `live`, optional `plan` | `ricecal_app_download_clicked`: `placement`, `target`, `link_live` (`yes`/`no`), optional `plan`; configured website key event | `src/components/download-link.tsx`, `src/components/store-buttons.tsx` |
 | Valid contact form requests a mail handoff | `Contact Submitted`: `topic` only | `ricecal_contact_submitted`: `topic` only; no name, address or message | `src/app/contact/contact-form.tsx` |
 <!-- analytics-website-events:end -->
@@ -10742,7 +10742,8 @@ and an RSC file in the Worker version's Static Assets, under
   redirects and headers apply to cached pages as much as rendered ones. The
   excluded paths come straight from Static Assets with `public/_headers`
   applied, which gives the hashed build output and the fonts a year-long
-  immutable cache.
+  immutable cache, and the pictures of the food, whose names do not change when
+  they are taken again, a day.
 
 **Deploy size bounds the baked dish count.** Each prerendered page is two asset
 files; the build makes about 6,700 files, ~600 MB. A Worker version holds at
@@ -10790,11 +10791,11 @@ reads D1 through it and it is the simplest way to set a secret.
   Images binding.
 - **Logs.** `observability` is on, so the Worker's request logs and errors are
   in the dashboard under Workers & Pages → `ricecal-web` → Observability.
-- **Fonts are checked in.** Baloo 2 and Nunito live in `public/fonts/` with their
-  SIL Open Font Licenses; the OG card's TTF copies are in `src/app/fonts/`. `src/app/fonts.css` holds the WOFF2 subsets and
-  fallback metrics, and the root layout preloads the two Latin files. Neither
-  the build nor a browser fetches fonts from Google, so a font CDN cannot fail
-  a release.
+- **Fonts are checked in.** They live in `public/fonts/` with their SIL Open Font
+  Licenses; the OG card's TTF copies are in `src/app/fonts/`. `src/app/fonts.css`
+  holds the WOFF2 subsets and fallback metrics, and the root layout preloads the
+  one the site is set in. Neither the build nor a browser fetches fonts from
+  Google, so a font CDN cannot fail a release.
 
 The `typecheck` script runs `vinext typegen` and `cf workers types` first. The
 first writes the route types `next-env.d.ts` imports, which otherwise exist only
@@ -10804,26 +10805,30 @@ second writes the binding and runtime types to `.cloudflare/types`. Nothing in
 
 #### The fonts
 
-The WOFF2 files in `public/fonts/` are the unmodified files emitted by the successful local Next.js
-16.3.1 build of the review release on 2 October 2026. Keeping these exact files
-preserves the existing glyphs while removing the Google-font loader that failed
-in Cloudflare's production build.
+One family sets the site and two more set the phone screens. All are SIL Open
+Font License 1.1, and `src/app/fonts.css` says which file answers for which
+letters.
 
-- Baloo 2: [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/baloo2),
-  copyright 2019 The Baloo 2 Project Authors. License: `public/fonts/baloo2-OFL.txt`.
-- Nunito: [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/nunito),
-  copyright 2014 The Nunito Project Authors. License: `public/fonts/nunito-OFL.txt`.
+| Family | Sets | Files, copyright and license |
+|---|---|---|
+| Hanken Grotesk | The site: headlines, numbers, text and dish names | `hanken-grotesk-*`, 2021 The Hanken Grotesk Project Authors, `hanken-grotesk-OFL.txt` |
+| Baloo 2 | The RiceCal wordmark, and the phones' headings | `baloo-2-*`, 2019 The Baloo 2 Project Authors, `baloo2-OFL.txt` |
+| Nunito | The phones' text | `nunito-*`, 2014 The Nunito Project Authors, `nunito-OFL.txt` |
 
-Both use the SIL Open Font License 1.1. The filename suffix is the content
-fingerprint from Next's original output; retain it when replacing files so a
-changed font gets a new URL.
-
-`src/app/fonts.css` defines their Unicode subsets and the existing Arial
-fallback metrics. The root layout preloads only Latin, as the Google-font
-configuration did. Baloo 2 covers Devanagari, Vietnamese, Latin extended and
-Latin; Nunito covers Cyrillic extended, Cyrillic, Vietnamese, Latin extended
-and Latin. The files are variable fonts; the CSS exposes the site's existing
-600–800 display and 400–800 body weight ranges.
+- **Hanken Grotesk because it stays out of the way of the food.** It is quiet at
+  70px and clear at 15px, and it has the Vietnamese letters, so "Phở Bò Tái" is
+  set in one font rather than half in Arial.
+- **How its files were cut.** From the font on Google Fonts with `fonttools`:
+  subset to the same Latin, Latin extended and Vietnamese ranges as the other
+  two, hinting dropped, and its weight limited to 400–700. The OG card's
+  `hanken-grotesk-500.ttf` is one weight and only the letters the card draws.
+- Baloo 2 and Nunito are the unmodified files Next.js 16.3.1 emitted on 2 October
+  2026. Nothing preloads them, and Nunito is not fetched until the phones are
+  near, because they are not laid out before then (`content-visibility` on
+  `.phone` in `globals.css`).
+- The filename suffix is a fingerprint of the content. A changed font needs a new
+  one, because these are cached for a year, and `fonts.css` and the preload in
+  `layout.tsx` name it.
 
 #### vinext, not Next.js
 
@@ -10917,52 +10922,118 @@ are generated from `src/app`, per request.
 
 ### Where the design comes from
 
-The home page is a port of **`RiceCal Landing Page.dc.html`** in the RiceCal
-Design System. Section order, copy, type scale, colours and the illustrative
-cards all come from that document; the tokens in `src/app/globals.css` come
-from *RiceCal Foundations* and the light-to-dark map in the design system's own
-`CLAUDE.md`. If the design changes, re-read it and change this, rather than
-improvising on top.
+The site makes one claim, that RiceCal already knows this food, so it opens on a
+table laid with a country's dishes, each with its calories, and a search of the
+real catalogue in the middle of it. Everything after that is the app, in plain
+words.
 
-Two rules from that document are load-bearing and easy to break by accident:
+The rules that keep it that way:
 
-- **Two backgrounds only** per mode, canvas and surface. Colour is for state and
-  data, never decoration.
-- **Cards lose their slab in dark mode** and take a line instead. Buttons keep
-  theirs. That is why `--card-slab` and `--card-border` are variables rather
-  than utility classes.
+- **The page is a table, seen from above.** `.table-top` in
+  `src/app/globals.css` is one end of it, `.table-end` the other, and everything
+  between them stands on it. The floor shows only past the ends: under the
+  header, and under the footer.
+- **The food is the only colour on it.** The rest is greys: `--page` is the
+  table, `--floor` what it stands on, `--panel` a card or a field laid on it.
+  `--accent` is for a tick, a saving and the focus ring. `--carbs`, `--protein`
+  and `--fat` appear only beside their names and in the ring round a dish.
+- **Every dish is seen from straight above, in one light, near its real size.**
+  Every picture fills its frame alike, so beside others a dish is drawn at
+  `scaleOf` its own: a glass of tea is not as wide as a plate of rice.
+- **Nothing is cut.** Nothing may crop a picture, because the frame outside the
+  crockery is its shadow. No dish is cut by the side of the screen. No food is
+  cut by its plate (*The food*, below). A long name takes a second line rather
+  than an ellipsis.
+- **Quiet type.** One family; 450 for text, 500 for a heading or a large number,
+  550 to 600 for a name. Space and hairlines separate things. A box is for what
+  is laid on the table: the prices, the search and its answers.
+- **Motion is the table's, and it answers somebody.** It turns by hand, with the
+  focus, or to bring round what a search found, and food on the plate grows with
+  its portion. It also comes to rest once as a page opens, and at the far end as
+  that is scrolled to. No carousels, marquees or counters, nothing is hidden
+  until it is scrolled to, and `prefers-reduced-motion` turns all of it off.
+- **Say the thing.** A heading names what is under it ("Pricing", "Page not
+  found"). No slogans, puns or jokes, and no sentence that would fit any other
+  app.
+- **Two sets of tokens, never mixed.** The first in `src/app/globals.css` is the
+  site's. The second is the app's own (`--canvas`, `--surface`, `--pandan`, with
+  Baloo 2 and Nunito) and draws the phone screens and nothing else, so a phone
+  looks like the app rather than like the page round it.
 
-The phone screens in the feature tour (`src/components/home/screens.tsx`, drawn
-with the furniture in `phone.tsx`) are HTML rather than pictures, so they stay
-sharp, follow the theme, show the reader's own country's food, and cost nothing
-to correct when a screen changes.
+`RoundTable` (`src/components/home/round-table.tsx`) is the table's dishes. Where
+one stands is worked out in CSS from `--at` and `--turn`, both counted in dishes,
+so the component only ever says which one is in front. Three can be seen on a
+phone and five on anything wider. How far apart they stand (`--reach`) follows
+from where the outermost has to be to stay whole, and below 1024 px the ones
+beside the front are smaller and have no names. While the table turns, one that
+goes round moves down the side and not past it, and fades there. A browser from
+before 2023 cannot do that sum and shows the one in front alone (the
+`@supports not` rules in `globals.css`).
 
-#### Deliberate departures from the comp
+Until somebody touches it, only the dishes that can be seen are there to be
+fetched, and its links do not prefetch their pages. A search lays it again with
+what was found, and the same answers are listed under the box, which is the copy
+a screen reader hears.
 
-- **The hero's right half is a live search box**, not a phone. The comp draws a
-  Today screen; a picture of the app only repeats the claim the paragraph
-  beside it makes, and `FoodSearch` lets a reader check it in one keystroke.
-- **Pro is one card with a billing-period picker**, not three cards. Monthly,
-  yearly and lifetime are one product at three prices, and its button says "Get
-  RiceCal Pro". Monthly and yearly are billed from purchase; lifetime is a
-  one-off purchase.
-- **The footer carries Privacy, Terms, Data deletion and Support.** The comp has
-  Privacy, Support and Food database. Apple and Google want the legal pages
-  reachable from every page.
-- **Dark mode exists.** The comp is light only. The tokens carry the design
-  system's own dark values, and the weekly-review section stays inverted in
-  both schemes because the inversion is the point.
-- **The home page copy is pan-Asian, not Malaysian.** The comp's headline and
-  body name mamak, kopitiam and nasi lemak. One home page serves the whole
-  region, so it names the region's food and leaves each market's own words
-  to that market's page — and to the dish marquee, which localises itself.
+"Every item on the plate, counted" (`src/components/home/plate-log.tsx`) is the
+one part of the app a sentence cannot show, so it works: put something on the
+plate, take half a scoop off, and the picture and the total follow. The plate and
+each thing on it are separate pictures in one frame, laid over each other. Its
+rows are the catalogue's, by slug, and a slug the catalogue drops fails the build.
+
+`DishList` is the table every list of dishes is, and `MacroRing` draws where a
+dish's calories come from round its picture, on its own page.
+
+The phone screens (`src/components/home/screens.tsx`, drawn with the furniture in
+`phone.tsx`) are HTML rather than pictures, so they stay sharp, follow the colour
+scheme, show the reader's own country's food, and cost nothing to correct when a
+screen changes. From 1280 px all five are in view, in a row. Redraw them when the
+app's tabs or its log sheet change: they are a claim about what the reader is
+about to install.
+
+#### The food
+
+The site takes its own pictures, in Blender. `apps/web/scripts/dishes` holds a
+studio (`kit.py`), crockery and food to put in it (`food.py`) and a book of
+recipes (`recipes.py`): a plate of pad thai is noodles, two prawns, bean sprouts,
+peanuts and a wedge of lime. `render.py` photographs them, all from straight above
+in the light of one window, and says at the top how it is run. It writes three
+sizes of each to `public/dishes`, the plate on the home page a layer at a time
+(`public/dishes/plate`), the share card's dish (`src/app/og-dish.jpg`), and the
+list of them with how many centimetres wide each is (`src/lib/pictures.ts`). The
+same recipe always gives the same picture. All of it is committed: change a recipe
+and take the picture again rather than editing one. Run no more than two at once,
+because three run a Mac mini out of GPU memory.
+
+A recipe is written as if a plate were flat. It is not, and it would come up
+through an egg at its edge and hide it, so before a picture is taken `settle`
+raises everything on the slope by as much as the plate has risen there. What lies
+on other food goes inside `over`, which does the same with a height it is given
+(an egg on a mound of rice), or inside `atop`, which finds the height itself
+(leaves on pieces of chicken). `apart` and `off` keep solid things from running
+through each other. Look at a new picture at full size for a straight or a torn
+edge where there should be a whole one.
+
+They are not the app's icons because those are 192 px, and enlarged to half a
+screen they are soft. The phone screens keep the icons: they are pictures of the
+app.
+
+`src/lib/plates.ts` decides which picture a dish gets: by slug for every dish a
+country page shows, then by the app's icon, then a plate of home cooking. **It
+changes the picture and never the number.** `scripts/catalogue.mjs` does not know
+about it, so after regenerating the catalogue, look at any dish that is new to a
+country's page.
+
+`DishPhoto` (`src/components/dish-photo.tsx`) writes the `srcset`, since
+`next/image` has no optimizer to write one for. It puts a `priority` picture in a
+`picture` element, because React preloads any other eager one in a page that is
+only being prefetched.
 
 #### Store reviews
 
-`src/components/home/reviews.tsx` draws the Money2Time-style laurel badges and
-review wall before "Counted across Asia" on `/` and every `/{code}`. The cards
-use RiceCal's existing surface, type and dark-mode tokens. The header links to
-`/#reviews`.
+`src/components/home/reviews.tsx` sets them as plain text before "Counted across
+Asia" on `/` and every `/{code}`, two to a row, and in one row to scroll on a
+phone. The header links to `/#reviews`.
 
 The eight selected reviews in `reviews-data.ts` were read on 27 November 2026:
 the App Store's through App Store Connect (`asc reviews list --app
@@ -10972,10 +11043,10 @@ last week's reviews). Bodies are the reviewers' own words with light
 punctuation and grammar edits and emoji dropped; the cards carry no excerpt
 label. App Store titles keep their original wording with capitalisation
 tidied; Play reviews have no title. Reviewer names, individual stars and dates
-(the review's UTC day) are preserved. An App Store card links to its source
-storefront and shows that country's flag; a Play card links to the Play
-listing. The store's review IDs stay in the data for checking the originals.
-The reviews are baked in, so a visit makes no new request to either store.
+(the review's UTC day) are preserved. An App Store review links to its source
+storefront and names that country; a Play review links to the Play listing. The
+store's review IDs stay in the data for checking the originals. The reviews are
+baked in, so a visit makes no new request to either store.
 
 The **5K users** figure and **4.8 rating** were supplied by the owner on the
 same date. The 4.8 is the Google Play listing's rating that day; the App Store's
@@ -10996,7 +11067,7 @@ give you):
 |---|---|---|
 | answers | what is this app | what does this dish cost me |
 | H1 | `country.title` | "{adjective} dishes and their calories" |
-| body | `country.intro`, the places-to-eat chips | the dish table, `dishNote`, the FAQ |
+| body | `country.intro`, the places to eat (`contexts`) under "Wherever you eat" | the dish table, `dishNote`, the FAQ |
 | linked from | the footer picker, hreflang | "Counted across Asia" on every home page |
 
 The rules that shaped it:
@@ -11057,9 +11128,9 @@ not hand-edit either file.
 The site shows the catalogue in three places, and only one of them talks to the
 network:
 
-- **The dish tables and the seeded search rows** come from `src/lib/catalogue.ts`,
-  baked in at build time, so landing on a page costs no query. D1 bills rows
-  read and one search reads about 1,500 of them.
+- **The country pages' lists, and the dishes the home page's table opens with,**
+  come from `src/lib/catalogue.ts`, baked in at build time, so landing on a page
+  costs no query. D1 bills rows read and one search reads about 1,500 of them.
 - **The dish pages** at `/food/{slug}` are 52,000 pages. About 3,100 are
   built from `src/lib/catalogue-static.ts` and stay cached for the build's life.
   The rest render per request; `src/lib/food.ts` caches their catalogue response
@@ -11067,8 +11138,11 @@ network:
   from the catalogue's per-IP cap. A missing dish returns `null` and 404s, but
   an unreachable catalogue throws and 500s — a 404 would tell Google to drop a
   page that is really there.
-- **The hero search box** queries the Worker live, debounced, once somebody
-  types. It is the one claim on the site a reader can check rather than take.
+- **The home page's search** queries the Worker live, debounced, once
+  somebody types (`src/lib/use-food-search.ts`). It is the one claim on the site a
+  reader can check rather than take. The browser owns the text in the box, not
+  React: a controlled input empties itself when the scripts arrive, and on a slow
+  phone somebody has already typed by then.
 
 Every dish page links on to eight others in its own `place`, as successors in a
 ring rather than as "most popular": that way every dish is linked to and a
@@ -11102,9 +11176,8 @@ answers the question "which country", and there are exactly two answers, in
 `src/lib/use-region.tsx`:
 
 - **The URL, on `/my` and the rest.** `RegionLock` is context, not a
-  client-side swap, so `/my` is *prerendered* with Malaysian food in its HTML —
-  the marquee, the search query, both log rows, the scan card, the describe
-  card and all three of the foods somebody wrote. A crawler is served the page a reader in Kuala
+  client-side swap, so `/my` is *prerendered* with Malaysian food in its HTML:
+  the dishes on the table, all five phones and the prices. A crawler is served the page a reader in Kuala
   Lumpur is served, which is the only thing that makes the URL worth having.
 - **The browser, on `/`.** `useSyncExternalStore` over `localStorage` plus the
   time zone, with the server snapshot fixed at `asia` — so the HTML served from
@@ -11124,17 +11197,15 @@ Around that:
 - **The picker shows `useRegion`'s answer**, which means the URL on a page that
   has a country in it and the reader's own choice everywhere else, so the
   control never disagrees with the page around it.
-- **Nine dishes have their own render** in `/public/dishes`; the rest borrow the
-  closest one through the stand-ins in `src/lib/dish-icons.ts`, which are named
-  for what they look like rather than what they are. At 26px an icon is a shape
-  and a colour. Drop a new render in and repoint the entry.
-- **Chip names are the short spoken forms**, not the catalogue rows in
-  `catalogue.ts` — "Ramen", not "Hakata Tonkotsu Ramen".
-- **The marquee carries no label above it.** The dishes name the region on
-  their own; the places people eat are still listed, as chips, in the
-  localised hero from that country's `contexts` in `src/lib/countries.ts`.
+- **`/` opens with nasi lemak in front**, not its first dish: it is the picture
+  the whole site is judged by, so it is chosen (`OPENS_ON` in `food-search.tsx`).
+  Every country opens on its own first dish.
+- **The phones use the small icons** in `src/lib/dish-icons.ts`, named for what
+  they look like rather than what they are. At 26px an icon is a shape and a
+  colour, so a bowl of laksa can stand in for a bowl of phở. The table cannot
+  borrow like that; see *The food*.
 
-The five phone screens in the feature tour follow the same region, from
+The five phone screens follow the same region, from
 `src/lib/region-preview.ts`. Being HTML rather than screenshots is what makes
 that possible — a picture of the app logging nasi lemak would have to be reshot
 fifteen times. Two rules there:

@@ -31,7 +31,7 @@ function Blocks({ blocks }: { blocks: LegalBlock[] }) {
                   href={block.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-bold text-pandan-deep underline underline-offset-4"
+                  className="link"
                 >
                   {block.text}
                 </a>
@@ -53,36 +53,26 @@ function Blocks({ blocks }: { blocks: LegalBlock[] }) {
             );
           case "note":
             return (
-              <p
-                key={index}
-                className="rounded-[20px] border border-line bg-surface p-4 text-[15px] text-body"
-              >
+              <p className="reading-note" key={index}>
                 {block.text}
               </p>
             );
           case "table":
             return (
               <div key={index} className="overflow-x-auto">
-                <table className="mt-1 w-full border-collapse text-[15px]">
+                <table>
                   <thead>
-                    <tr className="border-b border-line-strong">
+                    <tr>
                       {block.headers.map((header) => (
-                        <th
-                          key={header}
-                          className="py-2 pr-4 text-left font-sans font-extrabold text-ink"
-                        >
-                          {header}
-                        </th>
+                        <th key={header}>{header}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {block.rows.map((row) => (
-                      <tr key={row.join("|")} className="border-b border-line">
+                      <tr key={row.join("|")}>
                         {row.map((cell) => (
-                          <td key={cell} className="py-2.5 pr-4 align-top">
-                            {cell}
-                          </td>
+                          <td key={cell}>{cell}</td>
                         ))}
                       </tr>
                     ))}
@@ -96,6 +86,7 @@ function Blocks({ blocks }: { blocks: LegalBlock[] }) {
   );
 }
 
+/** The long pages: a title, a list of what is in it, and the text. */
 export function LegalPage({
   action,
   intro,
@@ -112,74 +103,62 @@ export function LegalPage({
     <>
       <Header />
 
-      <main className="flex-1 pt-28 pb-20 sm:pt-32">
-        <div className="mx-auto max-w-3xl px-5 sm:px-6">
-          <Link
-            href="/"
-            className="font-sans text-[14px] font-extrabold text-muted transition-colors hover:text-pandan-deep"
-          >
-            ← Back to RiceCal
-          </Link>
+      <main className="flex-1">
+        <div className="wrap pt-6 pb-20 md:pt-10 md:pb-32">
+          <h1>{title}</h1>
+          <p className="mt-4 text-soft">Last updated {LEGAL_LAST_UPDATED}</p>
+          <p className="lede !text-fore">{intro}</p>
 
-          <h1 className="mt-4 text-[34px] sm:text-[44px]">{title}</h1>
-          <p className="mt-2 font-sans text-[14px] font-extrabold uppercase tracking-[0.08em] text-faint">
-            Last updated {LEGAL_LAST_UPDATED}
-          </p>
-          <p className="mt-5 text-[17px] text-body">{intro}</p>
+          <div className="mt-12 grid gap-x-20 gap-y-12 md:mt-16 lg:grid-cols-[280px_minmax(0,1fr)]">
+            <nav
+              aria-labelledby="on-this-page"
+              className="lg:sticky lg:top-24 lg:max-h-[calc(100svh-7rem)] lg:self-start lg:overflow-y-auto"
+            >
+              <h2 className="text-[17px] font-[600] tracking-normal" id="on-this-page">
+                On this page
+              </h2>
+              <ol className="mt-3 grid gap-2 text-[16px] leading-snug text-soft">
+                {sections.map((section) => (
+                  <li key={section.id}>
+                    <a className="hover:underline" href={`#${section.id}`}>
+                      {section.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
 
-          {action ? <div className="mt-8">{action}</div> : null}
+            <div className="max-w-[44em] min-w-0">
+              {action ? <div className="legal-action mb-14">{action}</div> : null}
 
-          <nav className="card card-sm mt-8 p-6">
-            <h2 className="text-[17px]">On this page</h2>
-            <ol className="mt-3 grid gap-2 sm:grid-cols-2">
-              {sections.map((section, index) => (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    className="text-[15px] text-muted transition-colors hover:text-pandan-deep"
+              <div className="reading grid gap-14">
+                {sections.map((section) => (
+                  <section
+                    className="grid scroll-mt-24 gap-4"
+                    id={section.id}
+                    key={section.id}
                   >
-                    <span className="font-sans font-extrabold text-faint">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>{" "}
-                    {section.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+                    <h2>{section.title}</h2>
+                    <Blocks blocks={section.blocks} />
+                  </section>
+                ))}
 
-          <div className="prose-rice mt-12 space-y-10 text-[16px] text-body">
-            {sections.map((section) => (
-              <section
-                key={section.id}
-                id={section.id}
-                className="scroll-mt-24 space-y-3"
-              >
-                <h2>{section.title}</h2>
-                <Blocks blocks={section.blocks} />
-              </section>
-            ))}
-          </div>
-
-          <div className="card card-sm mt-12 p-6">
-            <h2 className="text-[20px]">Talk to a person</h2>
-            <p className="mt-2 text-[16px] text-muted">
-              Anything on this page, and anything not on it, goes to{" "}
-              <a
-                href={`mailto:${CONTACT_EMAIL}`}
-                className="font-bold text-pandan-deep underline underline-offset-4"
-              >
-                {CONTACT_EMAIL}
-              </a>
-              . There is also a{" "}
-              <Link
-                href="/contact"
-                className="font-bold text-pandan-deep underline underline-offset-4"
-              >
-                contact page
-              </Link>{" "}
-              if you would rather fill something in.
-            </p>
+                <section className="grid gap-4">
+                  <h2>Talk to a person</h2>
+                  <p>
+                    Anything on this page, and anything not on it, goes to{" "}
+                    <a className="link" href={`mailto:${CONTACT_EMAIL}`}>
+                      {CONTACT_EMAIL}
+                    </a>
+                    . There is also a{" "}
+                    <Link className="link" href="/contact">
+                      contact page
+                    </Link>{" "}
+                    if you would rather fill something in.
+                  </p>
+                </section>
+              </div>
+            </div>
           </div>
         </div>
       </main>
