@@ -135,7 +135,7 @@ export function Pricing() {
 
               <fieldset>
                 <legend className="sr-only">Billing period</legend>
-                <div className="flex rounded-[11px] bg-[color-mix(in_srgb,var(--fore)_14%,transparent)] p-1 text-[16px] font-[600]">
+                <div className="flex rounded-[11px] bg-[color-mix(in_srgb,var(--fore)_8%,transparent)] p-1 text-[16px] font-[600]">
                   {proPlans.map((one) => (
                     <label
                       className="relative cursor-pointer rounded-[8px] px-2.5 pt-2.5 pb-1.5 leading-none text-soft sm:px-3 has-checked:bg-fore has-checked:text-page has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
