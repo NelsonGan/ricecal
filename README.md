@@ -11061,9 +11061,9 @@ not hand-edit either file.
 The site shows the catalogue in three places, and only one of them talks to the
 network:
 
-- **The dish tables, and the five dishes the search opens with,** come from `src/lib/catalogue.ts`,
-  baked in at build time, so landing on a page costs no query. D1 bills rows
-  read and one search reads about 1,500 of them.
+- **The country pages' lists, and the dishes the home page's table opens with,**
+  come from `src/lib/catalogue.ts`, baked in at build time, so landing on a page
+  costs no query. D1 bills rows read and one search reads about 1,500 of them.
 - **The dish pages** at `/food/{slug}` are 52,000 pages. About 3,100 are
   built from `src/lib/catalogue-static.ts` and stay cached for the build's life.
   The rest render per request; `src/lib/food.ts` caches their catalogue response
