@@ -802,15 +802,6 @@ export const ja = {
       showDay: '日で見る',
       previousMonth: '前の月',
       nextMonth: '次の月',
-      design: 'カレンダーのデザイン',
-      designs: {
-        spiral: 'リング',
-        kuda: '競馬カレンダー',
-        kopitiam: 'コピティアム',
-        journal: '手帳',
-        recipe: 'レシピカード',
-        night: '夜市',
-      },
       legend: {
         under: '目標以内',
         over: '目標超え',

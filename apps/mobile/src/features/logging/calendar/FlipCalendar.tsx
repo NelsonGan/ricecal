@@ -186,12 +186,6 @@ export function FlipCalendar({
   const [guest, setGuest] = useState<number | null>(null)
   /** How many of the pages beside the shown one are mounted: the next, then the one before. */
   const [beside, setBeside] = useState(0)
-  // A new design is drawn on the shown page first, and on those beside it later.
-  const [drawnDesign, setDrawnDesign] = useState(paper.design)
-  if (drawnDesign !== paper.design) {
-    setDrawnDesign(paper.design)
-    setBeside(0)
-  }
   const currentRef = useRef(initialOffset)
   /** The month `onTurn` last named. */
   const announcedRef = useRef(initialOffset)

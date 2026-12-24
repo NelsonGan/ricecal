@@ -815,15 +815,6 @@ export const ms = {
       showDay: 'Tunjuk hari',
       previousMonth: 'Bulan sebelumnya',
       nextMonth: 'Bulan selepasnya',
-      design: 'Reka bentuk kalendar',
-      designs: {
-        spiral: 'Lingkaran',
-        kuda: 'Kalendar Kuda',
-        kopitiam: 'Kopitiam',
-        journal: 'Jurnal',
-        recipe: 'Kad resipi',
-        night: 'Pasar malam',
-      },
       legend: {
         under: 'Di bawah sasaran',
         over: 'Melebihi sasaran',

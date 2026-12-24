@@ -797,15 +797,6 @@ export const th = {
       showDay: 'ดูรายวัน',
       previousMonth: 'เดือนก่อนหน้า',
       nextMonth: 'เดือนถัดไป',
-      design: 'ดีไซน์ปฏิทิน',
-      designs: {
-        spiral: 'ห่วงลวด',
-        kuda: 'ปฏิทินม้าแข่ง',
-        kopitiam: 'โกปี๊เตี่ยม',
-        journal: 'สมุดบันทึก',
-        recipe: 'การ์ดสูตรอาหาร',
-        night: 'ตลาดนัดกลางคืน',
-      },
       legend: {
         under: 'ต่ำกว่าเป้า',
         over: 'เกินเป้า',

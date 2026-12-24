@@ -4993,7 +4993,8 @@ strip would. It used to select the day in place and list its meals and water
 under the grid, a second, smaller copy of the diary on one screen.
 
 **It is a pad of paper whose pages turn** (`features/logging/calendar/`),
-Money2Time's recurring calendar with plates where that has subscriptions. A page
+Money2Time's recurring calendar with plates where that has subscriptions, in the
+app's own colours. Money2Time offers several designs; this app has the one. A page
 lifts from its foot, rolls up and goes over what binds it, by the arrows or
 under a finger, left for the next month and right for the one before. The pieces:
 
@@ -5019,32 +5020,20 @@ photograph where there is one and the drawing where there is not. Biggest rather
 than newest, because a 48pt day has room for one dish and "what did I eat that
 day" is answered by the nasi lemak rather than by the teh tarik after it. The
 sticker's rim is the verdict, pandan under goal and kaya over; a past day with
-nothing on it is a date in a dashed ring (crossed off, on the Kalendar Kuda), and
-today's date wears the design's accent. Each day leans its own way, by its date,
-so it leans the same every time. Stickers pop up as the turning page uncovers
-them.
+nothing on it is a date in a dashed ring, and today's date is filled in pandan.
+Each day leans its own way, by its date, so it leans the same every time.
+Stickers pop up as the turning page uncovers them.
 
-**Six designs**, picked from the button under the pad, each previewed by the real
-page in small (`DesignSheet`, `PagePreview`). Spiral is the default and wears the
-app's own colours. The Kalendar Kuda (跑马日历) is the wall calendar of Malaysian
-homes, with a plate where the printed one has a racehorse: a week to a column,
-starting on Sunday, four languages down the side and the lunar date on every day
-(`lunarDate.ts`, from a table, since Hermes has no Chinese calendar). Its words
-are part of the picture and are not translated. Journal is Money2Time's too.
-Kopitiam (a coffee shop's floor tiles), Recipe card and Night market (under a
-string of lights, dark in either theme) are this app's. `calendarPaper.ts` is all
-a design is: colours, a typeface the phone already has, a pattern and a binding.
-The choice is kept on the phone per account (`designs.ts`), not in
-`user_settings`, and all six are free.
-
-Everything on a page is drawn with plain views, so that its picture has it. Lines
-that a view cannot draw are Skia stills (`Ink`): the app has no
-`react-native-svg`, and adding it would change the native fingerprint.
-
-It is a separate function from `day_marks` rather than two more columns on it.
+`day_plates` is a separate function from `day_marks` rather than two more columns
+on it.
 The strip asks that one for a week on every swipe and has no use for a picture;
 joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
+
+Everything on a page is drawn with plain views, so that its picture has it. Lines
+that a view cannot draw (the arrows, and the dashed ring, which Android draws as
+a solid square) are Skia stills (`Ink`): the app has no `react-native-svg`, and
+adding it would change the native fingerprint.
 
 **The two streaks ride in the title row while the month is open**
 (`CalendarStreaks`), as one white pill where the day view has its food streak
@@ -5090,12 +5079,8 @@ paged back without limit. Taking this one further would mean taking the day
 view further too, since a tap opens the day. Older training is in History and
 in Progress's all-time totals.
 
-The days' buttons announce full translated dates and verdicts, whatever the
-design, and a page turned away from is hidden from a screen reader.
-
-Every page but this month's has a Today button in its heading, so the diary's
-floating one stands aside while the month is open: it covered the design button.
-With two panes it stays, to lead back from the day beside the month.
+The days' buttons announce full translated dates and verdicts, and a page turned
+away from is hidden from a screen reader.
 
 The view mode is not persisted. The diary is the screen this app opens on, and a
 launch landing on a month because of a tap three days ago would be the app

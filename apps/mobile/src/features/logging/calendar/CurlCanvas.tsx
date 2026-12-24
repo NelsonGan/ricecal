@@ -142,7 +142,7 @@ export const CurlCanvas = React.memo(function CurlCanvasImpl({
       <Group transform={[{ translateX: bleed }, { translateY: headroom }]}>
         <CurlLayer {...layer} layer={0} area={frontArea} opacity={1} />
         <CurlLayer {...layer} layer={1} area={behindArea} opacity={1} />
-        <Binding binding={paper.binding} width={width} />
+        <Binding paper={paper} width={width} />
         <CurlLayer {...layer} layer={1} area={overArea} opacity={over} />
       </Group>
     </Canvas>

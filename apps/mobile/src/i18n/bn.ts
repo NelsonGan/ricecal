@@ -792,15 +792,6 @@ export const bn = {
       showDay: 'দিন দেখান',
       previousMonth: 'আগের মাস',
       nextMonth: 'পরের মাস',
-      design: 'ক্যালেন্ডারের ডিজাইন',
-      designs: {
-        spiral: 'স্পাইরাল',
-        kuda: 'ঘোড়দৌড় ক্যালেন্ডার',
-        kopitiam: 'কোপিতিয়াম',
-        journal: 'জার্নাল',
-        recipe: 'রেসিপি কার্ড',
-        night: 'রাতের বাজার',
-      },
       legend: {
         under: 'লক্ষ্যের মধ্যে',
         over: 'লক্ষ্যের উপরে',

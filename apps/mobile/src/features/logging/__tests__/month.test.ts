@@ -52,11 +52,3 @@ it('has no page past today, nor further back than the calendar reaches', () => {
   // Which is a year, spelled the way the constant spells it.
   expect(MONTHS_BACK).toBe(12)
 })
-
-it('starts the week on Sunday for a design printed that way', () => {
-  // August 2026 begins on a Saturday: the last slot of a Sunday week.
-  expect(monthWeeks('2026-08-01', 0)[0]).toEqual([
-    ...Array.from({ length: 6 }, () => null),
-    '2026-08-01',
-  ])
-})

@@ -81,7 +81,6 @@ function Popping({
  * RIM: pandan under goal, kaya over, and plain while there is none.
  *
  * It pops up as a turning page uncovers it, and once when the calendar opens.
- * On a calendar that does not turn (a preview) it just sits there.
  */
 export const DaySticker = memo(function DaySticker({
   day,
@@ -145,16 +144,12 @@ export const DaySticker = memo(function DaySticker({
  * A day with a workout: the app's dumbbell on a disc ringed in pandan, the same
  * drawing as the workout streak over the calendar and the key's last column.
  */
-export function WorkoutBadge({ place }: { place: 'left' | 'right' | 'alone' }) {
+export function WorkoutBadge() {
   const colors = useThemeColors()
   return (
     <View
       pointerEvents="none"
-      style={[
-        styles.badge,
-        styles[place],
-        { borderColor: colors.pandan, backgroundColor: colors.surface },
-      ]}
+      style={[styles.badge, { borderColor: colors.pandan, backgroundColor: colors.surface }]}
     >
       <Icon set="body" name="dumbbell" size={12} />
     </View>
@@ -168,6 +163,8 @@ const styles = StyleSheet.create({
   shadowDark: { boxShadow: '0 1px 4px rgba(0, 0, 0, 0.45)' },
   badge: {
     position: 'absolute',
+    left: -5,
+    bottom: -5,
     width: 17,
     height: 17,
     borderRadius: 8.5,
@@ -175,7 +172,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  left: { left: -5, bottom: -5 },
-  right: { right: -2, top: -4 },
-  alone: { right: 2, bottom: 2 },
 })

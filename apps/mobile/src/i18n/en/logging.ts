@@ -143,19 +143,6 @@ export const logging = {
     showDay: 'Show the day',
     previousMonth: 'The month before',
     nextMonth: 'The month after',
-    /** What the pad looks like: the button under it, and the sheet's title. */
-    design: 'Calendar design',
-    designs: {
-      spiral: 'Spiral',
-      /** The printed Malaysian racing calendar, by its own name. */
-      kuda: 'Kalendar Kuda',
-      /** A Malaysian coffee shop: its tiled floor. */
-      kopitiam: 'Kopitiam',
-      journal: 'Journal',
-      recipe: 'Recipe card',
-      /** A pasar malam, under its string of lights. */
-      night: 'Night market',
-    },
     /**
      * The key under the grid, each word under a count of the month's days (or
      * workouts) drawn that way.

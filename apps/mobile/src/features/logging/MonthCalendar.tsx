@@ -1,17 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useUserId } from '@/data'
 import { spacing } from '@/theme/tokens'
 import type { DateStripMark } from '@/ui'
-import { cn, Icon, Tappable, Text, usePaneWidth } from '@/ui'
+import { cn, Icon, Text, usePaneWidth } from '@/ui'
 
 import { CalendarPage } from './calendar/CalendarPage'
 import { type CalendarPaper, PAGE_HEIGHT, useCalendarPaper } from './calendar/calendarPaper'
-import { DesignSheet } from './calendar/DesignSheet'
 import { type MonthCounts, useMonthDays } from './calendar/days'
-import { setCalendarDesign, useCalendarDesign } from './calendar/designs'
 import { FlipCalendar, type FlipCalendarHandle } from './calendar/FlipCalendar'
 import type { PageLinks } from './calendar/PageControls'
 import { MONTHS_BACK, monthAt, monthOffset, monthStart } from './month'
@@ -81,11 +78,7 @@ export function MonthCalendar({
   selected,
   className,
 }: MonthCalendarProps) {
-  const { t } = useTranslation('logging')
-  const userId = useUserId()
-  const design = useCalendarDesign(userId)
-  const paper = useCalendarPaper(design)
-  const [choosing, setChoosing] = useState(false)
+  const paper = useCalendarPaper()
   const width = Math.min(MAX_WIDTH, usePaneWidth() - spacing.gutter * 2)
 
   const pad = useRef<FlipCalendarHandle>(null)
@@ -155,50 +148,6 @@ export function MonthCalendar({
       </View>
 
       <Legend month={month} today={today} />
-
-      <Tappable
-        onPress={() => setChoosing(true)}
-        hitSlop={4}
-        accessibilityRole="button"
-        accessibilityLabel={t('calendar.design')}
-        className="min-h-[36px] max-w-full flex-row items-center gap-2 self-start rounded-full border border-line bg-surface py-1 pl-2.5 pr-3.5 active:opacity-70"
-      >
-        <Swatches />
-        <Text variant="caption" className="shrink">
-          {t('calendar.design')}
-        </Text>
-      </Tappable>
-
-      <DesignSheet
-        visible={choosing}
-        onClose={() => setChoosing(false)}
-        value={design}
-        today={today}
-        onChange={(next) => setCalendarDesign(userId, next)}
-      />
-    </View>
-  )
-}
-
-/** Three little calendars, fanned out: what the button beside them changes. */
-function Swatches() {
-  return (
-    <View className="flex-row" pointerEvents="none">
-      {[
-        { color: '#CF2F42', rotate: '-9deg' },
-        { color: '#1F6B57', rotate: '0deg' },
-        { color: '#171A36', rotate: '9deg' },
-      ].map(({ color, rotate }, index) => (
-        <View
-          key={color}
-          className="h-5 w-4 rounded-[4px] border-[1.5px] border-white"
-          style={{
-            backgroundColor: color,
-            marginLeft: index === 0 ? 0 : -7,
-            transform: [{ rotate }],
-          }}
-        />
-      ))}
     </View>
   )
 }

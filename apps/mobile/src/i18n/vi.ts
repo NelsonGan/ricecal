@@ -800,15 +800,6 @@ export const vi = {
       showDay: 'Xem theo ngày',
       previousMonth: 'Tháng trước',
       nextMonth: 'Tháng sau',
-      design: 'Kiểu lịch',
-      designs: {
-        spiral: 'Gáy xoắn',
-        kuda: 'Lịch Ngựa',
-        kopitiam: 'Kopitiam',
-        journal: 'Sổ tay',
-        recipe: 'Thẻ công thức',
-        night: 'Chợ đêm',
-      },
       legend: {
         under: 'Dưới mục tiêu',
         over: 'Trên mục tiêu',

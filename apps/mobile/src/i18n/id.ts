@@ -806,15 +806,6 @@ export const id = {
       showDay: 'Tampilkan hari',
       previousMonth: 'Bulan sebelumnya',
       nextMonth: 'Bulan berikutnya',
-      design: 'Desain kalender',
-      designs: {
-        spiral: 'Spiral',
-        kuda: 'Kalender Kuda',
-        kopitiam: 'Kopitiam',
-        journal: 'Jurnal',
-        recipe: 'Kartu resep',
-        night: 'Pasar malam',
-      },
       legend: {
         under: 'Di bawah target',
         over: 'Di atas target',

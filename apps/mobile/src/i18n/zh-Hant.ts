@@ -798,15 +798,6 @@ export const zhHant = {
       showDay: '看這一天',
       previousMonth: '上個月',
       nextMonth: '下個月',
-      design: '日曆樣式',
-      designs: {
-        spiral: '線圈',
-        kuda: '跑馬日曆',
-        kopitiam: '咖啡店',
-        journal: '手帳',
-        recipe: '食譜卡',
-        night: '夜市',
-      },
       legend: {
         under: '在目標以內',
         over: '超過目標',

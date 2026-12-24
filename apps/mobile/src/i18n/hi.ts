@@ -794,15 +794,6 @@ export const hi = {
       showDay: 'दिन दिखाएं',
       previousMonth: 'पिछला महीना',
       nextMonth: 'अगला महीना',
-      design: 'कैलेंडर डिज़ाइन',
-      designs: {
-        spiral: 'स्पाइरल',
-        kuda: 'घुड़दौड़ कैलेंडर',
-        kopitiam: 'कोपितियम',
-        journal: 'जर्नल',
-        recipe: 'रेसिपी कार्ड',
-        night: 'नाइट मार्केट',
-      },
       legend: {
         under: 'लक्ष्य के भीतर',
         over: 'लक्ष्य से ऊपर',

@@ -440,9 +440,9 @@ function TodayContent() {
   const anyLocated = useHasLocatedEntries({ enabled: !locationsOn })
   const showMap = locationsOn || anyLocated.data === true
   /**
-   * The month the calendar is showing. Seeded from the strip's day and re-seeded
+   * The month the grid is showing. Seeded from the strip's day and re-seeded
    * each time the calendar opens, or coming back a week later would land on
-   * last month.
+   * last month's grid.
    */
   const [month, setMonth] = useState(() => monthStart(selectedDate))
 
@@ -548,7 +548,7 @@ function TodayContent() {
 
   /**
    * The way back to today, and only when there is one. The strip can put any day
-   * of the last year on this screen.
+   * of the last year on this screen, and the month grid one twelve taps away.
    *
    * Absent on today rather than disabled: a control whose only job is to get
    * somewhere you already are has nothing to say. Bottom left, opposite the log
@@ -563,26 +563,22 @@ function TodayContent() {
   const [openRows] = useState(openRowCount)
   const addButton = <AddButton openRows={openRows} />
 
-  // Not over the open month, where a page has a Today of its own and this one
-  // would cover the button under the pad. With two panes the day beside the
-  // month is still the one it leads back from.
-  const backToToday =
-    isToday || (calendar && !split) ? null : (
-      <Button
-        size="sm"
-        variant="neutral"
-        onPress={() => {
-          // The month comes too, or a jump from July selects today and leaves July
-          // open beside it.
-          setMonth(monthStart(todayKey))
-          setSelectedDate(todayKey)
-        }}
-        leftIcon={<Icon set="ui" name="arrow-right" size={16} />}
-        accessibilityLabel={t('logging:today.backToTodayA11y')}
-      >
-        {t('logging:today.title')}
-      </Button>
-    )
+  const backToToday = isToday ? null : (
+    <Button
+      size="sm"
+      variant="neutral"
+      onPress={() => {
+        // The grid comes too, or a jump from a July calendar selects today and
+        // goes on drawing July around it.
+        setMonth(monthStart(todayKey))
+        setSelectedDate(todayKey)
+      }}
+      leftIcon={<Icon set="ui" name="arrow-right" size={16} />}
+      accessibilityLabel={t('logging:today.backToTodayA11y')}
+    >
+      {t('logging:today.title')}
+    </Button>
+  )
   // The same corners on every version of the day below.
   const floating = {
     floatingLeading: backToToday,
@@ -688,7 +684,7 @@ function TodayContent() {
           </View>
         }
         trailing={
-          // With the month open, both streaks, the days under them being the
+          // With the month open, both streaks, the grid under them being the
           // evidence for each. Otherwise the food streak alone, and nothing at
           // all until its count is known: "0 day streak" is a sentence about
           // the user, and it is the wrong one on every account that has a
@@ -713,12 +709,12 @@ function TodayContent() {
         /* The month on its own, with no day selected and nothing under it. A
            tap is a way to get to a day: it leaves the calendar and opens that
            day here, exactly as picking it on the week strip would. It used to
-           select the day in place and list its meals and water under the month,
+           select the day in place and list its meals and water under the grid,
            a second, smaller copy of the diary on the same screen. */
         <MonthCalendar
           month={month}
           onMonthChange={setMonth}
-          // With two panes the day's list stays beside it, so a tap shows
+          // With two panes the day's list stays beside the grid, so a tap shows
           // that day there and the month stays open: list and detail.
           onSelect={(date) => {
             setSelectedDate(date)

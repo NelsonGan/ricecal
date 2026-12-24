@@ -62,13 +62,9 @@ export function monthOffset(start: string, today: string): number {
  * seven were laid out for draws three enormous days — and a whole empty week is
  * never added, so a month ending on a Sunday is exactly its own weeks.
  */
-export function monthWeeks(
-  start: string,
-  /** Monday, save on a printed design whose weeks start on Sunday. */
-  weekStartsOn = WEEK_STARTS_ON,
-): Array<Array<string | null>> {
+export function monthWeeks(start: string): Array<Array<string | null>> {
   const first = parseISO(start)
-  const lead = (first.getDay() - weekStartsOn + 7) % 7
+  const lead = (first.getDay() - WEEK_STARTS_ON + 7) % 7
   const last = endOfMonth(first).getDate()
 
   const cells: Array<string | null> = [
