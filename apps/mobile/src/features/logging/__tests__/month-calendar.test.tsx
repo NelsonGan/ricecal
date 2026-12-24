@@ -123,6 +123,20 @@ it('goes a month for every tap, also while a page is turning', async () => {
   expect(onMonth).toHaveBeenLastCalledWith('2026-03-01')
 })
 
+it('turns back after more taps than there are months ahead', async () => {
+  await render(<Harness />)
+  await user.press(screen.getByLabelText('The month before'))
+  await screen.findByLabelText(/31 July/)
+  await waitFor(() => expect(screen.getByLabelText('The month after')).toBeEnabled())
+  const on = screen.getByLabelText('The month after')
+  const back = screen.getByLabelText('The month before')
+  for (let tap = 0; tap < 3; tap += 1) await fireEvent.press(on)
+  await fireEvent.press(back)
+  await waitFor(() =>
+    expect(onMonth.mock.calls.flat()).toEqual(['2026-07-01', '2026-08-01', '2026-07-01']),
+  )
+})
+
 it('draws the canvas again when its screen comes back', async () => {
   const { rerender } = await render(<Harness />)
   mockFocused = false

@@ -163,7 +163,7 @@ function PageSlot({
 
 /**
  * A calendar whose pages turn over what binds them: by the arrows on a
- * page (`turnTo`) or under a finger, left for the next month and right for the
+ * page (`step`) or under a finger, left for the next month and right for the
  * one before. The page that turns is a picture of the real one, so whatever a
  * page shows comes along.
  *
@@ -197,6 +197,8 @@ export function FlipCalendar({
   /** The month `onTurn` last named. */
   const announcedRef = useRef(initialOffset)
   const busyRef = useRef(false)
+  /** Where the turn being played lands, unless it is a drag that is let go early. */
+  const headingRef = useRef(initialOffset)
   const queuedRef = useRef<number | null>(null)
   /** Months stepped while busy, counted from where the turn (or `queuedRef`) lands. */
   const stepsRef = useRef(0)
@@ -389,6 +391,7 @@ export function FlipCalendar({
       const from = currentRef.current
       if (target === from) return
       busyRef.current = true
+      headingRef.current = target
       await bringIn(target)
       if (!mountedRef.current) return
       if (reduceMotion) {
@@ -432,10 +435,19 @@ export function FlipCalendar({
   )
   const turnToRef = useRef(turnTo)
   turnToRef.current = turnTo
-  const step = useCallback((by: number) => {
-    if (busyRef.current) stepsRef.current += by
-    else turnToRef.current(currentRef.current + by)
-  }, [])
+  const step = useCallback(
+    (by: number) => {
+      if (!busyRef.current) {
+        turnToRef.current(currentRef.current + by)
+        return
+      }
+      // Held to the range at every tap, or one too many would use up a tap back.
+      const lands = queuedRef.current ?? headingRef.current
+      const next = Math.min(maxOffset, Math.max(minOffset, lands + stepsRef.current + by))
+      stepsRef.current = next - lands
+    },
+    [maxOffset, minOffset],
+  )
   const reachFor = useCallback(
     (offset: number) => {
       const from = currentRef.current
@@ -457,6 +469,7 @@ export function FlipCalendar({
       const target = from + (goesOn ? 1 : -1)
       if (busyRef.current || target < minOffset || target > maxOffset) return
       busyRef.current = true
+      headingRef.current = target
       await bringIn(target)
       if (!mountedRef.current) return
       if (reduceMotion) {
