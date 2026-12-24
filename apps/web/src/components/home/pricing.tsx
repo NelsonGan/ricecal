@@ -84,9 +84,10 @@ function proPlansFor(pricing: MarketPricing): ProPlan[] {
   return plans;
 }
 
-const CARD = "flex flex-col rounded-[20px] bg-panel p-6 md:p-9";
+const CARD = "@container flex flex-col rounded-[20px] bg-panel p-6 md:p-9";
+/** From the width of its card, so "Rp1,249,000" fits the smallest phone. */
 const PRICE =
-  "mt-6 text-[clamp(52px,6vw,88px)] leading-none font-[660] tracking-[-0.03em]";
+  "mt-6 text-[min(17cqi,88px)] leading-none font-[660] tracking-[-0.03em]";
 
 export function Pricing() {
   const { region } = useRegion();

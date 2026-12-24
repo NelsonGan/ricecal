@@ -13,9 +13,15 @@ export function plainName(name: string): string {
   return name.replace(/\s*\([A-Z]{2}\)$/, "");
 }
 
-/** The same without its weight, for a line in a list: "1 bowl". */
-export function shortPortion(food: Pick<CatalogueFood, "serving_label">): string {
-  return (food.serving_label ?? "1 serving").replace(/\s*\([^)]*\)$/, "");
+/**
+ * Names for a list somebody chooses from. One keeps its tag where another would
+ * read the same without it.
+ */
+export function namesIn(foods: Pick<CatalogueFood, "name">[]): string[] {
+  const plain = foods.map((food) => plainName(food.name));
+  return plain.map((name, index) =>
+    plain.indexOf(name) === plain.lastIndexOf(name) ? name : foods[index].name,
+  );
 }
 
 /**
@@ -27,6 +33,11 @@ export function portionOf(
 ): string {
   const brand = food.brand && !food.name.includes(food.brand) ? food.brand : null;
   return [brand, food.serving_label ?? "1 serving"].filter(Boolean).join(", ");
+}
+
+/** The same without its weight, for a line in a list: "Starbucks, 1 piece". */
+export function shortPortion(food: Parameters<typeof portionOf>[0]): string {
+  return portionOf(food).replace(/\s*\([^)]*\)$/, "");
 }
 
 const MACROS = [

@@ -435,6 +435,18 @@
   text-underline-offset: 3px;
 }
 
+/*
+ * High contrast mode throws backgrounds away, and a background is all that shows
+ * which option is chosen. Unlayered, to outrank the option's own colours.
+ */
+@media (forced-colors: active) {
+  label:has(> input[type="radio"]:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

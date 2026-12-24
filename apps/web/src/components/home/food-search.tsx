@@ -6,7 +6,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { DishArt } from "@/components/dish-art";
 import { DishPanel } from "@/components/dish-panel";
 import { REGION_DISHES } from "@/lib/catalogue";
-import { macrosOf, plainName, portionOf, printed, shortPortion } from "@/lib/dish";
+import {
+  macrosOf,
+  namesIn,
+  plainName,
+  portionOf,
+  printed,
+  shortPortion,
+} from "@/lib/dish";
 import { plateFor } from "@/lib/plates";
 import type { RegionSlug } from "@/lib/regions";
 import { ROWS, useFoodSearch } from "@/lib/use-food-search";
@@ -76,7 +83,19 @@ export function FoodSearch({
     if (box.current?.value) ask(box.current.value, "typed");
   }, [ask]);
 
+  /*
+   * In one column the keyboard covers whatever is under the box. So a search
+   * brings the box to the top, and the answers come straight after it, ahead of
+   * the dish.
+   */
+  useEffect(() => {
+    if (searching && window.matchMedia("(max-width: 1023px)").matches) {
+      box.current?.scrollIntoView();
+    }
+  }, [searching]);
+
   const showing = searching ? (answer?.foods ?? []) : seed;
+  const names = namesIn(showing);
 
   /*
    * Which of them is in the panel. Kept with the list it was chosen from, so a
@@ -92,10 +111,16 @@ export function FoodSearch({
   const show = (next: number) => setChoice({ index: next, list });
 
   // While the catalogue thinks, or if it cannot be reached, the dish already
-  // there stays there.
+  // there stays there. A new one settles into place if the reader asked for it,
+  // not if the page did, on arrival or on working out the country.
   const found = showing[index];
-  const [last, setLast] = useState(found ?? seed[opener]);
-  if (found && found !== last) setLast(found);
+  const [panel, setPanel] = useState({ food: found ?? seed[opener], settle: false });
+  if (found && found !== panel.food) {
+    const settle =
+      found.slug === panel.food.slug ? panel.settle : searching || choice.list !== "";
+    setPanel({ food: found, settle });
+  }
+  const last = panel.food;
   const missing = Boolean(answer && !answer.failed && !answer.foods.length);
 
   /*
@@ -138,10 +163,16 @@ export function FoodSearch({
           <input
             aria-label="Search Asian dishes"
             autoComplete="off"
-            className="h-[62px] w-full rounded-[12px] border-2 border-fore bg-page pt-1 pr-4 pl-[50px] text-[20px] placeholder:text-soft focus:border-accent"
+            className="h-[62px] w-full scroll-mt-20 rounded-[12px] border-2 border-fore bg-page pt-1 pr-4 pl-[50px] text-[20px] placeholder:text-soft focus:border-accent"
             enterKeyHint="search"
             id={inputId}
             onChange={(event) => ask(event.target.value, "typed")}
+            onKeyDown={(event) => {
+              // There is nothing to send, so on a phone the key that says
+              // "search" puts the keyboard away.
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              if (window.matchMedia("(hover: none)").matches) event.currentTarget.blur();
+            }}
             placeholder="Search 48,000 dishes"
             ref={box}
             type="search"
@@ -185,7 +216,7 @@ export function FoodSearch({
       </div>
 
       {missing ? (
-        <div className="mt-6 flex h-[min(104vw,430px)] flex-col rounded-[20px] bg-panel lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)]">
+        <div className="mt-6 flex h-[min(104vw,430px)] flex-col rounded-[20px] bg-panel max-lg:order-1 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)]">
           <DishArt className="dish-shadow min-h-0 flex-1 p-[12%]" food={NOTHING} />
           <p className="p-5 text-[21px] font-[620] lg:p-9">
             No dish by that name.
@@ -196,9 +227,12 @@ export function FoodSearch({
         </div>
       ) : (
         <DishPanel
-          className="mt-6 h-[min(104vw,430px)] lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)]"
+          className={`mt-6 h-[min(104vw,430px)] lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:h-[clamp(560px,100svh-124px,800px)] ${
+            searching ? "max-lg:order-1" : ""
+          }`}
           food={last}
           priority
+          settle={panel.settle}
         >
           <div className="mt-4 flex justify-between gap-6 text-[17px] @lg:mt-6 @lg:text-[18px]">
             <p className="min-w-0 truncate font-[620]">
@@ -247,7 +281,7 @@ export function FoodSearch({
                       onPointerLeave={() => clearTimeout(pointing.current)}
                     >
                       <span className="truncate font-[600]">
-                        {plainName(food.name)}
+                        {names[rank]}
                         <span className="ml-2.5 font-[450] text-soft">{shortPortion(food)}</span>
                       </span>
                       <span className="font-[640]">
@@ -261,7 +295,7 @@ export function FoodSearch({
         )}
       </div>
 
-      <div className="mt-4 lg:row-start-5">{stores}</div>
+      <div className="mt-4 max-lg:order-2 lg:row-start-5">{stores}</div>
     </section>
   );
 }

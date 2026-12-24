@@ -41,13 +41,14 @@ function Step({
   children: string;
   disabled?: boolean;
   label: string;
-  onClick: () => void;
+  onClick: (event: React.MouseEvent) => void;
 }) {
   return (
     <button
+      // Not `disabled`, which drops the focus of whoever has just pressed it.
+      aria-disabled={disabled}
       aria-label={label}
-      className="relative h-9 w-9 rounded-[9px] bg-panel pt-0.5 text-[22px] leading-none font-[600] after:absolute after:-inset-y-1 after:inset-x-0 disabled:cursor-default disabled:opacity-35"
-      disabled={disabled}
+      className="relative h-9 w-9 rounded-[9px] bg-panel pt-0.5 text-[22px] leading-none font-[600] after:absolute after:-inset-y-1 after:inset-x-0 aria-disabled:cursor-default aria-disabled:opacity-35"
       onClick={onClick}
       type="button"
     >
@@ -88,6 +89,7 @@ export function PlateLog({ items }: { items: PlateItem[] }) {
             <button
               aria-pressed={on}
               className="group flex flex-col items-center gap-2 rounded-[12px] px-1 py-2 text-[15px] leading-tight font-[560] sm:text-[17px]"
+              id={`plate-${item.slug}`}
               key={item.slug}
               onClick={() => set(item.slug, on ? 0 : 1)}
               type="button"
@@ -123,7 +125,16 @@ export function PlateLog({ items }: { items: PlateItem[] }) {
                 <span className="flex gap-1.5">
                   <Step
                     label={`Less ${item.name.toLowerCase()}`}
-                    onClick={() => set(item.slug, amount - STEP)}
+                    onClick={(event) => {
+                      set(item.slug, amount - STEP);
+                      if (amount > STEP) return;
+                      // The row goes, and this button with it. Focus moves to
+                      // the item on the plate, which is what puts it back. A
+                      // press by hand (`detail`) must not scroll the page there.
+                      document
+                        .getElementById(`plate-${item.slug}`)
+                        ?.focus({ preventScroll: event.detail > 0 });
+                    }}
                   >
                     −
                   </Step>
