@@ -3,7 +3,14 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { supabase } from '@/lib/supabase'
 import { WATER_MAX_ML } from '@/lib/water'
-import { datesBetween, OWN_WRITES_STALE_MS, seedMissing, unwrap, unwrapMaybe } from './client'
+import {
+  datesBetween,
+  OWN_WRITES_STALE_MS,
+  replaceCached,
+  seedMissing,
+  unwrap,
+  unwrapMaybe,
+} from './client'
 import { keys } from './keys'
 import { ENTRY_COLUMNS, type EntryRow, toEntry, toIcon } from './mappers'
 import { pendingAsEntry, usePendingSnaps } from './pending-snaps'
@@ -360,7 +367,7 @@ export function useAddWater(date: string) {
       return { previous, queryKey: key }
     },
     onError: (_error, { date: on }, context) => {
-      if (context?.previous) queryClient.setQueryData(keys.day(userId, on), context.previous)
+      if (context?.previous) replaceCached(queryClient, keys.day(userId, on), context.previous)
     },
     onSettled: (total, error, { date: on }) => {
       const key = keys.day(userId, on)

@@ -2,9 +2,13 @@ import { onlineManager, QueryClient, QueryClientProvider, useQuery } from '@tans
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { useAddWater } from '../day'
+import { useRemoveEntry } from '../entries'
 import { keys } from '../keys'
 import { useUpdateProfile } from '../profile'
+import { useUpdateIngredient } from '../scan'
 import { useUpdateMealTime, useUpdateSettings } from '../settings'
+import { useDeleteRoutine } from '../workouts'
 
 /**
  * A write that is still out when somebody signs out. The cache was emptied for
@@ -123,6 +127,45 @@ it('leaves the meal times gone too', async () => {
   client.clear()
   await act(async () => mockSettle.reject(new Error('lost')))
   expect(client.getQueryData(keys.mealTimes('cook'))).toBeUndefined()
+  await unmount()
+  client.clear()
+})
+
+const DAY = '2026-12-01'
+const part = { id: 'p1', quantity: 1, kcal: 200, carbs: 45, protein: 4, fat: 0 }
+
+it.each([
+  [
+    'day after a drink',
+    () => useAddWater(DAY),
+    250,
+    keys.day('cook', DAY),
+    { entries: [], waterMl: 0 },
+  ],
+  [
+    'day after a meal delete',
+    useRemoveEntry,
+    { id: 'e1', logDate: DAY },
+    keys.day('cook', DAY),
+    { entries: [{ id: 'e1' }], waterMl: 0 },
+  ],
+  [
+    "meal's parts",
+    useUpdateIngredient,
+    { entryId: 'e1', logDate: DAY, ingredientId: 'p1', quantity: 2 },
+    keys.entryIngredients('e1'),
+    [part],
+  ],
+  ['routines', useDeleteRoutine, 'r1', keys.routines('cook'), [{ id: 'r1' }]],
+] as const)('leaves the %s gone when the write fails', async (_name, hook, input, key, before) => {
+  const { client, wrapper } = setup()
+  client.setQueryData(key, before)
+  const { result, unmount } = await renderHook(() => hook(), { wrapper })
+  await act(async () => (result.current.mutate as (input: unknown) => void)(input))
+  expect(client.getQueryData(key)).not.toEqual(before)
+  client.clear()
+  await act(async () => mockSettle.reject(new Error('lost')))
+  expect(client.getQueryData(key)).toBeUndefined()
   await unmount()
   client.clear()
 })

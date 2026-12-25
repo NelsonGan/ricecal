@@ -13,7 +13,7 @@ import { setVolume } from '@/features/workouts/model'
 import { track } from '@/lib/analytics'
 import type { Enums, Json, Tables } from '@/lib/database.types'
 import { supabase } from '@/lib/supabase'
-import { everyRow, TIMED_OUT, unwrap, unwrapMaybe, withDeadline } from './client'
+import { everyRow, replaceCached, TIMED_OUT, unwrap, unwrapMaybe, withDeadline } from './client'
 import { invalidateGroupBoards, keys } from './keys'
 import { useUserId } from './session'
 import { HEART_RATE_COLUMNS, toHeartRate, type WorkoutHeartRate } from './workout-heart'
@@ -1119,10 +1119,10 @@ export function useDeleteRoutine() {
           previous.filter((routine) => routine.id !== id),
         )
       }
-      return { previous }
+      return { previous, queryKey: keys.routines(userId) }
     },
     onError: (_error, _id, context) => {
-      if (context?.previous) queryClient.setQueryData(keys.routines(userId), context.previous)
+      if (context?.previous) replaceCached(queryClient, keys.routines(userId), context.previous)
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.routines(userId) }),
   })
