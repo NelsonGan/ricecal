@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native'
 import type { MealTime, Settings } from '@/data/types'
 import {
   bookTrialReminder,
+  dismissAccountNotifications,
   dismissGroupChatNotifications,
   type ReminderCopy,
   rescheduleReminders,
@@ -249,7 +250,20 @@ describe("clearing a group's chat notifications", () => {
     ).toEqual(['a', 'b'])
   })
 
+  it("clears an account's when it leaves, and keeps the trial's end", async () => {
+    ;(Notifications.getPresentedNotificationsAsync as jest.Mock).mockResolvedValue([
+      presented('a', { kind: 'group', groupId: 'g1', chat: true }),
+      presented('b', { kind: 'scan' }),
+      presented('c', { kind: 'trial', owner: 'user-1' }),
+    ])
+    await dismissAccountNotifications()
+    expect(
+      (Notifications.dismissNotificationAsync as jest.Mock).mock.calls.map(([id]) => id),
+    ).toEqual(['a', 'b'])
+  })
+
   it('says nothing when the list cannot be read', async () => {
+    await expect(dismissAccountNotifications()).resolves.toBeUndefined()
     ;(Notifications.getPresentedNotificationsAsync as jest.Mock).mockRejectedValue(new Error('no'))
     await expect(dismissGroupChatNotifications('g1')).resolves.toBeUndefined()
   })

@@ -112,15 +112,18 @@ function fakeEdgeCache() {
   }
 }
 
-/** A D1 stand-in that finds nothing, counting the batches it is asked for. */
+/** A D1 stand-in that finds nothing, counting the trips made to it. */
 function emptyDb() {
   const db = {
-    batches: 0,
-    prepare: () => ({ bind: () => ({}) }),
-    batch: async (statements) => {
-      db.batches++
-      return statements.map(() => ({ results: [] }))
-    },
+    trips: 0,
+    prepare: () => ({
+      bind: () => ({
+        all: async () => {
+          db.trips++
+          return { results: [] }
+        },
+      }),
+    }),
   }
   return db
 }
@@ -143,26 +146,29 @@ test('/search answers a repeat from the edge cache, and asks D1 when told no-cac
       )
 
     const first = await ask('nasi lemak')
+    // Kept at the edge, never on the phone that asked.
+    assert.equal(first.headers.get('cache-control'), 'no-store')
     assert.deepEqual(await first.json(), { ok: true, foods: [] })
     await Promise.all(pending)
-    assert.equal(env.DB.batches, 1)
+    assert.equal(env.DB.trips, 1)
     assert.equal(edge.stored.size, 1)
 
     const repeat = await ask('nasi lemak')
+    assert.equal(repeat.headers.get('cache-control'), 'no-store')
     assert.deepEqual(await repeat.json(), { ok: true, foods: [] })
-    assert.equal(env.DB.batches, 1, 'a repeat is answered from the cache')
+    assert.equal(env.DB.trips, 1, 'a repeat is answered from the cache')
 
     await ask('Nasi  Lemak ')
-    assert.equal(env.DB.batches, 1, 'the same words, capitalized and spaced, share the entry')
+    assert.equal(env.DB.trips, 1, 'the same words, capitalized and spaced, share the entry')
 
     await ask(' ? ')
-    assert.equal(env.DB.batches, 1, 'a query of punctuation never reaches D1')
+    assert.equal(env.DB.trips, 1, 'a query of punctuation never reaches D1')
 
     await ask('nasi lemak', { 'cache-control': 'no-cache' })
-    assert.equal(env.DB.batches, 2, 'no-cache reads D1')
+    assert.equal(env.DB.trips, 2, 'no-cache reads D1')
 
     await ask('nasi')
-    assert.equal(env.DB.batches, 3, 'another query is its own key')
+    assert.equal(env.DB.trips, 3, 'another query is its own key')
   } finally {
     globalThis.caches = realCaches
   }

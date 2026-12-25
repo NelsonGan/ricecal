@@ -139,9 +139,16 @@ it('puts the viewer first and draws each meal in its column', async () => {
   expect(screen.getByLabelText('Yoga, 30m')).toBeOnTheScreen()
 })
 
-it('draws the viewer’s own empty meals as plain empty tiles', async () => {
+it('gives the viewer’s own empty meals nothing to press', async () => {
+  // Only the viewer, with one meal logged: the other tiles are plain dashes,
+  // because logging is the diary's job (Board.tsx).
+  mockBoard = { ...mockBoard, members: mockBoard.members.slice(0, 1) }
   await render(board)
-  expect(screen.queryByLabelText('Log a meal')).toBeNull()
+  const labels = screen.getAllByRole('button').map((node) => node.props.accessibilityLabel)
+  const row = labels.slice(labels.indexOf("Open Pro Tester's profile") + 1)
+  // The next button after the meal is the chat below the board.
+  expect(row[0]).toBe('Nasi lemak, 500 kcal')
+  expect(row[1]).toMatch(/^Chat/)
 })
 
 it('nudges an empty meal that is open, and says who nudged one that is not', async () => {

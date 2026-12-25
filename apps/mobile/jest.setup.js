@@ -213,6 +213,10 @@ jest.mock('react-native-mmkv', () => {
         clearAll: () => store.clear(),
         getAllKeys: () => [...store.keys()],
         contains: (key) => store.has(key),
+        trim: () => {},
+        get byteSize() {
+          return [...store].reduce((size, [key, value]) => size + key.length + value.length, 0)
+        },
       }
     },
   }

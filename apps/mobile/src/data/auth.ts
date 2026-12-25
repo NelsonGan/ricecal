@@ -769,6 +769,26 @@ export async function completeGoogleSignIn(GoogleSignin: GoogleSignInClient): Pr
   await announceSignIn('google')
 }
 
+/**
+ * Forgets the Google account behind a sign-in. The SDK keeps its own session,
+ * in the keychain on iOS, and would sign the same person in again without
+ * asking which account. Best effort: this runs while somebody signs out.
+ */
+export async function forgetGoogleAccount(): Promise<void> {
+  if (!googleSignInAvailable()) return
+  try {
+    const { GoogleSignin } = await import('@react-native-google-signin/google-signin')
+    // Android refuses until it has been told which app this is.
+    GoogleSignin.configure({
+      webClientId: env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      iosClientId: env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    })
+    await GoogleSignin.signOut()
+  } catch (error) {
+    console.warn('[auth] could not forget the Google account', error)
+  }
+}
+
 export async function signInWithGoogle(): Promise<void> {
   if (!googleSignInAvailable()) {
     throw new Error('Google sign-in is not configured')

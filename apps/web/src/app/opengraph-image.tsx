@@ -15,116 +15,93 @@ export const contentType = "image/png";
  * `.then` callback must stay `(res) => res.arrayBuffer()` for vinext to
  * recognise it.
  *
- * The two brand faces are checked in rather than fetched from Google. The
- * image renderer has no weighted font fallback, so without the real file the
- * wordmark comes out in a system regular and reads as somebody else's app.
- *
- * The icon is the 128px copy, the size it is drawn at, because the whole file
- * ships in the Worker.
+ * The faces are checked in rather than fetched from Google. The image renderer
+ * has no weighted font fallback, so without the real file the headline comes
+ * out in a system regular and reads as somebody else's app. They are cut to
+ * the letters drawn here, because every byte ships in the Worker.
  *
  * Inside the handler rather than at module scope: a Worker may not `fetch`
  * while its module loads, so if the pattern ever stopped being inlined, only
  * this route would fail.
  */
-const pngDataUrl = (bytes: ArrayBuffer) =>
-  `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`;
+const dataUrl = (type: string, bytes: ArrayBuffer) =>
+  `data:image/${type};base64,${Buffer.from(bytes).toString("base64")}`;
 
+/** The home page's first screen, at the size of a link in a chat. */
 export default async function OpengraphImage() {
-  const [icon, dish, baloo, nunito] = await Promise.all([
+  const [icon, dish, hanken, baloo] = await Promise.all([
     fetch(new URL("../../public/icon-128.png", import.meta.url)).then((res) => res.arrayBuffer()),
-    fetch(new URL("../../public/dishes/nasi-lemak.png", import.meta.url)).then((res) => res.arrayBuffer()),
-    fetch(new URL("./fonts/baloo2-800.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
-    fetch(new URL("./fonts/nunito-400.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
+    fetch(new URL("./og-dish.jpg", import.meta.url)).then((res) => res.arrayBuffer()),
+    fetch(new URL("./fonts/hanken-grotesk-500.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
+    fetch(new URL("./fonts/baloo-2-800-wordmark.ttf", import.meta.url)).then((res) => res.arrayBuffer()),
   ]);
-
-  const iconSrc = pngDataUrl(icon);
-  const dishSrc = pngDataUrl(dish);
 
   return new ImageResponse(
     (
       <div
         style={{
-          alignItems: "center",
-          background: "#F6F8F7",
+          // The dish is a JPEG on this colour: change one and change the other,
+          // in `scripts/dishes/render.py`.
+          background: "#f8f8f6",
+          color: "#171a18",
           display: "flex",
-          flexDirection: "column",
+          fontFamily: "Hanken",
           height: "100%",
-          justifyContent: "center",
-          padding: 72,
           width: "100%",
         }}
       >
-        <div style={{ alignItems: "center", display: "flex", gap: 28 }}>
-          <img alt="" src={iconSrc} width={128} height={128} style={{ borderRadius: 34 }} />
-          <div
-            style={{
-              color: "#1B3A2B",
-              fontFamily: "Baloo",
-              fontSize: 92,
-              letterSpacing: -2,
-            }}
-          >
-            {SITE_NAME}
-          </div>
-        </div>
-
         <div
           style={{
-            color: "#1C2321",
-            fontFamily: "Baloo",
-            fontSize: 50,
-            lineHeight: 1.2,
-            marginTop: 28,
-            maxWidth: 960,
-            textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: "64px 0 60px 64px",
+            width: 580,
           }}
         >
-          A calorie tracker that already knows nasi lemak
-        </div>
-
-        <div
-          style={{
-            color: "#495450",
-            fontFamily: "Nunito",
-            fontSize: 30,
-            marginTop: 16,
-            textAlign: "center",
-          }}
-        >
-          Snap the plate, say what you ate, or scan the packet
-        </div>
-
-        <div style={{ alignItems: "center", display: "flex", gap: 20, marginTop: 34 }}>
           <div
             style={{
               alignItems: "center",
-              background: "#EAF9F0",
-              border: "2px solid #CFEBDA",
-              borderRadius: 999,
-              color: "#1B8A4E",
               display: "flex",
               fontFamily: "Baloo",
-              fontSize: 28,
-              padding: "14px 30px",
+              fontSize: 42,
+              gap: 16,
             }}
           >
-            48,000 Asian dishes
+            <img
+              alt=""
+              height={60}
+              src={dataUrl("png", icon)}
+              style={{ borderRadius: 14 }}
+              width={60}
+            />
+            RiceCal
           </div>
-          <img alt="" src={dishSrc} width={92} height={92} />
           <div
             style={{
-              alignItems: "center",
-              background: "#FFF6E3",
-              border: "2px solid #F0DDAE",
-              borderRadius: 999,
-              color: "#D99A1F",
               display: "flex",
-              fontFamily: "Baloo",
-              fontSize: 28,
-              padding: "14px 30px",
+              flexDirection: "column",
+              fontSize: 78,
+              letterSpacing: -2.8,
+              lineHeight: 1.06,
             }}
           >
-            3.2M barcodes
+            <div style={{ display: "flex" }}>Calorie counter</div>
+            <div style={{ display: "flex" }}>for Asian food</div>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center" }}>
+          <img
+            alt=""
+            height={540}
+            src={dataUrl("jpeg", dish)}
+            style={{ marginTop: 4 }}
+            width={540}
+          />
+          <div style={{ display: "flex", fontSize: 28, letterSpacing: -0.4, marginTop: -16 }}>
+            <span>Nasi Lemak Ayam Goreng</span>
+            <span style={{ color: "#5e655f", marginLeft: 14 }}>740 kcal</span>
           </div>
         </div>
       </div>
@@ -132,8 +109,8 @@ export default async function OpengraphImage() {
     {
       ...size,
       fonts: [
+        { data: hanken, name: "Hanken", style: "normal", weight: 500 },
         { data: baloo, name: "Baloo", style: "normal", weight: 800 },
-        { data: nunito, name: "Nunito", style: "normal", weight: 400 },
       ],
     },
   );

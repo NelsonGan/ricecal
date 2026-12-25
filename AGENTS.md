@@ -24,6 +24,10 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
   edge functions, app. A merge to `main` deploys all of them and, when it
   changes the app, sends an update to TestFlight at once and to every store
   install an hour later, so never merge or push to `main` unasked.
+- **When the user asks for a merge, wait for green CI, then squash merge
+  directly.** Never turn on auto-merge: `main` requires neither an approval nor
+  passing checks, so GitHub would not wait for CI. Only merge PRs opened by
+  NelsonGan, unless the user names the PR.
 - **Never push a hot update unasked.** Unless the user asks for it in this
   conversation, do not run `hot-updater deploy`, change a bundle's rollout,
   enable, promote or force-update a bundle, or dispatch `deploy.yml` with
@@ -44,7 +48,9 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
   the old history: `git rebase --onto origin/main <its old base>`, never push it.
 - **This repo is public.** Secrets live in the main checkout's `.secrets/`
   (gitignored), the login keychain, or the console that issued them. Never write
-  a value, an account address or a store identifier into the repo.
+  a value, an account address or a store identifier into the repo. Weights, amounts,
+  names and business figures from the conversation stay out of code, tests, commits
+  and PRs too: show the same case with made-up numbers.
 
 ## Production, the stores and live accounts
 

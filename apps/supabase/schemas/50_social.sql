@@ -267,17 +267,20 @@ create policy "Server only" on public.social_rate_limits as restrictive for all 
   using (false) with check (false);
 
 create or replace function private.social_pair_blocked(p_other uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+begin
+  return exists (
     select 1 from public.blocked_authors b
     where (b.user_id = (select auth.uid()) and b.author_id = p_other)
        or (b.author_id = (select auth.uid()) and b.user_id = p_other)
   );
+end;
 $$;
 
 create or replace function private.social_can_view_profile(p_user uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select (select auth.uid()) is not null and exists (
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select auth.uid()) is not null and exists (
     select 1 from public.profiles p where p.id = p_user and (
       p.id = (select auth.uid()) or (
         p.review_status = 'approved' and not p.quarantined
@@ -288,6 +291,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
       )
     )
   );
+end;
 $$;
 
 -- This view exposes only social fields. The underlying profiles row stays
@@ -323,8 +327,9 @@ revoke all on public.social_profiles from public, anon, authenticated;
 grant select on public.social_profiles to authenticated, service_role;
 
 create or replace function private.social_can_view_post(p_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select (select auth.uid()) is not null and exists (
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select auth.uid()) is not null and exists (
     select 1 from public.social_posts p where p.id = p_id and (
       p.author_id = (select auth.uid()) or (
         p.review_status = 'approved' and not p.quarantined
@@ -337,6 +342,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
       )
     )
   );
+end;
 $$;
 
 create or replace function private.social_can_view_comment(p_id uuid)

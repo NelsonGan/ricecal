@@ -29,6 +29,7 @@ import {
   resetAccountPassword,
   sendAccountPasswordCode,
 } from '@/data/account-password'
+import { forgetRemovedAccount } from '@/data/account-traces'
 import { asAuthProblem, deleteAccount, emailSendRetryAfter, onPasswordRecovery } from '@/data/auth'
 import { keys } from '@/data/keys'
 import { useSocialAction, useSocialOnline, useSocialProfile } from '@/data/social'
@@ -880,6 +881,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
       // The account's training that lives only on this phone: a workout in
       // progress and any finished one still waiting to be sent.
       forgetWorkoutsOnPhone(userId)
+      forgetRemovedAccount(userId)
       toast.show({ title: t('profile:account.done') })
       onClose()
     } catch {

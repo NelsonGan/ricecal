@@ -232,6 +232,9 @@ export function useWorkoutsOn(date: string, { records = false }: { records?: boo
 
   return useQuery({
     queryKey: records ? keys.workoutsOnWithRecords(userId, date) : keys.workoutsOn(userId, date),
+    // Today reads this on every return to the app. Unlike `useLatestWorkouts`
+    // there is no chart beside it to disagree with.
+    staleTime: UNTIL_SAVED,
     gcTime: KEPT_A_DAY,
     queryFn: async (): Promise<WorkoutSummary[]> => {
       // Two literal selects rather than one chosen string, which the typed

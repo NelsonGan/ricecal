@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act } from '@testing-library/react-native'
 import { Text } from 'react-native'
+import { createMMKV } from 'react-native-mmkv'
 
 import { render, screen, waitFor } from '@/test-utils'
 import { SessionProvider, useIdentity, useSession, useUserId } from '../session'
@@ -33,7 +34,23 @@ jest.mock('@/lib/supabase', () => ({
   whenStoredSession: () => mockWhenStoredSession(),
 }))
 
-jest.mock('../photos', () => ({ clearImageCache: jest.fn() }))
+const mockClearImageCache = jest.fn()
+jest.mock('../photos', () => ({ clearImageCache: () => mockClearImageCache() }))
+
+const mockDismissNotifications = jest.fn()
+jest.mock('@/lib/notifications', () => ({
+  dismissAccountNotifications: () => mockDismissNotifications(),
+}))
+
+const mockForgetGoogleAccount = jest.fn()
+jest.mock('../auth', () => ({ forgetGoogleAccount: () => mockForgetGoogleAccount() }))
+
+// Whether the queue had been emptied is the order that matters: the photos a
+// queued meal still needs are read from it.
+const mockClearAccountTraces = jest.fn()
+jest.mock('../account-traces', () => ({
+  clearAccountTraces: () => mockClearAccountTraces(storedSnaps()),
+}))
 
 const mockIdentifyPurchaser = jest.fn()
 const mockForgetPurchaser = jest.fn()
@@ -58,6 +75,10 @@ jest.mock('@/lib/analytics', () => ({
   identifyUser: (id: string, email: string | null) => mockIdentifyUser(id, email),
   resetIdentity: () => mockResetIdentity(),
 }))
+
+const snaps = createMMKV({ id: 'ricecal-pending-snaps' })
+const saved = createMMKV({ id: 'ricecal-query-cache' })
+const storedSnaps = () => snaps.getString('snaps')
 
 const sessionFor = (id: string, email: string | null = `${id}@example.com`) => ({
   user: { id, email: email ?? undefined },
@@ -501,4 +522,61 @@ it('does not re-render id readers when only the token is refreshed', async () =>
 
   expect(renders.session).toBeGreaterThan(before.session)
   expect(renders.id).toBe(before.id)
+})
+
+describe('what an account leaves on the phone', () => {
+  const queued = JSON.stringify([
+    { id: 'snap-1', status: 'queued', photoUri: 'file:///cache/ImagePicker/a.jpg' },
+  ])
+  beforeEach(() => {
+    snaps.set('snaps', queued)
+    saved.set('ricecal-query-cache', 'yesterday')
+  })
+
+  it('goes when the account signs out, with the copy of the cache on disk at once', async () => {
+    await mount(primed())
+    await emit('INITIAL_SESSION', sessionFor('user-1'))
+    expect(mockClearAccountTraces).not.toHaveBeenCalled()
+
+    await emit('SIGNED_OUT', null)
+    expect(saved.getAllKeys()).toEqual([])
+    expect(mockClearImageCache).toHaveBeenCalledTimes(1)
+    expect(mockDismissNotifications).toHaveBeenCalledTimes(1)
+    expect(mockForgetGoogleAccount).toHaveBeenCalledTimes(1)
+    // Emptied first, or the photos of meals that are gone would be kept.
+    expect(mockClearAccountTraces.mock.calls).toEqual([[undefined]])
+  })
+
+  it('goes when another account replaces it, but not the meals still to be sent', async () => {
+    await mount(primed())
+    await emit('INITIAL_SESSION', sessionFor('user-1'))
+    await emit('SIGNED_IN', sessionFor('user-2'))
+
+    expect(saved.getAllKeys()).toEqual([])
+    expect(mockClearImageCache).toHaveBeenCalledTimes(1)
+    expect(mockClearAccountTraces.mock.calls).toEqual([[queued]])
+    expect(storedSnaps()).toBe(queued)
+  })
+
+  it('goes at a launch with nobody signed in, touching nothing that may still be wanted', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null }, error: null })
+    await mount(primed())
+    await emit('INITIAL_SESSION', null)
+
+    expect(mockClearAccountTraces).toHaveBeenCalledTimes(1)
+    // A keychain that would not answer looks the same, so the diary stays.
+    expect(saved.getString('ricecal-query-cache')).toBe('yesterday')
+    expect(storedSnaps()).toBe(queued)
+    expect(mockClearImageCache).not.toHaveBeenCalled()
+  })
+
+  it('stays while one account stays: a relaunch, a refresh, a first sign-in', async () => {
+    await mount(primed())
+    await emit('INITIAL_SESSION', sessionFor('user-1'))
+    await emit('SIGNED_IN', sessionFor('user-1'))
+    await emit('TOKEN_REFRESHED', sessionFor('user-1'))
+
+    expect(mockClearAccountTraces).not.toHaveBeenCalled()
+    expect(saved.getString('ricecal-query-cache')).toBe('yesterday')
+  })
 })

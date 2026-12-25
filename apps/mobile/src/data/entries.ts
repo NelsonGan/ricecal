@@ -121,8 +121,7 @@ export function useLogFood() {
       queryClient.invalidateQueries({ queryKey: keys.recentFoods(userId) })
       // A first entry can start a streak, and both feed the badges.
       queryClient.invalidateQueries({ queryKey: keys.streak(userId) })
-      // Its photo, if it had one, is no longer going to be removed.
-      queryClient.invalidateQueries({ queryKey: keys.photoRemovals(userId) })
+      if (input.location) queryClient.invalidateQueries({ queryKey: keys.locatedAny(userId) })
       invalidateEatenTotals(queryClient, userId)
     },
   })
@@ -372,8 +371,10 @@ export function useUpdateEntry() {
           .cancelQueries({ queryKey: keys.social(userId) })
           .then(() => queryClient.resetQueries({ queryKey: keys.social(userId) }))
       } else {
-        invalidateEntryPosts(queryClient, userId)
+        invalidateEntryPosts(queryClient, userId, { edited: true })
       }
+      if (patch.location !== undefined)
+        queryClient.invalidateQueries({ queryKey: keys.locatedAny(userId) })
       track('Entry Updated', { changed: changedFields(patch) })
       queryClient.invalidateQueries({ queryKey: keys.day(userId, patch.logDate) })
       // The day it moved TO, when it moved. Without this the meal arrives on a
@@ -475,6 +476,8 @@ export function useRemoveEntry() {
       // just thrown away is the app arguing with them.
       queryClient.invalidateQueries({ queryKey: keys.recentFoods(userId) })
       queryClient.invalidateQueries({ queryKey: keys.streak(userId) })
+      // It may have been the only one with a place.
+      queryClient.invalidateQueries({ queryKey: keys.locatedAny(userId) })
       invalidateEatenTotals(queryClient, userId)
     },
   })

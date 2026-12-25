@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { EVENTS, trackLeaving } from "@/lib/analytics";
 import { CONTACT_EMAIL } from "@/lib/site";
@@ -14,37 +14,48 @@ const TOPICS = [
   "Something else",
 ] as const;
 
-const FIELD =
-  "w-full rounded-[20px] border border-line-strong bg-surface px-4 py-3 text-[16px] text-ink outline-none transition focus:border-pandan focus:ring-4 focus:ring-pandan-soft";
+/** The email the form writes, for the reader's own mail app to send. */
+function mailtoFor(form: FormData): string {
+  const value = (field: string) => String(form.get(field) ?? "").trim();
+  const topic = value("topic");
+  const body = [
+    `Name: ${value("name") || "not given"}`,
+    `Reply to: ${value("email") || "not given"}`,
+    `Topic: ${topic}`,
+    "",
+    value("message"),
+  ].join("\n");
+
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+    `RiceCal: ${topic}`,
+  )}&body=${encodeURIComponent(body)}`;
+}
+
+const written = (form: HTMLFormElement) =>
+  Boolean(String(new FormData(form).get("message") ?? "").trim());
 
 export function ContactForm() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [topic, setTopic] = useState<string>(TOPICS[0]);
-  const [message, setMessage] = useState("");
-
-  const mailto = useMemo(() => {
-    const subject = `RiceCal: ${topic}`;
-    const body = [
-      `Name: ${name || "not given"}`,
-      `Reply to: ${email || "not given"}`,
-      `Topic: ${topic}`,
-      "",
-      message,
-    ].join("\n");
-
-    return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-      subject,
-    )}&body=${encodeURIComponent(body)}`;
-  }, [email, message, name, topic]);
-
-  const ready = message.trim().length > 0;
+  /*
+   * The browser owns what is in the fields, and they are read when the button
+   * is pressed. On a slow phone somebody can start writing before the scripts
+   * arrive, and controlled fields would empty themselves when they do. The
+   * button starts disabled so that until then it cannot submit anything
+   * anywhere.
+   */
+  const form = useRef<HTMLFormElement>(null);
+  const [ready, setReady] = useState(false);
+  const check = useCallback(() => {
+    if (form.current) setReady(written(form.current));
+  }, []);
+  useEffect(check, [check]);
 
   return (
     <form
-      className="card p-6 sm:p-8"
+      className="grid gap-7"
+      onInput={check}
       onSubmit={(event) => {
         event.preventDefault();
+        const fields = new FormData(event.currentTarget);
 
         /*
          * The topic and nothing else — one of six fixed strings. The paragraph
@@ -55,92 +66,73 @@ export function ContactForm() {
          * `trackLeaving` because a `mailto:` hands off without unloading the
          * page, so the batch flush on `pagehide` may never come.
          */
-        trackLeaving(EVENTS.contactSubmitted, { topic });
+        trackLeaving(EVENTS.contactSubmitted, { topic: String(fields.get("topic")) });
 
-        window.location.href = mailto;
+        window.location.href = mailtoFor(fields);
       }}
+      ref={form}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block">
-          <span className="font-sans text-[13px] font-extrabold uppercase tracking-[0.08em] text-faint">
-            Your name
-          </span>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="grid gap-1.5 font-[550]">
+          Your name
           <input
-            className={`${FIELD} mt-2`}
+            autoComplete="name"
+            className="field font-[450]"
             name="name"
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Aisyah"
             type="text"
-            value={name}
           />
         </label>
 
-        <label className="block">
-          <span className="font-sans text-[13px] font-extrabold uppercase tracking-[0.08em] text-faint">
-            Email we should reply to
-          </span>
+        <label className="grid gap-1.5 font-[550]">
+          Email we should reply to
           <input
-            className={`${FIELD} mt-2`}
+            autoComplete="email"
+            className="field font-[450]"
             name="email"
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
             type="email"
-            value={email}
           />
         </label>
       </div>
 
-      <fieldset className="mt-6">
-        <legend className="font-sans text-[13px] font-extrabold uppercase tracking-[0.08em] text-faint">
-          What is it about
-        </legend>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {TOPICS.map((option) => {
-            const active = option === topic;
-            return (
-              <button
-                type="button"
-                key={option}
-                onClick={() => setTopic(option)}
-                aria-pressed={active}
-                className={`rounded-pill border px-4 py-2 font-sans text-[15px] font-bold transition ${
-                  active
-                    ? "border-pandan bg-pandan-soft text-pandan-deep"
-                    : "border-line-strong bg-surface text-body hover:border-pandan"
-                }`}
-              >
-                {option}
-              </button>
-            );
-          })}
+      <fieldset>
+        <legend className="font-[550]">What is it about</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {TOPICS.map((option) => (
+            <label
+              className="relative cursor-pointer rounded-full bg-panel px-4 py-2.5 leading-none shadow-[0_0_0_1px_var(--rule)] has-checked:bg-fore has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+              key={option}
+            >
+              <input
+                className="absolute inset-0 cursor-pointer opacity-0"
+                name="topic"
+                defaultChecked={option === TOPICS[0]}
+                type="radio"
+                value={option}
+              />
+              {option}
+            </label>
+          ))}
         </div>
       </fieldset>
 
-      <label className="mt-6 block">
-        <span className="font-sans text-[13px] font-extrabold uppercase tracking-[0.08em] text-faint">
-          Your message
-        </span>
+      <label className="grid gap-1.5 font-[550]">
+        Your message
         <textarea
-          className={`${FIELD} mt-2 min-h-[160px] resize-y`}
+          className="field min-h-[180px] resize-y font-[450]"
           name="message"
-          onChange={(event) => setMessage(event.target.value)}
           placeholder="Tell us what happened, and what you expected instead."
-          value={message}
         />
       </label>
 
-      <button
-        type="submit"
-        disabled={!ready}
-        className="squish mt-6 w-full bg-pandan text-on-fill [--squish-slab:var(--color-pandan-deep)] disabled:opacity-50"
-      >
-        Open in your mail app
-      </button>
-
-      <p className="mt-3 text-center text-[14px] text-faint">
-        This fills in an email for you to send. Nothing is submitted to a server
-        from this page, so nothing you type here is stored by us.
-      </p>
+      <div>
+        <button className="btn" disabled={!ready} type="submit">
+          Open in your mail app
+        </button>
+        <p className="mt-4 max-w-[34em] text-[15px] text-soft">
+          This fills in an email for you to send. Nothing is submitted to a
+          server from this page, so nothing you type here is stored by us.
+        </p>
+      </div>
     </form>
   );
 }

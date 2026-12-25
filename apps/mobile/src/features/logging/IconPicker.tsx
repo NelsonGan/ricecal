@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
+import { FlatList, type ScrollViewProps, View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
 import type { IconRef } from '@/data'
-import { useAfterInteractions } from '@/lib/use-after-interactions'
+import { spacing } from '@/theme/tokens'
 import { cn, Icon, icons, SearchField, Sheet, Tappable, Text } from '@/ui'
 import { InlineCamera } from './InlineCamera'
 import { QuickAction } from './QuickAction'
@@ -36,18 +37,39 @@ const CHOICES: Choice[] = SETS.flatMap((set) =>
 const COLUMNS = 5
 
 /**
- * How many tiles are built on the frame the sheet opens.
- *
- * There are 269 of them, and mounting the lot is what made this sheet stick before
- * it moved: a native `Modal` renders nothing at all until it is visible, so every
- * one of those tiles is built on the single frame that also has to start the panel's
- * rise.
- *
- * Eight rows, which is what fills a tall phone now the sheet is full height rather
- * than capped at 420 points. It has to cover the visible area or the last row or two
- * pop in a moment after the sheet arrives, which is the thing this was avoiding.
+ * A tile's height, its `h-[64px]`, and the space above every row but the first:
+ * the `gap-2.5` of the buttons above, which NativeWind's 14 point rem makes 8.75.
  */
-const FIRST_PAINT = COLUMNS * 8
+const TILE = 64
+const ROW_GAP = 8.75
+
+/**
+ * How many rows are built on the frame the sheet opens. It fills a tall phone, or
+ * the last row or two pop in a moment after the sheet arrives.
+ */
+const FIRST_ROWS = 8
+
+const inRows = (choices: Choice[]) =>
+  Array.from({ length: Math.ceil(choices.length / COLUMNS) }, (_, row) =>
+    choices.slice(row * COLUMNS, (row + 1) * COLUMNS),
+  )
+
+const ALL_ROWS = inRows(CHOICES)
+
+/**
+ * Known rather than measured, or a fling stops at the last row built so far. The
+ * offset leaves out the header, which only builds rows a little early.
+ */
+const rowLayout = (_: unknown, index: number) => ({
+  index,
+  length: index ? TILE + ROW_GAP : TILE,
+  offset: index ? index * (TILE + ROW_GAP) - ROW_GAP : 0,
+})
+
+/** What `Sheet` scrolls its own body with, so the keyboard insets the grid the same. */
+const renderScroller = (props: ScrollViewProps) => (
+  <KeyboardAwareScrollView {...props} bottomOffset={spacing.md} />
+)
 
 export type IconPickerProps = {
   visible: boolean
@@ -94,38 +116,40 @@ export function IconPicker({
   const { t } = useTranslation(['logging', 'common'])
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>('search')
-  // The rest of the grid, once the sheet has finished arriving. Reset every time it
-  // opens, which is what the `visible` argument is for.
-  const settled = useAfterInteractions(visible)
 
-  const matches = useMemo(() => {
+  const rows = useMemo(() => {
     const needle = words(query.trim().toLowerCase())
-    if (!needle) return CHOICES
-    return CHOICES.filter((choice) => choice.label.includes(needle))
+    if (!needle) return ALL_ROWS
+    return inRows(CHOICES.filter((choice) => choice.label.includes(needle)))
   }, [query])
-
-  const shown = settled ? matches : matches.slice(0, FIRST_PAINT)
-
-  /**
-   * The cells that finish the last row.
-   *
-   * They draw nothing and are not reachable — the point is purely that the line has
-   * five things on it, so `justify-between` gives it the same columns as every line
-   * above. Cheaper than sizing the grid ourselves: five exact fifths overflow a line
-   * by a rounding error on some screen widths, and the fifth tile wraps.
-   *
-   * Keyed by position, which is all a spacer has.
-   */
-  const fillers = Array.from(
-    { length: (COLUMNS - (shown.length % COLUMNS)) % COLUMNS },
-    (_, index) => `gap-${index}`,
-  )
 
   const choose = (icon: IconRef) => {
     onSelect(icon)
     setQuery('')
     onClose()
   }
+
+  const tabs = onPickPhoto ? (
+    <View className="flex-row gap-2.5">
+      {/* Compact, as the add menu's are once a panel is open: here one
+          always is, and the height is the camera's. */}
+      <QuickAction
+        compact
+        label={t('logging:icon.searchTab')}
+        icon={{ set: 'ui', name: 'search' }}
+        selected={tab === 'search'}
+        onPress={() => setTab('search')}
+      />
+      <QuickAction
+        compact
+        label={t('logging:icon.cameraTab')}
+        icon={{ set: 'system', name: 'camera' }}
+        tone="pandan"
+        selected={tab === 'camera'}
+        onPress={() => setTab('camera')}
+      />
+    </View>
+  ) : null
 
   return (
     <Sheet
@@ -137,9 +161,10 @@ export function IconPicker({
       // No description. It read "Just for this entry. A photo of the real plate
       // beats any of these" — a caveat about scope nobody asked about, and advice
       // against the thing the sheet is for. The camera is right there instead.
-      // The camera does not scroll: it fills what the tiles leave, the way the
-      // add menu's does, and a scroll view would clip it at the sheet's padding.
-      scrollable={tab !== 'camera'}
+      // Neither tab scrolls the sheet's body. The grid is a list with its own
+      // scroller, and the camera fills what the tiles leave, the way the add
+      // menu's does.
+      scrollable={false}
       // Full height on both tabs. For the grid, it is how the add menu handles
       // its own search and is the only arrangement that survives the keyboard.
       //
@@ -156,110 +181,128 @@ export function IconPicker({
       // used to cap the panel around a 310pt box, which made switching tabs
       // resize the sheet as well as change what was in it.
       fullHeight
-      fillBody={tab === 'camera'}
+      fillBody
       // No "use no picture" row. Nothing arrives here with a picture it did not
       // ask for — a dish out of the catalogue has none, and a photo is guarded by
       // its own confirmation — so the only thing that button could undo is a
       // choice made in this same sheet a moment earlier, and closing it does that
       // already.
     >
-      {onPickPhoto ? (
-        <View className="flex-row gap-2.5">
-          {/* Compact, as the add menu's are once a panel is open: here one
-              always is, and the height is the camera's. */}
-          <QuickAction
-            compact
-            label={t('logging:icon.searchTab')}
-            icon={{ set: 'ui', name: 'search' }}
-            selected={tab === 'search'}
-            onPress={() => setTab('search')}
-          />
-          <QuickAction
-            compact
-            label={t('logging:icon.cameraTab')}
-            icon={{ set: 'system', name: 'camera' }}
-            tone="pandan"
-            selected={tab === 'camera'}
-            onPress={() => setTab('camera')}
-          />
-        </View>
-      ) : null}
-
       {onPickPhoto && tab === 'camera' ? (
-        // The viewfinder the quick selector uses, doing the other thing it can do:
-        // handing the shot back rather than starting an entry from it. A shot with no
-        // uri — which is every simulator — leaves the sheet where it is.
-        <InlineCamera
-          fill
-          onCapture={(photoUri) => {
-            if (photoUri) onPickPhoto(photoUri)
-          }}
-        />
-      ) : (
         <>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            onClear={() => setQuery('')}
-            clearLabel={t('logging:search.clear')}
-            placeholder={t('logging:icon.searchPlaceholder')}
-            // A placeholder is not a label: it disappears the moment anything is
-            // typed, and a screen reader announcing "nasi lemak, teh tarik, fish"
-            // describes the examples rather than the field.
-            accessibilityLabel={t('logging:icon.searchLabel')}
+          {tabs}
+          {/* The viewfinder the quick selector uses, doing the other thing it can do:
+              handing the shot back rather than starting an entry from it. A shot with no
+              uri — which is every simulator — leaves the sheet where it is. */}
+          <InlineCamera
+            fill
+            onCapture={(photoUri) => {
+              if (photoUri) onPickPhoto(photoUri)
+            }}
           />
-
-          {matches.length === 0 ? (
-            <Text variant="meta">{t('logging:icon.noMatch', { query: query.trim() })}</Text>
-          ) : (
-            // Five to a row, spanning the full width. Fixed-width tiles with a fixed
-            // gap left a ragged 57pt of nothing down the right-hand side of a phone,
-            // which read as the grid having been cut off.
-            //
-            // `justify-between` spreads a line across that full width, which is what
-            // sizes the gaps — and what made a short last row wrong: four tiles were
-            // spread over the same span as five, so the last row lined up with none
-            // of the columns above it. The blank cells after the map finish the row,
-            // and the tiles go back in their columns.
-            <View className="flex-row flex-wrap justify-between gap-y-2.5">
-              {shown.map((choice) => {
-                const isSelected =
-                  selected?.set === choice.icon.set && selected?.name === choice.icon.name
-
-                return (
-                  /* `Tappable` rather than `Squish`, which is the one place in the
-                     app that opts out of the squish — and the reason is the count.
-                     Every `Squish` carries two shared values and two animated
-                     styles; across this grid that is a thousand reanimated hooks
-                     registered on both threads for a press nobody sees, since
-                     choosing a tile closes the sheet on the same frame. The haptic
-                     is the feedback here. */
-                  <Tappable
-                    key={choice.key}
-                    className={cn(
-                      'h-[64px] w-[18.5%] items-center justify-center rounded-[18px] border-[3px]',
-                      isSelected ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
-                    )}
-                    onPress={() => choose(choice.icon)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: isSelected }}
-                    // The slug read as words. Without it a screen reader gets nothing
-                    // at all: these are images, and the label is the only name they
-                    // have.
-                    accessibilityLabel={choice.label}
-                  >
-                    <Icon {...choice.icon} size={40} />
-                  </Tappable>
-                )
-              })}
-
-              {fillers.map((id) => (
-                <View key={id} className="w-[18.5%]" />
-              ))}
-            </View>
-          )}
         </>
+      ) : (
+        // Only the rows near the screen. Building all 644 tiles held the thread for a
+        // second or more on a slow phone, at every opening and every cleared search.
+        <FlatList
+          testID="icon-grid"
+          data={rows}
+          // By position, so a search redraws the rows in place.
+          keyExtractor={(_, index) => String(index)}
+          renderItem={({ item, index }) => (
+            <Row choices={item} first={index === 0} selected={selected} onChoose={choose} />
+          )}
+          extraData={selected}
+          getItemLayout={rowLayout}
+          initialNumToRender={FIRST_ROWS}
+          windowSize={5}
+          renderScrollComponent={renderScroller}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          // An element, not a component: a new component type on each keystroke would
+          // remount the field and drop the keyboard.
+          ListHeaderComponent={
+            <View className="gap-md pb-md">
+              {tabs}
+              <SearchField
+                value={query}
+                onChangeText={setQuery}
+                onClear={() => setQuery('')}
+                clearLabel={t('logging:search.clear')}
+                placeholder={t('logging:icon.searchPlaceholder')}
+                // A placeholder is not a label: it disappears the moment anything is
+                // typed, and a screen reader announcing "nasi lemak, teh tarik, fish"
+                // describes the examples rather than the field.
+                accessibilityLabel={t('logging:icon.searchLabel')}
+              />
+            </View>
+          }
+          ListEmptyComponent={
+            <Text variant="meta">{t('logging:icon.noMatch', { query: query.trim() })}</Text>
+          }
+        />
       )}
     </Sheet>
   )
 }
+
+/**
+ * Five to a row, spanning the full width. Fixed-width tiles with a fixed gap left a
+ * ragged 57pt of nothing down the right-hand side of a phone, which read as the grid
+ * having been cut off.
+ *
+ * `justify-between` spreads a line across that full width, which is what sizes the
+ * gaps, so a short last row needs blank cells to keep its tiles in their columns.
+ *
+ * Memoised because the list renders every row it holds each time a scroll adds some.
+ */
+const Row = memo(function Row({
+  choices,
+  first,
+  selected,
+  onChoose,
+}: {
+  choices: Choice[]
+  first: boolean
+  selected?: IconRef
+  onChoose: (icon: IconRef) => void
+}) {
+  return (
+    <View className="flex-row justify-between" style={{ paddingTop: first ? 0 : ROW_GAP }}>
+      {Array.from({ length: COLUMNS }, (_, column) => {
+        const choice = choices[column]
+        // Keyed by position, as the rows are.
+        const key = `tile-${column}`
+        if (!choice) return <View key={key} className="w-[18.5%]" />
+
+        const isSelected = selected?.set === choice.icon.set && selected?.name === choice.icon.name
+
+        return (
+          /* `Tappable` rather than `Squish`, which is the one place in the
+             app that opts out of the squish — and the reason is the count.
+             Every `Squish` carries two shared values and two animated
+             styles; across this grid that is hundreds of reanimated hooks
+             registered on both threads for a press nobody sees, since
+             choosing a tile closes the sheet on the same frame. The haptic
+             is the feedback here. */
+          <Tappable
+            key={key}
+            className={cn(
+              'h-[64px] w-[18.5%] items-center justify-center rounded-[18px] border-[3px]',
+              isSelected ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
+            )}
+            onPress={() => onChoose(choice.icon)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isSelected }}
+            // The slug read as words. Without it a screen reader gets nothing
+            // at all: these are images, and the label is the only name they
+            // have.
+            accessibilityLabel={choice.label}
+          >
+            <Icon {...choice.icon} size={40} />
+          </Tappable>
+        )
+      })}
+    </View>
+  )
+})

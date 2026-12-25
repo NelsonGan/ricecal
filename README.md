@@ -381,7 +381,8 @@ the diary itself. One return to the app was 29 requests, and 16 after these:
 
 - **Rows only this app writes are fresh for five minutes**
   (`OWN_WRITES_STALE_MS`): the profile, the settings, the meal times, the
-  targets, the weigh-ins and the health connection. Every write to them goes
+  targets, the weigh-ins, the health connection, a day's movement and a day's
+  workouts. Every write to them goes
   through a mutation that updates or invalidates the cache, so the only thing
   thirty seconds bought was hearing about another device sooner.
 - **A write refetches what it changed, not what is mounted.** Tabs stay mounted
@@ -418,6 +419,14 @@ the diary itself. One return to the app was 29 requests, and 16 after these:
   and a catalogue dish stays fresh for a day. Its feed post is asked for
   without the entry row it already has. Today's movement sums the day's manual
   sessions from the list it already shows rather than reading them twice.
+- **An edit does not ask what only a new meal can change.** A portion tap used
+  to ask again whether the meal has a feed post, and every meal logged asked
+  whether any meal has a place (Today's map button) and which photos are about
+  to be removed, which a meal logged now is never among. The first is asked
+  again when a meal is logged, shared or deleted (`invalidateEntryPosts` with
+  `edited`), the second when a write touches a location or Locations is turned
+  off (`locatedAny`), and the third when a photo changes. The streak and the
+  recipe count are fresh for five minutes, like the rows above.
 - **Counts the server pushes are not polled on every return.** The subscription
   mirror is fresh for five minutes like the rows this phone writes (a purchase,
   a restore and the store's listener invalidate it), and the groups badge for
@@ -857,6 +866,13 @@ full text, trigram. Then it multiplies a bounded prior (locale, popularity,
 verified; capped at 1.35) that can settle a near-tie and can never outrank
 relevance.
 
+One statement does all of it (`searchStatement`): the arms, the shortlist and
+the shortlist's rows and portions. D1 is about 55 ms from the Worker and the
+query takes under ten, so fetching the dishes in a second batch made every
+search wait for two trips. SQL only shortlists. The fusion is replayed in the
+Worker from each dish's place in each arm, because SQLite's `sum` and
+JavaScript's `+` can differ in the last bit and swap a near-tie.
+
 The two FTS5 indexes are contentless. `food_trgm` is the one thing that had to
 be rebuilt rather than ported: `pg_trgm` scored similarity, while FTS5's trigram
 tokenizer only matches substrings, and a misspelling is by definition not a
@@ -887,7 +903,7 @@ caller, so `cachedSearch` keeps each answer in the data centre's Cache API,
 keyed on the normalized query (all `search` reads) and the limit: the app's
 keystrokes ("n", "na", "nas") and the scan cascade's parts ("rice", "egg")
 share them, "Nasi Lemak " from a capitalizing keyboard shares "nasi lemak",
-and a hit skips both D1 batches. A query that normalizes to nothing answers
+and a hit skips D1 altogether. A query that normalizes to nothing answers
 empty without D1. A dish imported or aliased shows up within the hour.
 `pnpm foods:gate` sends `Cache-Control: no-cache` with the service token, which
 asks D1 itself, so it never grades an hour-old ranking; from an app token the
@@ -1656,6 +1672,38 @@ cache and the layout guards send the user out to sign-in a tick later, so a
 message belonging to the screen they were on would go with it. Arriving there
 unannounced is the other half of the complaint.
 
+### What signing out leaves on the phone
+
+Signing out, removing an account and another account signing in over it all go
+through `SessionProvider`, and `data/account-traces.ts` clears what no screen
+shows. A launch with nobody signed in does it too, for an account that left
+under an older version.
+
+| | Signing out | Why |
+| --- | --- | --- |
+| Session, saved queries, pictures, unsent snaps and their photos, onboarding answers, widgets | Goes | Somebody else may open the app next. |
+| The system's HTTP cache | Goes | Nothing reads it, and it held whole answers. |
+| The camera's and picker's copies, shared pictures, the iOS workout export | Goes | The app uses each once and never deletes it. |
+| Push token note, PostHog person note, delivered notifications, the Google session | Goes | They name the account. |
+| Booked meal, water and report reminders; the watch's routines | Goes | See "Workout reminders" and `WatchSignOut`. |
+| A running workout, finished workouts and heart traces not yet sent | Stays | They exist nowhere else. Filed under the account, and sent when it signs in again. |
+| Offers already made, rating state, chosen views, the open group, Locations switches, a hash of the last health reading | Stays | Filed under the account's id, so a shared phone keeps each person's own. |
+| The trial's end reminder | Stays | It is about the store account. |
+| Language, theme, installed widgets, workout preferences, health permission asked | Stays | They belong to the phone. |
+
+A removed account loses the per-account rows as well (`forgetRemovedAccount`),
+since it is not coming back. **A switch with no sign-out between keeps unsent
+snaps and their photos**, because each is only ever sent as its own account.
+
+- **An answer has to say `no-store` to stay off an iPhone.** Android's cache
+  honours the request's header, which `guardedFetch` sends. iOS ignores it and
+  files every answer that does not refuse, a POST's included.
+  The edge functions and the Workers send it; PostgREST and GoTrue do not, so
+  on iOS the files are deleted when the account leaves.
+- **MMKV does not erase.** A removed value stays in the file until something is
+  written over it, and `clearAll` and `trim` write nothing. `lib/scrub.ts` does.
+  Use it after removing anything personal from a store.
+
 ### Editing an account
 
 The Edit profile footer in the account card on Me opens `app/settings/account.tsx`.
@@ -2302,7 +2350,11 @@ Then, in order:
   front of the verifier the whole time; it needed to be told they mattered.
 - **Tier 4, estimate** → a second model call, Atwater-checked, kept as numbers
   on the entry. It used to write a shared catalogue row; a guess reused is still
-  a guess.
+  a guess. When the search found rows it is sent beside the verifier rather than
+  after it (`startEstimate`), since the verifier turns every row down for about
+  one dish in three and those scans waited on two model calls in a row. It reads
+  nothing the verifier says, so only the wait changes. An unused one is thrown
+  away, so `estimate_nutrition` events outnumber the entries it priced.
 
 **A catalogue that does not answer costs one wait, not one per part.** Each
 search has four seconds (`_shared/catalogue.ts`). The parts were searched in
@@ -4920,8 +4972,11 @@ path: `social_photo_claims` also returns diary photos of anyone the caller share
 a group with, from the last sixty days (the pager's reach), unless either has
 blocked the other. The owner is read from the key (`meals/<owner>/…`, which the
 photos function checks again), so the lookup goes through the diary's owner index
-instead of scanning `food_logs` for the key on every feed photo. Those photos have no recorded ETag, so each signature costs
-the signer a HEAD on R2. The viewer's own photos are signed as their own.
+instead of scanning `food_logs` for the key on every feed photo. A photo that
+is also a published post comes back twice, and the signer keeps the post's
+recorded ETag whichever row is last (`claimSocialKeys`). One with no post has
+nowhere to record an ETag, so each signature costs the signer a HEAD on R2. The
+viewer's own photos are signed as their own.
 
 ---
 
@@ -4983,7 +5038,7 @@ nothing", and only then does an empty past day mean "missed".
 
 ### Or the whole month, as pictures
 
-The toggle beside the heading swaps the week strip for a month grid, and it
+The toggle beside the heading swaps the week strip for a month, and it
 **replaces** the screen under it. It is the app's one calendar: meals and
 training on the same days. Workouts used to have a month of their own on the
 Workouts page and on Progress, a second grid of the same days that could say
@@ -4995,15 +5050,74 @@ leaves the calendar and opens that day in the diary, as picking it on the week
 strip would. It used to select the day in place and list its meals and water
 under the grid, a second, smaller copy of the diary on one screen.
 
-**Every cell carries the day's biggest plate**, from `day_plates(from, to)`: the
-photograph where there is one and the drawing where there is not. Biggest rather
-than newest, because a 44pt cell has room for one dish and "what did I eat that
-day" is answered by the nasi lemak rather than by the teh tarik after it.
+**It is a pad of paper whose pages turn** (`features/logging/calendar/`),
+Money2Time's recurring calendar with plates where that has subscriptions, in the
+app's own colours. Money2Time offers several designs; this app has the one. A page
+lifts from its foot, rolls up and goes over what binds it, by the arrows or
+under a finger, left for the next month and right for the one before. The pieces:
 
-It is a separate function from `day_marks` rather than two more columns on it.
+- `FlipCalendar` holds the pages and plays the turn. The sheet that turns is a
+  picture of the real page (`makeImageFromView`), taken once a finger is down on
+  an arrow or pulls the page and never ahead of time, because taking one stops
+  the UI thread for a tenth of a second. Under reduced motion, or when no picture
+  can be had, the month just changes.
+  An arrow tapped while a page turns is a month to go on from where it lands
+  (`step`), so five quick taps are five months.
+- Skia drops what it draws while its view is off the screen and does not draw it
+  later. A turn that ended behind another tab or screen stayed half done over the
+  month on iOS, so the canvas is drawn again when its screen comes back
+  (`redraw`).
+- `pageCurl.ts` is the geometry and the shader. It takes a plain 0 to 1, so a
+  finger, a timed turn and a turn back all play the same motion, and a test holds
+  that it only travels up and never reaches past the room over the binding.
+- Only the shown month is mounted at first; the one before it follows once the
+  stickers have landed, which is also what fetches it.
+- Every page is `PAGE_HEIGHT` tall whatever its month, or a turning sheet would
+  not cover the next one. A month of six weeks shares the same paper.
+
+It was a grid of outlined cells between two arrows, on the grounds that a paging
+grid would fight the screen's vertical scroll. It does not: the pull starts after
+12pt sideways and gives up after 12pt up or down.
+
+**A day is a sticker of its biggest plate**, from `day_plates(from, to)`: the
+photograph where there is one and the drawing where there is not. Biggest rather
+than newest, because a 48pt day has room for one dish and "what did I eat that
+day" is answered by the nasi lemak rather than by the teh tarik after it. It is
+cut out in white; its rim is the verdict, pandan under goal and kaya over, with a
+pale wash of the same colour behind the dish. A past day with nothing on it is a
+date in a dashed ring. Today's date is filled in pandan, its sticker is held down
+with a strip of tape and its weekday's letter is green. Each day leans its own
+way, by its date, so it leans the same every time. Stickers swing up into place as
+the turning page uncovers them.
+
+**The paper is ruled in dots and lies on a pandan board**, with the last sheets of
+the pad showing between. The month's name has a highlighter under it, and where a
+month leaves two or more blank days in a row its corner has a small drawing in
+pencil, one of four by the month (`Doodle`). It is decoration and says nothing, so
+a screen reader never meets it. A turning sheet shows its print faintly through
+the back.
+
+`day_plates` is a separate function from `day_marks` rather than two more columns
+on it.
 The strip asks that one for a week on every swipe and has no use for a picture;
 joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
+
+Everything on a page is drawn with plain views, so that its picture has it. What a
+view cannot draw is a Skia still (`Still`), drawn once and kept: the arrows, the
+dashed ring, which Android draws as a solid square, and the stickers' cut edges and
+rims, which iOS leaves in steps when a bordered view is tilted. The app has no
+`react-native-svg`, and adding it would change the native fingerprint. Each sticker
+is flattened to one layer on iOS (`shouldRasterizeIOS`): left as three, a month of
+them cost a turn a quarter of its frames on the simulator. The rings are one
+picture in the turn's canvas for the same reason.
+
+**Every JS runtime numbers its Skia canvases from a random start**
+(`lib/skia-view-ids.ts`, imported first in the root layout). Skia's native side
+outlives a reload and drops what is drawn for a number it has retired, while its JS
+counts from 1000 again. After the restart that applies an over-the-air update the
+first canvases stayed blank, so the pad had no rings and no curl. A cold start
+never shows it: test Skia drawing after a reload as well.
 
 **The two streaks ride in the title row while the month is open**
 (`CalendarStreaks`), as one white pill where the day view has its food streak
@@ -5020,10 +5134,10 @@ a zero while its request is out, and each shows a lone `—` when it is held
 offline with nothing cached. The week streak is the server's, so a workout
 still in the outbox has its badge on the grid before it moves the pill.
 
-**A trained day carries a dumbbell badge** on its plate's lower corner, from
+**A trained day carries a dumbbell badge** on its sticker's top left corner, clear
+of the date of the sticker beside it, from
 `useWorkoutDates` plus the workouts still in this phone's outbox, so one
-finished offline is on its day before it syncs. On the plate rather than beside
-the date, where a two-digit day ran into it on a 50pt cell. A cell filled with
+finished offline is on its day before it syncs. A cell filled with
 its verdict, with a dumbbell under the plate, was tried and dropped in favour of
 this one, and so was a green dumbbell: the yellow one is the app's drawing for
 a workout everywhere else. A day's button says "workout logged" after its
@@ -5031,20 +5145,18 @@ verdict. The day a badge opens lists the same workouts, queued ones included
 (`useDayWorkouts`), tagged "Waiting to sync"; a tap on one offers to send it
 again or drop it, the sheet the Workouts history uses (`useQueuedWorkoutSheet`).
 
-**Under the grid, one flat strip counts the month** in four columns, which are
-the key as well: days under goal, over it and not logged, each count beside a
-cell outline in miniature, then workouts beside the dumbbell (every workout, so
-two on one day are two). A key that only decoded the colours wrapped into two
-ragged lines beside the add button and said nothing a reader wanted; counts are
-worth reading, and they explain the outlines on the way. It is the track's grey
-with no slab, a caption to the grid: a raised white card beside the raised add
-button read as a second control. The counts come from the same `markFor` the
-cells are drawn with, so they cannot disagree with the grid, and they wait for
-both halves to answer, for the reason the verdicts wait; a workout read held
-offline or failed leaves only its own column blank. The strip stops short
-of the add button's column: a month short enough not to scroll leaves the page
-at rest with the button over the strip's last count, and that is the screen as
-first seen.
+**Under the pad, one flat strip counts the month** in four columns, which are
+the key as well: days under goal, over it and not logged, each count beside its
+mark in miniature, then workouts beside the dumbbell (every workout, so two on
+one day are two). A key that only decoded the colours wrapped into two ragged
+lines beside the add button and said nothing a reader wanted; counts are worth
+reading, and they explain the rims on the way. It is the track's grey with no
+slab, a caption to the pad: a raised white card beside the raised add button read
+as a second control. The counts come from the same `useMonthDays` the pages draw,
+so they cannot disagree with them, and they wait for both halves to answer, for
+the reason the verdicts wait; a workout read held offline or failed leaves only
+its own column blank. The strip stops short of the add button's column, where the
+button floats over it at rest.
 
 **It reaches back a year, as the strip and the diary do**, so trained days
 older than that are no longer on any month: the Workouts page's own calendar
@@ -5052,14 +5164,11 @@ paged back without limit. Taking this one further would mean taking the day
 view further too, since a tap opens the day. Older training is in History and
 in Progress's all-time totals.
 
-Arrows rather than a pager: twelve taps reaches a year where the strip needs
-fifty-two swipes, and a paging grid a screen tall would fight the vertical
-scroll of the screen. The month title wraps between the arrows and the legend
-wraps onto extra rows in a long translation. The date cells' buttons announce
-full translated dates and verdicts.
+The days' buttons announce full translated dates and verdicts, and a page turned
+away from is hidden from a screen reader.
 
 The view mode is not persisted. The diary is the screen this app opens on, and a
-launch landing on a month grid because of a tap three days ago would be the app
+launch landing on a month because of a tap three days ago would be the app
 having changed its mind about what it is.
 
 ---
@@ -6330,7 +6439,10 @@ targets and the charts. `invalidateAfterSync` is the list:
 | --- | --- |
 | days and hours | the day's movement, the week strip's dots |
 | workouts | the session lists, the group boards |
-| weigh-ins | the weigh-ins, the targets, the charts, the dots |
+| weigh-ins | the weigh-ins, the targets, the charts, the dots, the gym workouts |
+
+The dates of the window are in the first fingerprint only. In the other two they
+made the first pass of every day a new weigh-in, with nothing new read.
 
 **A workout's id is the store's, and some apps change it.** Garmin Connect
 deletes and re-saves each of its workouts in Apple Health on later syncs, under a
@@ -6379,6 +6491,11 @@ wrote the old account's weigh-ins into the new one. The app sends `p_user_id`,
 and a mismatch is refused with "Health account changed", as the hourly replace
 and the workout reconcile already were. It defaults to the caller, so a binary
 that does not send it writes as before.
+
+The screens are told as soon as the readings are stored, before the connection
+row is written. Told after it, Today waited one more round trip for new steps,
+and a failure of that last write lost the refresh: the reading was already
+remembered, so the next pass called it unchanged.
 
 The diary is on none of them: a day's meals and water are not the health
 store's, though every pass used to refetch them. The connection row, whose
@@ -7888,8 +8005,8 @@ so on iPhone Duo it opens the pane beside the plans. The figures and quotes
 are in `reviews.ts`: the quotes stay in English in every language, since a
 review is quoted as it was written, and the website and the App Studio's brand
 panel show the same two figures, so the three change together. The laurel is
-the website's, rasterised to `assets/paywall/laurel.png` and tinted, because
-the app has no SVG renderer.
+rasterised to `assets/paywall/laurel.png` and tinted, because the app has no SVG
+renderer.
 
 **The reminder is a promise, so the app keeps it.** `useTrialReminderSync`
 (mounted with the tabs) books one local notification, `trial-reminder`, from the
@@ -9250,8 +9367,8 @@ names require a platform or `$lib` filter in mobile reports.
 | --- | --- | --- | --- |
 | Public page entry/client path change; explicitly managed page view | `$pageview`: query-free `$current_url`, `path`, `page_type` | `page_view`: `content_group`, query-free `page_location`, `page_title`, safe `page_referrer` | `src/components/analytics.tsx` |
 | Region selection changes | `Region Changed`: `from`, `to`, `fromLocalisedPage` | `ricecal_region_changed`: `region_from`, `region_to`, `from_localised_page` (`yes`/`no`) | `src/components/region-picker.tsx` |
-| Search answer/error settles, not each keystroke or aborted request | `Food Searched`: `query`, `results`, `failed`, `source` | `ricecal_food_searched`: `query_length` (Unicode code points), `results`, `search_failed` (`yes`/`no`), `source`; no query text | `src/components/home/food-search.tsx` |
-| Search/seeded result is chosen | `Search Result Clicked`: `query`, `rank`, `results`, `seeded`, `slug`, `source` | `ricecal_food_picked`: public `content_id`, `content_type: food`, `position`, `results`, `source`; no query text or separate seeded boolean | `src/components/home/food-search.tsx` |
+| Search answer/error settles, not each keystroke or aborted request | `Food Searched`: `query`, `results`, `failed`, `source` | `ricecal_food_searched`: `query_length` (Unicode code points), `results`, `search_failed` (`yes`/`no`), `source`; no query text | `src/lib/use-food-search.ts` |
+| Search/seeded result is chosen | `Search Result Clicked`: `query`, `rank`, `results`, `seeded`, `slug`, `source` | `ricecal_food_picked`: public `content_id`, `content_type: food`, `position`, `results`, `source`; no query text or separate seeded boolean | `src/lib/use-food-search.ts` |
 | Download/store call to action is pressed, before navigation | `App Download Clicked`: `placement`, `target`, `live`, optional `plan` | `ricecal_app_download_clicked`: `placement`, `target`, `link_live` (`yes`/`no`), optional `plan`; configured website key event | `src/components/download-link.tsx`, `src/components/store-buttons.tsx` |
 | Valid contact form requests a mail handoff | `Contact Submitted`: `topic` only | `ricecal_contact_submitted`: `topic` only; no name, address or message | `src/app/contact/contact-form.tsx` |
 <!-- analytics-website-events:end -->
@@ -9408,7 +9525,7 @@ is recording.
 | --- | --- | --- |
 | Uncaught JavaScript errors and unhandled rejections | `errorTracking.autocapture` in `posthog.ts` | Fatal errors are handed to the native SDK, which persists them before the process dies |
 | Native crashes | `nativeCrashes` (iOS signals and Mach exceptions; Android Java/Kotlin), `androidNdkCrashes` | Through `@posthog/react-native-plugin`, reported on the next launch. These reports carry no `app_variant` (the native layer sends them before JavaScript registers it), so tell an internal build's native crash apart by `$app_version` and `$app_build` |
-| Caught errors | `reportError(error, context)` from `src/lib/errors.ts` | Analytics provider failures (`analytics_provider`, `analytics_operation`); a health sync's workout reconcile refused by the server (`scope: health_reconcile`, `provider`), which leaves that pass's duplicates in place, except a token that expired on the way (401 "JWT expired"), a request sent with no signed-in token (401 `42501`) or one sent for an account the phone has since left (403 `42501` "Health account changed"); announcement seen-marks (`scope: announcement_seen`, `id`), except a request that never arrived (`neverArrived`: no code and a message that starts with the fetch's "fetch failed"); an update check, download or stage that failed (`scope: ota`), at most one a launch and never for a network that is down (`src/lib/ota.ts`); context is short scalars only |
+| Caught errors | `reportError(error, context)` from `src/lib/errors.ts` | Analytics provider failures (`analytics_provider`, `analytics_operation`); a health sync's workout reconcile refused by the server (`scope: health_reconcile`, `provider`), which leaves that pass's duplicates in place, except a token that expired on the way (401 "JWT expired"), a request sent with no signed-in token (401 `42501`) or one sent for an account the phone has since left (403 `42501` "Health account changed"); announcement seen-marks (`scope: announcement_seen`, `id`), except a request that never arrived (`neverArrived`: no code and a message that starts with the fetch's "fetch failed"); an update check, download or stage that failed (`scope: ota`, and for a failed native download or install HotUpdater's own codes: `ota_stage`, `ota_reason`, `ota_resource`, `ota_transport`, `ota_http_status`), at most one a launch, never for a check that finds the network down, and for a download that lost its connection only when its retry fails too (`src/lib/ota.ts`); context is short scalars only |
 | Warnings | `reportMessage(text)` | The captcha diagnostics in `features/auth/turnstile.tsx`, sent with `$exception_level: warning`; `[ota] an update crashed at launch and was rolled back` (`scope: ota`, `ota_failed_bundle`, `ota_restored_bundle`), once on the launch after HotUpdater put the previous bundle back |
 | A host that stays silent while the phone says it is online | `reportNetworkFailure` in `src/lib/network.ts`, called from the Supabase client's `guardedFetch` | Warning `[network] could not reach <host>`, filed when a request sent after a lost one is lost too, with no answer from that host in between (`noteResponse`) and within five minutes. Once per host per launch, never while offline. Context: `network_path` (first three segments, no query string), `network_reason` (the platform's own text from the error Expo's `fetch` threw, native frame removed), `network_type`, `network_reachable`, `network_down_ms` (since the first lost request) |
 | Edge functions | Their own logs | The functions are not instrumented for errors; their model calls are, as AI events |
@@ -10697,7 +10814,8 @@ and an RSC file in the Worker version's Static Assets, under
   redirects and headers apply to cached pages as much as rendered ones. The
   excluded paths come straight from Static Assets with `public/_headers`
   applied, which gives the hashed build output and the fonts a year-long
-  immutable cache.
+  immutable cache, and the pictures of the food, whose names do not change when
+  they are taken again, a day.
 
 **Deploy size bounds the baked dish count.** Each prerendered page is two asset
 files; the build makes about 6,700 files, ~600 MB. A Worker version holds at
@@ -10745,11 +10863,11 @@ reads D1 through it and it is the simplest way to set a secret.
   Images binding.
 - **Logs.** `observability` is on, so the Worker's request logs and errors are
   in the dashboard under Workers & Pages → `ricecal-web` → Observability.
-- **Fonts are checked in.** Baloo 2 and Nunito live in `public/fonts/` with their
-  SIL Open Font Licenses; the OG card's TTF copies are in `src/app/fonts/`. `src/app/fonts.css` holds the WOFF2 subsets and
-  fallback metrics, and the root layout preloads the two Latin files. Neither
-  the build nor a browser fetches fonts from Google, so a font CDN cannot fail
-  a release.
+- **Fonts are checked in.** They live in `public/fonts/` with their SIL Open Font
+  Licenses; the OG card's TTF copies are in `src/app/fonts/`. `src/app/fonts.css`
+  holds the WOFF2 subsets and fallback metrics, and the root layout preloads the
+  one the site is set in. Neither the build nor a browser fetches fonts from
+  Google, so a font CDN cannot fail a release.
 
 The `typecheck` script runs `vinext typegen` and `cf workers types` first. The
 first writes the route types `next-env.d.ts` imports, which otherwise exist only
@@ -10759,26 +10877,30 @@ second writes the binding and runtime types to `.cloudflare/types`. Nothing in
 
 #### The fonts
 
-The WOFF2 files in `public/fonts/` are the unmodified files emitted by the successful local Next.js
-16.3.1 build of the review release on 2 October 2026. Keeping these exact files
-preserves the existing glyphs while removing the Google-font loader that failed
-in Cloudflare's production build.
+One family sets the site and two more set the phone screens. All are SIL Open
+Font License 1.1, and `src/app/fonts.css` says which file answers for which
+letters.
 
-- Baloo 2: [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/baloo2),
-  copyright 2019 The Baloo 2 Project Authors. License: `public/fonts/baloo2-OFL.txt`.
-- Nunito: [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/nunito),
-  copyright 2014 The Nunito Project Authors. License: `public/fonts/nunito-OFL.txt`.
+| Family | Sets | Files, copyright and license |
+|---|---|---|
+| Hanken Grotesk | The site: headlines, numbers, text and dish names | `hanken-grotesk-*`, 2021 The Hanken Grotesk Project Authors, `hanken-grotesk-OFL.txt` |
+| Baloo 2 | The RiceCal wordmark, and the phones' headings | `baloo-2-*`, 2019 The Baloo 2 Project Authors, `baloo2-OFL.txt` |
+| Nunito | The phones' text | `nunito-*`, 2014 The Nunito Project Authors, `nunito-OFL.txt` |
 
-Both use the SIL Open Font License 1.1. The filename suffix is the content
-fingerprint from Next's original output; retain it when replacing files so a
-changed font gets a new URL.
-
-`src/app/fonts.css` defines their Unicode subsets and the existing Arial
-fallback metrics. The root layout preloads only Latin, as the Google-font
-configuration did. Baloo 2 covers Devanagari, Vietnamese, Latin extended and
-Latin; Nunito covers Cyrillic extended, Cyrillic, Vietnamese, Latin extended
-and Latin. The files are variable fonts; the CSS exposes the site's existing
-600–800 display and 400–800 body weight ranges.
+- **Hanken Grotesk because it stays out of the way of the food.** It is quiet at
+  70px and clear at 15px, and it has the Vietnamese letters, so "Phở Bò Tái" is
+  set in one font rather than half in Arial.
+- **How its files were cut.** From the font on Google Fonts with `fonttools`:
+  subset to the same Latin, Latin extended and Vietnamese ranges as the other
+  two, hinting dropped, and its weight limited to 400–700. The OG card's
+  `hanken-grotesk-500.ttf` is one weight and only the letters the card draws.
+- Baloo 2 and Nunito are the unmodified files Next.js 16.3.1 emitted on 2 October
+  2026. Nothing preloads them, and Nunito is not fetched until the phones are
+  near, because they are not laid out before then (`content-visibility` on
+  `.phone` in `globals.css`).
+- The filename suffix is a fingerprint of the content. A changed font needs a new
+  one, because these are cached for a year, and `fonts.css` and the preload in
+  `layout.tsx` name it.
 
 #### vinext, not Next.js
 
@@ -10872,52 +10994,118 @@ are generated from `src/app`, per request.
 
 ### Where the design comes from
 
-The home page is a port of **`RiceCal Landing Page.dc.html`** in the RiceCal
-Design System. Section order, copy, type scale, colours and the illustrative
-cards all come from that document; the tokens in `src/app/globals.css` come
-from *RiceCal Foundations* and the light-to-dark map in the design system's own
-`CLAUDE.md`. If the design changes, re-read it and change this, rather than
-improvising on top.
+The site makes one claim, that RiceCal already knows this food, so it opens on a
+table laid with a country's dishes, each with its calories, and a search of the
+real catalogue in the middle of it. Everything after that is the app, in plain
+words.
 
-Two rules from that document are load-bearing and easy to break by accident:
+The rules that keep it that way:
 
-- **Two backgrounds only** per mode, canvas and surface. Colour is for state and
-  data, never decoration.
-- **Cards lose their slab in dark mode** and take a line instead. Buttons keep
-  theirs. That is why `--card-slab` and `--card-border` are variables rather
-  than utility classes.
+- **The page is a table, seen from above.** `.table-top` in
+  `src/app/globals.css` is one end of it, `.table-end` the other, and everything
+  between them stands on it. The floor shows only past the ends: under the
+  header, and under the footer.
+- **The food is the only colour on it.** The rest is greys: `--page` is the
+  table, `--floor` what it stands on, `--panel` a card or a field laid on it.
+  `--accent` is for a tick, a saving and the focus ring. `--carbs`, `--protein`
+  and `--fat` appear only beside their names and in the ring round a dish.
+- **Every dish is seen from straight above, in one light, near its real size.**
+  Every picture fills its frame alike, so beside others a dish is drawn at
+  `scaleOf` its own: a glass of tea is not as wide as a plate of rice.
+- **Nothing is cut.** Nothing may crop a picture, because the frame outside the
+  crockery is its shadow. No dish is cut by the side of the screen. No food is
+  cut by its plate (*The food*, below). A long name takes a second line rather
+  than an ellipsis.
+- **Quiet type.** One family; 450 for text, 500 for a heading or a large number,
+  550 to 600 for a name. Space and hairlines separate things. A box is for what
+  is laid on the table: the prices, the search and its answers.
+- **Motion is the table's, and it answers somebody.** It turns by hand, with the
+  focus, or to bring round what a search found, and food on the plate grows with
+  its portion. It also comes to rest once as a page opens, and at the far end as
+  that is scrolled to. No carousels, marquees or counters, nothing is hidden
+  until it is scrolled to, and `prefers-reduced-motion` turns all of it off.
+- **Say the thing.** A heading names what is under it ("Pricing", "Page not
+  found"). No slogans, puns or jokes, and no sentence that would fit any other
+  app.
+- **Two sets of tokens, never mixed.** The first in `src/app/globals.css` is the
+  site's. The second is the app's own (`--canvas`, `--surface`, `--pandan`, with
+  Baloo 2 and Nunito) and draws the phone screens and nothing else, so a phone
+  looks like the app rather than like the page round it.
 
-The phone screens in the feature tour (`src/components/home/screens.tsx`, drawn
-with the furniture in `phone.tsx`) are HTML rather than pictures, so they stay
-sharp, follow the theme, show the reader's own country's food, and cost nothing
-to correct when a screen changes.
+`RoundTable` (`src/components/home/round-table.tsx`) is the table's dishes. Where
+one stands is worked out in CSS from `--at` and `--turn`, both counted in dishes,
+so the component only ever says which one is in front. Three can be seen on a
+phone and five on anything wider. How far apart they stand (`--reach`) follows
+from where the outermost has to be to stay whole, and below 1024 px the ones
+beside the front are smaller and have no names. While the table turns, one that
+goes round moves down the side and not past it, and fades there. A browser from
+before 2023 cannot do that sum and shows the one in front alone (the
+`@supports not` rules in `globals.css`).
 
-#### Deliberate departures from the comp
+Until somebody touches it, only the dishes that can be seen are there to be
+fetched, and its links do not prefetch their pages. A search lays it again with
+what was found, and the same answers are listed under the box, which is the copy
+a screen reader hears.
 
-- **The hero's right half is a live search box**, not a phone. The comp draws a
-  Today screen; a picture of the app only repeats the claim the paragraph
-  beside it makes, and `FoodSearch` lets a reader check it in one keystroke.
-- **Pro is one card with a billing-period picker**, not three cards. Monthly,
-  yearly and lifetime are one product at three prices, and its button says "Get
-  RiceCal Pro". Monthly and yearly are billed from purchase; lifetime is a
-  one-off purchase.
-- **The footer carries Privacy, Terms, Data deletion and Support.** The comp has
-  Privacy, Support and Food database. Apple and Google want the legal pages
-  reachable from every page.
-- **Dark mode exists.** The comp is light only. The tokens carry the design
-  system's own dark values, and the weekly-review section stays inverted in
-  both schemes because the inversion is the point.
-- **The home page copy is pan-Asian, not Malaysian.** The comp's headline and
-  body name mamak, kopitiam and nasi lemak. One home page serves the whole
-  region, so it names the region's food and leaves each market's own words
-  to that market's page — and to the dish marquee, which localises itself.
+"Every item on the plate, counted" (`src/components/home/plate-log.tsx`) is the
+one part of the app a sentence cannot show, so it works: put something on the
+plate, take half a scoop off, and the picture and the total follow. The plate and
+each thing on it are separate pictures in one frame, laid over each other. Its
+rows are the catalogue's, by slug, and a slug the catalogue drops fails the build.
+
+`DishList` is the table every list of dishes is, and `MacroRing` draws where a
+dish's calories come from round its picture, on its own page.
+
+The phone screens (`src/components/home/screens.tsx`, drawn with the furniture in
+`phone.tsx`) are HTML rather than pictures, so they stay sharp, follow the colour
+scheme, show the reader's own country's food, and cost nothing to correct when a
+screen changes. From 1280 px all five are in view, in a row. Redraw them when the
+app's tabs or its log sheet change: they are a claim about what the reader is
+about to install.
+
+#### The food
+
+The site takes its own pictures, in Blender. `apps/web/scripts/dishes` holds a
+studio (`kit.py`), crockery and food to put in it (`food.py`) and a book of
+recipes (`recipes.py`): a plate of pad thai is noodles, two prawns, bean sprouts,
+peanuts and a wedge of lime. `render.py` photographs them, all from straight above
+in the light of one window, and says at the top how it is run. It writes three
+sizes of each to `public/dishes`, the plate on the home page a layer at a time
+(`public/dishes/plate`), the share card's dish (`src/app/og-dish.jpg`), and the
+list of them with how many centimetres wide each is (`src/lib/pictures.ts`). The
+same recipe always gives the same picture. All of it is committed: change a recipe
+and take the picture again rather than editing one. Run no more than two at once,
+because three run a Mac mini out of GPU memory.
+
+A recipe is written as if a plate were flat. It is not, and it would come up
+through an egg at its edge and hide it, so before a picture is taken `settle`
+raises everything on the slope by as much as the plate has risen there. What lies
+on other food goes inside `over`, which does the same with a height it is given
+(an egg on a mound of rice), or inside `atop`, which finds the height itself
+(leaves on pieces of chicken). `apart` and `off` keep solid things from running
+through each other. Look at a new picture at full size for a straight or a torn
+edge where there should be a whole one.
+
+They are not the app's icons because those are 192 px, and enlarged to half a
+screen they are soft. The phone screens keep the icons: they are pictures of the
+app.
+
+`src/lib/plates.ts` decides which picture a dish gets: by slug for every dish a
+country page shows, then by the app's icon, then a plate of home cooking. **It
+changes the picture and never the number.** `scripts/catalogue.mjs` does not know
+about it, so after regenerating the catalogue, look at any dish that is new to a
+country's page.
+
+`DishPhoto` (`src/components/dish-photo.tsx`) writes the `srcset`, since
+`next/image` has no optimizer to write one for. It puts a `priority` picture in a
+`picture` element, because React preloads any other eager one in a page that is
+only being prefetched.
 
 #### Store reviews
 
-`src/components/home/reviews.tsx` draws the Money2Time-style laurel badges and
-review wall before "Counted across Asia" on `/` and every `/{code}`. The cards
-use RiceCal's existing surface, type and dark-mode tokens. The header links to
-`/#reviews`.
+`src/components/home/reviews.tsx` sets them as plain text before "Counted across
+Asia" on `/` and every `/{code}`, two to a row, and in one row to scroll on a
+phone. The header links to `/#reviews`.
 
 The eight selected reviews in `reviews-data.ts` were read on 27 November 2026:
 the App Store's through App Store Connect (`asc reviews list --app
@@ -10927,10 +11115,10 @@ last week's reviews). Bodies are the reviewers' own words with light
 punctuation and grammar edits and emoji dropped; the cards carry no excerpt
 label. App Store titles keep their original wording with capitalisation
 tidied; Play reviews have no title. Reviewer names, individual stars and dates
-(the review's UTC day) are preserved. An App Store card links to its source
-storefront and shows that country's flag; a Play card links to the Play
-listing. The store's review IDs stay in the data for checking the originals.
-The reviews are baked in, so a visit makes no new request to either store.
+(the review's UTC day) are preserved. An App Store review links to its source
+storefront and names that country; a Play review links to the Play listing. The
+store's review IDs stay in the data for checking the originals. The reviews are
+baked in, so a visit makes no new request to either store.
 
 The **5K users** figure and **4.8 rating** were supplied by the owner on the
 same date. The 4.8 is the Google Play listing's rating that day; the App Store's
@@ -10951,7 +11139,7 @@ give you):
 |---|---|---|
 | answers | what is this app | what does this dish cost me |
 | H1 | `country.title` | "{adjective} dishes and their calories" |
-| body | `country.intro`, the places-to-eat chips | the dish table, `dishNote`, the FAQ |
+| body | `country.intro`, the places to eat (`contexts`) under "Wherever you eat" | the dish table, `dishNote`, the FAQ |
 | linked from | the footer picker, hreflang | "Counted across Asia" on every home page |
 
 The rules that shaped it:
@@ -11012,9 +11200,9 @@ not hand-edit either file.
 The site shows the catalogue in three places, and only one of them talks to the
 network:
 
-- **The dish tables and the seeded search rows** come from `src/lib/catalogue.ts`,
-  baked in at build time, so landing on a page costs no query. D1 bills rows
-  read and one search reads about 1,500 of them.
+- **The country pages' lists, and the dishes the home page's table opens with,**
+  come from `src/lib/catalogue.ts`, baked in at build time, so landing on a page
+  costs no query. D1 bills rows read and one search reads about 1,500 of them.
 - **The dish pages** at `/food/{slug}` are 52,000 pages. About 3,100 are
   built from `src/lib/catalogue-static.ts` and stay cached for the build's life.
   The rest render per request; `src/lib/food.ts` caches their catalogue response
@@ -11022,8 +11210,11 @@ network:
   from the catalogue's per-IP cap. A missing dish returns `null` and 404s, but
   an unreachable catalogue throws and 500s — a 404 would tell Google to drop a
   page that is really there.
-- **The hero search box** queries the Worker live, debounced, once somebody
-  types. It is the one claim on the site a reader can check rather than take.
+- **The home page's search** queries the Worker live, debounced, once
+  somebody types (`src/lib/use-food-search.ts`). It is the one claim on the site a
+  reader can check rather than take. The browser owns the text in the box, not
+  React: a controlled input empties itself when the scripts arrive, and on a slow
+  phone somebody has already typed by then.
 
 Every dish page links on to eight others in its own `place`, as successors in a
 ring rather than as "most popular": that way every dish is linked to and a
@@ -11057,9 +11248,8 @@ answers the question "which country", and there are exactly two answers, in
 `src/lib/use-region.tsx`:
 
 - **The URL, on `/my` and the rest.** `RegionLock` is context, not a
-  client-side swap, so `/my` is *prerendered* with Malaysian food in its HTML —
-  the marquee, the search query, both log rows, the scan card, the describe
-  card and all three of the foods somebody wrote. A crawler is served the page a reader in Kuala
+  client-side swap, so `/my` is *prerendered* with Malaysian food in its HTML:
+  the dishes on the table, all five phones and the prices. A crawler is served the page a reader in Kuala
   Lumpur is served, which is the only thing that makes the URL worth having.
 - **The browser, on `/`.** `useSyncExternalStore` over `localStorage` plus the
   time zone, with the server snapshot fixed at `asia` — so the HTML served from
@@ -11079,17 +11269,16 @@ Around that:
 - **The picker shows `useRegion`'s answer**, which means the URL on a page that
   has a country in it and the reader's own choice everywhere else, so the
   control never disagrees with the page around it.
-- **Nine dishes have their own render** in `/public/dishes`; the rest borrow the
-  closest one through the stand-ins in `src/lib/dish-icons.ts`, which are named
-  for what they look like rather than what they are. At 26px an icon is a shape
-  and a colour. Drop a new render in and repoint the entry.
-- **Chip names are the short spoken forms**, not the catalogue rows in
-  `catalogue.ts` — "Ramen", not "Hakata Tonkotsu Ramen".
-- **The marquee carries no label above it.** The dishes name the region on
-  their own; the places people eat are still listed, as chips, in the
-  localised hero from that country's `contexts` in `src/lib/countries.ts`.
+- **`/` opens with nasi lemak in front**, not its first dish: it is the picture
+  the whole site is judged by, so it is chosen (`OPENS_ON` in `food-search.tsx`).
+  Every country opens on its own first dish.
+- **The phones use the small icons** in `src/lib/dish-icons.ts`, named for what
+  they look like rather than what they are. At 26px an icon is a shape and a
+  colour, so a bowl of laksa can stand in for a bowl of phở. The table cannot
+  borrow like that; see *The food*. What a phone draws is a WebP copy in
+  `public/dishes/phone`, sized for a 3x screen by `scripts/phone-icons.mjs`.
 
-The five phone screens in the feature tour follow the same region, from
+The five phone screens follow the same region, from
 `src/lib/region-preview.ts`. Being HTML rather than screenshots is what makes
 that possible — a picture of the app logging nasi lemak would have to be reshot
 fifteen times. Two rules there:
@@ -11904,18 +12093,19 @@ it so test traffic never reaches PostHog and GA4 as production.
 
 ### What a merge to main deploys
 
-Every push to `main` builds and uploads both mobile apps. The paths below determine which other jobs run.
+The paths a push to `main` changes decide what it deploys. Only one that changes the app builds and uploads both mobile apps.
 
 | Path changed | What runs | Where it is described |
 |---|---|---|
-| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then an update to `beta` (TestFlight) and, an hour later, `production`. | [Over-the-air updates](#over-the-air-updates) |
-| `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function | this section |
+| `apps/mobile`, `apps/supabase/functions/_shared`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, both store builds, and an update to `beta` (TestFlight) and, an hour later, `production`. | [Over-the-air updates](#over-the-air-updates) |
+| `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function. Outside `functions/_shared`, no store build and no update | this section |
 | `apps/cloudflare/**` | `cloudflare.yml`: D1 schema, then the Workers | [The food catalogue](#the-food-catalogue) |
 | `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web` | [The website, Deployment](#the-website) |
 | `apps/app-studio/**` | `app-studio.yml` (**App Studio**) tests and builds it; nothing deploys | [The App Studio](#the-app-studio) |
 
-Pull requests run the same split. **CI / CD** (`deploy.yml`) runs its Test job
-(`pnpm check`, which covers every package, the website and the studio included)
+Pull requests run the same split. **CI / CD** (`deploy.yml`) runs `pnpm check`,
+which covers every package, the website and the studio included, as three jobs
+side by side: Test, and App tests (the app's jest, in two halves);
 and, beside it, its Bundle job (the app's JavaScript through Metro for both
 platforms) unless the PR touches only `apps/web` or `apps/app-studio`. **Web**,
 **App Studio** and **Cloudflare** run when their own folder changes. No check is
@@ -11937,13 +12127,13 @@ every store install an hour later, so merging stays the person's decision too.
 
 ### What a merge ships
 
-Every push to `main` builds both platforms. App changes also follow the independent update process below.
+Every push to `main` that changes the app builds both platforms and follows the independent update process below. Any other push does neither: its store build would be the same app under a new build number.
 
 | When | What ships | Who it reaches |
 |---|---|---|
 | A merge to `main` that changes the app | An update on the `beta` channel, minutes after the merge (**Beta · Update**) | TestFlight installs |
 | An hour later | The same bundle, promoted to `production` at 100% (**Beta · Soak an hour**, then **Production · Promote**) | Every App Store and Play install |
-| Every push to `main` | Upload iOS to TestFlight and Android to Google Play production review | TestFlight testers and Play reviewers |
+| A push to `main` that changes the app | Upload iOS to TestFlight and Android to Google Play production review | TestFlight testers and Play reviewers |
 | `deploy.yml` with profile `production` | Build the selected platforms | Same |
 
 ```bash
@@ -11952,9 +12142,18 @@ gh workflow run deploy.yml -f profile=ota                          # send main a
 ```
 
 "Changes the app" means anything but `apps/cloudflare`, `apps/web`,
-`apps/app-studio`, Markdown, and the repository's tooling (`.github`,
-`.githooks`, `.agents`, `.claude`, `.codex` and `scripts`): `NON_APP_PATHS`
-in `deploy.yml`, which `plan` checks against the push's own diff.
+`apps/app-studio`, Markdown, the repository's tooling (`.github`,
+`.githooks`, `.agents`, `.claude`, `.codex` and `scripts`), and what is under
+`apps/supabase` but not in `functions/_shared`: `NON_APP_PATHS` in `deploy.yml`,
+which `.github/scripts/push-changes-app.sh` checks against the push's own diff.
+A diff it cannot read counts as an app change. `functions/_shared` stays an app
+change because the app bundles its ingredient icon matcher from there
+(`src/lib/ingredient-icon.ts`), and a repo rule fails when the app imports
+anything `NON_APP_PATHS` lists. An app change that needs a migration still waits
+for it: **Beta · Update** and the store build both wait for the backend (below).
+
+If a store build fails, a later docs or database merge does not build it again:
+re-run the failed job, or dispatch `production`.
 
 **A merge:**
 
@@ -12026,7 +12225,7 @@ anything but one build or none, fails the run; it never reads as "not found".
 Before it, Plan waits for the newest D1 schema change to have migrated (the
 same `cloudflare.yml` run), because HotUpdater refuses to read an older schema.
 
-**Store builds** queue per platform on every push to `main`, even when no OTA is possible. A manual `production` run can select one platform or both. Checks and backend deployment must pass before upload. Set the release version manually in `apps/mobile/version.json` before a new release. EAS increments only the internal iOS build number and Android version code. Keep the version out of `app.json` so it stays outside the native fingerprint.
+**Store builds** queue per platform on every push to `main` that changes the app, even when no OTA is possible. A manual `production` run can select one platform or both. Checks and backend deployment must pass before upload. Set the release version manually in `apps/mobile/version.json` before a new release. EAS increments only the internal iOS build number and Android version code. Keep the version out of `app.json` so it stays outside the native fingerprint.
 
 Create the iOS release in App Store Connect. Android goes to Google Play's production track for review (`releaseStatus: completed`). Keep managed publishing enabled in Play Console to hold approved changes until you click Publish.
 
@@ -12205,7 +12404,7 @@ A deploy lists R2's shared assets once and reuses exact content hashes. A
 missing entry or failed listing falls back to checking the object directly.
 The index dies with the deploy. Never run a local upload during pruning.
 
-`ota-storage.yml` runs Thursdays at 03:17 Kuala Lumpur time. A manual run
+`ota-storage.yml` runs daily at 03:17 Kuala Lumpur time. A manual run
 on main only previews every step. The schedule does the following.
 
 1. Retire beta and production OTAs unchanged for 30 days only when five
@@ -12238,14 +12437,14 @@ the registered builds, which all stay.
 `ota-native-builds.mjs` keeps this in step without anyone running it:
 
 - **Marking.** Right before each OTA deploy, after each registration and
-  weekly, it marks the build most production installs ran in the last 14
+  daily, it marks the build most production installs ran in the last 14
   days, by each install's latest update report, once at least 10 did (testers
   and Play's test devices stay below that). That is the build the App Store or
   Play sells, so patches fit the phones that have it. When a new store release
   has more installs than the old one, it takes the mark; on a tie, the newer
   build does. `npx hot-updater native-build mark <id>` picks a build by hand only
   until the next run, which marks the most installed build again.
-- **Binaries.** After each registration and weekly, it deletes every binary
+- **Binaries.** After each registration and daily, it deletes every binary
   under `native-builds/` except a sandbox build's, and one no build points at
   once it is a day old. Every registered build and its JS bundle stay, so a
   build released weeks after its upload can still be marked and patched from.
@@ -12253,7 +12452,7 @@ the registered builds, which all stay.
   and the download URL `native-build find --json` prints for it returns 404.
 
 Either step stops at the first unexpected row or object, and a failure only
-warns, in the deploy, in `register` and in the weekly job, which then still
+warns, in the deploy, in `register` and in the daily job, which then still
 prunes: a deploy then patches from the build marked before, or the newest.
 Money2Time runs the same script.
 
@@ -12420,14 +12619,17 @@ Every cache is named after what it depends on, and a cache is written once
 under a name and never rewritten. Both halves have gone wrong here: a cache
 named after files that do not exist is one name for ever (the Gradle cache was
 saved once and restored unchanged for three months), and two jobs sharing a
-name share whichever of them saved first.
+name share whichever of them saved first. A name that leaves something out fails
+as quietly: babel-jest puts the Node version in every entry's own key and the
+jest cache's name did not have it, so from a runner update on 17 December 2026
+until 25 December every run restored a cache it could not use.
 
 | Cache | Named after | Used by |
 |---|---|---|
-| pnpm store, whole workspace | the lockfile and `pnpm-workspace.yaml` | `deploy.yml` |
+| pnpm store, whole workspace | the lockfile and `pnpm-workspace.yaml` | `deploy.yml`, except App tests, which download only the app's packages: faster than restoring this |
 | pnpm store, one package | the lockfile and that package's `package.json` | `web.yml`, `app-studio.yml`, `cloudflare.yml` |
 | Turbo task results (`.turbo/cache`) | the Node version and the commit, falling back to the newest earlier commit | Test |
-| jest transforms (`apps/mobile/node_modules/.cache/jest`) | the lockfile | Test |
+| jest transforms (`apps/mobile/node_modules/.cache/jest`) | the Node version, the lockfile and the half | App tests |
 | Metro transforms (`apps/mobile/node_modules/.cache/metro`) | the lockfile | Bundle |
 | EAS CLI | its version | the store build |
 | EAS's local build plugin (`~/.npm/_npx`) | the EAS CLI's version | the store build |

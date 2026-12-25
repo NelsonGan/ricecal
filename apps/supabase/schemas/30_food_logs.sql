@@ -237,6 +237,12 @@ create index food_logs_user_date_idx
 -- the "usual at this time" list on the log sheet.
 create index food_logs_user_food_idx on public.food_logs (user_id, food_id);
 
+-- Backs Past foods, the newest two hundred entries by the moment they were
+-- logged, whichever day they are filed under. The index above cannot give that
+-- order, so without this one every entry a person ever logged was totalled with
+-- its ingredients and sorted before all but two hundred were dropped.
+create index food_logs_user_logged_idx on public.food_logs (user_id, logged_at desc);
+
 -- There was an index on `serving_id` here, to keep the `on delete restrict`
 -- from sequentially scanning every entry whenever a catalogue row was touched.
 -- Nothing cascades from a catalogue that is not here, and nothing queries by

@@ -56,6 +56,26 @@ Deno.test('social image grants cannot borrow a foreign key, private avatar, or w
   )
 })
 
+Deno.test('a photo that is both a post and a group diary photo keeps its recorded ETag', async () => {
+  const post = { owner_id: COOK, photo_path: COMMUNITY, photo_etag: '"abc"', kind: 'meal' as const }
+  const diary = { ...post, photo_etag: null }
+  for (const rows of [
+    [post, diary],
+    [diary, post],
+  ]) {
+    assertEquals(await claimSocialKeys([COMMUNITY], async () => rows), {
+      keys: [COMMUNITY],
+      etags: { [COMMUNITY]: '"abc"' },
+      kinds: { [COMMUNITY]: 'meal' },
+    })
+  }
+  assertEquals(await claimSocialKeys([COMMUNITY], async () => [diary, diary]), {
+    keys: [COMMUNITY],
+    etags: { [COMMUNITY]: null },
+    kinds: { [COMMUNITY]: 'meal' },
+  })
+})
+
 Deno.test("a chat photo is signed only as its author's, under the chats prefix", async () => {
   const chat = `chats/${COOK}/photo.jpg`
   assertEquals(

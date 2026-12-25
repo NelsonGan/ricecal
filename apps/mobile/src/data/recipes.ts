@@ -5,7 +5,7 @@ import { currentLanguage } from '@/i18n'
 import { track } from '@/lib/analytics'
 import type { MeasureUnit } from '@/lib/measures'
 import { supabase } from '@/lib/supabase'
-import { unwrap, unwrapMaybe, unwrapOne } from './client'
+import { OWN_WRITES_STALE_MS, unwrap, unwrapMaybe, unwrapOne } from './client'
 import { invalidateGroupBoards, keys } from './keys'
 import { displayUnitOf, toIcon, toRecipe, toRecipeIngredient } from './mappers'
 import { removeMealPhoto } from './photos'
@@ -131,6 +131,9 @@ export function useRecipeQuota(): RecipeQuota {
 
   const count = useQuery({
     queryKey: keys.recipeCount(userId),
+    // Asked by the log sheet on every open, and moved only by the recipe writes
+    // here, which invalidate it. The database refuses one too many regardless.
+    staleTime: OWN_WRITES_STALE_MS,
     queryFn: async (): Promise<number> => {
       const { count: rows, error } = await supabase
         .from('recipes')
