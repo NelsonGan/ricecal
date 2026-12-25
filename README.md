@@ -3350,6 +3350,19 @@ three screens. An edit whose recipe or ingredients did not load shows the error
 and a retry, never the form: Save rewrites the whole ingredient list, so a form
 opened blank would wipe it.
 
+**Saving a recipe is one transaction**, `save_recipe` (`96_recipes.sql`): the
+recipe, its whole ingredient list and its private link land together or not at
+all. It runs with the caller's own rights, and released apps still write the
+tables themselves. Every save gives the ingredient rows new ids, so the ids the
+form started from say whether another phone saved since. If one did, the function
+refuses with `recipe_changed`, and the form brings that save in under whatever was
+changed here (`features/recipes/merge.ts`), says so and waits for another Save.
+Until the first change the form simply follows a newer answer, so it still opens
+at once, and offline, from the copy on the phone. A server without the function
+answers `PGRST202` and the app saves in separate requests as it used to
+(`saveInSteps`). A photo the form drops is deleted only when no stored recipe has
+it, because a save that reported a failure may still have landed.
+
 **Cook mode**, `/recipe/cook?id=&servings=&date=`, pages the method one step at
 a time in large type with the screen kept awake (`useScreenAwake`, never the
 bare `useKeepAwake`, whose release rejects uncaught on Android once the

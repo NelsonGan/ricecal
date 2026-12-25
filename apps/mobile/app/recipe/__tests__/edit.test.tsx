@@ -9,6 +9,8 @@ import RecipeFormScreen from '../edit'
 const mockRead = jest.fn()
 const mockUpload = jest.fn()
 const mockRemovePhoto = jest.fn((_path: string) => Promise.resolve())
+const mockRemoveUnsaved = jest.fn((_path: string) => Promise.resolve())
+const mockToast = jest.fn()
 const mockBack = jest.fn()
 const mockReplace = jest.fn()
 const mockGoBack = jest.fn()
@@ -38,6 +40,8 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/data', () => ({
   isRecipeLimit: () => false,
+  RecipeChangedError: class RecipeChangedError extends Error {},
+  removeUnsavedRecipePhoto: (path: string) => mockRemoveUnsaved(path),
   RECIPE_TAGS: ['breakfast', 'lunch', 'dinner', 'snack', 'dessert', 'drink'],
   removeMealPhoto: (path: string) => mockRemovePhoto(path),
   storedImageSource: () => undefined,
@@ -51,6 +55,8 @@ jest.mock('@/data', () => ({
   useSettings: () => ({ data: { units: 'metric' } }),
   useSaveRecipe: () => ({ mutateAsync: mockSave, isPending: false }),
 }))
+
+jest.mock('@/data/recipes', () => ({ ingredientName: (name: string) => name.trim() }))
 
 jest.mock('@/data/refusals', () => ({
   announceRefusal: () => false,
@@ -251,7 +257,7 @@ jest.mock('@/ui', () => {
       </View>
     ),
     useNumpadField: () => ({ ref: { current: null } }),
-    useToast: () => ({ show: jest.fn(), dismiss: jest.fn() }),
+    useToast: () => ({ show: mockToast, dismiss: jest.fn() }),
   }
 })
 
@@ -503,5 +509,117 @@ describe('editing a recipe that did not load', () => {
 
     expect(await screen.findByDisplayValue('Kari ayam')).toBeOnTheScreen()
     expect(screen.getByText('Chicken thigh')).toBeOnTheScreen()
+  })
+})
+
+/** The form is often filled from the copy saved on the phone, which can be old. */
+describe('a recipe another phone has changed', () => {
+  const chicken = { id: 'i1', name: 'Chicken', amount: 600, unit: 'g', perUnit: {} }
+  const lime = { id: 'i9', name: 'Lime', amount: 20, unit: 'g', perUnit: {} }
+  const older = [chicken]
+  const newer = [{ ...chicken, id: 'i8' }, lime]
+  const { RecipeChangedError } = jest.requireMock('@/data') as {
+    RecipeChangedError: new () => Error
+  }
+  const answers = (data: unknown) => ({
+    ...loaded(data),
+    refetch: () => Promise.resolve({ isSuccess: true, data }),
+  })
+  const names = () =>
+    mockSave.mock.calls.at(-1)?.[0].ingredients.map((i: { name: string }) => i.name)
+
+  beforeEach(() => {
+    mockParams.current = { id: 'r1' }
+    mockRecipe.current = answers(STORED)
+    mockIngredients.current = { ...loaded(older), refetch: answers(newer).refetch }
+    mockSave.mockReset()
+    mockSave.mockResolvedValue({ id: 'r1' })
+  })
+
+  it('follows a fresh answer that arrives before anything was changed', async () => {
+    const view = await render(<RecipeFormScreen />)
+    expect(screen.queryByText('Lime')).toBeNull()
+
+    mockIngredients.current = answers(newer)
+    await view.rerender(<RecipeFormScreen />)
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(names()).toEqual(['Chicken', 'Lime']))
+    expect(mockSave.mock.calls[0][0].knownIngredients).toEqual(['i8', 'i9'])
+  })
+
+  it('keeps what was typed when the fresh answer arrives later', async () => {
+    const view = await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    mockIngredients.current = answers(newer)
+    await view.rerender(<RecipeFormScreen />)
+
+    expect(screen.getByDisplayValue('Kari ikan')).toBeOnTheScreen()
+  })
+
+  it('adds the other change to the form and waits, then saves both', async () => {
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await fireEvent.press(screen.getByText('Save recipe'))
+
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+    expect(screen.getByDisplayValue('Kari ikan')).toBeOnTheScreen()
+    expect(mockSave).toHaveBeenCalledTimes(1)
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Changed on another phone. Check it, then save.' }),
+    )
+
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(names()).toEqual(['Chicken', 'Lime']))
+    expect(mockSave.mock.calls[1][0]).toMatchObject({
+      name: 'Kari ikan',
+      knownIngredients: ['i8', 'i9'],
+    })
+  })
+
+  it('saves straight on when the newer save says the same as this form', async () => {
+    mockIngredients.current = {
+      ...loaded(older),
+      refetch: answers([{ ...chicken, id: 'i8' }]).refetch,
+    }
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    expect(mockSave.mock.calls[1][0].knownIngredients).toEqual(['i8'])
+  })
+
+  it('stays on the form when the newer recipe cannot be read', async () => {
+    mockIngredients.current = {
+      ...loaded(older),
+      refetch: () => Promise.resolve({ isSuccess: false, data: older }),
+    } as typeof mockIngredients.current
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not save that. Try again.' }),
+      ),
+    )
+    expect(mockSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before deleting a photo when the form is left after a failed save', async () => {
+    mockParams.current = { read: '1' }
+    stageRecipeRead({ kind: 'photo', uri: 'file:///recipe.jpg' })
+    mockSave.mockRejectedValueOnce(new Error('connection lost'))
+    const view = await render(<RecipeFormScreen />)
+    await screen.findByDisplayValue('Chicken curry')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockToast).toHaveBeenCalled())
+    await view.unmount()
+
+    expect(mockRemoveUnsaved).toHaveBeenCalledWith('meals/user-1/recipe.jpg')
+    expect(mockRemovePhoto).not.toHaveBeenCalled()
   })
 })

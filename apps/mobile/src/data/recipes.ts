@@ -293,13 +293,12 @@ export type RecipeInput = {
   steps?: string
   icon?: IconRef | null
   photoPath?: string | null
-  /**
-   * The key that was on the row when the form opened, so a replacement can
-   * delete the object it orphans. Nothing else reads it — same contract as
-   * `EntryPatch.currentPhotoPath`.
-   */
-  previousPhotoPath?: string
   ingredients: RecipeIngredientInput[]
+  /**
+   * The ids of the stored ingredients this edit started from. Every save gives
+   * the list new ids, so they say whether somebody saved it since.
+   */
+  knownIngredients?: string[]
   prepMinutes?: number | null
   cookMinutes?: number | null
   tags?: RecipeTag[]
@@ -327,8 +326,7 @@ export function ingredientName(name: string): string {
     : points.slice(0, INGREDIENT_NAME_MAX).join('').trim()
 }
 
-const toIngredientRow = (recipeId: string, input: RecipeIngredientInput, position: number) => ({
-  recipe_id: recipeId,
+const toIngredientRow = (input: RecipeIngredientInput, position: number) => ({
   name: ingredientName(input.name),
   food_id: input.foodId ?? null,
   amount: input.amount,
@@ -344,11 +342,158 @@ const toIngredientRow = (recipeId: string, input: RecipeIngredientInput, positio
   position,
 })
 
+/** The stored recipe is newer than the one this edit started from. Nothing was written. */
+export class RecipeChangedError extends Error {
+  constructor() {
+    super('recipe_changed')
+    this.name = 'RecipeChangedError'
+  }
+}
+
+const toRecipeRow = (input: RecipeInput) => ({
+  name: input.name.trim(),
+  servings: input.servings,
+  steps: input.steps?.trim() || null,
+  icon_set: input.icon?.set ?? null,
+  icon_name: input.icon?.name ?? null,
+  photo_path: input.photoPath ?? null,
+  prep_minutes: input.prepMinutes ?? null,
+  cook_minutes: input.cookMinutes ?? null,
+  tags: input.tags ?? [],
+})
+
+/** What a write did: the row, and the photo it took off it. */
+type Written = { id: string; replacedPhoto: string | null }
+
+/** Everything in one transaction. Null when the server has no such function yet. */
+async function saveAtOnce(input: RecipeInput): Promise<Written | null> {
+  const result = await supabase
+    .rpc('save_recipe', {
+      // Both are nullable in SQL, which the generated types cannot say.
+      p_recipe_id: (input.id ?? null) as string,
+      p_recipe: toRecipeRow(input),
+      p_ingredients: input.ingredients.map(toIngredientRow),
+      p_source_url: input.sourceUrl?.trim() || undefined,
+      p_known_ingredients: input.knownIngredients,
+    })
+    .single()
+  // PostgREST's "no such function".
+  if (result.error?.code === 'PGRST202') return null
+  if (result.error?.message === 'recipe_changed') throw new RecipeChangedError()
+  const row = unwrapOne(result)
+  return { id: row.id, replacedPhoto: row.replaced_photo_path }
+}
+
+/**
+ * The same save in separate requests, for a server without `save_recipe`: an
+ * update can reach a phone before the merge's migration has run, and a rollback
+ * would take the function away again. Not atomic, so an insert that fails after
+ * the delete leaves the recipe with no ingredients until Save is pressed again.
+ */
+async function saveInSteps(input: RecipeInput, userId: string): Promise<Written> {
+  let replacedPhoto: string | null = null
+  let recipeId = input.id
+  if (recipeId) {
+    if (input.knownIngredients) {
+      const stored = unwrap(
+        await supabase.from('recipe_ingredients').select('id').eq('recipe_id', recipeId),
+      ).map((row) => row.id)
+      if (stored.sort().join() !== [...input.knownIngredients].sort().join()) {
+        throw new RecipeChangedError()
+      }
+    }
+    const before = unwrapOne(
+      await supabase
+        .from('recipes')
+        .select('photo_path')
+        .eq('id', recipeId)
+        .eq('owner_id', userId)
+        .single(),
+    )
+    if (before.photo_path !== (input.photoPath ?? null)) replacedPhoto = before.photo_path
+    unwrapOne(
+      await supabase
+        .from('recipes')
+        .update(toRecipeRow(input))
+        .eq('id', recipeId)
+        .eq('owner_id', userId)
+        .select('id')
+        .single(),
+    )
+    unwrap(
+      await supabase.from('recipe_ingredients').delete().eq('recipe_id', recipeId).select('id'),
+    )
+  } else {
+    recipeId = unwrapOne(
+      await supabase
+        .from('recipes')
+        // `share_slug` is `not null` with no default, so the generated Insert
+        // type demands it, and it is not the client's to supply: the
+        // before-insert trigger mints the link.
+        .insert({ ...toRecipeRow(input), owner_id: userId } as never)
+        .select('id')
+        .single(),
+    ).id
+  }
+
+  const recipe_id = recipeId
+  const sourceUrl = input.sourceUrl?.trim() || null
+  try {
+    if (input.ingredients.length > 0) {
+      unwrap(
+        await supabase
+          .from('recipe_ingredients')
+          .insert(
+            input.ingredients.map((item, index) => ({
+              recipe_id,
+              ...toIngredientRow(item, index),
+            })),
+          )
+          .select('id'),
+      )
+    }
+    // The link lives in `recipe_private`, which only its owner can read. Only
+    // `source_url` is sent, so the upsert leaves the star as it was.
+    if (sourceUrl || input.id) {
+      unwrap(
+        await supabase
+          .from('recipe_private')
+          .upsert(
+            { recipe_id, owner_id: userId, source_url: sourceUrl },
+            { onConflict: 'recipe_id' },
+          )
+          .select('recipe_id'),
+      )
+    }
+  } catch (error) {
+    // A new recipe whose ingredients or link were refused is taken back out. The
+    // form has no id for it, so Save would insert a second recipe beside an
+    // empty one, and on the free tier the empty one takes the slot the retry needs.
+    if (!input.id) await supabase.from('recipes').delete().eq('id', recipe_id)
+    throw error
+  }
+  return { id: recipe_id, replacedPhoto }
+}
+
+/**
+ * Deletes a photo the form uploaded and no longer wants, unless a recipe has it.
+ * A save that said it failed may still have landed, and then the photo is the
+ * stored recipe's. When that cannot be asked, the photo stays.
+ */
+export async function removeUnsavedRecipePhoto(path: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('recipes')
+    .select('id')
+    .eq('photo_path', path)
+    .limit(1)
+  if (error || !data || data.length > 0) return
+  await removeMealPhoto(path)
+}
+
 /**
  * Create or replace a recipe, in one go. The form stages everything and Save
  * writes the lot, so this replaces the stored ingredient list rather than
- * diffing it: nothing references an ingredient by id across a save, so the ids
- * churning costs nothing.
+ * diffing it. Rejects with `RecipeChangedError` when somebody saved it since.
  */
 export function useSaveRecipe() {
   const userId = useUserId()
@@ -356,96 +501,11 @@ export function useSaveRecipe() {
 
   return useMutation({
     mutationFn: async (input: RecipeInput): Promise<SaveResult> => {
-      const fields = {
-        name: input.name.trim(),
-        servings: input.servings,
-        steps: input.steps?.trim() || null,
-        icon_set: input.icon?.set ?? null,
-        icon_name: input.icon?.name ?? null,
-        photo_path: input.photoPath ?? null,
-        prep_minutes: input.prepMinutes ?? null,
-        cook_minutes: input.cookMinutes ?? null,
-        tags: input.tags ?? [],
-      }
-
-      const saved = input.id
-        ? unwrapOne(
-            await supabase
-              .from('recipes')
-              .update(fields)
-              .eq('id', input.id)
-              .eq('owner_id', userId)
-              .select('id')
-              .single(),
-          )
-        : unwrapOne(
-            await supabase
-              .from('recipes')
-              // `share_slug` is `not null` with no default, so the generated
-              // Insert type demands it — and it is not the client's to supply.
-              // The before-insert trigger mints the link, which is a promise
-              // Postgres can keep and a column type cannot express. This is the
-              // narrowest seam that says so.
-              .insert({ ...fields, owner_id: userId } as never)
-              .select('id')
-              .single(),
-          )
-      const recipeId = saved.id
-
-      // Delete then insert, in two statements, which is not atomic: an insert that
-      // fails after the delete leaves a recipe with no ingredients. That is survivable
-      // here and nowhere else, because the form still holds the whole staged list so
-      // Save is the retry. It would not be survivable from a background writer, and if
-      // one ever appears this belongs in an RPC.
-      if (input.id) {
-        unwrap(
-          await supabase.from('recipe_ingredients').delete().eq('recipe_id', recipeId).select('id'),
-        )
-      }
-
-      const sourceUrl = input.sourceUrl?.trim() || null
-      try {
-        if (input.ingredients.length > 0) {
-          unwrap(
-            await supabase
-              .from('recipe_ingredients')
-              .insert(
-                input.ingredients.map((item, index) => toIngredientRow(recipeId, item, index)),
-              )
-              .select('id'),
-          )
-        }
-        // The link lives in `recipe_private`, which only its owner can read.
-        // Written when there is one, or when an edit may be clearing one; a new
-        // recipe with no link needs no row. Only `source_url` is sent, so the
-        // upsert leaves the star as it was.
-        if (sourceUrl || input.id) {
-          unwrap(
-            await supabase
-              .from('recipe_private')
-              .upsert(
-                { recipe_id: recipeId, owner_id: userId, source_url: sourceUrl },
-                { onConflict: 'recipe_id' },
-              )
-              .select('recipe_id'),
-          )
-        }
-      } catch (error) {
-        // A new recipe whose ingredients or link were refused is taken back
-        // out. The form has no id for it, so Save would insert a second recipe
-        // beside an empty one, and on the free tier the empty one takes the
-        // slot the retry needs.
-        if (!input.id) await supabase.from('recipes').delete().eq('id', recipeId)
-        throw error
-      }
-
+      const { id, replacedPhoto } = (await saveAtOnce(input)) ?? (await saveInSteps(input, userId))
       // After the row, as everywhere else: an object deleted for a row that
       // then failed to write leaves a recipe pointing at nothing.
-      if (input.previousPhotoPath && input.previousPhotoPath !== input.photoPath) {
-        await removeMealPhoto(input.previousPhotoPath).catch(() => {})
-      }
-
-      return { id: recipeId }
+      if (replacedPhoto) await removeMealPhoto(replacedPhoto).catch(() => {})
+      return { id }
     },
     onSuccess: ({ id: recipeId }, input) => {
       track('Recipe Saved', {

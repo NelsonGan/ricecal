@@ -1811,6 +1811,7 @@ export const zhHant = {
       saved: '食譜已儲存',
       nameRequired: '先給它取個名字',
       saveFailed: '這個沒能儲存。再試一次。',
+      changedElsewhere: '已在另一部手機上變更。請查看後儲存。',
       limitReached: '免費帳號可以留 {{count}} 個食譜。Pro 沒有上限。',
       discardTitle: '不儲存就離開？',
       discardBody: '你在這裡做的變更會丟掉。',

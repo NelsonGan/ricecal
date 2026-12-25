@@ -4,17 +4,28 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
+  Keyboard,
   ScrollView,
   TextInput,
   type TextInputInstance,
   View,
 } from 'react-native'
 
-import type { IconRef, RecipeIngredientInput, RecipeTag, ScannedRecipe } from '@/data'
+import type {
+  IconRef,
+  Recipe,
+  RecipeIngredient,
+  RecipeIngredientInput,
+  RecipeInput,
+  RecipeTag,
+  ScannedRecipe,
+} from '@/data'
 import {
   isRecipeLimit,
   RECIPE_TAGS,
+  RecipeChangedError,
   removeMealPhoto,
+  removeUnsavedRecipePhoto,
   storedImageSource,
   uploadMealPhoto,
   useMealPhotoUrl,
@@ -39,6 +50,15 @@ import {
   RecipeIngredientEditor,
   StepsField,
 } from '@/features/recipes'
+import {
+  mergeFields,
+  mergeIngredients,
+  type RecipeFields,
+  recipeFields,
+  type StagedIngredient,
+  sameFields,
+  sameIngredients,
+} from '@/features/recipes/merge'
 import { MealPhoto } from '@/features/shared'
 import { useBack } from '@/lib/navigation'
 import { useThemeColors } from '@/theme/useTheme'
@@ -63,12 +83,10 @@ import {
 } from '@/ui'
 
 /**
- * A staged ingredient. The key is local and gives React a stable identity across
- * reorders: the rows have no database id until Save writes them, and using the
- * index would make removing the second of three animate as if the third changed.
+ * The key gives React a stable identity across reorders: the rows have no
+ * database id until Save writes them, and using the index would make removing the
+ * second of three animate as if the third changed.
  */
-type StagedIngredient = RecipeIngredientInput & { key: string }
-
 let nextKey = 0
 const stage = (input: RecipeIngredientInput): StagedIngredient => ({
   ...input,
@@ -171,8 +189,6 @@ export default function RecipeFormScreen() {
   const savingRef = useRef(false)
   const photoPathRef = useRef<string | null>(null)
   photoPathRef.current = photoPath
-  const existingPhotoRef = useRef<string | null | undefined>(undefined)
-  existingPhotoRef.current = existing?.photoPath
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -181,46 +197,60 @@ export default function RecipeFormScreen() {
       // (skip while a save is still in flight so we never delete a photo the
       // recipe row is about to reference).
       const staged = photoPathRef.current
-      if (
-        !savedRef.current &&
-        !savingRef.current &&
-        staged &&
-        staged !== existingPhotoRef.current
-      ) {
-        removeMealPhoto(staged).catch(() => {})
+      if (!savedRef.current && !savingRef.current && staged) {
+        removeUnsavedRecipePhoto(staged).catch(() => {})
       }
     }
   }, [])
 
+  /** What the form was filled from, which a save is checked against. */
+  const base = useRef<{
+    recipeId: string
+    fields: RecipeFields
+    items: StagedIngredient[]
+    ids: string[]
+  } | null>(null)
+
+  const show = (fields: RecipeFields, list: StagedIngredient[]) => {
+    setName(fields.name)
+    setServings(fields.servings)
+    setSteps(fields.steps)
+    setIcon(fields.picture.icon)
+    setPhotoPath(fields.picture.photoPath)
+    setPrep(fields.prep)
+    setCook(fields.cook)
+    setTags(fields.tags)
+    setSource(fields.source)
+    setItems(list)
+  }
+
+  const startFrom = (recipe: Recipe, ingredients: RecipeIngredient[]) => {
+    const from = {
+      recipeId: recipe.id,
+      fields: recipeFields(recipe, DEFAULT_RECIPE_ICON),
+      items: ingredients.map(stage),
+      ids: ingredients.map((item) => item.id),
+    }
+    base.current = from
+    return from
+  }
+
   /**
-   * Seed the form from the recipe being edited, exactly once. A ref rather than a
-   * dependency list, because the queries settle at different moments and the form
-   * is editable in between, so re-seeding when the ingredients arrive would wipe
-   * a name already typed. The ref holds the id, so navigating between recipes
-   * still works.
+   * Fill the form from the recipe being edited, and again when a newer answer
+   * arrives, until the first change. The first answer is often the saved copy
+   * from before another phone's edit, and it still has to open the form at once
+   * and offline. After a change the form is the cook's, and `commit` brings a
+   * newer save into it instead.
    */
-  const seeded = useRef<string | null>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new answer is the only reason to refill
   useEffect(() => {
     if (!recipeId || !existing || !existingIngredients) return
-    if (seeded.current === recipeId) return
-    seeded.current = recipeId
-
-    setName(existing.name)
-    setServings(existing.servings)
-    setSteps(existing.steps ?? '')
-    // A recipe saved before there was a default has neither, and it gets the
-    // default now rather than an empty box: the picture is answerable in one
-    // tap and there is no reading of "no picture" that is a choice.
-    setIcon(existing.icon ?? (existing.photoPath ? null : DEFAULT_RECIPE_ICON))
-    setPhotoPath(existing.photoPath ?? null)
+    if (base.current?.recipeId === recipeId && dirty) return
+    const from = startFrom(existing, existingIngredients)
+    show(from.fields, from.items)
     // Whatever is on the row IS their answer, default or not, so a read on this
     // form may not overwrite it.
     pictureChosen.current = true
-    setItems(existingIngredients.map((item) => stage(item)))
-    setPrep(existing.prepMinutes != null ? String(existing.prepMinutes) : '')
-    setCook(existing.cookMinutes != null ? String(existing.cookMinutes) : '')
-    setTags(existing.tags)
-    setSource(existing.sourceUrl ?? '')
   }, [recipeId, existing, existingIngredients])
 
   const totals = potTotals(items, servings)
@@ -311,7 +341,7 @@ export default function RecipeFormScreen() {
     // that one is still on the row until the write lands, and `useSaveRecipe`
     // is what deletes it.
     setPhotoPath((current) => {
-      if (current && current !== existing?.photoPath) removeMealPhoto(current).catch(() => {})
+      if (current) removeUnsavedRecipePhoto(current).catch(() => {})
       return key
     })
     // A photo and a drawing answer the same question, and the photo wins.
@@ -331,7 +361,7 @@ export default function RecipeFormScreen() {
     // Uploaded this session and now unwanted. The key the recipe was SAVED
     // with is left alone for `useSaveRecipe` to sweep, for the reason above.
     setPhotoPath((current) => {
-      if (current && current !== existing?.photoPath) removeMealPhoto(current).catch(() => {})
+      if (current) removeUnsavedRecipePhoto(current).catch(() => {})
       return null
     })
     setLocalPhoto(null)
@@ -392,8 +422,45 @@ export default function RecipeFormScreen() {
     else void readText(initialRead.text)
   }, [initialRead])
 
+  /**
+   * The recipe was saved somewhere else since this form was filled. Bring that
+   * save in under what was changed here. When that alters the form, it stops for
+   * the cook to look and answers null; when it does not, which is also how our own
+   * save with a lost answer looks, it answers the ids to save over.
+   */
+  const catchUp = async (): Promise<string[] | null> => {
+    const [recipe, ingredients] = await Promise.all([
+      recipeQuery.refetch(),
+      ingredientsQuery.refetch(),
+    ])
+    const from = base.current
+    if (!from || !recipe.isSuccess || !recipe.data || !ingredients.isSuccess) {
+      throw new Error('could not read the newer recipe')
+    }
+    const mine: RecipeFields = {
+      name,
+      servings,
+      steps,
+      picture: { icon, photoPath },
+      prep,
+      cook,
+      tags,
+      source,
+    }
+    const stored = startFrom(recipe.data, ingredients.data)
+    const fields = mergeFields(from.fields, mine, stored.fields)
+    const list = mergeIngredients(from.items, items, stored.items)
+    if (mounted.current) show(fields, list)
+    if (sameFields(fields, mine) && sameIngredients(list, items)) return stored.ids
+    if (!mounted.current) return null
+    // The toast sits where the keyboard is, and it is the only word on why Save stopped.
+    Keyboard.dismiss()
+    toast.show({ title: t('recipes:edit.changedElsewhere'), tone: 'warning' })
+    return null
+  }
+
   const commit = async () => {
-    if (attaching) return
+    if (attaching || savingRef.current) return
     // Save stays live without a name and says why here: a dead button at the
     // foot of a long form explains nothing, and the name is off screen by then.
     if (!ready) {
@@ -410,23 +477,35 @@ export default function RecipeFormScreen() {
       return
     }
 
+    const input: RecipeInput = {
+      id: recipeId,
+      name,
+      servings,
+      steps,
+      icon,
+      photoPath,
+      ingredients: items.map(({ key: _key, ...item }) => item),
+      knownIngredients: base.current?.ids,
+      prepMinutes: parseMinutes(prep),
+      cookMinutes: parseMinutes(cook),
+      tags,
+      sourceUrl,
+    }
+
     let result: Awaited<ReturnType<typeof save.mutateAsync>>
     savingRef.current = true
     try {
-      result = await save.mutateAsync({
-        id: recipeId,
-        name,
-        servings,
-        steps,
-        icon,
-        photoPath,
-        previousPhotoPath: existing?.photoPath,
-        ingredients: items.map(({ key: _key, ...input }) => input),
-        prepMinutes: parseMinutes(prep),
-        cookMinutes: parseMinutes(cook),
-        tags,
-        sourceUrl,
-      })
+      try {
+        result = await save.mutateAsync(input)
+      } catch (error) {
+        if (!(error instanceof RecipeChangedError)) throw error
+        const ids = await catchUp()
+        if (!ids) {
+          savingRef.current = false
+          return
+        }
+        result = await save.mutateAsync({ ...input, knownIngredients: ids })
+      }
     } catch (error) {
       savingRef.current = false
       // The free tier's ceiling, met at the write rather than the button. The

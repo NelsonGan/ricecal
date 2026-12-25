@@ -1823,6 +1823,7 @@ export const ja = {
       saved: 'レシピを保存しました',
       nameRequired: '先に名前をつけてください',
       saveFailed: 'それは保存できませんでした。もう一度お試しください。',
+      changedElsewhere: '別のスマホで変更されました。確認してから保存してください。',
       limitReached: '無料アカウントで持てるレシピは {{count}} 件です。Pro なら上限なしです。',
       discardTitle: '保存せずに戻りますか',
       discardBody: 'ここでの変更は失われます。',

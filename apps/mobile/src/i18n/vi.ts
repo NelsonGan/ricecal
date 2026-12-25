@@ -1827,6 +1827,7 @@ export const vi = {
       saved: 'Đã lưu công thức',
       nameRequired: 'Đặt tên cho nó trước đã',
       saveFailed: 'Không lưu được. Thử lại.',
+      changedElsewhere: 'Đã thay đổi trên điện thoại khác. Kiểm tra rồi lưu.',
       limitReached: 'Tài khoản miễn phí giữ {{count}} công thức. Pro không giới hạn.',
       discardTitle: 'Thoát mà không lưu?',
       discardBody: 'Những thay đổi bạn làm ở đây sẽ mất.',

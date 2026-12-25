@@ -1813,6 +1813,7 @@ export const ko = {
       saved: '레시피를 저장했어요',
       nameRequired: '먼저 이름을 지어 주세요',
       saveFailed: '저장하지 못했어요. 다시 시도하세요.',
+      changedElsewhere: '다른 휴대폰에서 바뀌었어요. 확인한 뒤 저장하세요.',
       limitReached: '무료 계정은 레시피를 {{count}}개까지 보관할 수 있어요. Pro는 제한이 없어요.',
       discardTitle: '저장하지 않고 나갈까요?',
       discardBody: '여기서 바꾼 내용은 사라져요.',
