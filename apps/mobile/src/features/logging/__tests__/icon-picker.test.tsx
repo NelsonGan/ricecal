@@ -136,7 +136,7 @@ it('builds only the tiles near the screen, and the rest as they are scrolled to'
   await open()
   const total = Object.keys(icons.dishes).length + Object.keys(icons.food).length
   const rows = Math.ceil(total / 5)
-  const height = 130 + rows * 74
+  const height = 130 + rows * 72.75
   const list = screen.getByTestId('icon-grid')
   await fireEvent(list, 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 350, height: 700 } },

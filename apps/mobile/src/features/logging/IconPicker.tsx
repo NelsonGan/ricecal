@@ -36,9 +36,12 @@ const CHOICES: Choice[] = SETS.flatMap((set) =>
 /** Tiles to a row, always — see the note on the grid. */
 const COLUMNS = 5
 
-/** A tile's height, its `h-[64px]`, and the space above every row but the first. */
+/**
+ * A tile's height, its `h-[64px]`, and the space above every row but the first:
+ * the `gap-2.5` of the buttons above, which NativeWind's 14 point rem makes 8.75.
+ */
 const TILE = 64
-const ROW_GAP = 10
+const ROW_GAP = 8.75
 
 /**
  * How many rows are built on the frame the sheet opens. It fills a tall phone, or
