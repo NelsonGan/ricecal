@@ -13336,7 +13336,8 @@ because nothing reads a preview. Start such a migration with
 takes the view and every table under it in the order a read does. The `DO` is
 needed: the CLI applies migrations outside a transaction, where a bare `LOCK` is
 an error. After a merge that touches the schema,
-check the **Supabase Preview** check on the `main` commit, not just the PR's.
+check the **Supabase Preview** check on the `main` commit, not just the PR's (or
+on a newer `main` commit, when another merge overtook it).
 
 **`supabase db diff` misses function grants.** Against the full local stack it
 reports no changes for `revoke`/`grant` deltas; the CI `migrations` job catches

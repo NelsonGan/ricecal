@@ -92,6 +92,34 @@ test('goes on when Supabase never posted a check on this commit but did on a new
   assert.equal(status, 0, stdout)
 })
 
+for (const conclusion of ['stale', 'cancelled', 'skipped']) {
+  test(`treats a check that ended as ${conclusion} as dropped, not failed`, () => {
+    const dropped = (sha) => ({ [`commits/${sha}/`]: check('completed', conclusion) })
+    const rescued = look((sha) => ({
+      ...dropped(sha),
+      [`compare/${sha}...main`]: newer('bbb'),
+      'commits/bbb/': check('completed', 'success'),
+    }))
+    assert.equal(rescued.status, 0, rescued.stdout)
+    const alone = look((sha) => ({
+      ...dropped(sha),
+      [`compare/${sha}...main`]: { status: 'identical', commits: [] },
+    }))
+    assert.equal(alone.status, 1, alone.stdout)
+    assert.match(alone.stdout, new RegExp(`Supabase Preview: ${conclusion}`))
+  })
+}
+
+test('names the newer deploy that failed', () => {
+  const { status, stdout } = look((sha) => ({
+    [`commits/${sha}/`]: check('in_progress'),
+    [`compare/${sha}...main`]: newer('bbb'),
+    'commits/bbb/': check('completed', 'failure'),
+  }))
+  assert.equal(status, 1, stdout)
+  assert.match(stdout, /in_progress, and on the newer bbb it ended as failure/)
+})
+
 for (const [name, answers] of [
   ['is the newest', (sha) => ({ [`compare/${sha}...main`]: { status: 'identical', commits: [] } })],
   [
