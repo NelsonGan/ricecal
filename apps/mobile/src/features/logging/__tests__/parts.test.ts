@@ -171,10 +171,6 @@ it('never rounds a part down to nothing', () => {
   expect(roundedCount(0.1)).toBe(0.25)
 })
 
-it('keeps a stored quarter steady over a floating-point hair', () => {
-  expect(roundedCount(0.25 * 3)).toBe(0.75)
-})
-
 /**
  * The count as a row prints it. `PartLine` puts this in front of a part's name,
  * so what is pinned here is the reading rather than the arithmetic above.

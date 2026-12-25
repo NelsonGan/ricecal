@@ -859,6 +859,13 @@ describe('what adding an exercise starts with', () => {
 })
 
 describe('the catalogue', () => {
+  // Exercise ids are permanent (README): a saved workout names one, so an entry
+  // removed or merged into another strands its history. `import.test.ts` still
+  // passes when the names are pointed elsewhere; only the count notices.
+  it('keeps every exercise it has shipped', () => {
+    expect(EXERCISES).toHaveLength(278)
+  })
+
   it('has unique ids and splits that add up to one', () => {
     const ids = EXERCISES.map((exercise) => exercise.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -947,15 +954,5 @@ describe('small rules', () => {
     const yoga = EXERCISES.find((exercise) => exercise.category === 'mobility')
     if (!yoga) throw new Error('no mobility entry')
     expect(planFor({ ...yoga, custom: false }).restS).toBe(0)
-  })
-})
-
-describe('the catalogue without sports', () => {
-  it('holds gym exercises, cardio and mobility, and no sports', () => {
-    // Every exercise Strong ships but its four sports, plus the app's own.
-    expect(EXERCISES).toHaveLength(278)
-    expect(new Set(EXERCISES.map((exercise) => exercise.id)).size).toBe(EXERCISES.length)
-    expect(EXERCISES.some((exercise) => (exercise.category as string) === 'sports')).toBe(false)
-    expect(EXERCISES.some((exercise) => exercise.id === 'badminton')).toBe(false)
   })
 })

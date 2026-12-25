@@ -101,6 +101,11 @@ function Providers({ children }: { children: ReactNode }) {
 const user = userEvent.setup()
 const mount = () => render(<AccountScreen />, { wrapper: Providers })
 
+// `userEvent.press` holds each press for a real 130 ms unless the timers are
+// fake, and this file presses enough for that to be most of its time.
+beforeEach(() => jest.useFakeTimers())
+afterEach(() => jest.useRealTimers())
+
 beforeEach(() => {
   jest.clearAllMocks()
   mockHasPassword.mockReset().mockResolvedValue(false)
