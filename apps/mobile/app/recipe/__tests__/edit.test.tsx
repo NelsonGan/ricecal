@@ -1,6 +1,7 @@
 import '@/i18n'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { onlineManager } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 import type { ScannedRecipe } from '@/data'
 import { clearRecipeRead, stageRecipeRead } from '@/features/recipes'
@@ -64,9 +65,16 @@ jest.mock('@/data/refusals', () => ({
   openPaywall: jest.fn(),
 }))
 
-jest.mock('@/features/logging', () => ({
-  IconPicker: () => null,
-}))
+jest.mock('@/features/logging', () => {
+  const { Pressable, Text } = jest.requireActual('react-native') as typeof import('react-native')
+  return {
+    IconPicker: ({ onPickPhoto }: { onPickPhoto: (uri: string) => void }) => (
+      <Pressable onPress={() => onPickPhoto('file:///new.jpg')}>
+        <Text>Pick a photo</Text>
+      </Pressable>
+    ),
+  }
+})
 
 jest.mock('@/features/recipes', () => {
   const { Text, View } = jest.requireActual('react-native') as typeof import('react-native')
@@ -138,13 +146,23 @@ jest.mock('@/ui', () => {
     Button: ({
       children,
       disabled,
+      loading,
       onPress,
     }: {
       children: import('react').ReactNode
       disabled?: boolean
+      loading?: boolean
       onPress: () => void
     }) => (
-      <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ busy: Boolean(loading) }}
+        disabled={disabled}
+        // Answers nothing, as a real press does, or the test waits out the save.
+        onPress={() => {
+          onPress()
+        }}
+      >
         <Text>{children}</Text>
       </Pressable>
     ),
@@ -629,6 +647,98 @@ describe('a recipe another phone has changed', () => {
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalled())
     expect(mockSave.mock.calls[1][0].knownIngredients).toEqual(['i8'])
+  })
+
+  /** A save the test answers itself, for what happens while it is out. */
+  const heldSave = () => {
+    let refuse = () => {}
+    mockSave.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          refuse = () => reject(new RecipeChangedError())
+        }),
+    )
+    return () => act(async () => refuse())
+  }
+
+  it('keeps what was typed while the refused save was out', async () => {
+    const refuse = heldSave()
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ikan'), 'Kari ikan pari')
+    await fireEvent.changeText(screen.getByLabelText('Prep time'), '15')
+    await refuse()
+
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+    expect(screen.getByDisplayValue('Kari ikan pari')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Prep time')).toHaveDisplayValue('15')
+  })
+
+  it('keeps a field put back to how it was while the save was out', async () => {
+    mockRecipe.current = {
+      ...loaded(STORED),
+      refetch: answers({ ...STORED, name: 'Curry' }).refetch,
+    }
+    const refuse = heldSave()
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ikan'), 'Kari ayam')
+    await refuse()
+
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+    expect(screen.getByDisplayValue('Kari ayam')).toBeOnTheScreen()
+  })
+
+  it('keeps a photo replaced while the save was out, and deletes neither yet', async () => {
+    mockRecipe.current = answers({ ...STORED, photoPath: 'meals/user-1/old.jpg' })
+    mockUpload.mockResolvedValue('meals/user-1/new.jpg')
+    const refuse = heldSave()
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.press(screen.getByText('Pick a photo'))
+    await waitFor(() => expect(mockUpload).toHaveBeenCalled())
+    await refuse()
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+    expect(mockRemoveUnsaved).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() =>
+      expect(mockSave.mock.calls[1][0]).toMatchObject({ photoPath: 'meals/user-1/new.jpg' }),
+    )
+  })
+
+  it('sends what is in the form now when it saves again by itself', async () => {
+    mockIngredients.current = {
+      ...loaded(older),
+      refetch: answers([{ ...chicken, id: 'i8' }]).refetch,
+    }
+    const refuse = heldSave()
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await refuse()
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    expect(mockSave.mock.calls[1][0]).toMatchObject({ name: 'Kari ikan', knownIngredients: ['i8'] })
+  })
+
+  it('shows Save as busy while it reads the newer recipe, and gives up when the connection goes', async () => {
+    mockIngredients.current = { ...loaded(older), refetch: () => new Promise(() => {}) } as never
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save recipe' })).toBeBusy())
+
+    await act(async () => onlineManager.setOnline(false))
+    expect(screen.getByRole('button', { name: 'Save recipe' })).not.toBeBusy()
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not save that. Try again.' }),
+    )
+    await act(async () => onlineManager.setOnline(true))
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2))
   })
 
   it('stays on the form when the newer recipe cannot be read', async () => {

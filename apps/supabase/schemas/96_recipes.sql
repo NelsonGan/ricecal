@@ -570,6 +570,11 @@ begin
     raise exception 'not authenticated' using errcode = '28000';
   end if;
 
+  -- An empty list is `[]`. A missing one must not empty the recipe.
+  if p_ingredients is null then
+    raise exception 'ingredients required' using errcode = '22004';
+  end if;
+
   select * into r from pg_catalog.jsonb_to_record(p_recipe) as x(
     name text, servings integer, steps text, icon_set public.icon_set, icon_name text,
     photo_path text, prep_minutes integer, cook_minutes integer, tags text[]

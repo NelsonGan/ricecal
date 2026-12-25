@@ -62,6 +62,25 @@ describe('mergeIngredients', () => {
     expect(merge(two, theirs, two)).toEqual(['Oil 10', 'Oil 20', 'Oil 30'])
   })
 
+  it('matches every unchanged row, removed ones too, before going by name', () => {
+    const two = [row('1', 'Oil', 10), row('2', 'Oil', 20)]
+    const theirs = [row('a', 'Oil', 10), row('b', 'Oil', 25)]
+    expect(merge([two[1]], theirs, two)).toEqual(['Oil 25'])
+  })
+
+  it('gives a changed row of a repeated name to the one still here', () => {
+    const two = [row('1', 'Oil', 10), row('2', 'Oil', 20)]
+    expect(merge([two[1]], [row('b', 'Oil', 25)], two)).toEqual(['Oil 25'])
+    expect(merge([two[1]], [row('a', 'Oil', 15), row('b', 'Oil', 25)], two)).toEqual(['Oil 25'])
+  })
+
+  it('keeps a row put back to how it was after the save was sent', () => {
+    const sent = [row('1', 'Chicken', 700), base[1]]
+    const theirs = [row('a', 'Chicken', 300), row('b', 'Santan')]
+    const merged = mergeIngredients(base, base, theirs, sent)
+    expect(merged.map((item) => item.amount)).toEqual([100, 100])
+  })
+
   it('can be done again against the list it was merged with', () => {
     const first = mergeIngredients(base, [row('1', 'Chicken', 700), base[1]], stored)
     const later = [row('x', 'Chicken'), row('y', 'Santan', 300)]

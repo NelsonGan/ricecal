@@ -3356,7 +3356,9 @@ all. It runs with the caller's own rights, and released apps still write the
 tables themselves. Every save gives the ingredient rows new ids, so the ids the
 form started from say whether another phone saved since. If one did, the function
 refuses with `recipe_changed`, and the form brings that save in under whatever was
-changed here (`features/recipes/merge.ts`), says so and waits for another Save.
+changed here, up to that moment (`features/recipes/merge.ts`), says so and waits
+for another Save. A recipe with no ingredients has no ids to compare, so another
+phone's change to its name or method is still overwritten.
 The form is filled once, from an answer fetched in the last thirty seconds: an
 older copy waits for its refetch, and shows the error or offline state when that
 fails. A server without the function

@@ -1,4 +1,5 @@
 import { FREE_RECIPES } from '@ricecal/shared'
+import { onlineManager } from '@tanstack/react-query'
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -87,6 +88,20 @@ import {
  * database id until Save writes them, and using the index would make removing the
  * second of three animate as if the third changed.
  */
+/**
+ * The answer, or a failure the moment there is no connection. A request held
+ * offline waits for one without end, and Save would wait with it.
+ */
+function unlessOffline<T>(answer: Promise<T>): Promise<T> {
+  let stop = () => {}
+  const offline = new Promise<never>((_resolve, reject) => {
+    const fail = () => reject(new Error('offline'))
+    if (!onlineManager.isOnline()) fail()
+    else stop = onlineManager.subscribe((online) => online || fail())
+  })
+  return Promise.race([answer, offline]).finally(() => stop())
+}
+
 let nextKey = 0
 const stage = (input: RecipeIngredientInput): StagedIngredient => ({
   ...input,
@@ -181,6 +196,8 @@ export default function RecipeFormScreen() {
   const nameField = useRef<TextInputInstance>(null)
   /** The upload behind the picture tile, which is a second or two on a real photo. */
   const [attaching, setAttaching] = useState(false)
+  /** Reading a newer recipe after a refused save, which is still that save. */
+  const [catchingUp, setCatchingUp] = useState(false)
   /** A drawing waiting on the confirmation, because choosing it discards a photo. */
   const [pendingIcon, setPendingIcon] = useState<IconRef | undefined>(undefined)
   const [picking, setPicking] = useState(false)
@@ -237,6 +254,24 @@ export default function RecipeFormScreen() {
     setItems(list)
   }
 
+  /**
+   * The form as it is now, for a save that is still going when it is read. The
+   * values `commit` closed over are from when Save was tapped, and the form stays
+   * open to typing after that.
+   */
+  const now = useRef<{ fields: RecipeFields; items: StagedIngredient[]; attaching: boolean }>(null)
+  const fields: RecipeFields = {
+    name,
+    servings,
+    steps,
+    picture: { icon, photoPath },
+    prep,
+    cook,
+    tags,
+    source,
+  }
+  now.current = { fields, items, attaching }
+
   const startFrom = (recipe: Recipe, ingredients: RecipeIngredient[]) => {
     const from = {
       recipeId: recipe.id,
@@ -268,7 +303,6 @@ export default function RecipeFormScreen() {
   }, [idle.length])
 
   const totals = potTotals(items, servings)
-  const ready = name.trim().length > 0
   const replacingIngredient = items.find((item) => item.key === pickingIngredient?.replacingKey)
 
   const touch = () => setDirty(true)
@@ -355,7 +389,8 @@ export default function RecipeFormScreen() {
     // that one is still on the row until the write lands, and `useSaveRecipe`
     // is what deletes it.
     setPhotoPath((current) => {
-      if (current) removeUnsavedRecipePhoto(current).catch(() => {})
+      // Not while a save is out: it may be about to put this one on the recipe.
+      if (current && !savingRef.current) removeUnsavedRecipePhoto(current).catch(() => {})
       return key
     })
     // A photo and a drawing answer the same question, and the photo wins.
@@ -375,7 +410,8 @@ export default function RecipeFormScreen() {
     // Uploaded this session and now unwanted. The key the recipe was SAVED
     // with is left alone for `useSaveRecipe` to sweep, for the reason above.
     setPhotoPath((current) => {
-      if (current) removeUnsavedRecipePhoto(current).catch(() => {})
+      // Not while a save is out: it may be about to put this one on the recipe.
+      if (current && !savingRef.current) removeUnsavedRecipePhoto(current).catch(() => {})
       return null
     })
     setLocalPhoto(null)
@@ -438,87 +474,93 @@ export default function RecipeFormScreen() {
 
   /**
    * The recipe was saved somewhere else since this form was filled. Bring that
-   * save in under what was changed here. When that alters the form, it stops for
-   * the cook to look and answers null; when it does not, which is also how our own
-   * save with a lost answer looks, it answers the ids to save over.
+   * save in under what was changed here, up to this moment and not only up to the
+   * tap on Save. When that alters the form, it stops for the cook to look and
+   * answers false; when it does not, which is also how our own save with a lost
+   * answer looks, it answers true and the save goes again.
    */
-  const catchUp = async (): Promise<string[] | null> => {
-    const [recipe, ingredients] = await Promise.all([
-      recipeQuery.refetch(),
-      ingredientsQuery.refetch(),
-    ])
+  const catchUp = async (sent: { fields: RecipeFields; items: StagedIngredient[] }) => {
+    const [recipe, ingredients] = await unlessOffline(
+      Promise.all([recipeQuery.refetch(), ingredientsQuery.refetch()]),
+    )
     const from = base.current
-    if (!from || !recipe.isSuccess || !recipe.data || !ingredients.isSuccess) {
+    const mine = now.current
+    if (!from || !mine || !recipe.isSuccess || !recipe.data || !ingredients.isSuccess) {
       throw new Error('could not read the newer recipe')
     }
-    const mine: RecipeFields = {
-      name,
-      servings,
-      steps,
-      picture: { icon, photoPath },
-      prep,
-      cook,
-      tags,
-      source,
-    }
+    if (!mounted.current) return false
     const stored = startFrom(recipe.data, ingredients.data)
-    const fields = mergeFields(from.fields, mine, stored.fields)
-    const list = mergeIngredients(from.items, items, stored.items)
-    if (mounted.current) show(fields, list)
-    if (sameFields(fields, mine) && sameIngredients(list, items)) return stored.ids
-    if (!mounted.current) return null
+    const merged = mergeFields(from.fields, mine.fields, stored.fields, sent.fields)
+    const list = mergeIngredients(from.items, mine.items, stored.items, sent.items)
+    show(merged, list)
+    // A photo still uploading is not in the form yet, so that waits for another
+    // tap too.
+    if (sameFields(merged, mine.fields) && sameIngredients(list, mine.items) && !mine.attaching) {
+      return true
+    }
     // The toast sits where the keyboard is, and it is the only word on why Save stopped.
     Keyboard.dismiss()
     toast.show({ title: t('recipes:edit.changedElsewhere'), tone: 'warning' })
-    return null
+    return false
+  }
+
+  /** What Save sends, from the form as it is now. Null, and said, when it cannot. */
+  const toSend = (): { input: RecipeInput; form: NonNullable<typeof now.current> } | null => {
+    const form = now.current
+    if (!form) return null
+    // Save stays live without a name and says why here: a dead button at the
+    // foot of a long form explains nothing, and the name is off screen by then.
+    if (!form.fields.name.trim()) {
+      toast.show({ title: t('recipes:edit.nameRequired'), tone: 'warning' })
+      nameField.current?.focus()
+      return null
+    }
+    // Checked here rather than left to the column's check, which would refuse
+    // the whole save with an error that names nothing on screen.
+    const sourceUrl = normaliseSourceUrl(form.fields.source)
+    if (form.fields.source.trim() && !sourceUrl) {
+      setSourceError(t('recipes:edit.sourceInvalid'))
+      toast.show({ title: t('recipes:edit.sourceInvalid'), tone: 'warning' })
+      return null
+    }
+    return {
+      form,
+      input: {
+        id: recipeId,
+        name: form.fields.name,
+        servings: form.fields.servings,
+        steps: form.fields.steps,
+        icon: form.fields.picture.icon,
+        photoPath: form.fields.picture.photoPath,
+        ingredients: form.items.map(({ key: _key, ...item }) => item),
+        knownIngredients: base.current?.ids,
+        prepMinutes: parseMinutes(form.fields.prep),
+        cookMinutes: parseMinutes(form.fields.cook),
+        tags: form.fields.tags,
+        sourceUrl,
+      },
+    }
   }
 
   const commit = async () => {
     if (attaching || savingRef.current) return
-    // Save stays live without a name and says why here: a dead button at the
-    // foot of a long form explains nothing, and the name is off screen by then.
-    if (!ready) {
-      toast.show({ title: t('recipes:edit.nameRequired'), tone: 'warning' })
-      nameField.current?.focus()
-      return
-    }
-    // Checked here rather than left to the column's check, which would refuse
-    // the whole save with an error that names nothing on screen.
-    const sourceUrl = normaliseSourceUrl(source)
-    if (source.trim() && !sourceUrl) {
-      setSourceError(t('recipes:edit.sourceInvalid'))
-      toast.show({ title: t('recipes:edit.sourceInvalid'), tone: 'warning' })
-      return
-    }
-
-    const input: RecipeInput = {
-      id: recipeId,
-      name,
-      servings,
-      steps,
-      icon,
-      photoPath,
-      ingredients: items.map(({ key: _key, ...item }) => item),
-      knownIngredients: base.current?.ids,
-      prepMinutes: parseMinutes(prep),
-      cookMinutes: parseMinutes(cook),
-      tags,
-      sourceUrl,
-    }
+    const first = toSend()
+    if (!first) return
 
     let result: Awaited<ReturnType<typeof save.mutateAsync>>
     savingRef.current = true
     try {
       try {
-        result = await save.mutateAsync(input)
+        result = await save.mutateAsync(first.input)
       } catch (error) {
         if (!(error instanceof RecipeChangedError)) throw error
-        const ids = await catchUp()
-        if (!ids) {
+        setCatchingUp(true)
+        const again = (await catchUp(first.form)) ? toSend() : null
+        if (!again) {
           savingRef.current = false
           return
         }
-        result = await save.mutateAsync({ ...input, knownIngredients: ids })
+        result = await save.mutateAsync(again.input)
       }
     } catch (error) {
       savingRef.current = false
@@ -542,6 +584,8 @@ export default function RecipeFormScreen() {
       // leave them looking at the old recipe wondering what happened.
       toast.show({ title: t('recipes:edit.saveFailed'), tone: 'error' })
       return
+    } finally {
+      if (mounted.current) setCatchingUp(false)
     }
 
     savingRef.current = false
@@ -602,7 +646,7 @@ export default function RecipeFormScreen() {
                 })}
               </Text>
             ) : null}
-            <Button fullWidth loading={save.isPending || attaching} onPress={commit}>
+            <Button fullWidth loading={save.isPending || catchingUp || attaching} onPress={commit}>
               {t('recipes:edit.save')}
             </Button>
           </View>

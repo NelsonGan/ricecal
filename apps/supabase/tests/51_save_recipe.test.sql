@@ -100,6 +100,10 @@ select throws_ok($$ select * from public.save_recipe((select id from ctx where k
   '[]'::jsonb, null, (select ids from ctx where key = 'pot')) $$, 'P0001', 'recipe_changed',
   'a save by a released app counts as a newer one');
 
+select throws_ok($$ select * from public.save_recipe((select id from ctx where key = 'pot'), pg_temp.pot('No list'),
+  null) $$, '22004', null, 'a missing list is refused');
+select is(pg_temp.list((select id from ctx where key = 'pot')), 'Chicken 700', 'and empties nothing');
+
 select lives_ok($$ select * from public.save_recipe((select id from ctx where key = 'pot'), pg_temp.pot('Emptied', 'meals/b.jpg'),
   '[]'::jsonb, null, pg_temp.ids((select id from ctx where key = 'pot'))) $$, 'a list can be emptied on purpose');
 select is(pg_temp.ids((select id from ctx where key = 'pot')), '{}'::uuid[], 'and is');
