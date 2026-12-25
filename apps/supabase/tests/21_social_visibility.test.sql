@@ -272,5 +272,45 @@ select is(public.social_unread_notification_count(), 100,
   'the unread badge returns its 99+ sentinel without counting an unbounded history');
 reset role;
 
+-- The visibility rules keep their query plans for the life of a session, and
+-- PostgREST shares one session between accounts. Each viewer is asked for more
+-- times than it takes Postgres to settle on a reusable plan, turn and turn
+-- about, and must still get their own answer.
+reset role;
+create function pg_temp.sees(p_viewer uuid, p_post uuid, p_author uuid) returns text
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', case when p_viewer is null then ''
+    else json_build_object('sub', p_viewer, 'role', 'authenticated')::text end, true);
+  return concat_ws(' ', private.social_can_view_post(p_post), private.social_can_view_profile(p_author),
+    private.social_pair_blocked(p_author));
+end;
+$$;
+\set reader  'a8500000-0000-4000-8000-000000000011'
+\set blocked 'a8500000-0000-4000-8000-000000000012'
+\set author  'a8500000-0000-4000-8000-000000000013'
+insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
+select id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       id::text || '@visibility.example.test', '{}', '{}'
+from unnest(array[:'reader'::uuid, :'blocked'::uuid, :'author'::uuid]) id;
+update public.profiles set handle = 'plan_' || right(id::text, 2), social_joined_at = now(),
+  review_status = 'approved' where id in (:'reader', :'blocked', :'author');
+insert into public.food_logs
+  (id, user_id, item_name, base_kcal, base_carbs_g, base_protein_g, base_fat_g, serving_label, serving_factor)
+values ('a8510000-0000-4000-8000-000000000011', :'author', 'Plan rice', 200, 44, 4, 1, '1 bowl', 1);
+insert into public.social_posts (id, author_id, source_entry_id, food_name, review_status)
+values ('a8520000-0000-4000-8000-000000000011', :'author', 'a8510000-0000-4000-8000-000000000011',
+  'Plan rice', 'approved');
+insert into public.blocked_authors (user_id, author_id) values (:'author', :'blocked');
+select is(
+  (select string_agg(distinct v.who || ': ' || pg_temp.sees(v.id, 'a8520000-0000-4000-8000-000000000011', :'author'),
+    ', ' order by v.who || ': ' || pg_temp.sees(v.id, 'a8520000-0000-4000-8000-000000000011', :'author'))
+   from generate_series(1, 12) turn
+   cross join (values ('author', :'author'::uuid), ('blocked', :'blocked'::uuid),
+     ('nobody', null), ('reader', :'reader'::uuid)) v(who, id)),
+  'author: t t f, blocked: f f t, nobody: f f f, reader: t t f',
+  'viewers taking turns on one session each keep their own answer'
+);
+
 select * from finish();
 rollback;
