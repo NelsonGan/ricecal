@@ -12555,9 +12555,9 @@ under a name and never rewritten. Both halves have gone wrong here: a cache
 named after files that do not exist is one name for ever (the Gradle cache was
 saved once and restored unchanged for three months), and two jobs sharing a
 name share whichever of them saved first. A name that leaves something out fails
-as quietly: the jest cache left out the Node version, which babel-jest puts in
-every entry, so from the runner's move to a new Node on 17 December 2026 until
-25 December each run restored a cache it could not use and compiled everything.
+as quietly: babel-jest puts the Node version in every entry's own key and the
+jest cache's name did not have it, so from a runner update on 17 December 2026
+until 25 December every run restored a cache it could not use.
 
 | Cache | Named after | Used by |
 |---|---|---|
