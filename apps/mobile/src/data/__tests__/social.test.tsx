@@ -830,3 +830,51 @@ it('asks for one kind of post when the feed is filtered, and refreshes every fil
   expect(client.getQueryState(food)?.isInvalidated).toBe(true)
   expect(client.getQueryState(discover)?.isInvalidated).toBe(false)
 })
+
+describe('blocking and the groups', () => {
+  const chat = keys.groupsRead('viewer', 'group_messages', { groupId: 'g' })
+  const board = keys.groupsRead('viewer', 'group_board', { groupId: 'g' })
+  const lists = keys.groupsRead('viewer', 'my_groups')
+  const recipe = keys.recipe('theirs')
+
+  async function cacheAfter(action: 'block' | 'unblock') {
+    mockRpc.mockImplementation(() => response(null))
+    mockFrom.mockReturnValue({
+      upsert: () => Promise.resolve({ error: null }),
+      insert: () => Promise.resolve({ error: null }),
+      delete: () => ({ eq: () => ({ eq: () => Promise.resolve({ error: null }) }) }),
+    })
+    const { client, wrapper } = setup()
+    for (const key of [chat, board, lists, recipe]) client.setQueryData(key, ['theirs'])
+    const { result, unmount } = await renderHook(() => useSocialAction(), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync({ action, id: 'author' })
+    })
+    const read = (key: readonly unknown[]) => ({
+      data: client.getQueryData(key),
+      stale: client.getQueryState(key)?.isInvalidated,
+    })
+    const seen = {
+      chat: read(chat),
+      board: read(board),
+      lists: read(lists),
+      recipe: read(recipe),
+    }
+    await unmount()
+    client.clear()
+    return seen
+  }
+
+  it('takes a blocked person out of the chats and boards at once', async () => {
+    const seen = await cacheAfter('block')
+    expect(seen.chat.data).toBeUndefined()
+    expect(seen.board.data).toBeUndefined()
+    expect(seen.lists.stale).toBe(true)
+    expect(seen.recipe.stale).toBe(true)
+  })
+
+  it('reads the groups again after an unblock', async () => {
+    const seen = await cacheAfter('unblock')
+    for (const query of Object.values(seen)) expect(query.stale).toBe(true)
+  })
+})

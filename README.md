@@ -471,6 +471,11 @@ both ends. Left out:
   newest: the store's entitlement and the photos are answered with no
   connection, and a tap patches its query while the write waits for one, so
   counting those dropped the diary after a week offline.
+- A write waiting for a connection. It lives for this run only: saved, it came
+  back without the function that sends it and failed unseen. What a setting, a
+  meal time or a drink held before such a write is what goes to disk, so a
+  restart shows the last saved value and not one the server never got
+  (`beforeWaitingWrites`).
 
 ---
 

@@ -101,6 +101,23 @@ export function seedMissing<T>(
   }
 }
 
+/**
+ * Puts a write's answer over the row it changed, if that row is still cached.
+ *
+ * It is gone when somebody signed out while the write was on its way, and
+ * writing it back would leave the last account's row for the next person, on
+ * disk too. It is also missing when the write beat the row's first read, which
+ * the write then cancelled, so a screen still waiting for one asks again. After
+ * a sign-out there is no such screen, and that does nothing.
+ */
+export function replaceCached<T>(queryClient: QueryClient, key: QueryKey, value: T): void {
+  if (queryClient.getQueryData(key) === undefined) {
+    void queryClient.invalidateQueries({ queryKey: key, exact: true })
+  } else {
+    queryClient.setQueryData(key, value)
+  }
+}
+
 /** Rows asked for a page. The server may answer fewer, so a short page is not the end. */
 const PAGE = 1000
 

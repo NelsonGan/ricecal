@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { track } from '@/lib/analytics'
 import { supabase } from '@/lib/supabase'
-import { keys } from './keys'
+import { clearBlockedAuthor, keys } from './keys'
 import { useUserId } from './session'
 import type { ReportReason } from './types'
 
@@ -89,21 +89,7 @@ export function useBlockAuthor() {
       // clearing their results so they cannot restore the blocked author.
       await queryClient.cancelQueries({ queryKey: keys.social(userId) })
       await queryClient.resetQueries({ queryKey: keys.social(userId) })
-      queryClient.invalidateQueries({ queryKey: keys.recipesAll(userId) })
-      queryClient.invalidateQueries({ queryKey: ['recipe'] })
-      // A block also hides the author's row, messages and invites. The boards
-      // and chats are cleared rather than marked stale, or going back to one
-      // drew the blocked person again until its refetch landed.
-      const live = (query: { queryKey: readonly unknown[] }) =>
-        query.queryKey[2] === 'group_board' ||
-        query.queryKey[2] === 'group_messages' ||
-        query.queryKey[2] === 'group_chat_summary'
-      await queryClient.cancelQueries({ queryKey: keys.groups(userId), predicate: live })
-      await queryClient.resetQueries({ queryKey: keys.groups(userId), predicate: live })
-      queryClient.invalidateQueries({
-        queryKey: keys.groups(userId),
-        predicate: (query) => !live(query),
-      })
+      await clearBlockedAuthor(queryClient, userId)
     },
   })
 }

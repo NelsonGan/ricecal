@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { useActivityDay, useActivitySessions } from '../activity'
 import { useSyncHealth } from '../health-sync'
+import { keys } from '../keys'
 import { useWorkoutsOn } from '../workouts'
 
 /**
@@ -180,4 +181,20 @@ it("asks for a day's movement and workouts again after five minutes, not on ever
   for (const [index, table] of TABLES.entries()) expect(count(table)).toBeGreaterThan(first[index])
   focusManager.setFocused(undefined)
   await unmount()
+})
+
+it('does not put a connection back that a sign-out took away mid-sync', async () => {
+  const { client, wrapper } = setup()
+  const key = keys.healthConnection('eater')
+  client.setQueryData(key, { provider: 'demo' })
+  const answer = mockNote
+  mockNote = async () => {
+    client.clear()
+    return answer()
+  }
+  const { result } = await renderHook(useSyncHealth, { wrapper })
+  await act(async () => {
+    await result.current.mutateAsync('demo')
+  })
+  expect(client.getQueryData(key)).toBeUndefined()
 })

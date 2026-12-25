@@ -357,7 +357,7 @@ export function useAddWater(date: string) {
           waterMl: Math.min(WATER_MAX_ML, Math.max(0, previous.waterMl + ml)),
         })
       }
-      return { previous }
+      return { previous, queryKey: key }
     },
     onError: (_error, { date: on }, context) => {
       if (context?.previous) queryClient.setQueryData(keys.day(userId, on), context.previous)
