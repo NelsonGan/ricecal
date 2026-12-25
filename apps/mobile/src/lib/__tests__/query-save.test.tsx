@@ -105,6 +105,8 @@ it('leaves nothing of an account that signed out before the save', async () => {
 })
 
 it('counts an answer that came just before the connection went', async () => {
+  // Well past the other tests, whose answers would otherwise be the newest.
+  jest.setSystemTime(Date.now() + 30 * DAY)
   await launch()
   queryClient.setQueryData(['day', 'user', 'old'], {}, { updatedAt: Date.now() - 9 * DAY })
   queryClient.setQueryData(['day', 'user', 'new'], {})
