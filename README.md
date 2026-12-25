@@ -471,11 +471,12 @@ both ends. Left out:
   newest: the store's entitlement and the photos are answered with no
   connection, and a tap patches its query while the write waits for one, so
   counting those dropped the diary after a week offline.
-- A write waiting for a connection. It lives for this run only: saved, it came
-  back without the function that sends it and failed unseen. What the profile, a
-  setting, a meal time, a day, a meal's parts or the routines held before such
-  a write is what goes to disk, so a restart shows the last saved value and not
-  one the server never got (`beforeWaitingWrites`).
+- A write the server has not answered, waiting for a connection or on its way.
+  It lives for this run only: saved, it came back without the function that
+  sends it and failed unseen. What the profile, a setting, a meal time, a day, a
+  meal's parts, the routines or a recipe's star held before such a write is what
+  goes to disk, so a restart shows the last saved value and not one the server
+  never got (`beforeUnansweredWrites`).
 
 ---
 

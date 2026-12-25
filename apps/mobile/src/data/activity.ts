@@ -15,6 +15,7 @@ import {
   dateKey,
   datesBetween,
   OWN_WRITES_STALE_MS,
+  replaceCached,
   seedMissing,
   unwrap,
   unwrapMaybe,
@@ -430,7 +431,7 @@ export function useSaveManualActivity() {
       return toSession(data)
     },
     onSuccess: (session) => {
-      queryClient.setQueryData(keys.activitySession(session.id), session)
+      replaceCached(queryClient, keys.activitySession(session.id), session)
     },
     onSettled: (_session, _error, input) => {
       for (const date of new Set([input.date, input.previousDate ?? input.date])) {

@@ -87,7 +87,7 @@ export function useSeeAnnouncement() {
         return
       }
       await queryClient.cancelQueries({ queryKey: key })
-      queryClient.setQueryData(key, profile)
+      replaceCached(queryClient, key, profile)
     },
   })
 }
@@ -178,6 +178,9 @@ export function useUpdateProfile() {
       // Back to what the server last said, so a screen never goes on claiming
       // an answer that was never stored.
       if (context?.previous) replaceCached(queryClient, keys.profile(userId), context.previous)
+      // And read again: a second change made while this one was out starts from
+      // it, so what that one puts back may be a change that failed too.
+      queryClient.invalidateQueries({ queryKey: keys.profile(userId) })
     },
     onSuccess: (profile: Profile) => {
       replaceCached(queryClient, keys.profile(userId), profile)
@@ -340,7 +343,7 @@ export function useFinishOnboarding() {
       )
     },
     onSuccess: (profile: Profile) => {
-      queryClient.setQueryData(keys.profile(userId), profile)
+      replaceCached(queryClient, keys.profile(userId), profile)
       // Both were computed server-side during the writes above, so neither
       // cache has ever seen them.
       queryClient.invalidateQueries({ queryKey: keys.goals(userId) })

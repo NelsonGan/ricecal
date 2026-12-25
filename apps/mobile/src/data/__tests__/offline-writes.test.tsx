@@ -8,6 +8,7 @@ import { useAddWater } from '../day'
 import { useRemoveEntry } from '../entries'
 import { keys } from '../keys'
 import { useUpdateProfile } from '../profile'
+import { useFavouriteRecipe } from '../recipes'
 import { useUpdateIngredient } from '../scan'
 import { useUpdateMealTime, useUpdateSettings } from '../settings'
 import { useDeleteRoutine } from '../workouts'
@@ -18,7 +19,16 @@ import { useDeleteRoutine } from '../workouts'
  * value it had drawn was saved as if it had.
  */
 
-jest.mock('@/lib/supabase', () => ({ supabase: {} }))
+let mockAnswer: Promise<unknown>
+jest.mock('@/lib/supabase', () => {
+  const builder: object = new Proxy(
+    {},
+    {
+      get: (_target, name) => (name === 'then' ? mockAnswer.then.bind(mockAnswer) : () => builder),
+    },
+  )
+  return { supabase: { from: () => builder, rpc: () => builder } }
+})
 jest.mock('../session', () => ({ useUserId: () => 'cook' }))
 jest.mock('@/lib/analytics', () => ({ track: jest.fn(), setPersonProps: jest.fn() }))
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
@@ -111,5 +121,39 @@ it.each([
   expect(queryClient.getQueryData(key)).not.toEqual(before)
   expect(savedQuery(key)?.data).toEqual(before)
   expect(savedQuery(key)?.isInvalidated).toBe(true)
+  await unmount()
+})
+
+it('keeps a change on its way off the disk until it is answered', async () => {
+  let answer: (reply: unknown) => void = () => {}
+  mockAnswer = new Promise((resolve) => {
+    answer = resolve
+  })
+  onlineManager.setOnline(true)
+  const { result, unmount } = await renderHook(useUpdateSettings, { wrapper })
+  await act(async () => result.current.mutate({ units: 'imperial' }))
+  await act(async () => jest.advanceTimersByTime(1000))
+  expect(savedQuery(keys.settings('cook'))?.data).toMatchObject({ units: 'metric' })
+  expect(savedQuery(keys.settings('cook'))?.isInvalidated).toBe(true)
+
+  await act(async () => answer({ data: { units: 'imperial' }, error: null }))
+  await act(async () => jest.advanceTimersByTime(1000))
+  expect(savedQuery(keys.settings('cook'))?.data).toEqual({ units: 'imperial' })
+  expect(savedQuery(keys.settings('cook'))?.isInvalidated).toBe(false)
+  await unmount()
+})
+
+it("keeps a recipe's star off the disk, on its page and on the shelves", async () => {
+  const recipe = { id: 'r1', isFavourite: false }
+  const shelf = [...keys.recipesAll('cook'), 'mine', '']
+  queryClient.setQueryData(keys.recipe('r1'), recipe)
+  queryClient.setQueryData(shelf, [recipe])
+  const { result, unmount } = await renderHook(useFavouriteRecipe, { wrapper })
+  await act(async () => result.current.mutate({ id: 'r1', favourite: true }))
+  await act(async () => jest.advanceTimersByTime(1000))
+
+  expect(queryClient.getQueryData(keys.recipe('r1'))).toMatchObject({ isFavourite: true })
+  expect(savedQuery(keys.recipe('r1'))?.data).toEqual(recipe)
+  expect(savedQuery(shelf)?.data).toEqual([recipe])
   await unmount()
 })

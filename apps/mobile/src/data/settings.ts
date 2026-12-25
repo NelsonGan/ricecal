@@ -61,6 +61,8 @@ export function useUpdateSettings() {
     },
     onError: (_error, _patch, context) => {
       if (context?.previous) replaceCached(queryClient, keys.settings(userId), context.previous)
+      // And read again, for the reason `useUpdateProfile` does.
+      queryClient.invalidateQueries({ queryKey: keys.settings(userId) })
     },
     onSuccess: (settings: Settings) => replaceCached(queryClient, keys.settings(userId), settings),
   })
@@ -115,6 +117,7 @@ export function useUpdateMealTime() {
     },
     onError: (_error, _patch, context) => {
       if (context?.previous) replaceCached(queryClient, keys.mealTimes(userId), context.previous)
+      queryClient.invalidateQueries({ queryKey: keys.mealTimes(userId) })
     },
     onSuccess: (_row, { meal, reminder_enabled }) => {
       // Only the switch. Moving a reminder from 08:00 to 08:30 is somebody

@@ -1,5 +1,5 @@
 import { FREE_RECIPES, FREE_VIDEO_IMPORTS } from '@ricecal/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { currentLanguage } from '@/i18n'
 import { track } from '@/lib/analytics'
@@ -565,6 +565,11 @@ export function useFavouriteRecipe() {
         queryClient.cancelQueries({ queryKey: keys.recipesAll(userId) }),
         queryClient.cancelQueries({ queryKey: RECIPE_PREFIX }),
       ])
+      const queries = queryClient.getQueryCache()
+      const drawn = [
+        ...queries.findAll({ queryKey: RECIPE_PREFIX }),
+        ...queries.findAll({ queryKey: keys.recipesAll(userId) }),
+      ].map(({ queryKey, state }): [QueryKey, unknown] => [queryKey, state.data])
       queryClient.setQueriesData<Recipe | null>({ queryKey: RECIPE_PREFIX }, (current) =>
         current?.id === id ? { ...current, isFavourite: favourite } : current,
       )
@@ -575,6 +580,7 @@ export function useFavouriteRecipe() {
             )
           : current,
       )
+      return { drawn }
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: keys.recipesAll(userId) })

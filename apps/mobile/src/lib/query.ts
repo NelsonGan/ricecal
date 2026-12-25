@@ -198,7 +198,7 @@ function snapshot() {
   // All of them before the first is judged, so one save is enough to be exact.
   for (const query of queryClient.getQueryCache().getAll()) noteAnswer(query)
   const state = dehydrate(queryClient, persistOptions.dehydrateOptions)
-  const before = beforeWaitingWrites()
+  const before = beforeUnansweredWrites()
   if (before.size === 0) return state
   return {
     ...state,
@@ -214,19 +214,27 @@ function snapshot() {
 }
 
 /**
- * What a query held before the writes still waiting for a connection were drawn
- * on it, by query hash. That is what goes to disk: the writes do not, so a
- * restart would otherwise show a change the server never got. A mutation takes
- * part by answering `previous` and `queryKey` from `onMutate`.
+ * What a query held before the writes the server has not answered were drawn on
+ * it, by query hash: the ones waiting for a connection, and the ones on their
+ * way. That is what goes to disk: the writes do not, so a restart would
+ * otherwise show a change the server never got. A mutation takes part by
+ * answering `previous` and `queryKey` from `onMutate`, or `drawn` when it draws
+ * on several queries.
  */
-function beforeWaitingWrites(): Map<string, unknown> {
+function beforeUnansweredWrites(): Map<string, unknown> {
   const before = new Map<string, unknown>()
   for (const { state } of queryClient.getMutationCache().getAll()) {
-    const drawn = state.context as { previous?: unknown; queryKey?: QueryKey } | undefined
-    if (!state.isPaused || !drawn?.queryKey || drawn.previous === undefined) continue
-    const hash = hashKey(drawn.queryKey)
-    // Oldest first, and each later one was drawn on top of it.
-    if (!before.has(hash)) before.set(hash, drawn.previous)
+    if (state.status !== 'pending') continue
+    const { previous, queryKey, drawn } = (state.context ?? {}) as {
+      previous?: unknown
+      queryKey?: QueryKey
+      drawn?: [QueryKey, unknown][]
+    }
+    for (const [key, held] of drawn ?? (queryKey ? [[queryKey, previous] as const] : [])) {
+      const hash = hashKey(key)
+      // Oldest first, and each later one was drawn on top of it.
+      if (held !== undefined && !before.has(hash)) before.set(hash, held)
+    }
   }
   return before
 }
