@@ -12192,9 +12192,11 @@ re-run the failed job, or dispatch `production`.
    below).
 2. **Beta · Update** waits for Test, then for the backend
    (`.github/scripts/wait-for-backend.sh`: the **Supabase Preview** check on
-   this commit, and a successful `cloudflare.yml` run on `main` that includes
-   the newest change to `apps/cloudflare`), so the deploy order holds even
-   though an update is out in minutes; beta phones use the production backend.
+   this commit, or on a newer one on `main`, since Supabase never finishes the
+   check of a commit another merge overtook, and a successful `cloudflare.yml`
+   run on `main` that includes the newest change to `apps/cloudflare`), so the
+   deploy order holds even though an update is out in minutes; beta phones use
+   the production backend.
    It pulls the EAS `production` environment into `.env.local` before
    bundling, because Babel inlines every `EXPO_PUBLIC_` value and an update has
    to carry exactly the store build's, and checks it first

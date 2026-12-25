@@ -12,7 +12,10 @@
 #
 # - "Supabase Preview" on this commit: the Supabase GitHub integration's check,
 #   which it posts on every commit to main once it has applied the migrations
-#   and redeployed the edge functions. (Not in `schema` mode.)
+#   and redeployed the edge functions. (Not in `schema` mode.) Or the same
+#   check on a newer commit on main: when two merges land seconds apart,
+#   Supabase deploys only the newer one and leaves the older one's check at
+#   in_progress for ever. The newer deploy carries this commit's backend.
 # - A `cloudflare.yml` run on main that succeeded and includes the newest
 #   change to `apps/cloudflare` at or before this commit: its schema job
 #   applies every D1 schema and migration and its deploy jobs deploy every
@@ -141,6 +144,26 @@ check_cloudflare() {
   fi
 }
 
+# Whether Supabase has deployed a commit on main newer than this one, set in
+# $newer_deployed. Newest first, and only the newest 20: this is asked again
+# every round, and one success is enough. A commit that is not on main has no
+# newer ones there (`diverged`).
+newer_deployed=""
+find_newer_deploy() {
+  newer_deployed=""
+  api "$repo/compare/$GITHUB_SHA...main" \
+    --jq 'select(.status == "ahead") | [.commits[].sha] | reverse | .[:20][]' || return 0
+  local shas=$answer sha
+  for sha in $shas; do
+    api "$repo/commits/$sha/check-runs?check_name=Supabase%20Preview&per_page=10" \
+      --jq '.check_runs[0] // empty | select(.status == "completed") | (.conclusion // "")' || return 0
+    if [ "$answer" = success ]; then
+      newer_deployed=$sha
+      return 0
+    fi
+  done
+}
+
 # Sets $supabase to ok, pending:<why> or failed:<why>.
 supabase=""
 check_supabase() {
@@ -149,18 +172,24 @@ check_supabase() {
     supabase="pending:GitHub did not answer"
     return
   fi
-  if [ -z "$answer" ]; then
-    supabase="pending:Supabase Preview has not started on ${GITHUB_SHA:0:7}"
+  local status="" conclusion=""
+  [ -z "$answer" ] || IFS=$'\t' read -r status conclusion <<< "$answer"
+  if [ "$status" = completed ]; then
+    if [ "$conclusion" = success ]; then
+      supabase=ok
+    else
+      supabase="failed:Supabase Preview: $conclusion"
+    fi
     return
   fi
-  local status conclusion
-  IFS=$'\t' read -r status conclusion <<< "$answer"
-  if [ "$status" != completed ]; then
-    supabase="pending:Supabase Preview is $status"
-  elif [ "$conclusion" = success ]; then
+  find_newer_deploy
+  if [ -n "$newer_deployed" ]; then
+    echo "Supabase deployed ${newer_deployed:0:7}, which includes ${GITHUB_SHA:0:7}."
     supabase=ok
+  elif [ -z "$status" ]; then
+    supabase="pending:Supabase Preview has not started on ${GITHUB_SHA:0:7}"
   else
-    supabase="failed:Supabase Preview: $conclusion"
+    supabase="pending:Supabase Preview is $status"
   fi
 }
 
