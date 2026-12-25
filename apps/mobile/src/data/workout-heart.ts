@@ -203,7 +203,9 @@ export function useHeartRateOutbox(): void {
             getHeartOutbox(userId).filter((queued) => queued !== entry),
           )
           if (reply.data === 'saved') {
-            queryClient.invalidateQueries({ queryKey: keys.workout(userId, trace.workoutId) })
+            // Everything a saved workout moves, not only its page: the trace also
+            // sets the workout's calories and Health copy, which Today's row shows.
+            queryClient.invalidateQueries({ queryKey: keys.workoutsAll(userId) })
           } else if (reply.error) {
             console.warn('[workouts] the server refused a heart rate trace', reply.error)
           }
