@@ -2309,7 +2309,11 @@ Then, in order:
   front of the verifier the whole time; it needed to be told they mattered.
 - **Tier 4, estimate** → a second model call, Atwater-checked, kept as numbers
   on the entry. It used to write a shared catalogue row; a guess reused is still
-  a guess.
+  a guess. When the search found rows it is sent beside the verifier rather than
+  after it (`startEstimate`), since the verifier turns every row down for about
+  one dish in three and those scans waited on two model calls in a row. It reads
+  nothing the verifier says, so only the wait changes. An unused one is thrown
+  away, so `estimate_nutrition` events outnumber the entries it priced.
 
 **A catalogue that does not answer costs one wait, not one per part.** Each
 search has four seconds (`_shared/catalogue.ts`). The parts were searched in
