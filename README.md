@@ -12026,12 +12026,12 @@ it so test traffic never reaches PostHog and GA4 as production.
 
 ### What a merge to main deploys
 
-Every push to `main` builds and uploads both mobile apps. The paths below determine which other jobs run.
+The paths a push to `main` changes decide what it deploys. Only one that changes the app builds and uploads both mobile apps.
 
 | Path changed | What runs | Where it is described |
 |---|---|---|
-| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then an update to `beta` (TestFlight) and, an hour later, `production`. | [Over-the-air updates](#over-the-air-updates) |
-| `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function | this section |
+| `apps/mobile`, `apps/supabase/functions/_shared`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, both store builds, and an update to `beta` (TestFlight) and, an hour later, `production`. | [Over-the-air updates](#over-the-air-updates) |
+| `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function. Outside `functions/_shared`, no store build and no update | this section |
 | `apps/cloudflare/**` | `cloudflare.yml`: D1 schema, then the Workers | [The food catalogue](#the-food-catalogue) |
 | `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web` | [The website, Deployment](#the-website) |
 | `apps/app-studio/**` | `app-studio.yml` (**App Studio**) tests and builds it; nothing deploys | [The App Studio](#the-app-studio) |
@@ -12059,13 +12059,13 @@ every store install an hour later, so merging stays the person's decision too.
 
 ### What a merge ships
 
-Every push to `main` builds both platforms. App changes also follow the independent update process below.
+Every push to `main` that changes the app builds both platforms and follows the independent update process below. Any other push does neither: its store build would be the same app under a new build number.
 
 | When | What ships | Who it reaches |
 |---|---|---|
 | A merge to `main` that changes the app | An update on the `beta` channel, minutes after the merge (**Beta · Update**) | TestFlight installs |
 | An hour later | The same bundle, promoted to `production` at 100% (**Beta · Soak an hour**, then **Production · Promote**) | Every App Store and Play install |
-| Every push to `main` | Upload iOS to TestFlight and Android to Google Play production review | TestFlight testers and Play reviewers |
+| A push to `main` that changes the app | Upload iOS to TestFlight and Android to Google Play production review | TestFlight testers and Play reviewers |
 | `deploy.yml` with profile `production` | Build the selected platforms | Same |
 
 ```bash
@@ -12074,9 +12074,18 @@ gh workflow run deploy.yml -f profile=ota                          # send main a
 ```
 
 "Changes the app" means anything but `apps/cloudflare`, `apps/web`,
-`apps/app-studio`, Markdown, and the repository's tooling (`.github`,
-`.githooks`, `.agents`, `.claude`, `.codex` and `scripts`): `NON_APP_PATHS`
-in `deploy.yml`, which `plan` checks against the push's own diff.
+`apps/app-studio`, Markdown, the repository's tooling (`.github`,
+`.githooks`, `.agents`, `.claude`, `.codex` and `scripts`), and what is under
+`apps/supabase` but not in `functions/_shared`: `NON_APP_PATHS` in `deploy.yml`,
+which `.github/scripts/push-changes-app.sh` checks against the push's own diff.
+A diff it cannot read counts as an app change. `functions/_shared` stays an app
+change because the app bundles its ingredient icon matcher from there
+(`src/lib/ingredient-icon.ts`), and a repo rule fails when the app imports
+anything `NON_APP_PATHS` lists. An app change that needs a migration still waits
+for it: **Beta · Update** and the store build both wait for the backend (below).
+
+If a store build fails, a later docs or database merge does not build it again:
+re-run the failed job, or dispatch `production`.
 
 **A merge:**
 
@@ -12148,7 +12157,7 @@ anything but one build or none, fails the run; it never reads as "not found".
 Before it, Plan waits for the newest D1 schema change to have migrated (the
 same `cloudflare.yml` run), because HotUpdater refuses to read an older schema.
 
-**Store builds** queue per platform on every push to `main`, even when no OTA is possible. A manual `production` run can select one platform or both. Checks and backend deployment must pass before upload. Set the release version manually in `apps/mobile/version.json` before a new release. EAS increments only the internal iOS build number and Android version code. Keep the version out of `app.json` so it stays outside the native fingerprint.
+**Store builds** queue per platform on every push to `main` that changes the app, even when no OTA is possible. A manual `production` run can select one platform or both. Checks and backend deployment must pass before upload. Set the release version manually in `apps/mobile/version.json` before a new release. EAS increments only the internal iOS build number and Android version code. Keep the version out of `app.json` so it stays outside the native fingerprint.
 
 Create the iOS release in App Store Connect. Android goes to Google Play's production track for review (`releaseStatus: completed`). Keep managed publishing enabled in Play Console to hold approved changes until you click Publish.
 

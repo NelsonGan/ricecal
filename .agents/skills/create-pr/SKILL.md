@@ -27,13 +27,14 @@ This repo holds every RiceCal component, and a merge to `main` ships different
 things depending on the paths the diff touches. Say which ones apply, in plain
 words, wherever the reviewer will look before merging:
 
-- `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below:
+- `apps/mobile`, `apps/supabase/functions/_shared`, `packages/` or anything else
+  not listed below:
   `deploy.yml` sends an over-the-air update to TestFlight (`beta`) at once and
   to every store install an hour later, when `apps/mobile/fingerprint.json`
   matches a store build. A native change (the fingerprint moved) sends no
   update and ships with the store builds from that merge.
-  Changes under `apps/supabase` also apply their migrations and redeploy every
-  edge function.
+- `apps/supabase/**`: the Supabase integration applies the migrations and
+  redeploys every edge function. Outside `functions/_shared` it sends no update.
 - Markdown anywhere, `.github`, `.githooks`, `.agents`, `.claude`, `.codex`
   and the root `scripts/`: a merge of only these sends no update
   (`NON_APP_PATHS` in `deploy.yml`).
@@ -45,7 +46,9 @@ words, wherever the reviewer will look before merging:
   and builds it, and nothing deploys. Store assets change only when someone
   uploads them.
 
-Every push to main also uploads both platforms to TestFlight and Google Play production review. A PR that spans several of these ships each one, and the order matters when one
+A push to main that changes the app also uploads both platforms to TestFlight
+and Google Play production review; one that sends no update for its paths builds
+nothing. A PR that spans several of these ships each one, and the order matters when one
 reads what another writes (README, *Deploying*).
 
 ## Description
