@@ -1792,9 +1792,12 @@ asking somebody. This app was rejected for offering only the email route that
 
 The delete action opens a sheet that says it cannot be undone. The user types
 `delete` before the final button enables. Closing the sheet clears that text.
-Nothing bargains or asks for a reason. A subscription that renews gets one extra
-line and a link to the store, because billing lives with Apple or Google and
-deleting the account here stops none of it.
+Nothing bargains or asks for a reason. A subscription the store may still charge
+for gets one extra line and a link to the store, because billing lives with Apple
+or Google and deleting the account here stops none of it. That includes billing
+retry, when the account is no longer Pro, and leaves out a plan the store says was
+cancelled (`mayCharge` in `features/paywall/plan.ts`). When the store has not
+answered, the line stays.
 
 The server half is `functions/delete-account`, and it does two things in an
 order that is the whole design:

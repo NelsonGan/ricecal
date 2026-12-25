@@ -866,7 +866,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(['profile', 'common'])
   const toast = useToast()
   const userId = useUserId()
-  const { renews } = usePlanSummary()
+  const { mayCharge } = usePlanSummary()
   const [detailsOpen, setDetailsOpen] = useState(false)
   const overlay = useOverlayInsets()
   const [confirmation, setConfirmation] = useState('')
@@ -922,7 +922,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
       </View>
       <Text variant="body">{t('profile:account.confirmBody')}</Text>
       {/* The store does the billing and never hears that the account is gone. */}
-      {renews ? (
+      {mayCharge ? (
         <View className="gap-2">
           <Text variant="body">{t('profile:account.cancelFirst')}</Text>
           <Button

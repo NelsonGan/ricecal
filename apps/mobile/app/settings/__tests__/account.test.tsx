@@ -19,7 +19,7 @@ const mockPick = jest.fn().mockResolvedValue({ canceled: true })
 const mockUpload = jest.fn().mockResolvedValue('avatars/user/new.jpg')
 const mockCopy = jest.fn().mockResolvedValue(true)
 const mockBack = jest.fn()
-let mockRenews = false
+let mockMayCharge = false
 const mockOpenManage = jest.fn()
 const mockDelete = jest.fn().mockResolvedValue(undefined)
 const mockSocialAction = jest.fn().mockResolvedValue({})
@@ -52,7 +52,7 @@ jest.mock('@/data/social', () => ({
 jest.mock('@/data/purchases', () => ({
   openManageSubscriptions: (...args: unknown[]) => mockOpenManage(...args),
 }))
-jest.mock('@/features/paywall', () => ({ usePlanSummary: () => ({ renews: mockRenews }) }))
+jest.mock('@/features/paywall', () => ({ usePlanSummary: () => ({ mayCharge: mockMayCharge }) }))
 jest.mock('@/data/auth', () => ({
   asAuthProblem: (error: unknown) => error,
   deleteAccount: () => mockDelete(),
@@ -114,7 +114,7 @@ afterEach(() => jest.useRealTimers())
 
 beforeEach(() => {
   jest.clearAllMocks()
-  mockRenews = false
+  mockMayCharge = false
   mockHasPassword.mockReset().mockResolvedValue(false)
   mockProfile = { display_name: 'Alex' }
 })
@@ -305,7 +305,7 @@ it('hides deletion details until asked and never deletes on the first tap', asyn
 })
 
 it('warns a subscriber that the store keeps charging, and opens the store', async () => {
-  mockRenews = true
+  mockMayCharge = true
   await mount()
   await user.press(screen.getByText('Delete my account'))
   expect(
