@@ -49,13 +49,12 @@ A day over budget gets "a bit over today, tomorrow is a new count." Never a tell
 Terms of Use: https://ricecal.app/terms
 Privacy Policy: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Added full screen meal photos you can save to your phone
-- Added the app version to your profile
-- Fixed photo scans underestimating meals
-- Fixed place search sometimes not working
-- Fixed a crash on phones with no free storage
+    whatsNew: `- Added a month calendar you can flip like a paper pad
+- Fixed recipes losing their ingredients
+- Fixed older weigh-ins opening with the wrong weight
+- Fixed foods missing from typed meals
 
-Some meals are worth remembering.`,
+Every day has room for a good meal.`,
   },
 
   ms: {
@@ -84,13 +83,12 @@ Hari yang terlebih sedikit dapat "lebih sedikit hari ini, esok kiraan baharu." B
 Terma Penggunaan: https://ricecal.app/terms
 Dasar Privasi: https://ricecal.app/privacy
 Hubungi kami: https://ricecal.app/contact`,
-    whatsNew: `- Menambah foto makanan skrin penuh yang boleh disimpan ke telefon
-- Menambah versi aplikasi pada profil anda
-- Membaiki imbasan foto yang menganggar hidangan terlalu rendah
-- Membaiki carian tempat yang kadangkala tidak berfungsi
-- Membaiki ranap pada telefon tanpa ruang storan
+    whatsNew: `- Menambah kalendar bulanan yang boleh diselak seperti kalendar kertas
+- Membaiki resipi yang kehilangan bahan
+- Membaiki rekod berat lama yang dibuka dengan berat yang salah
+- Membaiki makanan yang tertinggal daripada hidangan yang ditaip
 
-Ada hidangan yang patut dikenang.`,
+Setiap hari ada ruang untuk hidangan yang sedap.`,
   },
 
   zh: {
@@ -119,13 +117,12 @@ Ada hidangan yang patut dikenang.`,
 使用条款：https://ricecal.app/terms
 隐私政策：https://ricecal.app/privacy
 联系我们：https://ricecal.app/contact`,
-    whatsNew: `- 新增了可保存到手机的全屏餐食照片
-- 新增了个人资料中的应用版本信息
-- 修复了拍照识别低估餐食分量的问题
-- 修复了地点搜索有时无法使用的问题
-- 修复了手机存储空间已满时闪退的问题
+    whatsNew: `- 新增了可像纸质日历一样翻页的月历
+- 修复了食谱丢失食材的问题
+- 修复了打开较早的体重记录时显示错误体重的问题
+- 修复了输入文字记录餐食时遗漏食物的问题
 
-有些美食值得珍藏。`,
+每一天都值得好好吃一顿。`,
   },
 
   id: {
@@ -154,13 +151,12 @@ Hari yang lewat sedikit dapat "hari ini sedikit lebih, besok hitungan baru." Buk
 Ketentuan Penggunaan: https://ricecal.app/terms
 Kebijakan Privasi: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Menambahkan foto makanan layar penuh yang bisa disimpan ke ponsel
-- Menambahkan versi aplikasi di profilmu
-- Memperbaiki pemindaian foto yang menaksir makanan terlalu rendah
-- Memperbaiki pencarian tempat yang kadang tidak berfungsi
-- Memperbaiki crash di ponsel dengan penyimpanan penuh
+    whatsNew: `- Menambahkan kalender bulanan yang bisa dibalik seperti kalender kertas
+- Memperbaiki resep yang kehilangan bahan
+- Memperbaiki catatan berat lama yang terbuka dengan berat yang salah
+- Memperbaiki makanan yang hilang dari hidangan yang diketik
 
-Ada hidangan yang layak dikenang.`,
+Setiap hari ada tempat untuk makanan enak.`,
   },
 
   th: {
@@ -189,13 +185,12 @@ Ada hidangan yang layak dikenang.`,
 ข้อกำหนดการใช้งาน: https://ricecal.app/terms
 นโยบายความเป็นส่วนตัว: https://ricecal.app/privacy
 ติดต่อเรา: https://ricecal.app/contact`,
-    whatsNew: `- เพิ่มรูปอาหารแบบเต็มจอที่บันทึกลงโทรศัพท์ได้
-- เพิ่มเวอร์ชันของแอปในโปรไฟล์ของคุณ
-- แก้ปัญหาการสแกนรูปที่ประเมินอาหารต่ำเกินไป
-- แก้ปัญหาการค้นหาสถานที่บางครั้งใช้ไม่ได้
-- แก้ปัญหาแอปปิดเองเมื่อพื้นที่โทรศัพท์เต็ม
+    whatsNew: `- เพิ่มปฏิทินรายเดือนที่พลิกหน้าได้เหมือนปฏิทินกระดาษ
+- แก้ปัญหาวัตถุดิบหายไปจากสูตรอาหาร
+- แก้ปัญหาบันทึกน้ำหนักเก่าเปิดมาเป็นน้ำหนักที่ผิด
+- แก้ปัญหาอาหารหายไปจากมื้อที่พิมพ์
 
-บางมื้อก็ควรค่าแก่การจดจำ`,
+ทุกวันมีที่ว่างให้มื้ออร่อยเสมอ`,
   },
 
   vi: {
@@ -224,13 +219,12 @@ Ngày quá một chút sẽ nhận được "hôm nay hơi quá, mai đếm lạ
 Điều khoản sử dụng: https://ricecal.app/terms
 Chính sách bảo mật: https://ricecal.app/privacy
 Liên hệ: https://ricecal.app/contact`,
-    whatsNew: `- Thêm ảnh bữa ăn toàn màn hình có thể lưu vào điện thoại
-- Thêm phiên bản ứng dụng vào hồ sơ của bạn
-- Sửa lỗi quét ảnh ước tính bữa ăn thấp hơn thực tế
-- Sửa lỗi tìm địa điểm đôi khi không hoạt động
-- Sửa lỗi ứng dụng bị thoát khi điện thoại hết dung lượng
+    whatsNew: `- Thêm lịch tháng có thể lật như lịch giấy
+- Sửa lỗi công thức bị mất nguyên liệu
+- Sửa lỗi lần cân cũ mở ra với cân nặng sai
+- Sửa lỗi thiếu món trong bữa ăn được nhập bằng chữ
 
-Có những bữa ăn đáng để nhớ mãi.`,
+Ngày nào cũng có chỗ cho một bữa ngon.`,
   },
 
   ja: {
@@ -259,13 +253,12 @@ Apple Health または Health Connect をつなぐと、消費した分が食べ
 利用規約：https://ricecal.app/terms
 プライバシーポリシー：https://ricecal.app/privacy
 お問い合わせ：https://ricecal.app/contact`,
-    whatsNew: `- 食事の写真を全画面で見て端末に保存できるようにしました
-- プロフィールにアプリのバージョンを表示するようにしました
-- 写真の読み取りで食事が少なく見積もられる問題を修正しました
-- 場所の検索がときどき使えない問題を修正しました
-- 空き容量のない端末でアプリが落ちる問題を修正しました
+    whatsNew: `- 紙のカレンダーのようにめくれる月間カレンダーを追加しました
+- レシピの材料が消える問題を修正しました
+- 以前の体重記録が違う体重で開く問題を修正しました
+- 文字で入力した食事から食べ物が抜ける問題を修正しました
 
-いつまでも覚えていたい食事がある。`,
+どんな日にもおいしい食事を。`,
   },
 
   ko: {
@@ -294,13 +287,12 @@ Apple Health나 Health Connect를 연결하면 소모한 칼로리가 먹을 수
 이용약관: https://ricecal.app/terms
 개인정보처리방침: https://ricecal.app/privacy
 문의: https://ricecal.app/contact`,
-    whatsNew: `- 식사 사진을 전체 화면으로 보고 휴대폰에 저장하는 기능을 추가했습니다
-- 프로필에 앱 버전을 표시하는 기능을 추가했습니다
-- 사진 스캔이 식사를 적게 계산하던 문제를 수정했습니다
-- 장소 검색이 가끔 작동하지 않던 문제를 수정했습니다
-- 저장 공간이 가득 찬 휴대폰에서 앱이 종료되던 문제를 수정했습니다
+    whatsNew: `- 종이 달력처럼 넘기는 월간 달력을 추가했습니다
+- 레시피의 재료가 사라지던 문제를 수정했습니다
+- 이전 체중 기록이 잘못된 체중으로 열리던 문제를 수정했습니다
+- 글로 입력한 식사에서 음식이 빠지던 문제를 수정했습니다
 
-오래 기억하고 싶은 식사가 있습니다.`,
+어떤 날에도 맛있는 한 끼의 자리는 있습니다.`,
   },
 
   hi: {
@@ -329,13 +321,12 @@ Apple Health या Health Connect जोड़िए और जो कैलो
 उपयोग की शर्तें: https://ricecal.app/terms
 गोपनीयता नीति: https://ricecal.app/privacy
 संपर्क: https://ricecal.app/contact`,
-    whatsNew: `- भोजन फ़ोटो को फ़ुल स्क्रीन देखने और फ़ोन में सेव करने की सुविधा जोड़ी
-- प्रोफ़ाइल में ऐप का संस्करण दिखाने की सुविधा जोड़ी
-- फ़ोटो स्कैन में भोजन को कम आँकने की समस्या ठीक की
-- जगह खोजने के कभी-कभी काम न करने की समस्या ठीक की
-- भरी स्टोरेज वाले फ़ोन पर ऐप बंद होने की समस्या ठीक की
+    whatsNew: `- काग़ज़ के कैलेंडर की तरह पलटने वाला मासिक कैलेंडर जोड़ा
+- रेसिपी से सामग्री गायब होने की समस्या ठीक की
+- पुराने वज़न रिकॉर्ड के गलत वज़न के साथ खुलने की समस्या ठीक की
+- लिखकर दर्ज किए भोजन से खाने की चीज़ें छूटने की समस्या ठीक की
 
-कुछ भोजन हमेशा याद रहते हैं।`,
+हर दिन में अच्छे भोजन की जगह होती है।`,
   },
 
   ta: {
@@ -364,13 +355,12 @@ Apple Health அல்லது Health Connect உடன் இணைத்த�
 பயன்பாட்டு விதிமுறைகள்: https://ricecal.app/terms
 தனியுரிமைக் கொள்கை: https://ricecal.app/privacy
 தொடர்புக்கு: https://ricecal.app/contact`,
-    whatsNew: `- உணவுப் படங்களை முழுத் திரையில் பார்த்துத் தொலைபேசியில் சேமிக்கும் வசதி சேர்க்கப்பட்டது
-- சுயவிவரத்தில் செயலியின் பதிப்பைக் காட்டும் வசதி சேர்க்கப்பட்டது
-- புகைப்பட ஸ்கேன் உணவைக் குறைவாக மதிப்பிடுவது சரிசெய்யப்பட்டது
-- இடத் தேடல் சில நேரங்களில் வேலை செய்யாதது சரிசெய்யப்பட்டது
-- சேமிப்பிடம் நிரம்பிய தொலைபேசிகளில் ஏற்பட்ட செயலிழப்பு சரிசெய்யப்பட்டது
+    whatsNew: `- காகித நாட்காட்டி போல் புரட்டக்கூடிய மாத நாட்காட்டி சேர்க்கப்பட்டது
+- செய்முறைகளில் பொருட்கள் காணாமல் போனது சரிசெய்யப்பட்டது
+- பழைய எடைப் பதிவுகள் தவறான எடையுடன் திறந்தது சரிசெய்யப்பட்டது
+- தட்டச்சு செய்த உணவுகளில் சில விடுபட்டது சரிசெய்யப்பட்டது
 
-சில உணவுகள் என்றும் நினைவில் நிற்கும்.`,
+ஒவ்வொரு நாளிலும் நல்ல உணவுக்கு இடமுண்டு.`,
   },
 
   bn: {
@@ -399,13 +389,12 @@ Apple Health বা Health Connect যুক্ত করলে শরীরচ�
 ব্যবহারের শর্তাবলি: https://ricecal.app/terms
 গোপনীয়তার নীতি: https://ricecal.app/privacy
 যোগাযোগ: https://ricecal.app/contact`,
-    whatsNew: `- খাবারের ছবি ফুল স্ক্রিনে দেখা ও ফোনে সেভ করার সুবিধা যোগ করা হয়েছে
-- প্রোফাইলে অ্যাপের সংস্করণ দেখানোর সুবিধা যোগ করা হয়েছে
-- ছবি স্ক্যানে খাবার কম ধরা ঠিক করা হয়েছে
-- জায়গা খোঁজা মাঝে মাঝে কাজ না করা ঠিক করা হয়েছে
-- স্টোরেজ ভরা ফোনে অ্যাপ বন্ধ হয়ে যাওয়া ঠিক করা হয়েছে
+    whatsNew: `- কাগজের ক্যালেন্ডারের মতো ওল্টানো যায় এমন মাসিক ক্যালেন্ডার যোগ করা হয়েছে
+- রেসিপি থেকে উপকরণ হারিয়ে যাওয়া ঠিক করা হয়েছে
+- পুরোনো ওজনের রেকর্ড ভুল ওজন নিয়ে খোলা ঠিক করা হয়েছে
+- লিখে যোগ করা খাবার থেকে কিছু বাদ পড়া ঠিক করা হয়েছে
 
-কিছু খাবার চিরকাল মনে থাকে।`,
+প্রতিটি দিনেই ভালো খাবারের জায়গা আছে।`,
   },
 
   fil: {
@@ -434,13 +423,12 @@ Ang araw na lumagpas nang kaunti ay makakakuha ng "medyo lumagpas ngayon, bukas 
 Mga Tuntunin ng Paggamit: https://ricecal.app/terms
 Patakaran sa Privacy: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Nagdagdag ng full screen na litrato ng pagkain na mase-save sa telepono
-- Nagdagdag ng bersyon ng app sa iyong profile
-- Inayos ang photo scan na kulang ang tantya sa pagkain
-- Inayos ang paghahanap ng lugar na minsan ay hindi gumagana
-- Inayos ang pag-crash sa teleponong puno ang storage
+    whatsNew: `- Nagdagdag ng buwanang kalendaryo na nabubuklat na parang papel
+- Inayos ang mga recipe na nawawalan ng sangkap
+- Inayos ang mga lumang tala ng timbang na mali ang ipinapakitang timbang
+- Inayos ang mga pagkaing nawawala sa tina-type na kain
 
-May mga pagkaing dapat alalahanin.`,
+May lugar ang masarap na kain sa bawat araw.`,
   },
 
   es: {
@@ -469,13 +457,12 @@ Un día pasado de la cuenta recibe "hoy te has pasado un poco, mañana se cuenta
 Términos de uso: https://ricecal.app/terms
 Política de privacidad: https://ricecal.app/privacy
 Contacto: https://ricecal.app/contact`,
-    whatsNew: `- Se añadieron fotos de comidas a pantalla completa que puedes guardar en el teléfono
-- Se añadió la versión de la app a tu perfil
-- Se corrigió el escaneo de fotos que subestimaba las comidas
-- Se corrigió la búsqueda de lugares que a veces no funcionaba
-- Se corrigió un cierre inesperado en teléfonos sin espacio libre
+    whatsNew: `- Se añadió un calendario mensual que se hojea como uno de papel
+- Se corrigieron las recetas que perdían sus ingredientes
+- Se corrigieron los pesos antiguos que se abrían con un valor incorrecto
+- Se corrigieron los alimentos que faltaban en las comidas escritas
 
-Hay comidas que merecen recordarse.`,
+Cada día tiene sitio para una buena comida.`,
   },
 
   fr: {
@@ -504,13 +491,12 @@ Une journée un peu au-dessus reçoit « un peu trop aujourd’hui, demain on re
 Conditions d’utilisation: https://ricecal.app/terms
 Politique de confidentialité: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Ajout des photos de repas en plein écran à enregistrer sur le téléphone
-- Ajout de la version de l'app dans le profil
-- Correction des scans de photos qui sous-estimaient les repas
-- Correction de la recherche de lieux parfois indisponible
-- Correction d'un plantage sur les téléphones sans espace libre
+    whatsNew: `- Ajout d'un calendrier mensuel à feuilleter comme un bloc de papier
+- Correction des recettes qui perdaient leurs ingrédients
+- Correction des anciennes pesées ouvertes avec un mauvais poids
+- Correction des aliments manquants dans les repas saisis au clavier
 
-Certains repas méritent qu'on s'en souvienne.`,
+Chaque jour a sa place pour un bon repas.`,
   },
 
   de: {
@@ -539,13 +525,12 @@ Ein Tag über dem Budget bekommt „heute ein bisschen drüber, morgen wird neu 
 Nutzungsbedingungen: https://ricecal.app/terms
 Datenschutzrichtlinie: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Vollbild für Essensfotos mit Speichern aufs Handy hinzugefügt
-- App-Version im Profil hinzugefügt
-- Zu niedrig geschätzte Mahlzeiten bei Fotoscans behoben
-- Gelegentlich ausfallende Ortssuche behoben
-- Absturz auf Handys ohne freien Speicher behoben
+    whatsNew: `- Monatskalender zum Umblättern wie auf Papier hinzugefügt
+- Verlorene Zutaten in Rezepten behoben
+- Falsches Gewicht beim Öffnen älterer Wiegungen behoben
+- Fehlende Lebensmittel in eingetippten Mahlzeiten behoben
 
-Manche Mahlzeiten bleiben unvergessen.`,
+Jeder Tag hat Platz für eine gute Mahlzeit.`,
   },
 
   pt: {
@@ -574,13 +559,12 @@ Um dia acima da meta recebe "passou um pouco hoje, amanhã a conta recomeça." N
 Termos de Uso: https://ricecal.app/terms
 Política de Privacidade: https://ricecal.app/privacy
 Contato: https://ricecal.app/contact`,
-    whatsNew: `- Adicionadas fotos de refeições em tela cheia que você pode salvar no celular
-- Adicionada a versão do app ao seu perfil
-- Corrigida a leitura de fotos que subestimava as refeições
-- Corrigida a busca de lugares que às vezes não funcionava
-- Corrigido o fechamento do app em celulares sem espaço livre
+    whatsNew: `- Adicionado um calendário mensal que você folheia como papel
+- Corrigidas as receitas que perdiam os ingredientes
+- Corrigidas as pesagens antigas que abriam com o peso errado
+- Corrigidos os alimentos que faltavam nas refeições digitadas
 
-Algumas refeições merecem ser lembradas.`,
+Todo dia tem lugar para uma boa refeição.`,
   },
 
   it: {
@@ -609,13 +593,12 @@ Una giornata sopra la soglia riceve "oggi un po’ oltre, domani si riconta." Ma
 Termini di utilizzo: https://ricecal.app/terms
 Informativa sulla privacy: https://ricecal.app/privacy
 Contatti: https://ricecal.app/contact`,
-    whatsNew: `- Aggiunte le foto dei pasti a schermo intero da salvare sul telefono
-- Aggiunta la versione dell'app nel profilo
-- Risolta la scansione delle foto che sottostimava i pasti
-- Risolta la ricerca dei luoghi che a volte non funzionava
-- Risolto un arresto anomalo sui telefoni senza spazio libero
+    whatsNew: `- Aggiunto un calendario mensile da sfogliare come uno di carta
+- Risolte le ricette che perdevano gli ingredienti
+- Risolte le vecchie pesate che si aprivano con il peso sbagliato
+- Risolti gli alimenti mancanti nei pasti scritti
 
-Certi pasti meritano di essere ricordati.`,
+Ogni giorno ha posto per un buon pasto.`,
   },
 
   nl: {
@@ -644,13 +627,12 @@ Een dag boven het budget krijgt "vandaag een beetje eroverheen, morgen telt opni
 Gebruiksvoorwaarden: https://ricecal.app/terms
 Privacybeleid: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Maaltijdfoto's op volledig scherm om op je telefoon te bewaren toegevoegd
-- App-versie in je profiel toegevoegd
-- Te lage schattingen bij fotoscans verholpen
-- Zoeken naar plaatsen dat soms niet werkte verholpen
-- Crash op telefoons zonder vrije opslag verholpen
+    whatsNew: `- Maandkalender die je omslaat als papier toegevoegd
+- Recepten die hun ingrediënten verloren verholpen
+- Oudere wegingen die met het verkeerde gewicht openden verholpen
+- Ontbrekend eten in getypte maaltijden verholpen
 
-Sommige maaltijden vergeet je nooit.`,
+Elke dag heeft plek voor een goede maaltijd.`,
   },
 
   ru: {
@@ -679,13 +661,12 @@ Sommige maaltijden vergeet je nooit.`,
 Условия использования: https://ricecal.app/terms
 Политика конфиденциальности: https://ricecal.app/privacy
 Связаться с нами: https://ricecal.app/contact`,
-    whatsNew: `- Добавлен полноэкранный просмотр фото блюд с сохранением на телефон
-- Добавлена версия приложения в профиле
-- Исправлена заниженная оценка блюд при сканировании фото
-- Исправлен иногда не работавший поиск мест
-- Исправлен вылет на телефонах без свободной памяти
+    whatsNew: `- Добавлен месячный календарь с перелистыванием как у бумажного
+- Исправлена пропажа ингредиентов в рецептах
+- Исправлено открытие старых взвешиваний с неверным весом
+- Исправлен пропуск продуктов при вводе еды текстом
 
-Некоторые блюда хочется помнить всегда.`,
+В каждом дне есть место хорошей еде.`,
   },
 
   tr: {
@@ -714,13 +695,12 @@ Bütçeyi biraz aşan gün "bugün biraz fazla oldu, yarın sayım yeniden başl
 Kullanım Koşulları: https://ricecal.app/terms
 Gizlilik Politikası: https://ricecal.app/privacy
 İletişim: https://ricecal.app/contact`,
-    whatsNew: `- Telefona kaydedilebilen tam ekran yemek fotoğrafları eklendi
-- Profile uygulama sürümü eklendi
-- Fotoğraf taramalarının öğünleri düşük tahmin etmesi giderildi
-- Yer aramanın bazen çalışmaması giderildi
-- Boş alanı kalmayan telefonlarda çökme giderildi
+    whatsNew: `- Kağıt takvim gibi çevrilen aylık takvim eklendi
+- Tariflerin malzemelerini kaybetmesi giderildi
+- Eski tartıların yanlış kiloyla açılması giderildi
+- Yazılan öğünlerde eksik kalan yiyecekler giderildi
 
-Bazı öğünler unutulmaz.`,
+Her günde güzel bir öğüne yer var.`,
   },
 
   pl: {
@@ -749,13 +729,12 @@ Dzień ponad limit dostaje „dziś trochę więcej, jutro liczymy od nowa." Nig
 Warunki korzystania: https://ricecal.app/terms
 Polityka prywatności: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Dodano zdjęcia posiłków na pełnym ekranie z zapisem w telefonie
-- Dodano wersję aplikacji w profilu
-- Naprawiono zaniżanie posiłków w skanach zdjęć
-- Naprawiono czasem niedziałające wyszukiwanie miejsc
-- Naprawiono awarię na telefonach bez wolnego miejsca
+    whatsNew: `- Dodano kalendarz miesięczny przewracany jak papierowy
+- Naprawiono znikanie składników z przepisów
+- Naprawiono otwieranie starszych ważeń z błędną wagą
+- Naprawiono brakujące produkty we wpisywanych posiłkach
 
-Niektóre posiłki warto zapamiętać.`,
+Każdy dzień ma miejsce na dobry posiłek.`,
   },
 
   uk: {
@@ -784,13 +763,12 @@ Niektóre posiłki warto zapamiętać.`,
 Умови використання: https://ricecal.app/terms
 Політика конфіденційності: https://ricecal.app/privacy
 Зв’язатися з нами: https://ricecal.app/contact`,
-    whatsNew: `- Додано повноекранний перегляд фото страв зі збереженням на телефон
-- Додано версію застосунку в профілі
-- Виправлено заниження оцінки страв під час сканування фото
-- Виправлено часом непрацюючий пошук місць
-- Виправлено збій на телефонах без вільної пам'яті
+    whatsNew: `- Додано місячний календар з перегортанням як у паперового
+- Виправлено зникнення інгредієнтів у рецептах
+- Виправлено відкриття старих зважувань із хибною вагою
+- Виправлено пропуск продуктів під час введення їжі текстом
 
-Деякі страви варто запам'ятати.`,
+У кожному дні є місце для смачної їжі.`,
   },
 
   sv: {
@@ -819,13 +797,12 @@ En dag över budget får "lite över idag, imorgon räknas det om." Aldrig en ti
 Användarvillkor: https://ricecal.app/terms
 Integritetspolicy: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Lade till måltidsfoton i helskärm som kan sparas i telefonen
-- Lade till appversionen i profilen
-- Åtgärdade fotoskanningar som underskattade måltider
-- Åtgärdade platssökning som ibland inte fungerade
-- Åtgärdade en krasch på telefoner utan ledigt utrymme
+    whatsNew: `- Lade till en månadskalender som går att bläddra som papper
+- Åtgärdade recept som tappade sina ingredienser
+- Åtgärdade äldre vägningar som öppnades med fel vikt
+- Åtgärdade mat som saknades i inskrivna måltider
 
-Vissa måltider är värda att minnas.`,
+Varje dag har plats för en god måltid.`,
   },
 
   nb: {
@@ -854,13 +831,12 @@ En dag over budsjett får "litt over i dag, i morgen telles det på nytt." Aldri
 Bruksvilkår: https://ricecal.app/terms
 Personvernerklæring: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- La til måltidsbilder i fullskjerm som kan lagres på telefonen
-- La til appversjonen i profilen
-- Fikset fotoskanninger som undervurderte måltider
-- Fikset stedssøk som av og til ikke virket
-- Fikset en krasj på telefoner uten ledig lagringsplass
+    whatsNew: `- La til en månedskalender du kan bla i som papir
+- Fikset oppskrifter som mistet ingrediensene
+- Fikset eldre veiinger som åpnet med feil vekt
+- Fikset mat som manglet i innskrevne måltider
 
-Noen måltider er verdt å huske.`,
+Hver dag har plass til et godt måltid.`,
   },
 
   da: {
@@ -889,13 +865,12 @@ En dag over budgettet får "lidt over i dag, i morgen tælles der forfra." Aldri
 Brugsvilkår: https://ricecal.app/terms
 Privatlivspolitik: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Tilføjede måltidsbilleder i fuld skærm som kan gemmes på telefonen
-- Tilføjede appversionen i profilen
-- Rettede fotoscanninger der undervurderede måltider
-- Rettede stedsøgning der nogle gange ikke virkede
-- Rettede et nedbrud på telefoner uden ledig plads
+    whatsNew: `- Tilføjede en månedskalender du kan bladre i som papir
+- Rettede opskrifter der mistede deres ingredienser
+- Rettede ældre vejninger der åbnede med forkert vægt
+- Rettede mad der manglede i indtastede måltider
 
-Nogle måltider er værd at huske.`,
+Hver dag har plads til et godt måltid.`,
   },
 };
 
