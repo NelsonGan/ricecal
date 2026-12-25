@@ -6,7 +6,7 @@ import type { Tables } from '@/lib/database.types'
 import { createJsonStore } from '@/lib/jsonStore'
 import { supabase } from '@/lib/supabase'
 import { TIMED_OUT, withDeadline } from './client'
-import { keys } from './keys'
+import { invalidateGroupBoards, keys } from './keys'
 import { useIdentity } from './session'
 
 /**
@@ -149,7 +149,7 @@ let flushHeart: (() => void) | null = null
 /**
  * Sends the waiting traces: on mount, on reconnecting, on returning to the
  * foreground, when a trace arrives, and every half minute while one is still
- * waiting for its workout. Mounted once, in the tabs layout.
+ * waiting for its workout or for an answer. Mounted once, in the tabs layout.
  */
 export function useHeartRateOutbox(): void {
   const { userId } = useIdentity()
@@ -172,6 +172,7 @@ export function useHeartRateOutbox(): void {
       if (!waiting.length) return
       sending.current = true
       let anyWaiting = false
+      let saved = false
       try {
         for (const entry of waiting) {
           if (!alive) break
@@ -189,9 +190,17 @@ export function useHeartRateOutbox(): void {
             }),
             SEND_TIMEOUT_MS,
           )
-          if (reply === TIMED_OUT) break
+          // Tried again in a while: a slow or failed send may have landed, and
+          // then only the next answer says so.
+          if (reply === TIMED_OUT) {
+            anyWaiting = true
+            break
+          }
           const outcome = heartReplyIsFinal(reply, entry)
-          if (outcome === 'stop') break
+          if (outcome === 'stop') {
+            anyWaiting = true
+            break
+          }
           if (outcome === 'wait') {
             anyWaiting = true
             continue
@@ -203,13 +212,20 @@ export function useHeartRateOutbox(): void {
             getHeartOutbox(userId).filter((queued) => queued !== entry),
           )
           if (reply.data === 'saved') {
-            queryClient.invalidateQueries({ queryKey: keys.workout(userId, trace.workoutId) })
+            saved = true
           } else if (reply.error) {
             console.warn('[workouts] the server refused a heart rate trace', reply.error)
           }
         }
       } finally {
         sending.current = false
+        if (saved) {
+          // Not only the workout's page: a trace also sets the workout's
+          // calories and Health copy, which Today's row, the charts and a
+          // group's board and chat show.
+          queryClient.invalidateQueries({ queryKey: keys.workoutsAll(userId) })
+          invalidateGroupBoards(queryClient, userId)
+        }
         if (retry) clearTimeout(retry)
         retry = anyWaiting && alive ? setTimeout(flush, RETRY_MS) : null
         if (again.current) {
