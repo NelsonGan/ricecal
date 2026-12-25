@@ -54,8 +54,10 @@ begin
     end loop;
   end if;
 
+  -- Cut to what the column holds: a provider's name has no limit, nor does an
+  -- address's local part stop at 60, and a refused row takes the sign-up with it.
   insert into public.profiles (id, display_name, handle)
-  values (new.id, coalesce(v_name, ''), v_handle)
+  values (new.id, btrim(left(btrim(coalesce(v_name, '')), 60)), v_handle)
   on conflict (id) do nothing;
 
   insert into public.user_settings (user_id)

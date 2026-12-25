@@ -1793,9 +1793,8 @@ asking somebody. This app was rejected for offering only the email route that
 The delete action opens a sheet that says it cannot be undone. The user types
 `delete` before the final button enables. Closing the sheet clears that text.
 Nothing bargains or asks for a reason. A subscription that renews gets one extra
-line,
-because billing lives with Apple or Google and deleting the account here stops
-none of it.
+line and a link to the store, because billing lives with Apple or Google and
+deleting the account here stops none of it.
 
 The server half is `functions/delete-account`, and it does two things in an
 order that is the whole design:
@@ -3339,7 +3338,9 @@ are still behind the swipe. The steps show as a preview (the first three, one
 line each, then "2 more steps"), and tapping it opens the steps sheet. It was
 a grey picture box, all-caps labels, a 56pt stepper beside two text boxes, two
 rows of tags and two lines per ingredient, which put seven ingredients across
-three screens.
+three screens. An edit whose recipe or ingredients did not load shows the error
+and a retry, never the form: Save rewrites the whole ingredient list, so a form
+opened blank would wipe it.
 
 **Cook mode**, `/recipe/cook?id=&servings=&date=`, pages the method one step at
 a time in large type with the screen kept awake (`useScreenAwake`, never the
@@ -6079,9 +6080,10 @@ diary's selected one. Moving the selected day to reach an old meal was tried
 and left the diary there, so the next meal logged from the nav bar's "+" was
 filed on that old day. A water row opens its day on Today, through `dismissTo`:
 from `/history`, `navigate` pushed a second copy of the tabs. A weigh-in opens
-the weigh-in sheet on its day; a new one is the Add pill in the weight history's
-bar, over the list where a missing reading is noticed. A water day draws its
-bar against the goal in force that day and no "Goal met" line: a full bar
+the weigh-in sheet on its day, with the row's own weight (`savedKg`), because
+`useWeighIns` holds only the newest 90 readings; a new one is the Add pill in the
+weight history's bar, over the list where a missing reading is noticed. A water
+day draws its bar against the goal in force that day and no "Goal met" line: a full bar
 already says it, and a screen reader still hears it.
 
 **It is not behind the paywall.** The free tier's seven days limit the charts, but

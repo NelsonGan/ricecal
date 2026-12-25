@@ -15,6 +15,11 @@ import { Button, ConfirmSheet, Icon, SegmentedControl, Sheet, Stepper, Text, use
 export type WeighInSheetProps = {
   /** The day being recorded or corrected. Null while the sheet is shut. */
   date: string | null
+  /**
+   * What the history says was recorded that day. `useWeighIns` holds only the
+   * newest 90 readings, so an older day is not in it.
+   */
+  savedKg?: number
   onClose: () => void
   unit: WeightUnit
   /** Writes `user_settings.units`, which is the same preference Settings shows. */
@@ -45,7 +50,7 @@ const { min: MIN_KG, max: MAX_KG } = WEIGHT_RANGE
  * 0.1 has to move the number on screen by 0.1. Kept in kilograms and converted on
  * render it steps by 0.22 lb, which no round figure lands on.
  */
-export function WeighInSheet({ date, onClose, unit, onUnitChange }: WeighInSheetProps) {
+export function WeighInSheet({ date, savedKg, onClose, unit, onUnitChange }: WeighInSheetProps) {
   const { t } = useTranslation(['progress', 'common'])
   const toast = useToast()
   const { data: weighIns = [] } = useWeighIns()
@@ -55,7 +60,9 @@ export function WeighInSheet({ date, onClose, unit, onUnitChange }: WeighInSheet
   const [draft, setDraft] = useState(0)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const existing = date ? weighIns.find((entry) => entry.date === date) : undefined
+  const existingKg = date
+    ? (savedKg ?? weighIns.find((entry) => entry.date === date)?.kg)
+    : undefined
   /** The newest reading BEFORE this day, which is what the sheet compares against. */
   const previous = date ? [...weighIns].reverse().find((entry) => entry.date < date) : undefined
 
@@ -77,7 +84,7 @@ export function WeighInSheet({ date, onClose, unit, onUnitChange }: WeighInSheet
   // half-typed.
   if (date !== null && seededFor !== date) {
     setSeededFor(date)
-    setDraft(Number(fromKg(existing?.kg ?? weighIns.at(-1)?.kg ?? 70, unit).toFixed(1)))
+    setDraft(Number(fromKg(existingKg ?? weighIns.at(-1)?.kg ?? 70, unit).toFixed(1)))
   }
 
   // Forgotten on the way out, so the next open re-seeds even if it is the same
@@ -160,7 +167,7 @@ export function WeighInSheet({ date, onClose, unit, onUnitChange }: WeighInSheet
             </Button>
             {/* Only for a day that already has a reading. There is nothing to
                 remove from a day the Add button just opened. */}
-            {existing ? (
+            {existingKg !== undefined ? (
               <Button
                 variant="ghost"
                 fullWidth

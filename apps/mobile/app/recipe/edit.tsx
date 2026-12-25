@@ -50,6 +50,7 @@ import {
   Chip,
   ConfirmSheet,
   cn,
+  EmptyState,
   Icon,
   Screen,
   Skeleton,
@@ -102,11 +103,16 @@ export default function RecipeFormScreen() {
 
   const params = useLocalSearchParams<{ id?: string; read?: string; date?: string }>()
   const recipeId = params.id
-  const { data: existing, isPending: recipePending } = useRecipe(recipeId)
-  const { data: existingIngredients, isPending: ingredientsPending } =
-    useRecipeIngredients(recipeId)
+  const recipeQuery = useRecipe(recipeId)
+  const ingredientsQuery = useRecipeIngredients(recipeId)
+  const existing = recipeQuery.data
+  const existingIngredients = ingredientsQuery.data
   const { data: settings } = useSettings()
-  const loadingExisting = Boolean(recipeId && (recipePending || ingredientsPending))
+  /**
+   * An edit whose recipe is not all here, loading or failed. Save rewrites the
+   * whole ingredient list, so a form drawn without it would wipe the real one.
+   */
+  const missing = recipeId ? [recipeQuery, ingredientsQuery].filter((query) => !query.data) : []
 
   const save = useSaveRecipe()
   const read = useReadRecipe()
@@ -489,7 +495,7 @@ export default function RecipeFormScreen() {
         />
       }
       footer={
-        !reading && !loadingExisting ? (
+        !reading && missing.length === 0 ? (
           <View className="gap-2">
             {/* The preview. Reads the staged values, so it cannot disagree
                 with what Save is about to write. */}
@@ -519,7 +525,30 @@ export default function RecipeFormScreen() {
           arrive around it. For these few seconds there is no answer to edit. */}
       {reading ? (
         <ReadingRecipe source={reading} />
-      ) : loadingExisting ? (
+      ) : existing === null ? (
+        <EmptyState
+          title={t('recipes:detail.goneTitle')}
+          description={t('recipes:detail.goneBody')}
+          icon={{ set: 'ui', name: 'search' }}
+        />
+      ) : missing.some((query) => query.isError) ? (
+        <EmptyState
+          title={t('common:offline.unreachableTitle')}
+          description={t('common:offline.unreachableBody')}
+          action={
+            <Button
+              variant="secondary"
+              onPress={() => {
+                for (const query of missing) void query.refetch()
+              }}
+            >
+              {t('common:action.retry')}
+            </Button>
+          }
+        />
+      ) : missing.some((query) => query.fetchStatus === 'paused') ? (
+        <EmptyState title={t('common:offline.title')} description={t('common:offline.body')} />
+      ) : missing.length > 0 ? (
         <View className="gap-4">
           <Skeleton className="h-[130px] w-full" />
           <Skeleton className="h-[52px] w-full" />

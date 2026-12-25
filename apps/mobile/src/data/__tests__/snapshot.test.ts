@@ -213,6 +213,13 @@ describe('snapshotFromEntry', () => {
     expect(columns.item_icon_name).toBe('nasi-lemak')
   })
 
+  it('carries the fibre, sugar and sodium the entry was logged with', () => {
+    const columns = snapshotColumns(
+      snapshotFromEntry({ ...repeated, baseExtras: { fibre: 3, sugar: 6, sodium: 820 } }),
+    )
+    expect(columns).toMatchObject({ base_fibre_g: 3, base_sugar_g: 6, base_sodium_mg: 820 })
+  })
+
   it('is content with an entry that has no drawing', () => {
     const { icon: _icon, ...plain } = repeated
     expect(snapshotFromEntry(plain).icon).toBeUndefined()

@@ -19,6 +19,8 @@ const mockPick = jest.fn().mockResolvedValue({ canceled: true })
 const mockUpload = jest.fn().mockResolvedValue('avatars/user/new.jpg')
 const mockCopy = jest.fn().mockResolvedValue(true)
 const mockBack = jest.fn()
+let mockRenews = false
+const mockOpenManage = jest.fn()
 const mockDelete = jest.fn().mockResolvedValue(undefined)
 const mockSocialAction = jest.fn().mockResolvedValue({})
 let mockProfile:
@@ -47,6 +49,10 @@ jest.mock('@/data/social', () => ({
   useSocialProfile: () => ({ data: null }),
   reviewSocial: jest.fn().mockResolvedValue('approved'),
 }))
+jest.mock('@/data/purchases', () => ({
+  openManageSubscriptions: (...args: unknown[]) => mockOpenManage(...args),
+}))
+jest.mock('@/features/paywall', () => ({ usePlanSummary: () => ({ renews: mockRenews }) }))
 jest.mock('@/data/auth', () => ({
   asAuthProblem: (error: unknown) => error,
   deleteAccount: () => mockDelete(),
@@ -108,6 +114,7 @@ afterEach(() => jest.useRealTimers())
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockRenews = false
   mockHasPassword.mockReset().mockResolvedValue(false)
   mockProfile = { display_name: 'Alex' }
 })
@@ -295,6 +302,25 @@ it('hides deletion details until asked and never deletes on the first tap', asyn
   expect(mockDelete).not.toHaveBeenCalled()
   await user.press(screen.getByText('Cancel'))
   expect(mockDelete).not.toHaveBeenCalled()
+})
+
+it('warns a subscriber that the store keeps charging, and opens the store', async () => {
+  mockRenews = true
+  await mount()
+  await user.press(screen.getByText('Delete my account'))
+  expect(
+    screen.getByText('Cancel your subscription in the store first, or it keeps being charged.'),
+  ).toBeOnTheScreen()
+  await user.press(screen.getByText('Manage in the store'))
+  expect(mockOpenManage).toHaveBeenCalledWith('cancel', 'account')
+  expect(mockDelete).not.toHaveBeenCalled()
+})
+
+it('says nothing about billing to an account with nothing that renews', async () => {
+  await mount()
+  await user.press(screen.getByText('Delete my account'))
+  expect(screen.getByText('Delete your account?')).toBeOnTheScreen()
+  expect(screen.queryByText(/Cancel your subscription/)).toBeNull()
 })
 
 it('uploads the selected profile photo before saving its key', async () => {
