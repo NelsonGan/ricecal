@@ -1,5 +1,6 @@
 import type { IconRef, Recipe, RecipeIngredientInput, RecipeTag } from '@/data'
-import { ingredientName } from '@/data/recipes'
+import { ingredientName, storedAmount } from '@/data/recipes'
+import { normaliseSourceUrl, parseMinutes } from './cooking'
 
 /**
  * Bringing a half-edited recipe up to date with a save made on another phone.
@@ -65,25 +66,27 @@ export function mergeFields(
   return merged
 }
 
-/** Only what is saved, in one order, so two rows compare by what they say. */
+/** Only what is saved, as the columns keep it and in one order, so two rows compare by what they say. */
 const content = (item: RecipeIngredientInput) => [
   ingredientName(item.name),
   item.foodId,
-  item.amount,
+  storedAmount(item.amount),
   item.unit,
   item.displayUnit,
-  item.perUnit.kcal,
-  item.perUnit.carbs,
-  item.perUnit.protein,
-  item.perUnit.fat,
+  ...[item.perUnit.kcal, item.perUnit.carbs, item.perUnit.protein, item.perUnit.fat].map(
+    (value) => Math.round(value * 10_000) / 10_000,
+  ),
 ]
 
 /**
  * The ingredient list, the same way. Stored rows have new ids after every save,
  * so they are paired by what they say: every exact match first, rows removed here
  * included, and only then by name. By name alone, one of two oils took the
- * other's row. A row that has a stored one takes its key, so `stored` is the next
- * merge's `base`.
+ * other's row.
+ *
+ * A row on the form keeps its key, which a half-typed amount and an open Replace
+ * sheet hold on to. Its stored row is given that key instead, so `stored` is the
+ * next merge's `base`.
  *
  * An empty stored list removes nothing: a released app deletes the list before
  * writing the new one, and a save that failed in between looks the same.
@@ -114,6 +117,9 @@ export function mergeIngredients(
     })
   const changed = mine.filter((item) => !untouched(item))
 
+  // Of two identical rows, the one still here goes before the one removed here.
+  const here = new Set(mine.map((item) => item.key))
+  for (const row of base) if (here.has(row.key)) pair(row, exactly(row))
   for (const row of base) pair(row, exactly(row))
   // The stored row may be this very one, saved by an attempt whose answer never
   // arrived.
@@ -123,7 +129,7 @@ export function mergeIngredients(
     // With fewer stored rows than there were, one still here goes before one
     // removed here, or it would lose its row and leave the list.
     const short = left.filter(byName(row)).length < rivals.length
-    const kept = rivals.filter((other) => mine.some((item) => item.key === other.key))
+    const kept = rivals.filter((other) => here.has(other.key))
     for (const other of short ? [...kept, ...rivals] : rivals) pair(other, byName(other))
   }
   for (const item of changed) pair(item, byName(item))
@@ -131,10 +137,11 @@ export function mergeIngredients(
   const merged: StagedIngredient[] = []
   for (const item of mine) {
     const row = pairs.get(item.key)
-    if (changed.includes(item)) merged.push(row ? { ...item, key: row.key } : item)
-    else if (row) merged.push(row)
+    if (changed.includes(item)) merged.push(item)
+    else if (row) merged.push({ ...row, key: item.key })
     else if (stored.length === 0) merged.push(item)
   }
+  for (const [key, row] of pairs) row.key = key
   return [...merged, ...left]
 }
 
@@ -145,3 +152,23 @@ export const sameIngredients = (
 ) => same(a.map(content), b.map(content))
 
 export const sameFields = (a: RecipeFields, b: RecipeFields) => same(a, b)
+
+/** The fields as a save leaves them on the server, so a form compares with a stored recipe. */
+const asSaved = (fields: RecipeFields) => [
+  fields.name.trim(),
+  fields.servings,
+  fields.steps.trim(),
+  fields.picture.icon?.set,
+  fields.picture.icon?.name,
+  fields.picture.photoPath,
+  parseMinutes(fields.prep),
+  parseMinutes(fields.cook),
+  fields.tags,
+  normaliseSourceUrl(fields.source),
+]
+
+type Form = { fields: RecipeFields; items: StagedIngredient[] }
+
+/** Whether the stored recipe is what this form sent, so a save that reported a failure landed. */
+export const isStored = (sent: Form, stored: Form) =>
+  same(asSaved(sent.fields), asSaved(stored.fields)) && sameIngredients(sent.items, stored.items)

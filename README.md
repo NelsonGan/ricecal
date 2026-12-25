@@ -3340,6 +3340,7 @@ tiles under them for servings, prep and cook. The meal tags are one row that
 scrolls. Ingredients, Steps and Source each sit under a sentence-case heading,
 the ingredients with the pot's calories opposite. An ingredient is one line:
 its name over its calories, and the amount typed into a pill with its unit.
+A number counts as it is typed, since Save can be tapped without the tick.
 Recipe rows have no minus and plus, unlike a plate's parts (`PartRow` `inline`),
 because a recipe's amounts are measured, not nudged by eye. Replace and Delete
 are still behind the swipe. The steps show as a preview (the first three, one
@@ -3357,7 +3358,9 @@ tables themselves. Every save gives the ingredient rows new ids, so the ids the
 form started from say whether another phone saved since. If one did, the function
 refuses with `recipe_changed`, and the form brings that save in under whatever was
 changed here, up to that moment (`features/recipes/merge.ts`), says so and waits
-for another Save. A recipe with no ingredients has no ids to compare, so another
+for another Save. A save that landed but reported a failure is recognised by what
+it sent, so an edit made after it counts from there. A recipe with no ingredients
+has no ids to compare, so another
 phone's change to its name or method is still overwritten.
 The form is filled once, from an answer fetched in the last thirty seconds: an
 older copy waits for its refetch, and shows the error or offline state when that

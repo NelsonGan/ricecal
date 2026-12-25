@@ -81,6 +81,19 @@ describe('mergeIngredients', () => {
     expect(merged.map((item) => item.amount)).toEqual([100, 100])
   })
 
+  // The amount being typed and an open Replace sheet both hold on to the key.
+  it('keeps the keys of the rows on the form, and gives them to the next base', () => {
+    const theirs = [row('a', 'Chicken', 300), row('b', 'Santan'), row('c', 'Lime')]
+    const merged = mergeIngredients(base, base, theirs)
+    expect(merged.map((item) => item.key)).toEqual(['1', '2', 'c'])
+    expect(theirs.map((item) => item.key)).toEqual(['1', '2', 'c'])
+  })
+
+  it('leaves the kept one of two identical rows when the other was removed', () => {
+    const two = [row('1', 'Oil', 2), row('2', 'Oil', 2)]
+    expect(merge([two[1]], [row('a', 'Oil', 2)], two)).toEqual(['Oil 2'])
+  })
+
   it('can be done again against the list it was merged with', () => {
     const first = mergeIngredients(base, [row('1', 'Chicken', 700), base[1]], stored)
     const later = [row('x', 'Chicken'), row('y', 'Santan', 300)]

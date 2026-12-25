@@ -52,6 +52,7 @@ import {
   StepsField,
 } from '@/features/recipes'
 import {
+  isStored,
   mergeFields,
   mergeIngredients,
   type RecipeFields,
@@ -472,6 +473,17 @@ export default function RecipeFormScreen() {
     else void readText(initialRead.text)
   }, [initialRead])
 
+  /** What each save that reported a failure sent. One of them may have landed. */
+  const attempts = useRef<{ fields: RecipeFields; items: StagedIngredient[] }[]>([])
+  const send = async ({ input, form }: NonNullable<ReturnType<typeof toSend>>) => {
+    try {
+      return await save.mutateAsync(input)
+    } catch (error) {
+      if (!(error instanceof RecipeChangedError)) attempts.current.push(form)
+      throw error
+    }
+  }
+
   /**
    * The recipe was saved somewhere else since this form was filled. Bring that
    * save in under what was changed here, up to this moment and not only up to the
@@ -483,15 +495,22 @@ export default function RecipeFormScreen() {
     const [recipe, ingredients] = await unlessOffline(
       Promise.all([recipeQuery.refetch(), ingredientsQuery.refetch()]),
     )
-    const from = base.current
+    const before = base.current
     const mine = now.current
-    if (!from || !mine || !recipe.isSuccess || !recipe.data || !ingredients.isSuccess) {
+    if (!before || !mine || !recipe.isSuccess || !recipe.data || !ingredients.isSuccess) {
       throw new Error('could not read the newer recipe')
     }
     if (!mounted.current) return false
     const stored = startFrom(recipe.data, ingredients.data)
+    // The newer save may be this form's own, and then what was changed here since
+    // is counted from that one and not from how the form was filled.
+    const from = attempts.current.find((sent) => isStored(sent, stored)) ?? before
+    attempts.current = []
     const merged = mergeFields(from.fields, mine.fields, stored.fields, sent.fields)
     const list = mergeIngredients(from.items, mine.items, stored.items, sent.items)
+    // An empty list is most likely a released app between its delete and its
+    // insert, and the rows it is about to write are still these.
+    if (stored.items.length === 0) base.current = { ...stored, items: from.items }
     show(merged, list)
     // A photo still uploading is not in the form yet, so that waits for another
     // tap too.
@@ -551,7 +570,7 @@ export default function RecipeFormScreen() {
     savingRef.current = true
     try {
       try {
-        result = await save.mutateAsync(first.input)
+        result = await send(first)
       } catch (error) {
         if (!(error instanceof RecipeChangedError)) throw error
         setCatchingUp(true)
@@ -560,7 +579,7 @@ export default function RecipeFormScreen() {
           savingRef.current = false
           return
         }
-        result = await save.mutateAsync(again.input)
+        result = await send(again)
       }
     } catch (error) {
       savingRef.current = false

@@ -58,7 +58,10 @@ jest.mock('@/data', () => ({
   useSaveRecipe: () => ({ mutateAsync: mockSave, isPending: false }),
 }))
 
-jest.mock('@/data/recipes', () => ({ ingredientName: (name: string) => name.trim() }))
+jest.mock('@/data/recipes', () => ({
+  ingredientName: (name: string) => name.trim(),
+  storedAmount: (amount: number) => amount,
+}))
 
 jest.mock('@/data/refusals', () => ({
   announceRefusal: () => false,
@@ -739,6 +742,47 @@ describe('a recipe another phone has changed', () => {
     await act(async () => onlineManager.setOnline(true))
     await fireEvent.press(screen.getByText('Save recipe'))
     await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2))
+  })
+
+  it('keeps an edit back to the start after a save that landed but said it failed', async () => {
+    mockIngredients.current = {
+      ...loaded(older),
+      refetch: answers([{ ...chicken, id: 'i8' }]).refetch,
+    }
+    mockRecipe.current = {
+      ...loaded(STORED),
+      refetch: answers({ ...STORED, name: 'Kari ikan' }).refetch,
+    }
+    mockSave.mockRejectedValueOnce(new Error('connection lost'))
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), ' Kari ikan ')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockToast).toHaveBeenCalled())
+    await fireEvent.changeText(screen.getByDisplayValue(' Kari ikan '), 'Kari ayam')
+    await fireEvent.press(screen.getByText('Save recipe'))
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    expect(mockSave.mock.calls[2][0]).toMatchObject({ name: 'Kari ayam', knownIngredients: ['i8'] })
+  })
+
+  it('still follows the other phone after meeting its list half saved', async () => {
+    const refetch = jest
+      .fn()
+      .mockResolvedValueOnce({ isSuccess: true, data: [] })
+      .mockResolvedValue({ isSuccess: true, data: [{ ...chicken, id: 'i8', amount: 700 }] })
+    mockIngredients.current = { ...loaded(older), refetch }
+    // The empty list is saved over, but the other phone's insert lands first.
+    for (let i = 0; i < 3; i++) mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1))
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(2))
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+
+    expect(mockSave.mock.calls.at(-1)?.[0].ingredients).toMatchObject([{ amount: 700 }])
   })
 
   it('stays on the form when the newer recipe cannot be read', async () => {
