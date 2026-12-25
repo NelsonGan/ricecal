@@ -381,7 +381,8 @@ the diary itself. One return to the app was 29 requests, and 16 after these:
 
 - **Rows only this app writes are fresh for five minutes**
   (`OWN_WRITES_STALE_MS`): the profile, the settings, the meal times, the
-  targets, the weigh-ins and the health connection. Every write to them goes
+  targets, the weigh-ins, the health connection, a day's movement and a day's
+  workouts. Every write to them goes
   through a mutation that updates or invalidates the cache, so the only thing
   thirty seconds bought was hearing about another device sooner.
 - **A write refetches what it changed, not what is mounted.** Tabs stay mounted
@@ -6381,7 +6382,10 @@ targets and the charts. `invalidateAfterSync` is the list:
 | --- | --- |
 | days and hours | the day's movement, the week strip's dots |
 | workouts | the session lists, the group boards |
-| weigh-ins | the weigh-ins, the targets, the charts, the dots |
+| weigh-ins | the weigh-ins, the targets, the charts, the dots, the gym workouts |
+
+The dates of the window are in the first fingerprint only. In the other two they
+made the first pass of every day a new weigh-in, with nothing new read.
 
 **A workout's id is the store's, and some apps change it.** Garmin Connect
 deletes and re-saves each of its workouts in Apple Health on later syncs, under a
@@ -6430,6 +6434,11 @@ wrote the old account's weigh-ins into the new one. The app sends `p_user_id`,
 and a mismatch is refused with "Health account changed", as the hourly replace
 and the workout reconcile already were. It defaults to the caller, so a binary
 that does not send it writes as before.
+
+The screens are told as soon as the readings are stored, before the connection
+row is written. Told after it, Today waited one more round trip for new steps,
+and a failure of that last write lost the refresh: the reading was already
+remembered, so the next pass called it unchanged.
 
 The diary is on none of them: a day's meals and water are not the health
 store's, though every pass used to refetch them. The connection row, whose

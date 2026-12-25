@@ -221,6 +221,9 @@ export function useActivityDay(date: string) {
 
   return useQuery({
     queryKey: keys.activityDay(userId, date),
+    // Written by the health sync and by an activity typed in, both of which
+    // invalidate it, and the sync runs on every return to the app.
+    staleTime: OWN_WRITES_STALE_MS,
     queryFn: async (): Promise<ActivityDay | null> => {
       // The day's sessions through their own query rather than a read of the
       // manual ones beside it: Today shows that list under the ring, so the
@@ -320,6 +323,8 @@ export function useActivitySessions(date: string | null, limit = 100) {
 function sessionsQuery(userId: string, date: string | null, limit = 100) {
   return {
     queryKey: keys.activitySessions(userId, date),
+    // One day's, as for `useActivityDay`. The whole history keeps the default.
+    ...(date ? { staleTime: OWN_WRITES_STALE_MS } : {}),
     queryFn: async (): Promise<ActivitySession[]> => {
       const query = supabase
         .from('activity_sessions')
