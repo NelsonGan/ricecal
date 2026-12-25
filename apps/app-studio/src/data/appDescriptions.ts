@@ -49,7 +49,7 @@ A day over budget gets "a bit over today, tomorrow is a new count." Never a tell
 Terms of Use: https://ricecal.app/terms
 Privacy Policy: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Added a month calendar you can flip like a paper pad
+    whatsNew: `- Revamped the month calendar to flip like a paper pad
 - Fixed recipes losing their ingredients
 - Fixed older weigh-ins opening with the wrong weight
 - Fixed foods missing from typed meals
@@ -83,7 +83,7 @@ Hari yang terlebih sedikit dapat "lebih sedikit hari ini, esok kiraan baharu." B
 Terma Penggunaan: https://ricecal.app/terms
 Dasar Privasi: https://ricecal.app/privacy
 Hubungi kami: https://ricecal.app/contact`,
-    whatsNew: `- Menambah kalendar bulanan yang boleh diselak seperti kalendar kertas
+    whatsNew: `- Memperbaharui kalendar bulanan yang kini boleh diselak seperti kalendar kertas
 - Membaiki resipi yang kehilangan bahan
 - Membaiki rekod berat lama yang dibuka dengan berat yang salah
 - Membaiki makanan yang tertinggal daripada hidangan yang ditaip
@@ -117,7 +117,7 @@ Setiap hari ada ruang untuk hidangan yang sedap.`,
 使用条款：https://ricecal.app/terms
 隐私政策：https://ricecal.app/privacy
 联系我们：https://ricecal.app/contact`,
-    whatsNew: `- 新增了可像纸质日历一样翻页的月历
+    whatsNew: `- 重新设计了月历并可像纸质日历一样翻页
 - 修复了食谱丢失食材的问题
 - 修复了打开较早的体重记录时显示错误体重的问题
 - 修复了输入文字记录餐食时遗漏食物的问题
@@ -151,10 +151,10 @@ Hari yang lewat sedikit dapat "hari ini sedikit lebih, besok hitungan baru." Buk
 Ketentuan Penggunaan: https://ricecal.app/terms
 Kebijakan Privasi: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Menambahkan kalender bulanan yang bisa dibalik seperti kalender kertas
+    whatsNew: `- Memperbarui kalender bulanan yang kini bisa dibalik seperti kalender kertas
 - Memperbaiki resep yang kehilangan bahan
 - Memperbaiki catatan berat lama yang terbuka dengan berat yang salah
-- Memperbaiki makanan yang hilang dari hidangan yang diketik
+- Memperbaiki isi yang hilang dari makanan yang diketik
 
 Setiap hari ada tempat untuk makanan enak.`,
   },
@@ -185,8 +185,8 @@ Setiap hari ada tempat untuk makanan enak.`,
 ข้อกำหนดการใช้งาน: https://ricecal.app/terms
 นโยบายความเป็นส่วนตัว: https://ricecal.app/privacy
 ติดต่อเรา: https://ricecal.app/contact`,
-    whatsNew: `- เพิ่มปฏิทินรายเดือนที่พลิกหน้าได้เหมือนปฏิทินกระดาษ
-- แก้ปัญหาวัตถุดิบหายไปจากสูตรอาหาร
+    whatsNew: `- ปรับโฉมปฏิทินรายเดือนให้พลิกหน้าได้เหมือนปฏิทินกระดาษ
+- แก้ปัญหาส่วนประกอบหายไปจากสูตรอาหาร
 - แก้ปัญหาบันทึกน้ำหนักเก่าเปิดมาเป็นน้ำหนักที่ผิด
 - แก้ปัญหาอาหารหายไปจากมื้อที่พิมพ์
 
@@ -219,7 +219,7 @@ Ngày quá một chút sẽ nhận được "hôm nay hơi quá, mai đếm lạ
 Điều khoản sử dụng: https://ricecal.app/terms
 Chính sách bảo mật: https://ricecal.app/privacy
 Liên hệ: https://ricecal.app/contact`,
-    whatsNew: `- Thêm lịch tháng có thể lật như lịch giấy
+    whatsNew: `- Làm mới lịch tháng để lật được như lịch giấy
 - Sửa lỗi công thức bị mất nguyên liệu
 - Sửa lỗi lần cân cũ mở ra với cân nặng sai
 - Sửa lỗi thiếu món trong bữa ăn được nhập bằng chữ
@@ -253,7 +253,7 @@ Apple Health または Health Connect をつなぐと、消費した分が食べ
 利用規約：https://ricecal.app/terms
 プライバシーポリシー：https://ricecal.app/privacy
 お問い合わせ：https://ricecal.app/contact`,
-    whatsNew: `- 紙のカレンダーのようにめくれる月間カレンダーを追加しました
+    whatsNew: `- 月間カレンダーを紙のカレンダーのようにめくれるデザインに刷新しました
 - レシピの材料が消える問題を修正しました
 - 以前の体重記録が違う体重で開く問題を修正しました
 - 文字で入力した食事から食べ物が抜ける問題を修正しました
@@ -287,9 +287,9 @@ Apple Health나 Health Connect를 연결하면 소모한 칼로리가 먹을 수
 이용약관: https://ricecal.app/terms
 개인정보처리방침: https://ricecal.app/privacy
 문의: https://ricecal.app/contact`,
-    whatsNew: `- 종이 달력처럼 넘기는 월간 달력을 추가했습니다
+    whatsNew: `- 월간 달력을 종이 달력처럼 넘기도록 새롭게 개편했습니다
 - 레시피의 재료가 사라지던 문제를 수정했습니다
-- 이전 체중 기록이 잘못된 체중으로 열리던 문제를 수정했습니다
+- 이전 몸무게 기록이 잘못된 몸무게로 열리던 문제를 수정했습니다
 - 글로 입력한 식사에서 음식이 빠지던 문제를 수정했습니다
 
 어떤 날에도 맛있는 한 끼의 자리는 있습니다.`,
@@ -321,7 +321,7 @@ Apple Health या Health Connect जोड़िए और जो कैलो
 उपयोग की शर्तें: https://ricecal.app/terms
 गोपनीयता नीति: https://ricecal.app/privacy
 संपर्क: https://ricecal.app/contact`,
-    whatsNew: `- काग़ज़ के कैलेंडर की तरह पलटने वाला मासिक कैलेंडर जोड़ा
+    whatsNew: `- मासिक कैलेंडर को काग़ज़ के कैलेंडर की तरह पलटने वाला नया रूप दिया गया
 - रेसिपी से सामग्री गायब होने की समस्या ठीक की
 - पुराने वज़न रिकॉर्ड के गलत वज़न के साथ खुलने की समस्या ठीक की
 - लिखकर दर्ज किए भोजन से खाने की चीज़ें छूटने की समस्या ठीक की
@@ -355,7 +355,7 @@ Apple Health அல்லது Health Connect உடன் இணைத்த�
 பயன்பாட்டு விதிமுறைகள்: https://ricecal.app/terms
 தனியுரிமைக் கொள்கை: https://ricecal.app/privacy
 தொடர்புக்கு: https://ricecal.app/contact`,
-    whatsNew: `- காகித நாட்காட்டி போல் புரட்டக்கூடிய மாத நாட்காட்டி சேர்க்கப்பட்டது
+    whatsNew: `- மாத நாட்காட்டி காகித நாட்காட்டி போலப் புரட்டும்படி புதுப்பிக்கப்பட்டது
 - செய்முறைகளில் பொருட்கள் காணாமல் போனது சரிசெய்யப்பட்டது
 - பழைய எடைப் பதிவுகள் தவறான எடையுடன் திறந்தது சரிசெய்யப்பட்டது
 - தட்டச்சு செய்த உணவுகளில் சில விடுபட்டது சரிசெய்யப்பட்டது
@@ -389,7 +389,7 @@ Apple Health বা Health Connect যুক্ত করলে শরীরচ�
 ব্যবহারের শর্তাবলি: https://ricecal.app/terms
 গোপনীয়তার নীতি: https://ricecal.app/privacy
 যোগাযোগ: https://ricecal.app/contact`,
-    whatsNew: `- কাগজের ক্যালেন্ডারের মতো ওল্টানো যায় এমন মাসিক ক্যালেন্ডার যোগ করা হয়েছে
+    whatsNew: `- মাসিক ক্যালেন্ডার কাগজের ক্যালেন্ডারের মতো ওল্টানোর মতো করে নতুন করে সাজানো হয়েছে
 - রেসিপি থেকে উপকরণ হারিয়ে যাওয়া ঠিক করা হয়েছে
 - পুরোনো ওজনের রেকর্ড ভুল ওজন নিয়ে খোলা ঠিক করা হয়েছে
 - লিখে যোগ করা খাবার থেকে কিছু বাদ পড়া ঠিক করা হয়েছে
@@ -423,10 +423,10 @@ Ang araw na lumagpas nang kaunti ay makakakuha ng "medyo lumagpas ngayon, bukas 
 Mga Tuntunin ng Paggamit: https://ricecal.app/terms
 Patakaran sa Privacy: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Nagdagdag ng buwanang kalendaryo na nabubuklat na parang papel
+    whatsNew: `- Pinabago ang buwanang kalendaryo na nabubuklat na parang papel
 - Inayos ang mga recipe na nawawalan ng sangkap
 - Inayos ang mga lumang tala ng timbang na mali ang ipinapakitang timbang
-- Inayos ang mga pagkaing nawawala sa tina-type na kain
+- Inayos ang mga pagkaing nakakaligtaan kapag tina-type ang kinain
 
 May lugar ang masarap na kain sa bawat araw.`,
   },
@@ -457,7 +457,7 @@ Un día pasado de la cuenta recibe "hoy te has pasado un poco, mañana se cuenta
 Términos de uso: https://ricecal.app/terms
 Política de privacidad: https://ricecal.app/privacy
 Contacto: https://ricecal.app/contact`,
-    whatsNew: `- Se añadió un calendario mensual que se hojea como uno de papel
+    whatsNew: `- Se renovó el calendario mensual para hojearlo como uno de papel
 - Se corrigieron las recetas que perdían sus ingredientes
 - Se corrigieron los pesos antiguos que se abrían con un valor incorrecto
 - Se corrigieron los alimentos que faltaban en las comidas escritas
@@ -491,12 +491,12 @@ Une journée un peu au-dessus reçoit « un peu trop aujourd’hui, demain on re
 Conditions d’utilisation: https://ricecal.app/terms
 Politique de confidentialité: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Ajout d'un calendrier mensuel à feuilleter comme un bloc de papier
+    whatsNew: `- Refonte du calendrier mensuel à feuilleter comme un bloc de papier
 - Correction des recettes qui perdaient leurs ingrédients
-- Correction des anciennes pesées ouvertes avec un mauvais poids
+- Correction des anciennes pesées qui s'ouvraient avec un mauvais poids
 - Correction des aliments manquants dans les repas saisis au clavier
 
-Chaque jour a sa place pour un bon repas.`,
+Chaque jour a de la place pour un bon repas.`,
   },
 
   de: {
@@ -525,7 +525,7 @@ Ein Tag über dem Budget bekommt „heute ein bisschen drüber, morgen wird neu 
 Nutzungsbedingungen: https://ricecal.app/terms
 Datenschutzrichtlinie: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Monatskalender zum Umblättern wie auf Papier hinzugefügt
+    whatsNew: `- Monatskalender zum Umblättern wie aus Papier überarbeitet
 - Verlorene Zutaten in Rezepten behoben
 - Falsches Gewicht beim Öffnen älterer Wiegungen behoben
 - Fehlende Lebensmittel in eingetippten Mahlzeiten behoben
@@ -559,7 +559,7 @@ Um dia acima da meta recebe "passou um pouco hoje, amanhã a conta recomeça." N
 Termos de Uso: https://ricecal.app/terms
 Política de Privacidade: https://ricecal.app/privacy
 Contato: https://ricecal.app/contact`,
-    whatsNew: `- Adicionado um calendário mensal que você folheia como papel
+    whatsNew: `- Renovado o calendário mensal que você folheia como papel
 - Corrigidas as receitas que perdiam os ingredientes
 - Corrigidas as pesagens antigas que abriam com o peso errado
 - Corrigidos os alimentos que faltavam nas refeições digitadas
@@ -593,12 +593,12 @@ Una giornata sopra la soglia riceve "oggi un po’ oltre, domani si riconta." Ma
 Termini di utilizzo: https://ricecal.app/terms
 Informativa sulla privacy: https://ricecal.app/privacy
 Contatti: https://ricecal.app/contact`,
-    whatsNew: `- Aggiunto un calendario mensile da sfogliare come uno di carta
+    whatsNew: `- Rinnovato il calendario mensile da sfogliare come uno di carta
 - Risolte le ricette che perdevano gli ingredienti
 - Risolte le vecchie pesate che si aprivano con il peso sbagliato
 - Risolti gli alimenti mancanti nei pasti scritti
 
-Ogni giorno ha posto per un buon pasto.`,
+In ogni giorno c'è posto per un buon pasto.`,
   },
 
   nl: {
@@ -627,12 +627,12 @@ Een dag boven het budget krijgt "vandaag een beetje eroverheen, morgen telt opni
 Gebruiksvoorwaarden: https://ricecal.app/terms
 Privacybeleid: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Maandkalender die je omslaat als papier toegevoegd
+    whatsNew: `- Maandkalender die je omslaat als papier vernieuwd
 - Recepten die hun ingrediënten verloren verholpen
 - Oudere wegingen die met het verkeerde gewicht openden verholpen
 - Ontbrekend eten in getypte maaltijden verholpen
 
-Elke dag heeft plek voor een goede maaltijd.`,
+Elke dag is er plek voor een goede maaltijd.`,
   },
 
   ru: {
@@ -661,7 +661,7 @@ Elke dag heeft plek voor een goede maaltijd.`,
 Условия использования: https://ricecal.app/terms
 Политика конфиденциальности: https://ricecal.app/privacy
 Связаться с нами: https://ricecal.app/contact`,
-    whatsNew: `- Добавлен месячный календарь с перелистыванием как у бумажного
+    whatsNew: `- Обновлён месячный календарь с перелистыванием как у бумажного
 - Исправлена пропажа ингредиентов в рецептах
 - Исправлено открытие старых взвешиваний с неверным весом
 - Исправлен пропуск продуктов при вводе еды текстом
@@ -695,12 +695,12 @@ Bütçeyi biraz aşan gün "bugün biraz fazla oldu, yarın sayım yeniden başl
 Kullanım Koşulları: https://ricecal.app/terms
 Gizlilik Politikası: https://ricecal.app/privacy
 İletişim: https://ricecal.app/contact`,
-    whatsNew: `- Kağıt takvim gibi çevrilen aylık takvim eklendi
+    whatsNew: `- Aylık takvim kağıt takvim gibi çevrilecek şekilde yenilendi
 - Tariflerin malzemelerini kaybetmesi giderildi
-- Eski tartıların yanlış kiloyla açılması giderildi
-- Yazılan öğünlerde eksik kalan yiyecekler giderildi
+- Eski tartım kayıtlarının yanlış kiloyla açılması giderildi
+- Yazılan öğünlerde yiyeceklerin eksik kalması giderildi
 
-Her günde güzel bir öğüne yer var.`,
+Her gün güzel bir öğüne yer var.`,
   },
 
   pl: {
@@ -729,12 +729,12 @@ Dzień ponad limit dostaje „dziś trochę więcej, jutro liczymy od nowa." Nig
 Warunki korzystania: https://ricecal.app/terms
 Polityka prywatności: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Dodano kalendarz miesięczny przewracany jak papierowy
+    whatsNew: `- Odświeżono kalendarz miesięczny z kartkami przewracanymi jak w papierowym
 - Naprawiono znikanie składników z przepisów
 - Naprawiono otwieranie starszych ważeń z błędną wagą
 - Naprawiono brakujące produkty we wpisywanych posiłkach
 
-Każdy dzień ma miejsce na dobry posiłek.`,
+Każdego dnia jest miejsce na dobry posiłek.`,
   },
 
   uk: {
@@ -763,7 +763,7 @@ Każdy dzień ma miejsce na dobry posiłek.`,
 Умови використання: https://ricecal.app/terms
 Політика конфіденційності: https://ricecal.app/privacy
 Зв’язатися з нами: https://ricecal.app/contact`,
-    whatsNew: `- Додано місячний календар з перегортанням як у паперового
+    whatsNew: `- Оновлено місячний календар з перегортанням як у паперового
 - Виправлено зникнення інгредієнтів у рецептах
 - Виправлено відкриття старих зважувань із хибною вагою
 - Виправлено пропуск продуктів під час введення їжі текстом
@@ -797,7 +797,7 @@ En dag över budget får "lite över idag, imorgon räknas det om." Aldrig en ti
 Användarvillkor: https://ricecal.app/terms
 Integritetspolicy: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Lade till en månadskalender som går att bläddra som papper
+    whatsNew: `- Förnyade månadskalendern som går att bläddra i som papper
 - Åtgärdade recept som tappade sina ingredienser
 - Åtgärdade äldre vägningar som öppnades med fel vikt
 - Åtgärdade mat som saknades i inskrivna måltider
@@ -831,7 +831,7 @@ En dag over budsjett får "litt over i dag, i morgen telles det på nytt." Aldri
 Bruksvilkår: https://ricecal.app/terms
 Personvernerklæring: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- La til en månedskalender du kan bla i som papir
+    whatsNew: `- Fornyet månedskalenderen du kan bla i som papir
 - Fikset oppskrifter som mistet ingrediensene
 - Fikset eldre veiinger som åpnet med feil vekt
 - Fikset mat som manglet i innskrevne måltider
@@ -865,7 +865,7 @@ En dag over budgettet får "lidt over i dag, i morgen tælles der forfra." Aldri
 Brugsvilkår: https://ricecal.app/terms
 Privatlivspolitik: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Tilføjede en månedskalender du kan bladre i som papir
+    whatsNew: `- Fornyede månedskalenderen du kan bladre i som papir
 - Rettede opskrifter der mistede deres ingredienser
 - Rettede ældre vejninger der åbnede med forkert vægt
 - Rettede mad der manglede i indtastede måltider
