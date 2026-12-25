@@ -115,19 +115,31 @@ async function onToday() {
 it('refetches the day before the connection row is written', async () => {
   const { result, unmount } = await onToday()
 
-  let finish: () => void = () => {}
+  let answer: () => void = () => {}
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
   const written = mockNote
-  mockNote = () =>
-    new Promise((resolve) => {
-      finish = () => void written().then(resolve)
-    })
-  await act(async () => result.current.sync.mutate('demo'))
-  await waitFor(() => expect(count('activity_days')).toBe(1))
-  expect(result.current.sync.isPending).toBe(true)
+  mockNote = () => held.then(written)
 
-  await act(async () => finish())
-  await waitFor(() => expect(result.current.sync.isSuccess).toBe(true))
-  // Once, not again when the pass is over.
+  // The pass itself says when it is over. The hook cannot: React Query tells it
+  // on a later timer, so for a moment it still draws the pass before this one.
+  let over = false
+  let pass: Promise<void> = Promise.resolve()
+  await act(async () => {
+    pass = result.current.sync.mutateAsync('demo').then(() => {
+      over = true
+    })
+  })
+  await waitFor(() => expect(count('activity_days')).toBe(1))
+  expect(over).toBe(false)
+
+  await act(async () => {
+    answer()
+    await pass
+  })
+  // Once, not again when the pass is over: a second read would be out by now.
+  await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)))
   expect(count('activity_days')).toBe(1)
   await unmount()
 })
