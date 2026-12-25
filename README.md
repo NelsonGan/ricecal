@@ -11240,7 +11240,8 @@ Around that:
 - **The phones use the small icons** in `src/lib/dish-icons.ts`, named for what
   they look like rather than what they are. At 26px an icon is a shape and a
   colour, so a bowl of laksa can stand in for a bowl of phở. The table cannot
-  borrow like that; see *The food*.
+  borrow like that; see *The food*. What a phone draws is a WebP copy in
+  `public/dishes/phone`, sized for a 3x screen by `scripts/phone-icons.mjs`.
 
 The five phone screens follow the same region, from
 `src/lib/region-preview.ts`. Being HTML rather than screenshots is what makes
