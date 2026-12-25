@@ -45,6 +45,15 @@ export const persister = createSyncStoragePersister({
     JSON.stringify({ buster, timestamp: Date.now(), clientState: snapshot() }),
 })
 
+/**
+ * Empties the copy on disk now, for an account that is leaving. The save that
+ * follows the cache being cleared is up to a second away, which an app closed
+ * straight after signing out does not have.
+ */
+export function forgetSavedQueries(): void {
+  storage.clearAll()
+}
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

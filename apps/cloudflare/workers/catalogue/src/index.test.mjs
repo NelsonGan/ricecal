@@ -146,12 +146,15 @@ test('/search answers a repeat from the edge cache, and asks D1 when told no-cac
       )
 
     const first = await ask('nasi lemak')
+    // Kept at the edge, never on the phone that asked.
+    assert.equal(first.headers.get('cache-control'), 'no-store')
     assert.deepEqual(await first.json(), { ok: true, foods: [] })
     await Promise.all(pending)
     assert.equal(env.DB.trips, 1)
     assert.equal(edge.stored.size, 1)
 
     const repeat = await ask('nasi lemak')
+    assert.equal(repeat.headers.get('cache-control'), 'no-store')
     assert.deepEqual(await repeat.json(), { ok: true, foods: [] })
     assert.equal(env.DB.trips, 1, 'a repeat is answered from the cache')
 

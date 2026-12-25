@@ -188,7 +188,11 @@ it('builds only the tiles near the screen, and the rest as they are scrolled to'
 
   // Clearing a search is the other way all of them used to be built at once.
   await find('mee')
+  expect(screen.queryByLabelText('chicken rice')).toBeNull()
+  expect(built()).toBeLessThan(40)
   await user.press(screen.getByLabelText('Clear search'))
   await settle()
+  expect(screen.getByLabelText('chicken rice')).toBeOnTheScreen()
+  expect(built()).toBeGreaterThan(40)
   expect(built()).toBeLessThan(250)
 })

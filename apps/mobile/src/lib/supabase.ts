@@ -338,7 +338,7 @@ async function guardedFetch(input: RequestInfo | URL, init?: RequestInit): Promi
   const sentAt = Date.now()
   let response: Response
   try {
-    response = await fetch(input, init)
+    response = await fetch(input, { ...init, headers: unstored(input, init?.headers) })
   } catch (error) {
     void reportNetworkFailure(requestUrl(input), error, sentAt, init?.signal)
     throw error
@@ -346,6 +346,21 @@ async function guardedFetch(input: RequestInfo | URL, init?: RequestInit): Promi
   noteResponse(requestUrl(input))
   if (tokenWasRefused(requestUrl(input), response.status)) void endSessionIfGone()
   return response
+}
+
+/**
+ * The caller's headers, plus one that keeps the answer out of Android's HTTP
+ * cache. Everything that passes here is about one account, and no answer says
+ * how long it is good for, so the cache never saved a request.
+ *
+ * iOS ignores it and listens only to the answer's own header. There the cache
+ * is emptied when the account leaves (`data/account-traces.ts`).
+ */
+function unstored(input: RequestInfo | URL, headers?: HeadersInit): Headers {
+  const own = headers ?? (input as { headers?: HeadersInit }).headers
+  const all = new Headers(own)
+  all.set('Cache-Control', 'no-store')
+  return all
 }
 
 /**

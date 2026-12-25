@@ -1672,6 +1672,38 @@ cache and the layout guards send the user out to sign-in a tick later, so a
 message belonging to the screen they were on would go with it. Arriving there
 unannounced is the other half of the complaint.
 
+### What signing out leaves on the phone
+
+Signing out, removing an account and another account signing in over it all go
+through `SessionProvider`, and `data/account-traces.ts` clears what no screen
+shows. A launch with nobody signed in does it too, for an account that left
+under an older version.
+
+| | Signing out | Why |
+| --- | --- | --- |
+| Session, saved queries, pictures, unsent snaps and their photos, onboarding answers, widgets | Goes | Somebody else may open the app next. |
+| The system's HTTP cache | Goes | Nothing reads it, and it held whole answers. |
+| The camera's and picker's copies, shared pictures, the iOS workout export | Goes | The app uses each once and never deletes it. |
+| Push token note, PostHog person note, delivered notifications, the Google session | Goes | They name the account. |
+| Booked meal, water and report reminders; the watch's routines | Goes | See "Workout reminders" and `WatchSignOut`. |
+| A running workout, finished workouts and heart traces not yet sent | Stays | They exist nowhere else. Filed under the account, and sent when it signs in again. |
+| Offers already made, rating state, chosen views, the open group, Locations switches, a hash of the last health reading | Stays | Filed under the account's id, so a shared phone keeps each person's own. |
+| The trial's end reminder | Stays | It is about the store account. |
+| Language, theme, installed widgets, workout preferences, health permission asked | Stays | They belong to the phone. |
+
+A removed account loses the per-account rows as well (`forgetRemovedAccount`),
+since it is not coming back. **A switch with no sign-out between keeps unsent
+snaps and their photos**, because each is only ever sent as its own account.
+
+- **An answer has to say `no-store` to stay off an iPhone.** Android's cache
+  honours the request's header, which `guardedFetch` sends. iOS ignores it and
+  files every answer that does not refuse, a POST's included.
+  The edge functions and the Workers send it; PostgREST and GoTrue do not, so
+  on iOS the files are deleted when the account leaves.
+- **MMKV does not erase.** A removed value stays in the file until something is
+  written over it, and `clearAll` and `trim` write nothing. `lib/scrub.ts` does.
+  Use it after removing anything personal from a store.
+
 ### Editing an account
 
 The Edit profile footer in the account card on Me opens `app/settings/account.tsx`.

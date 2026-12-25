@@ -107,6 +107,24 @@ export async function dismissGroupChatNotifications(groupId: string): Promise<vo
   }
 }
 
+/**
+ * Clears what is in the notification list when an account leaves: a scan's
+ * dish, a group's messages. Not the trial's end, which is about the store
+ * account and outlives a sign-out (`useTrialReminderSync`).
+ */
+export async function dismissAccountNotifications(): Promise<void> {
+  try {
+    const presented = await Notifications.getPresentedNotificationsAsync()
+    await Promise.allSettled(
+      presented
+        .filter(({ request }) => request.content.data?.kind !== 'trial')
+        .map(({ request }) => Notifications.dismissNotificationAsync(request.identifier)),
+    )
+  } catch {
+    // Nothing presented to read, or a platform without a list.
+  }
+}
+
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
     /**
