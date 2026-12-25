@@ -387,6 +387,7 @@ function useSendScan() {
           // meal is the one most likely to be wanted again.
           queryClient.invalidateQueries({ queryKey: keys.recentFoods(userId) })
           queryClient.invalidateQueries({ queryKey: keys.streak(userId) })
+          if (location) queryClient.invalidateQueries({ queryKey: keys.locatedAny(userId) })
           invalidateEatenTotals(queryClient, userId)
           // The scan is spent whichever way it turned out, so the count on the
           // camera panel has to move. Invalidated on the failure paths too, in

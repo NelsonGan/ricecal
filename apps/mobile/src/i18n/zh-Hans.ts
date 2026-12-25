@@ -1153,6 +1153,23 @@ export const zhHans = {
       help: '帮助中心',
       rate: '给 RiceCal 评分',
       signOut: '退出登录',
+      version: '版本 {{version}}',
+      versionHint: '显示版本信息和更新状态',
+    },
+    versionPage: {
+      title: '版本',
+      status: {
+        unavailable: '此版本已关闭更新',
+        idle: '尚未检查',
+        checking: '正在检查更新',
+        upToDate: '已是最新版本',
+        downloading: '正在下载更新',
+        ready: '更新已就绪',
+        failed: '更新失败',
+      },
+      restart: '重启',
+      checkNow: '立即检查',
+      tryAgain: '重试',
     },
 
     account: {
@@ -1213,7 +1230,6 @@ export const zhHans = {
 
     money2time: {
       name: 'Money2Time',
-      ad: '广告',
       card: '记录你的开销',
       title: '我做了另一个应用',
       body: '它叫 Money2Time。它记录你的开销，并告诉你每笔消费相当于几小时的工作。希望你试试看。',

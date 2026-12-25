@@ -1,6 +1,5 @@
 import { render, screen } from '../../test-utils'
 import { Text } from '../Text'
-import { TEXT_SCALES } from '../textScale'
 
 /**
  * Text does not follow the phone's text size setting (`textScale.ts`).
@@ -29,10 +28,6 @@ const files = ROOTS.flatMap(sources).map((file) => ({
   file: path.relative(path.join(__dirname, '../../..'), file),
   text: fs.readFileSync(file, 'utf8') as string,
 }))
-
-it('is off', () => {
-  expect(TEXT_SCALES).toBe(false)
-})
 
 it('reaches the design system’s Text, whatever the caller asks', async () => {
   await render(<Text allowFontScaling>Nasi lemak</Text>)

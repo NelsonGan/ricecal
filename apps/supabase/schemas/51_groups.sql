@@ -314,8 +314,9 @@ $$;
 -- Whether two people share any group, which is what lets one see the other's
 -- entries and react to them. A block in either direction cancels it.
 create or replace function private.group_share(p_a uuid, p_b uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+begin
+  return exists (
     select 1 from public.group_members a
     join public.group_members b on b.group_id = a.group_id
     where a.user_id = p_a and b.user_id = p_b
@@ -323,6 +324,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
     select 1 from public.blocked_authors x
     where (x.user_id = p_a and x.author_id = p_b) or (x.user_id = p_b and x.author_id = p_a)
   );
+end;
 $$;
 
 create or replace function private.group_require_member(p_group uuid)

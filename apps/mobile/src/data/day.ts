@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { supabase } from '@/lib/supabase'
 import { WATER_MAX_ML } from '@/lib/water'
-import { datesBetween, seedMissing, unwrap, unwrapMaybe } from './client'
+import { datesBetween, OWN_WRITES_STALE_MS, seedMissing, unwrap, unwrapMaybe } from './client'
 import { keys } from './keys'
 import { ENTRY_COLUMNS, type EntryRow, toEntry, toIcon } from './mappers'
 import { pendingAsEntry, usePendingSnaps } from './pending-snaps'
@@ -216,10 +216,14 @@ export function useDayLog(date: string): DayView {
   // Joined into one string so the effect fires on the CONTENTS changing rather
   // than on a fresh array every render.
   const settledIds = view.settled.join(',')
+  const queryClient = useQueryClient()
   useEffect(() => {
     if (!settledIds) return
     for (const id of settledIds.split(',')) remove(id)
-  }, [settledIds, remove])
+    // The scan nobody was holding landed on the server while the app was away,
+    // so nothing here has told the streak about its meal.
+    queryClient.invalidateQueries({ queryKey: keys.streak(userId) })
+  }, [settledIds, remove, queryClient, userId])
 
   return view
 }
@@ -575,6 +579,8 @@ export function useStreak(): {
 
   const { data, isPending, isPaused, isError } = useQuery({
     queryKey: keys.streak(userId),
+    // Every meal logged, deleted or moved here invalidates it.
+    staleTime: OWN_WRITES_STALE_MS,
     queryFn: async () => {
       const rows = unwrap(await supabase.rpc('logging_streak'))
       const row = Array.isArray(rows) ? rows[0] : rows

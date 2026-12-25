@@ -2,6 +2,7 @@ import { SCHEMA_VERSION } from '@ricecal/shared'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import {
   defaultShouldDehydrateQuery,
+  dehydrate,
   focusManager,
   onlineManager,
   type Query,
@@ -38,7 +39,20 @@ const mmkvStorage = {
 export const persister = createSyncStoragePersister({
   storage: mmkvStorage,
   key: 'ricecal-query-cache',
+  // Copied out of the cache here, inside the persister's once a second timer,
+  // rather than by whoever says something changed: see `saveOnChange`.
+  serialize: ({ buster }) =>
+    JSON.stringify({ buster, timestamp: Date.now(), clientState: snapshot() }),
 })
+
+/**
+ * Empties the copy on disk now, for an account that is leaving. The save that
+ * follows the cache being cleared is up to a second away, which an app closed
+ * straight after signing out does not have.
+ */
+export function forgetSavedQueries(): void {
+  storage.clearAll()
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -125,13 +139,7 @@ const PERSIST_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7 // 7 days
  * query off the disk.
  */
 export function shouldPersistQuery(query: Query): boolean {
-  // Only an answer from the server says how old the rest are. The store's
-  // entitlement and the photos are answered with no connection, and a tap
-  // patches its query before the paused write goes anywhere; counting any of
-  // them made a phone a week offline drop the diary it was meant to keep.
-  if ((query.options.networkMode ?? 'online') === 'online' && onlineManager.isOnline()) {
-    newestAnswer = Math.max(newestAnswer, query.state.dataUpdatedAt)
-  }
+  noteAnswer(query)
   const [area, , third, fourth] = query.queryKey
   if (area === 'social' || area === 'photo' || area === 'food-search' || area === 'place-search')
     return false
@@ -151,11 +159,22 @@ export function shouldPersistQuery(query: Query): boolean {
 }
 
 /**
- * When the newest answer `shouldPersistQuery` has seen arrived. A running
- * maximum rather than a scan per call: every query passes through on each
- * save, so it is exact from the second one.
+ * When the newest answer `noteAnswer` has seen arrived. A running maximum
+ * rather than a scan per call.
  */
 let newestAnswer = 0
+
+/**
+ * Only an answer from the server says how old the rest are. The store's
+ * entitlement and the photos are answered with no connection, and a tap
+ * patches its query before the paused write goes anywhere; counting any of
+ * them made a phone a week offline drop the diary it was meant to keep.
+ */
+function noteAnswer(query: Query) {
+  if ((query.options.networkMode ?? 'online') === 'online' && onlineManager.isOnline()) {
+    newestAnswer = Math.max(newestAnswer, query.state.dataUpdatedAt)
+  }
+}
 
 export const persistOptions = {
   persister,
@@ -168,4 +187,43 @@ export const persistOptions = {
   dehydrateOptions: {
     shouldDehydrateQuery: (query: Query) => shouldPersistQuery(query),
   },
+}
+
+function snapshot() {
+  // All of them before the first is judged, so one save is enough to be exact.
+  for (const query of queryClient.getQueryCache().getAll()) noteAnswer(query)
+  return dehydrate(queryClient, persistOptions.dehydrateOptions)
+}
+
+/**
+ * Writes the cache to disk within a second of any change to it.
+ *
+ * Instead of the library's `persistQueryClientSubscribe`, which copies every
+ * cached query on every event and throttles only the write behind it: thirty
+ * photos appearing is ninety copies of the whole cache on the JS thread, all
+ * but the last thrown away. Here an event only starts the persister's timer,
+ * the same one that decided when the library's write happened, and the copy is
+ * made when it fires.
+ */
+export function saveOnChange(): () => void {
+  const changed = () =>
+    persister.persistClient({
+      buster: persistOptions.buster,
+      timestamp: 0,
+      clientState: { mutations: [], queries: [] },
+    })
+  const stopQueries = queryClient.getQueryCache().subscribe(({ type, query }) => {
+    if (type !== 'added' && type !== 'updated' && type !== 'removed') return
+    // Now, not at the save: the connection may be gone by then, and an answer
+    // only counts while there is one.
+    if (type !== 'removed') noteAnswer(query)
+    changed()
+  })
+  const stopMutations = queryClient.getMutationCache().subscribe(({ type }) => {
+    if (type === 'added' || type === 'updated' || type === 'removed') changed()
+  })
+  return () => {
+    stopQueries()
+    stopMutations()
+  }
 }

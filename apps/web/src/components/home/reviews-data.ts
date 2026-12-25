@@ -75,14 +75,6 @@ export const APP_REVIEWS: AppReview[] = [
     country: "sg",
   },
   {
-    id: "7492ce82-6c25-473d-b235-cc0de2ad1d00",
-    store: "playStore",
-    author: "Chen Xin Lau",
-    body: "Good app. I can record my meals for more than a week without subscribing to any plan.",
-    rating: 5,
-    date: "2026-11-04",
-  },
-  {
     id: "00000195-0bfe-c303-64f7-4cd500000000",
     store: "appStore",
     author: "syk4321",
@@ -101,6 +93,14 @@ export const APP_REVIEWS: AppReview[] = [
     rating: 5,
     date: "2026-10-10",
     country: "my",
+  },
+  {
+    id: "7492ce82-6c25-473d-b235-cc0de2ad1d00",
+    store: "playStore",
+    author: "Chen Xin Lau",
+    body: "Good app. I can record my meals for more than a week without subscribing to any plan.",
+    rating: 5,
+    date: "2026-11-04",
   },
 ];
 

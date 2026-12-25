@@ -1,45 +1,35 @@
 #!/usr/bin/env bash
-# Decides, per platform, how a commit reaches people: a store build or an
-# over-the-air update (README: Over-the-air updates, "What a merge ships").
-# Money2Time's CI / CD decides the same way.
+# Decides, per platform, how a commit reaches people (README: Over-the-air
+# updates, "What a merge ships"). Money2Time's CI / CD decides the same way.
 #
-#   release-plan.sh <push|dispatch> <profile> <ios|android|all>
+#   release-plan.sh <push|dispatch> <ios|android|all>
 #
 # Writes to $GITHUB_OUTPUT:
-#   store  the store build matrix (a JSON array, possibly empty)
-#   ota    the platforms to deploy over the air ("ios android", "ios", "")
+#   ota      the platforms to send an update to ("ios android", "ios", "")
+#   version  the store version for update source maps
 #
-# A push to main is a store build and submit of both platforms, and never an
-# update: updates go out only when somebody dispatches `ota`.
-#
-# A dispatch builds what it was asked for: `production` builds for the store,
-# `ota` deploys over the air. An `ota` dispatch asks HotUpdater, per platform,
-# whether a store build with this commit's native fingerprint is registered on
-# `production` (`native-build find`); CI registers every store build it submits
-# (deploy.yml's `register`), so "found" means a binary with this exact native
-# interface has gone to the store and this commit's JavaScript can reach it.
-# A platform with none fails the run, since an update would reach nobody. It
-# then drops each platform that already has this commit's update, and refuses
-# one that has a newer one (`ota-pending.sh`), so a repeat stops here rather
-# than after the update job's waits.
+# A push to main, and an `ota` dispatch, is an update: to `beta` at once and
+# to `production` an hour later (deploy.yml's `beta`, `soak`, `promote`). Per
+# platform it asks HotUpdater whether a store build with this commit's native
+# fingerprint is registered on `production` (`native-build find`); CI
+# registers every store build it uploads (deploy.yml's `register`), so
+# "found" means a binary with this exact native interface is in the store and
+# this commit's JavaScript can reach it. A push skips a platform with none (a
+# native change: it ships with the next store build); a dispatch, which asked
+# for it, fails. It then drops each platform whose beta already has this
+# commit's update (`ota-pending.sh`); a push also steps aside for a newer
+# merge's update there, and a dispatch fails on one.
 #
 # A failed lookup fails the run rather than reading as "not found".
 # `development` never comes here.
 set -euo pipefail
 
-event="$1" profile="$2" platform="$3"
+event="$1" platform="$2"
 case "$platform" in
   all) platforms=(ios android) ;;
   ios | android) platforms=("$platform") ;;
   *) echo "::error::Unknown platform: $platform" >&2; exit 2 ;;
 esac
-
-store_entry() {
-  case "$1" in
-    ios) echo '{"platform":"ios","label":"iOS","os":"xcode-27","profile":"production"}' ;;
-    android) echo '{"platform":"android","label":"Android","os":"ubuntu-latest","profile":"production"}' ;;
-  esac
-}
 
 # Prints "yes" when a registered store build has this commit's fingerprint
 # and "no" when none has, and exits non-zero for anything else. Bash clears
@@ -68,32 +58,44 @@ shipped() {
   fi
 }
 
-store=()
 ota=()
+updates=""
+version=""
+summary() { [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "$*" >> "$GITHUB_STEP_SUMMARY"; }
+
 for p in "${platforms[@]}"; do
-  if [ "$event" = push ] || [ "$profile" = production ]; then
-    store+=("$(store_entry "$p")")
-    continue
-  fi
   if ! answer=$(shipped "$p"); then exit 1; fi
   if [ "$answer" = yes ]; then
-    echo "$p: a store build has this fingerprint, so it goes over the air."
+    echo "$p: a store build has this fingerprint, so it gets an update."
     ota+=("$p")
+  elif [ "$event" = push ]; then
+    echo "::notice::No update for $p: no store build on production has this commit's fingerprint. It ships with the next store build."
+    summary "### $p: no update, this commit needs a store build"
   else
     echo "::error::No store build on production has this commit's $p fingerprint, so an update would reach nobody. Build for the store instead (profile: production)."
     exit 1
   fi
 done
-
+# Every platform the update is for, sent now or before: `promote` takes
+# them to production, so a re-run whose beta deploy sends nothing (it
+# already went) still promotes.
+updates="${ota[*]-}"
 if [ "${#ota[@]}" -gt 0 ]; then
-  if ! pending=$(cd apps/mobile && ../../.github/scripts/ota-pending.sh "${ota[*]}"); then exit 1; fi
+  on_newer=fail
+  [ "$event" = push ] && on_newer=skip
+  if ! pending=$(cd apps/mobile && CHANNEL=beta ROLLOUT=100 ON_NEWER=$on_newer ../../.github/scripts/ota-pending.sh "${ota[*]}"); then exit 1; fi
   read -r -a ota <<< "$pending"
-  if [ "${#ota[@]}" -eq 0 ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-    echo "### Nothing sent: this commit's update is already out on every platform asked for" >> "$GITHUB_STEP_SUMMARY"
+  if [ "${#ota[@]}" -eq 0 ]; then
+    summary "### Nothing sent: beta already has this commit's update, or a newer one"
   fi
+  # Only a label for the update's source maps: the newest registered store
+  # version, or version.json's when the registry cannot say.
+  version=$(.github/scripts/store-builds.sh versions 2> /dev/null | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1) || version=""
+  [ -n "$version" ] || version=$(jq -r .version apps/mobile/version.json)
 fi
 
 {
-  echo "store=[$(IFS=,; echo "${store[*]-}")]"
   echo "ota=${ota[*]-}"
+  echo "updates=$updates"
+  echo "version=$version"
 } >> "$GITHUB_OUTPUT"

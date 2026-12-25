@@ -1181,6 +1181,23 @@ export const ms = {
       help: 'Pusat bantuan',
       rate: 'Nilai RiceCal',
       signOut: 'Log keluar',
+      version: 'Versi {{version}}',
+      versionHint: 'Menunjukkan butiran versi dan status kemas kini',
+    },
+    versionPage: {
+      title: 'Versi',
+      status: {
+        unavailable: 'Kemas kini dimatikan dalam binaan ini',
+        idle: 'Belum disemak',
+        checking: 'Menyemak kemas kini',
+        upToDate: 'Terkini',
+        downloading: 'Memuat turun kemas kini',
+        ready: 'Kemas kini sedia',
+        failed: 'Kemas kini gagal',
+      },
+      restart: 'Mula semula',
+      checkNow: 'Semak',
+      tryAgain: 'Cuba lagi',
     },
 
     account: {
@@ -1242,7 +1259,6 @@ export const ms = {
 
     money2time: {
       name: 'Money2Time',
-      ad: 'Iklan',
       card: 'Jejak perbelanjaan',
       title: 'Saya buat satu lagi apl',
       body: 'Namanya Money2Time. Ia menjejak perbelanjaan anda dan menunjukkan berapa jam kerja setiap pembelian. Saya harap anda mencubanya.',

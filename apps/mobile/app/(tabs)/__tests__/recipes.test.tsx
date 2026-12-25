@@ -114,6 +114,11 @@ function Providers({ children }: { children: ReactNode }) {
 const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers })
 const user = userEvent.setup()
 
+// `userEvent.press` holds each press for a real 130 ms unless the timers are
+// fake, and this file presses enough for that to be most of its time.
+beforeEach(() => jest.useFakeTimers())
+afterEach(() => jest.useRealTimers())
+
 beforeEach(() => {
   jest.clearAllMocks()
   clearRecipeRead()

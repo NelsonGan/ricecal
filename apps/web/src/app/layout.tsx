@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 import { Analytics } from "@/components/analytics";
 import { SITE_METADATA_BASE, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
@@ -35,6 +35,14 @@ export const metadata: Metadata = {
   },
 };
 
+/** The browser's own bar is more of the floor the table stands on. */
+export const viewport: Viewport = {
+  themeColor: [
+    { color: "#ebece8", media: "(prefers-color-scheme: light)" },
+    { color: "#111312", media: "(prefers-color-scheme: dark)" },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -45,16 +53,12 @@ export default function RootLayout({
       className="h-full antialiased"
     >
       <head>
+        {/* What the site is set in. The app's own fonts are not worth a
+            preload: Baloo sets the wordmark and nothing else up here, and
+            Nunito waits for the phones (`.phone` in `globals.css`). */}
         <link
           rel="preload"
-          href="/fonts/baloo-2-latin-d7d9c82e455b419c.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preload"
-          href="/fonts/nunito-latin-07454f8ad8aaac57.woff2"
+          href="/fonts/hanken-grotesk-latin-9a622bb62f9530cf.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

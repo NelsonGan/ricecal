@@ -1152,6 +1152,23 @@ export const hi = {
       help: 'मदद केंद्र',
       rate: 'RiceCal को रेटिंग दें',
       signOut: 'साइन आउट',
+      version: 'संस्करण {{version}}',
+      versionHint: 'संस्करण की जानकारी और अपडेट की स्थिति दिखाता है',
+    },
+    versionPage: {
+      title: 'संस्करण',
+      status: {
+        unavailable: 'इस बिल्ड में अपडेट बंद हैं',
+        idle: 'अभी जाँचा नहीं गया',
+        checking: 'अपडेट खोजे जा रहे हैं',
+        upToDate: 'अप टू डेट',
+        downloading: 'अपडेट डाउनलोड हो रहा है',
+        ready: 'अपडेट तैयार है',
+        failed: 'अपडेट विफल रहा',
+      },
+      restart: 'रीस्टार्ट करें',
+      checkNow: 'अभी जाँचें',
+      tryAgain: 'फिर से कोशिश करें',
     },
 
     account: {
@@ -1212,7 +1229,6 @@ export const hi = {
 
     money2time: {
       name: 'Money2Time',
-      ad: 'विज्ञापन',
       card: 'अपना खर्च ट्रैक करें',
       title: 'मैंने एक और ऐप बनाया है',
       body: 'इसका नाम Money2Time है। यह आपका खर्च ट्रैक करता है और दिखाता है कि हर ख़रीद कितने घंटे के काम के बराबर है। एक बार ज़रूर आज़माएँ।',

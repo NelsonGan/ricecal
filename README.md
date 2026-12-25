@@ -252,24 +252,36 @@ the row itself as `service_role`. It has to, because a scan also writes
 **The prompts are hosted in PostHog**, with the copy in the code as the fallback
 ([Hosted prompts](#hosted-prompts)).
 
-**Claude Haiku 5.5 prefers Anthropic BYOK.** Keep the Anthropic key prioritized
-in OpenRouter. Each Claude request asks for Anthropic first and allows other
-eligible providers to serve the same model on OpenRouter credits. PostHog
-records the billing source. A credit-funded answer leaves Haiku first for
-the next call.
+**Muse Ember 1.1 runs first with Claude Haiku 5.5 as the fallback.** The
+shared OpenRouter routes cover the meal, correction, suggestion, recipe,
+translation and moderation calls. For ordinary text and photo requests,
+`meta/muse-ember-1.1` gets 15 seconds. A provider error, timeout, truncated
+reply or JSON with the wrong top-level fields sends the same request to
+`anthropic/claude-haiku-5.5`. Haiku gets 25 seconds and one retry on
+transient failures. It prefers the Anthropic key and allows other eligible
+providers on OpenRouter credits. A credit-funded answer never changes the
+next request's order. [Video imports](#importing-a-recipe-from-a-video) and translations
+also respect the import deadline.
 
-If the primary request fails, returns unusable JSON or exceeds 15 seconds,
-the pipeline asks `qwen/qwen3.7-flash` with its existing 25-second timeout
-and one retry.
+Override the defaults with `OPENROUTER_PRIMARY_MODEL` and
+`OPENROUTER_FALLBACK_MODEL`. Set the primary to `off` to use Haiku alone,
+which also disables video downloads. The old `OPENROUTER_BYOK_MODEL` and
+`OPENROUTER_MODEL` settings no longer select routes.
 
-**Haiku's system prompts are cached for an hour, for the calls that repeat.**
+Ember requires reasoning and defaults to maximum effort. The edge functions ask for
+minimal effort, exclude reasoning from the response and add 1,024 tokens
+to the requested ceiling so short calls such as the 200-token catalogue pick
+can finish. Haiku runs with reasoning disabled and no temperature. Both
+routes ask for a JSON object and keep the shape checks in the application.
+
+**Haiku caches the system prompt for an hour on repeat calls.**
 A photo scan, a typed meal and a correction each send a fixed system prompt
 (about 3,400, 6,100 and 2,500 tokens) ahead of the meal's own text or photo, so
 the Anthropic route sends it as one block marked `cache_control: { type:
 'ephemeral', ttl: '1h' }` (`CACHED_SPANS` and `cachedSystem` in `llm.ts`). A hit
 costs a tenth of the input price, but the one-hour write costs twice it, so a
-call comes out ahead only with a little over one hit an hour. Those three
-arrive within an hour of the last of their kind 82 to 100% of the time; the
+call comes out ahead only with a little over one hit an hour. When Haiku ran first, those three
+arrived within an hour of the last of their kind 82 to 100% of the time; the
 recipe calls and moderation come once a day or less, so they are left uncached
 rather than pay a write nobody reads, and the catalogue pick and nutrition
 estimate are under Haiku's 512-token minimum. A photo scan's input cost halved
@@ -290,9 +302,8 @@ works things out in its answer: a paragraph before the JSON, or a nutrition
 estimate's arithmetic running out of tokens before any JSON arrives. Its route
 adds one line to every system prompt telling it to reply with the JSON object
 alone, and `parseAnswer` takes the JSON from after any paragraph that still
-comes. An answer that will not parse goes to Qwen like any other failure (about
-one text call in a hundred did, across the prompt evals). In production it was
-about 3% of photos. Each one logs `answer did not parse (…)` with a shape built
+comes. When Haiku ran first, about 3% of photos needed a fallback because
+the answer would not parse. Each one logs `answer did not parse (…)` with a shape built
 only from lengths, counts and fixed labels (`objects=2 error=after-json` is a
 second object after the first; `error=expected-comma at-char=letter` is a quote
 left unescaped; `error=unexpected-token at-char=]` is a trailing comma), since
@@ -312,31 +323,8 @@ followed by its colon (a false start must also hold no letter), and logs
 `replaced`, `restarted`). An escaped close (`"grams\":`) is not mended, since
 `"gram\":` is the same text with a letter lost. What a failed key had after its name is in
 the failure line as `key-end=` (`colon`, `quote`, `backslash`, a punctuation
-mark, or `none`). A wrong key would read as an empty meal instead of going to
-Qwen, so any other answer still goes to Qwen. A generic
-`json_schema` response format is not the fix: Haiku answers it with `{}`.
-
-`OPENROUTER_BYOK_MODEL=off` as a function secret sends everything to Qwen
-without a deploy, which is the switch to reach for if Haiku's answers go wrong
-rather than failing.
-
-**Every call sends `reasoning: { enabled: false }`, and it is not an
-optimisation.** `qwen3.7-flash` reasons by default, reasoning tokens come out of
-`max_tokens`, and a model that thinks past the ceiling returns
-`finish_reason: length` with an EMPTY body — no JSON, no error message, nothing
-to parse. Every caller in `llm.ts` had somewhere quiet to put that, so removing
-the line does not break loudly: it makes the vision call fail, which used to
-write a guessed "Mixed meal" onto real diaries, and it makes the fix-by-typing
-interpreter fail, which answered "could not apply that, try rewording it" to
-corrections that were fine. The line has been removed twice and put back twice,
-the first time for speed (20-30s a call, three calls past the client's 60s
-timeout) and the second for this. Models with no reasoning mode ignore it.
-
-The ceilings themselves are generous for the same reason. A ceiling is not a
-bill — tokens are charged as they are generated, so an answer that fits in 200
-costs 200 whatever `max_tokens` says — and the only thing a tight one buys is
-the silent failure above. The interpreter was at 600 for a prompt whose bottom
-rung asks for the same object `analysePhoto` gets 2400 for.
+mark, or `none`). An unrepairable reply fails that attempt. A generic
+`json_schema` response format failed in testing because Haiku returned `{}`.
 
 ### Caching
 
@@ -393,7 +381,8 @@ the diary itself. One return to the app was 29 requests, and 16 after these:
 
 - **Rows only this app writes are fresh for five minutes**
   (`OWN_WRITES_STALE_MS`): the profile, the settings, the meal times, the
-  targets, the weigh-ins and the health connection. Every write to them goes
+  targets, the weigh-ins, the health connection, a day's movement and a day's
+  workouts. Every write to them goes
   through a mutation that updates or invalidates the cache, so the only thing
   thirty seconds bought was hearing about another device sooner.
 - **A write refetches what it changed, not what is mounted.** Tabs stay mounted
@@ -430,6 +419,14 @@ the diary itself. One return to the app was 29 requests, and 16 after these:
   and a catalogue dish stays fresh for a day. Its feed post is asked for
   without the entry row it already has. Today's movement sums the day's manual
   sessions from the list it already shows rather than reading them twice.
+- **An edit does not ask what only a new meal can change.** A portion tap used
+  to ask again whether the meal has a feed post, and every meal logged asked
+  whether any meal has a place (Today's map button) and which photos are about
+  to be removed, which a meal logged now is never among. The first is asked
+  again when a meal is logged, shared or deleted (`invalidateEntryPosts` with
+  `edited`), the second when a write touches a location or Locations is turned
+  off (`locatedAny`), and the third when a photo changes. The streak and the
+  recipe count are fresh for five minutes, like the rows above.
 - **Counts the server pushes are not polled on every return.** The subscription
   mirror is fresh for five minutes like the rows this phone writes (a purchase,
   a restore and the store's listener invalidate it), and the groups badge for
@@ -869,6 +866,13 @@ full text, trigram. Then it multiplies a bounded prior (locale, popularity,
 verified; capped at 1.35) that can settle a near-tie and can never outrank
 relevance.
 
+One statement does all of it (`searchStatement`): the arms, the shortlist and
+the shortlist's rows and portions. D1 is about 55 ms from the Worker and the
+query takes under ten, so fetching the dishes in a second batch made every
+search wait for two trips. SQL only shortlists. The fusion is replayed in the
+Worker from each dish's place in each arm, because SQLite's `sum` and
+JavaScript's `+` can differ in the last bit and swap a near-tie.
+
 The two FTS5 indexes are contentless. `food_trgm` is the one thing that had to
 be rebuilt rather than ported: `pg_trgm` scored similarity, while FTS5's trigram
 tokenizer only matches substrings, and a misspelling is by definition not a
@@ -899,7 +903,7 @@ caller, so `cachedSearch` keeps each answer in the data centre's Cache API,
 keyed on the normalized query (all `search` reads) and the limit: the app's
 keystrokes ("n", "na", "nas") and the scan cascade's parts ("rice", "egg")
 share them, "Nasi Lemak " from a capitalizing keyboard shares "nasi lemak",
-and a hit skips both D1 batches. A query that normalizes to nothing answers
+and a hit skips D1 altogether. A query that normalizes to nothing answers
 empty without D1. A dish imported or aliased shows up within the hour.
 `pnpm foods:gate` sends `Cache-Control: no-cache` with the service token, which
 asks D1 itself, so it never grades an hour-old ranking; from an app token the
@@ -1294,7 +1298,9 @@ notification or a widget.
 The log sheet remembers its last nonempty option, Snap, Describe or Search, in
 MMKV per account on this phone. A fresh account starts with Snap; reopening the
 sheet or relaunching the app restores the choice without waiting for a request.
-Closing an option leaves it remembered. An explicit `?panel=` link takes
+On a full disk the write fails and the choice is kept for that run only, as the
+language, the theme and the onboarding answers are; a throw there took the sheet
+down. Closing an option leaves it remembered. An explicit `?panel=` link takes
 precedence, including the legacy barcode, label and recipes handoffs, and its
 opened option becomes the next default. No Supabase preference is added.
 
@@ -1666,9 +1672,43 @@ cache and the layout guards send the user out to sign-in a tick later, so a
 message belonging to the screen they were on would go with it. Arriving there
 unannounced is the other half of the complaint.
 
+### What signing out leaves on the phone
+
+Signing out, removing an account and another account signing in over it all go
+through `SessionProvider`, and `data/account-traces.ts` clears what no screen
+shows. A launch with nobody signed in does it too, for an account that left
+under an older version.
+
+| | Signing out | Why |
+| --- | --- | --- |
+| Session, saved queries, pictures, unsent snaps and their photos, onboarding answers, widgets | Goes | Somebody else may open the app next. |
+| The system's HTTP cache | Goes | Nothing reads it, and it held whole answers. |
+| The camera's and picker's copies, shared pictures, the iOS workout export | Goes | The app uses each once and never deletes it. |
+| Push token note, PostHog person note, delivered notifications, the Google session | Goes | They name the account. |
+| Booked meal, water and report reminders; the watch's routines | Goes | See "Workout reminders" and `WatchSignOut`. |
+| A running workout, finished workouts and heart traces not yet sent | Stays | They exist nowhere else. Filed under the account, and sent when it signs in again. |
+| Offers already made, rating state, chosen views, the open group, Locations switches, a hash of the last health reading | Stays | Filed under the account's id, so a shared phone keeps each person's own. |
+| The trial's end reminder | Stays | It is about the store account. |
+| Language, theme, installed widgets, workout preferences, health permission asked | Stays | They belong to the phone. |
+
+A removed account loses the per-account rows as well (`forgetRemovedAccount`),
+since it is not coming back. **A switch with no sign-out between keeps unsent
+snaps and their photos**, because each is only ever sent as its own account.
+
+- **An answer has to say `no-store` to stay off an iPhone.** Android's cache
+  honours the request's header, which `guardedFetch` sends. iOS ignores it and
+  files every answer that does not refuse, a POST's included.
+  The edge functions and the Workers send it; PostgREST and GoTrue do not, so
+  on iOS the files are deleted when the account leaves.
+- **MMKV does not erase.** A removed value stays in the file until something is
+  written over it, and `clearAll` and `trim` write nothing. `lib/scrub.ts` does.
+  Use it after removing anything personal from a store.
+
 ### Editing an account
 
 The Edit profile footer in the account card on Me opens `app/settings/account.tsx`.
+Sign out sits at the right end of that footer, as a quiet link, as in Money2Time; it
+asks before it signs out.
 The name and membership month and year stay above the stats. Membership uses the
 profile creation date, falling back to the signed-in account date while the profile loads.
 The inner page has a small avatar with a camera badge, membership date, and one
@@ -2310,7 +2350,11 @@ Then, in order:
   front of the verifier the whole time; it needed to be told they mattered.
 - **Tier 4, estimate** → a second model call, Atwater-checked, kept as numbers
   on the entry. It used to write a shared catalogue row; a guess reused is still
-  a guess.
+  a guess. When the search found rows it is sent beside the verifier rather than
+  after it (`startEstimate`), since the verifier turns every row down for about
+  one dish in three and those scans waited on two model calls in a row. It reads
+  nothing the verifier says, so only the wait changes. An unused one is thrown
+  away, so `estimate_nutrition` events outnumber the entries it priced.
 
 **A catalogue that does not answer costs one wait, not one per part.** Each
 search has four seconds (`_shared/catalogue.ts`). The parts were searched in
@@ -2380,6 +2424,15 @@ matter how the prompt was worded, so on the typed path it is enforced instead:
 `keepDishesWhole` drops a breakdown when the sentence contains nothing that
 could join two foods. That check is possible here and only here, because this is
 the one path where the app knows exactly what the person wrote.
+
+**What joins two foods is read in all 13 app languages** (`JOINS_TWO_FOODS`). It
+knew only English and Malay once, so "馒头和豆浆" and "白粥，咸蛋" counted as one
+food and the meal was priced without the parts the person typed. When in doubt a
+word counts as a join: that only leaves the model's breakdown in place, where a
+missed one throws food away. A new language needs its words there and in
+`describe-joins.test.ts`. A part whose name has no Latin letters cannot be
+searched in the catalogue, so the model's own figures price it; it is never
+skipped.
 
 The client mirrors that difference only where it has to: a typed row wears the
 sentence until the dish lands, because a snapped row has its photograph and a
@@ -3577,20 +3630,14 @@ downloaded; a downloaded file is checked again by its own MP4 header
 not watched at all (see below), but the ceiling holds there too: the import is
 for short-form cooking.
 
-**The models, and which one depends on what could be fetched.** Most recipe
-reels say their amounts out loud or put them on screen, so where the video can
-be had a video model watches it with its sound. Claude does not take video or
-audio, so these routes are billed to OpenRouter credits. A downloaded file goes
-to `meta/muse-ember`, then `xiaomi/mimo-v2.6-flash` if Muse fails. Measured on
-seven real posts with their caption and transcript taken away, so only watching
-and listening could answer: Muse named 95% of the creators' key ingredients in
-9 s for about $0.002 a video, MiMo 62% (it hears the speech, then writes a
-generic recipe) in up to 34 s. Each model is a secret (`OPENROUTER_VIDEO_MODEL`,
-`OPENROUTER_VIDEO_FALLBACK_MODEL`), and `off` takes one out without a deploy.
-Both get `reasoning: { effort: 'low' }` and a 12,000 token ceiling. Muse gets
-30 s, which it never came near, so a stall still leaves MiMo its turn. A model
-alone on the route (the other set to `off`) is asked once more for an answer
-that will not parse.
+**Video recipe imports.** Ember 1.1 watches the downloaded file with sound,
+so it can read quantities shown on screen or spoken aloud. It gets up to
+30 seconds while reserving 55 seconds for the fallback. Haiku cannot accept
+video or audio. If Ember fails, Haiku receives the caption, transcript,
+linked recipe and cover image when available. Without a usable file, the
+same caption request starts on Ember and falls back to Haiku. Setting
+`OPENROUTER_VIDEO_MODEL=off` disables watching. The former video model
+overrides cannot select an older model or send video to Haiku.
 
 **Gemini is never used.** `google/gemini-3.8-flash` watched YouTube links (it
 was the only model that fetches YouTube itself, 87% for $0.010 a video) until
@@ -3599,8 +3646,7 @@ November 2026; it was removed, and no secret brings it back
 all now: it gets the caption route, from its title, description and cover, and
 a "not a recipe" from that is cached like any other verdict.
 
-Any other failure falls back to the ordinary Haiku-then-Qwen chain with
-the caption, the transcript, the linked recipe and the cover image. Both answer one
+The video and caption routes answer one
 prompt (`import-video-recipe`, hosted in PostHog like the rest), which reuses
 the describe path's `RECIPE_SHAPE` and `RECIPE_STEPS` and adds four things: is
 this a recipe at all (a "link in bio" post IS one; a restaurant review, a
@@ -3615,8 +3661,8 @@ its language with the import (`language`; a build that sends none gets
 English, as every build did before), and anything but English gets the draft translated as
 well: the name (to the dish's usual name in that language, so Char kway teow
 is 炒粿条 in Chinese and Nasi lemak stays Nasi lemak in Thai), the method a line
-a step, and the ingredient names. One Haiku call (`translate-recipe`), Qwen if
-Haiku fails, each given only what is left of the import's deadline; any failure
+a step, and the ingredient names. One Ember call (`translate-recipe`), Haiku if
+Ember fails, each given only what is left of the import's deadline; any failure
 leaves the recipe in English and the import goes on. An answer is kept whole or
 not at all (`shapeTranslation`: the name, a line for every line of the method,
 a name for every ingredient), because the first translation into a language is
@@ -3707,8 +3753,9 @@ and can be over a minute when the video model stalls and the caption route
 answers instead, while React Native on iOS gives up on a request after a minute
 of silence, and the function itself is stopped at 150 s. So the import runs to
 one deadline (135 s from the request): share links get 15 s, the linked recipe
-page 12 s, and the video model runs, and is retried, only while it leaves the
-caption route its 70 s worst case. And the action is wrapped in `respondWithin`
+page 12 s, and Ember watches once only if that leaves Haiku 55 s for the
+caption and one transient retry. Each model request is capped at the time
+remaining, including when the download runs long. The action is wrapped in `respondWithin`
 (`_shared/http.ts`): an
 answer ready in five seconds is sent as it is, and a slower one becomes a 200
 JSON stream that writes a space every eight seconds and then the answer
@@ -4922,8 +4969,11 @@ path: `social_photo_claims` also returns diary photos of anyone the caller share
 a group with, from the last sixty days (the pager's reach), unless either has
 blocked the other. The owner is read from the key (`meals/<owner>/…`, which the
 photos function checks again), so the lookup goes through the diary's owner index
-instead of scanning `food_logs` for the key on every feed photo. Those photos have no recorded ETag, so each signature costs
-the signer a HEAD on R2. The viewer's own photos are signed as their own.
+instead of scanning `food_logs` for the key on every feed photo. A photo that
+is also a published post comes back twice, and the signer keeps the post's
+recorded ETag whichever row is last (`claimSocialKeys`). One with no post has
+nowhere to record an ETag, so each signature costs the signer a HEAD on R2. The
+viewer's own photos are signed as their own.
 
 ---
 
@@ -4985,7 +5035,7 @@ nothing", and only then does an empty past day mean "missed".
 
 ### Or the whole month, as pictures
 
-The toggle beside the heading swaps the week strip for a month grid, and it
+The toggle beside the heading swaps the week strip for a month, and it
 **replaces** the screen under it. It is the app's one calendar: meals and
 training on the same days. Workouts used to have a month of their own on the
 Workouts page and on Progress, a second grid of the same days that could say
@@ -4997,15 +5047,74 @@ leaves the calendar and opens that day in the diary, as picking it on the week
 strip would. It used to select the day in place and list its meals and water
 under the grid, a second, smaller copy of the diary on one screen.
 
-**Every cell carries the day's biggest plate**, from `day_plates(from, to)`: the
-photograph where there is one and the drawing where there is not. Biggest rather
-than newest, because a 44pt cell has room for one dish and "what did I eat that
-day" is answered by the nasi lemak rather than by the teh tarik after it.
+**It is a pad of paper whose pages turn** (`features/logging/calendar/`),
+Money2Time's recurring calendar with plates where that has subscriptions, in the
+app's own colours. Money2Time offers several designs; this app has the one. A page
+lifts from its foot, rolls up and goes over what binds it, by the arrows or
+under a finger, left for the next month and right for the one before. The pieces:
 
-It is a separate function from `day_marks` rather than two more columns on it.
+- `FlipCalendar` holds the pages and plays the turn. The sheet that turns is a
+  picture of the real page (`makeImageFromView`), taken once a finger is down on
+  an arrow or pulls the page and never ahead of time, because taking one stops
+  the UI thread for a tenth of a second. Under reduced motion, or when no picture
+  can be had, the month just changes.
+  An arrow tapped while a page turns is a month to go on from where it lands
+  (`step`), so five quick taps are five months.
+- Skia drops what it draws while its view is off the screen and does not draw it
+  later. A turn that ended behind another tab or screen stayed half done over the
+  month on iOS, so the canvas is drawn again when its screen comes back
+  (`redraw`).
+- `pageCurl.ts` is the geometry and the shader. It takes a plain 0 to 1, so a
+  finger, a timed turn and a turn back all play the same motion, and a test holds
+  that it only travels up and never reaches past the room over the binding.
+- Only the shown month is mounted at first; the one before it follows once the
+  stickers have landed, which is also what fetches it.
+- Every page is `PAGE_HEIGHT` tall whatever its month, or a turning sheet would
+  not cover the next one. A month of six weeks shares the same paper.
+
+It was a grid of outlined cells between two arrows, on the grounds that a paging
+grid would fight the screen's vertical scroll. It does not: the pull starts after
+12pt sideways and gives up after 12pt up or down.
+
+**A day is a sticker of its biggest plate**, from `day_plates(from, to)`: the
+photograph where there is one and the drawing where there is not. Biggest rather
+than newest, because a 48pt day has room for one dish and "what did I eat that
+day" is answered by the nasi lemak rather than by the teh tarik after it. It is
+cut out in white; its rim is the verdict, pandan under goal and kaya over, with a
+pale wash of the same colour behind the dish. A past day with nothing on it is a
+date in a dashed ring. Today's date is filled in pandan, its sticker is held down
+with a strip of tape and its weekday's letter is green. Each day leans its own
+way, by its date, so it leans the same every time. Stickers swing up into place as
+the turning page uncovers them.
+
+**The paper is ruled in dots and lies on a pandan board**, with the last sheets of
+the pad showing between. The month's name has a highlighter under it, and where a
+month leaves two or more blank days in a row its corner has a small drawing in
+pencil, one of four by the month (`Doodle`). It is decoration and says nothing, so
+a screen reader never meets it. A turning sheet shows its print faintly through
+the back.
+
+`day_plates` is a separate function from `day_marks` rather than two more columns
+on it.
 The strip asks that one for a week on every swipe and has no use for a picture;
 joining the diary twice more per day, fifty-two weeks back, would be a cost paid
 by the screen that does not want it.
+
+Everything on a page is drawn with plain views, so that its picture has it. What a
+view cannot draw is a Skia still (`Still`), drawn once and kept: the arrows, the
+dashed ring, which Android draws as a solid square, and the stickers' cut edges and
+rims, which iOS leaves in steps when a bordered view is tilted. The app has no
+`react-native-svg`, and adding it would change the native fingerprint. Each sticker
+is flattened to one layer on iOS (`shouldRasterizeIOS`): left as three, a month of
+them cost a turn a quarter of its frames on the simulator. The rings are one
+picture in the turn's canvas for the same reason.
+
+**Every JS runtime numbers its Skia canvases from a random start**
+(`lib/skia-view-ids.ts`, imported first in the root layout). Skia's native side
+outlives a reload and drops what is drawn for a number it has retired, while its JS
+counts from 1000 again. After the restart that applies an over-the-air update the
+first canvases stayed blank, so the pad had no rings and no curl. A cold start
+never shows it: test Skia drawing after a reload as well.
 
 **The two streaks ride in the title row while the month is open**
 (`CalendarStreaks`), as one white pill where the day view has its food streak
@@ -5022,10 +5131,10 @@ a zero while its request is out, and each shows a lone `—` when it is held
 offline with nothing cached. The week streak is the server's, so a workout
 still in the outbox has its badge on the grid before it moves the pill.
 
-**A trained day carries a dumbbell badge** on its plate's lower corner, from
+**A trained day carries a dumbbell badge** on its sticker's top left corner, clear
+of the date of the sticker beside it, from
 `useWorkoutDates` plus the workouts still in this phone's outbox, so one
-finished offline is on its day before it syncs. On the plate rather than beside
-the date, where a two-digit day ran into it on a 50pt cell. A cell filled with
+finished offline is on its day before it syncs. A cell filled with
 its verdict, with a dumbbell under the plate, was tried and dropped in favour of
 this one, and so was a green dumbbell: the yellow one is the app's drawing for
 a workout everywhere else. A day's button says "workout logged" after its
@@ -5033,20 +5142,18 @@ verdict. The day a badge opens lists the same workouts, queued ones included
 (`useDayWorkouts`), tagged "Waiting to sync"; a tap on one offers to send it
 again or drop it, the sheet the Workouts history uses (`useQueuedWorkoutSheet`).
 
-**Under the grid, one flat strip counts the month** in four columns, which are
-the key as well: days under goal, over it and not logged, each count beside a
-cell outline in miniature, then workouts beside the dumbbell (every workout, so
-two on one day are two). A key that only decoded the colours wrapped into two
-ragged lines beside the add button and said nothing a reader wanted; counts are
-worth reading, and they explain the outlines on the way. It is the track's grey
-with no slab, a caption to the grid: a raised white card beside the raised add
-button read as a second control. The counts come from the same `markFor` the
-cells are drawn with, so they cannot disagree with the grid, and they wait for
-both halves to answer, for the reason the verdicts wait; a workout read held
-offline or failed leaves only its own column blank. The strip stops short
-of the add button's column: a month short enough not to scroll leaves the page
-at rest with the button over the strip's last count, and that is the screen as
-first seen.
+**Under the pad, one flat strip counts the month** in four columns, which are
+the key as well: days under goal, over it and not logged, each count beside its
+mark in miniature, then workouts beside the dumbbell (every workout, so two on
+one day are two). A key that only decoded the colours wrapped into two ragged
+lines beside the add button and said nothing a reader wanted; counts are worth
+reading, and they explain the rims on the way. It is the track's grey with no
+slab, a caption to the pad: a raised white card beside the raised add button read
+as a second control. The counts come from the same `useMonthDays` the pages draw,
+so they cannot disagree with them, and they wait for both halves to answer, for
+the reason the verdicts wait; a workout read held offline or failed leaves only
+its own column blank. The strip stops short of the add button's column, where the
+button floats over it at rest.
 
 **It reaches back a year, as the strip and the diary do**, so trained days
 older than that are no longer on any month: the Workouts page's own calendar
@@ -5054,14 +5161,11 @@ paged back without limit. Taking this one further would mean taking the day
 view further too, since a tap opens the day. Older training is in History and
 in Progress's all-time totals.
 
-Arrows rather than a pager: twelve taps reaches a year where the strip needs
-fifty-two swipes, and a paging grid a screen tall would fight the vertical
-scroll of the screen. The month title wraps between the arrows and the legend
-wraps onto extra rows in a long translation. The date cells' buttons announce
-full translated dates and verdicts.
+The days' buttons announce full translated dates and verdicts, and a page turned
+away from is hidden from a screen reader.
 
 The view mode is not persisted. The diary is the screen this app opens on, and a
-launch landing on a month grid because of a tap three days ago would be the app
+launch landing on a month because of a tap three days ago would be the app
 having changed its mind about what it is.
 
 ---
@@ -6332,7 +6436,10 @@ targets and the charts. `invalidateAfterSync` is the list:
 | --- | --- |
 | days and hours | the day's movement, the week strip's dots |
 | workouts | the session lists, the group boards |
-| weigh-ins | the weigh-ins, the targets, the charts, the dots |
+| weigh-ins | the weigh-ins, the targets, the charts, the dots, the gym workouts |
+
+The dates of the window are in the first fingerprint only. In the other two they
+made the first pass of every day a new weigh-in, with nothing new read.
 
 **A workout's id is the store's, and some apps change it.** Garmin Connect
 deletes and re-saves each of its workouts in Apple Health on later syncs, under a
@@ -6381,6 +6488,11 @@ wrote the old account's weigh-ins into the new one. The app sends `p_user_id`,
 and a mismatch is refused with "Health account changed", as the hourly replace
 and the workout reconcile already were. It defaults to the caller, so a binary
 that does not send it writes as before.
+
+The screens are told as soon as the readings are stored, before the connection
+row is written. Told after it, Today waited one more round trip for new steps,
+and a failure of that last write lost the refresh: the reading was already
+remembered, so the next pass called it unchanged.
 
 The diary is on none of them: a day's meals and water are not the health
 store's, though every pass used to refetch them. The connection row, whose
@@ -7890,8 +8002,8 @@ so on iPhone Duo it opens the pane beside the plans. The figures and quotes
 are in `reviews.ts`: the quotes stay in English in every language, since a
 review is quoted as it was written, and the website and the App Studio's brand
 panel show the same two figures, so the three change together. The laurel is
-the website's, rasterised to `assets/paywall/laurel.png` and tinted, because
-the app has no SVG renderer.
+rasterised to `assets/paywall/laurel.png` and tinted, because the app has no SVG
+renderer.
 
 **The reminder is a promise, so the app keeps it.** `useTrialReminderSync`
 (mounted with the tabs) books one local notification, `trial-reminder`, from the
@@ -8339,11 +8451,18 @@ attribution to count at all, while likes are on the post itself, where both
 sides can see them.
 
 **Free accounts only.** Its card sits under the Pro row on Me, beside a card
-advertising Money2Time (the mirror of the RiceCal ad Money2Time shows its own
-free users), and both stay hidden until the entitlement answers no, so a
+for Money2Time (the mirror of the RiceCal card Money2Time shows its own free
+users), and both stay hidden until the entitlement answers no, so a
 subscriber never sees them. The Money2Time card opens a sheet before the store,
-so a stray tap on something marked "Ad" does not leave the app. Its store links
-are in `src/features/settings/money2time.ts`.
+so a stray tap on it does not leave the app. Its store links are in
+`src/features/settings/money2time.ts`.
+
+The card carries no "Ad" badge, and the App Store age rating answers No to
+Advertising: it points to our own other app and nobody pays to appear there.
+1.6.0 was rejected under guideline 2.3.6 because an automated check saw an ad
+while the rating said No; the review notes now say what the card is. Keep the
+two in step: if the card ever shows somebody else's app, or the badge comes
+back, the Advertising answer becomes Yes.
 
 ### Reminders
 
@@ -8990,7 +9109,7 @@ events, 815 weekly users, 338 installs) ×4.3.
 | --- | --- | --- |
 | Error tracking (`$exception`) | 100,000 exceptions | Autocaptured crashes and errors, plus the app's caught `reportError` calls |
 | Session replay | 2,500 mobile + 5,000 web recordings | App ~2,200 (20% of first-day launches, 4% of later ones); website all sessions while it gets a few hundred visits a week |
-| AI observability (`$ai_generation`) | 100,000 events | One per OpenRouter request: a scan makes 1 to 4, a correction 1, a recipe 1 to 2, and a call Haiku fails adds one for the Qwen fallback. Roughly 15,000 to 25,000 |
+| AI observability (`$ai_generation`) | 100,000 events | One per OpenRouter request: a scan makes 1 to 4, a correction 1, a recipe 1 to 2, and a failed Ember call adds one for Haiku and at most one transient retry. Roughly 15,000 to 25,000 |
 | Feature flags | 1,000,000 requests | Zero while no flag is active; then about one request per launch |
 
 Rules that keep it there: no `$screen` events, lifecycle events, autocapture or
@@ -9248,8 +9367,8 @@ names require a platform or `$lib` filter in mobile reports.
 | --- | --- | --- | --- |
 | Public page entry/client path change; explicitly managed page view | `$pageview`: query-free `$current_url`, `path`, `page_type` | `page_view`: `content_group`, query-free `page_location`, `page_title`, safe `page_referrer` | `src/components/analytics.tsx` |
 | Region selection changes | `Region Changed`: `from`, `to`, `fromLocalisedPage` | `ricecal_region_changed`: `region_from`, `region_to`, `from_localised_page` (`yes`/`no`) | `src/components/region-picker.tsx` |
-| Search answer/error settles, not each keystroke or aborted request | `Food Searched`: `query`, `results`, `failed`, `source` | `ricecal_food_searched`: `query_length` (Unicode code points), `results`, `search_failed` (`yes`/`no`), `source`; no query text | `src/components/home/food-search.tsx` |
-| Search/seeded result is chosen | `Search Result Clicked`: `query`, `rank`, `results`, `seeded`, `slug`, `source` | `ricecal_food_picked`: public `content_id`, `content_type: food`, `position`, `results`, `source`; no query text or separate seeded boolean | `src/components/home/food-search.tsx` |
+| Search answer/error settles, not each keystroke or aborted request | `Food Searched`: `query`, `results`, `failed`, `source` | `ricecal_food_searched`: `query_length` (Unicode code points), `results`, `search_failed` (`yes`/`no`), `source`; no query text | `src/lib/use-food-search.ts` |
+| Search/seeded result is chosen | `Search Result Clicked`: `query`, `rank`, `results`, `seeded`, `slug`, `source` | `ricecal_food_picked`: public `content_id`, `content_type: food`, `position`, `results`, `source`; no query text or separate seeded boolean | `src/lib/use-food-search.ts` |
 | Download/store call to action is pressed, before navigation | `App Download Clicked`: `placement`, `target`, `live`, optional `plan` | `ricecal_app_download_clicked`: `placement`, `target`, `link_live` (`yes`/`no`), optional `plan`; configured website key event | `src/components/download-link.tsx`, `src/components/store-buttons.tsx` |
 | Valid contact form requests a mail handoff | `Contact Submitted`: `topic` only | `ricecal_contact_submitted`: `topic` only; no name, address or message | `src/app/contact/contact-form.tsx` |
 <!-- analytics-website-events:end -->
@@ -9406,7 +9525,7 @@ is recording.
 | --- | --- | --- |
 | Uncaught JavaScript errors and unhandled rejections | `errorTracking.autocapture` in `posthog.ts` | Fatal errors are handed to the native SDK, which persists them before the process dies |
 | Native crashes | `nativeCrashes` (iOS signals and Mach exceptions; Android Java/Kotlin), `androidNdkCrashes` | Through `@posthog/react-native-plugin`, reported on the next launch. These reports carry no `app_variant` (the native layer sends them before JavaScript registers it), so tell an internal build's native crash apart by `$app_version` and `$app_build` |
-| Caught errors | `reportError(error, context)` from `src/lib/errors.ts` | Analytics provider failures (`analytics_provider`, `analytics_operation`); a health sync's workout reconcile refused by the server (`scope: health_reconcile`, `provider`), which leaves that pass's duplicates in place, except a token that expired on the way (401 "JWT expired"), a request sent with no signed-in token (401 `42501`) or one sent for an account the phone has since left (403 `42501` "Health account changed"); announcement seen-marks (`scope: announcement_seen`, `id`), except a request that never arrived (`neverArrived`: no code and a message that starts with the fetch's "fetch failed"); an update check, download or stage that failed (`scope: ota`), at most one a launch and never for a network that is down (`src/lib/ota.ts`); context is short scalars only |
+| Caught errors | `reportError(error, context)` from `src/lib/errors.ts` | Analytics provider failures (`analytics_provider`, `analytics_operation`); a health sync's workout reconcile refused by the server (`scope: health_reconcile`, `provider`), which leaves that pass's duplicates in place, except a token that expired on the way (401 "JWT expired"), a request sent with no signed-in token (401 `42501`) or one sent for an account the phone has since left (403 `42501` "Health account changed"); announcement seen-marks (`scope: announcement_seen`, `id`), except a request that never arrived (`neverArrived`: no code and a message that starts with the fetch's "fetch failed"); an update check, download or stage that failed (`scope: ota`, and for a failed native download or install HotUpdater's own codes: `ota_stage`, `ota_reason`, `ota_resource`, `ota_transport`, `ota_http_status`), at most one a launch, never for a check that finds the network down, and for a download that lost its connection only when its retry fails too (`src/lib/ota.ts`); context is short scalars only |
 | Warnings | `reportMessage(text)` | The captcha diagnostics in `features/auth/turnstile.tsx`, sent with `$exception_level: warning`; `[ota] an update crashed at launch and was rolled back` (`scope: ota`, `ota_failed_bundle`, `ota_restored_bundle`), once on the launch after HotUpdater put the previous bundle back |
 | A host that stays silent while the phone says it is online | `reportNetworkFailure` in `src/lib/network.ts`, called from the Supabase client's `guardedFetch` | Warning `[network] could not reach <host>`, filed when a request sent after a lost one is lost too, with no answer from that host in between (`noteResponse`) and within five minutes. Once per host per launch, never while offline. Context: `network_path` (first three segments, no query string), `network_reason` (the platform's own text from the error Expo's `fetch` threw, native frame removed), `network_type`, `network_reachable`, `network_down_ms` (since the first lost request) |
 | Edge functions | Their own logs | The functions are not instrumented for errors; their model calls are, as AI events |
@@ -9458,9 +9577,12 @@ plugins cover Sentry, Datadog and BugSnag, not PostHog, so
 `withPostHogSourceMaps` in `apps/mobile/hot-updater.config.ts` does what the
 Xcode and Gradle steps do: after each platform's bundle is built and before
 anything is uploaded, `posthog-cli hermes clone` copies the debug id from the
-packager map onto the Hermes map and `posthog-cli hermes upload` sends it, as
-release `com.nelsongan.ricecal` and the `version` in app.json, the coordinates
-the store build uses. It runs where `POSTHOG_CLI_API_KEY` is set, which is the
+packager map onto the Hermes map. Only the composed map goes into a temporary
+upload directory. The CLI rejects the raw Metro map because it has no Hermes
+function offsets. `posthog-cli hermes upload` sends the composed map as
+release `com.nelsongan.ricecal` and the newest store build's version (Plan
+passes it as `APP_VERSION`; `version.json`'s without it), the coordinates the
+store build uses. It runs where `POSTHOG_CLI_API_KEY` is set, which is the
 CI deploy (it pulls the EAS `production` environment); a failed upload fails
 the deploy. The maps never go to R2. Check the update job's log for `Upload
 summary` per platform.
@@ -9526,12 +9648,12 @@ scan's vision call, catalogue pick and nutrition estimate read as one trace.
 | Property | Value |
 | --- | --- |
 | `$ai_span_name` | What the call is for: `analyse_photo`, `describe_meal`, `pick_candidate`, `estimate_nutrition`, `interpret_instruction`, `read_recipe_photo`, `describe_recipe`, `suggest_meals`, `moderate_submission`, `import_video_recipe`, `translate_recipe`. `review_recipe` appears only in events from before November 2026, when the recipe publish review was removed |
-| `$ai_model`, `$ai_provider`, `$ai_base_url` | The OpenRouter model the request named: `anthropic/claude-haiku-5.5` (`OPENROUTER_BYOK_MODEL`) or the Qwen fallback (`OPENROUTER_MODEL`), `openrouter` |
+| `$ai_model`, `$ai_provider`, `$ai_base_url` | The OpenRouter model the request named: `meta/muse-ember-1.1` (`OPENROUTER_PRIMARY_MODEL`) or `anthropic/claude-haiku-5.5` (`OPENROUTER_FALLBACK_MODEL`), `openrouter`, `https://openrouter.ai/api/v1` |
 | `$ai_input_tokens`, `$ai_output_tokens`, `$ai_cache_read_input_tokens`, `$ai_cache_creation_input_tokens` | From OpenRouter's `usage`: the cache pair is the system prompt read from or written to Anthropic's prompt cache (`prompt_tokens_details.cached_tokens` / `cache_write_tokens`) |
 | `$ai_total_cost_usd`, `$ai_cost_passthrough` | What the call cost us, not re-priced: OpenRouter's charge (`usage.cost`), plus, when our own key paid, what Anthropic bills directly (`usage.cost_details.upstream_inference_cost`), since under BYOK `cost` is only OpenRouter's fee |
 | `byok` | `usage.is_byok`: `true` when our Anthropic key paid. An `anthropic/` event with `false` means OpenRouter credits were spent on it |
 | `$ai_latency`, `$ai_http_status`, `$ai_is_error`, `$ai_error`, `finish_reason` | Seconds, status and a short error; a JSON parse failure is recorded as `model answer was not valid JSON` so the answer is never quoted |
-| `feature`, `attempt`, `is_backup_model`, `$ai_max_tokens`, `$ai_temperature` | The edge function, which request this was (0 is the first, Haiku unless it is switched off, then the fallback and its one retry), whether Qwen is answering because Haiku failed in the same call (`false` when Haiku was never asked), and the call's settings. Haiku takes no temperature, so its events carry none |
+| `feature`, `attempt`, `is_backup_model`, `$ai_max_tokens`, `$ai_temperature` | The edge function and zero-based attempt. Haiku and its retry count as backups when Ember failed, including on video and translation calls. Haiku alone starts at 0 with `is_backup_model=false` when Ember is off. The ceiling includes Ember's extra 1,024 tokens. Haiku omits temperature |
 | `$ai_prompt_name`, `$ai_prompt_version`, `prompt_source`, `prompt_parts`, `prompt_fallback` | Which hosted prompt the system message was and which PostHog version (see [Hosted prompts](#hosted-prompts)). `prompt_source` is `posthog`, `bundled` (the code's copy: no key, or PostHog did not answer; no version is sent) or `mixed`. A photo with a note is two prompts, so it also carries `prompt_parts`, e.g. `analyse-photo@2+analyse-photo-note@1`. `prompt_fallback` is sent only when a part went out as the code's copy, and says why, from the first such part: `no_key` (`POSTHOG_PROMPTS_API_KEY` unset), `not_found` (404: no such prompt, or no version labelled `production`), `refused` (401 or 403), `http_error`, `timeout`, `network` or `invalid` (not JSON, no text or no version). Events sent before ricecal#357 deployed (25 November 2026) have no `prompt_fallback` |
 | `$geoip_disable` | Always `true`: the request comes from Supabase's servers, whose location would otherwise overwrite the person's |
 | `distinct_id`, `$session_id`, `$ai_session_id` | The Supabase uuid the app identifies PostHog with, and the app's session from the `X-POSTHOG-SESSION-ID` header the SDK adds to Supabase requests (`addTracingHeaders`). Moderation runs as `ricecal-moderation` and creates no person |
@@ -9594,8 +9716,9 @@ without a deploy.
   code rather than kept as text in PostHog, where it would go stale the day an
   icon is added. `suggest-meals` says "exactly 7 picks" in its text, which is
   `PICK_COUNT` in `suggest.ts`: change both together.
-- The route's own line (Haiku's "JSON only" instruction) is added after the
-  hosted text by `requestBody`, as before, and stays in the code.
+- After resolving the hosted text, `requestBody` appends the JSON instruction
+  and, on Ember, extra guidance for recipe length, ingredient swaps and meal
+  suggestions. The prompt eval uses the same feature and route settings.
 - Each call names its prompt where it is made (`hostedSystem(...)`), so a
   prompt is never matched by its text.
 
@@ -10691,7 +10814,8 @@ and an RSC file in the Worker version's Static Assets, under
   redirects and headers apply to cached pages as much as rendered ones. The
   excluded paths come straight from Static Assets with `public/_headers`
   applied, which gives the hashed build output and the fonts a year-long
-  immutable cache.
+  immutable cache, and the pictures of the food, whose names do not change when
+  they are taken again, a day.
 
 **Deploy size bounds the baked dish count.** Each prerendered page is two asset
 files; the build makes about 6,700 files, ~600 MB. A Worker version holds at
@@ -10739,11 +10863,11 @@ reads D1 through it and it is the simplest way to set a secret.
   Images binding.
 - **Logs.** `observability` is on, so the Worker's request logs and errors are
   in the dashboard under Workers & Pages → `ricecal-web` → Observability.
-- **Fonts are checked in.** Baloo 2 and Nunito live in `public/fonts/` with their
-  SIL Open Font Licenses; the OG card's TTF copies are in `src/app/fonts/`. `src/app/fonts.css` holds the WOFF2 subsets and
-  fallback metrics, and the root layout preloads the two Latin files. Neither
-  the build nor a browser fetches fonts from Google, so a font CDN cannot fail
-  a release.
+- **Fonts are checked in.** They live in `public/fonts/` with their SIL Open Font
+  Licenses; the OG card's TTF copies are in `src/app/fonts/`. `src/app/fonts.css`
+  holds the WOFF2 subsets and fallback metrics, and the root layout preloads the
+  one the site is set in. Neither the build nor a browser fetches fonts from
+  Google, so a font CDN cannot fail a release.
 
 The `typecheck` script runs `vinext typegen` and `cf workers types` first. The
 first writes the route types `next-env.d.ts` imports, which otherwise exist only
@@ -10753,26 +10877,30 @@ second writes the binding and runtime types to `.cloudflare/types`. Nothing in
 
 #### The fonts
 
-The WOFF2 files in `public/fonts/` are the unmodified files emitted by the successful local Next.js
-16.3.1 build of the review release on 2 October 2026. Keeping these exact files
-preserves the existing glyphs while removing the Google-font loader that failed
-in Cloudflare's production build.
+One family sets the site and two more set the phone screens. All are SIL Open
+Font License 1.1, and `src/app/fonts.css` says which file answers for which
+letters.
 
-- Baloo 2: [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/baloo2),
-  copyright 2019 The Baloo 2 Project Authors. License: `public/fonts/baloo2-OFL.txt`.
-- Nunito: [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/nunito),
-  copyright 2014 The Nunito Project Authors. License: `public/fonts/nunito-OFL.txt`.
+| Family | Sets | Files, copyright and license |
+|---|---|---|
+| Hanken Grotesk | The site: headlines, numbers, text and dish names | `hanken-grotesk-*`, 2021 The Hanken Grotesk Project Authors, `hanken-grotesk-OFL.txt` |
+| Baloo 2 | The RiceCal wordmark, and the phones' headings | `baloo-2-*`, 2019 The Baloo 2 Project Authors, `baloo2-OFL.txt` |
+| Nunito | The phones' text | `nunito-*`, 2014 The Nunito Project Authors, `nunito-OFL.txt` |
 
-Both use the SIL Open Font License 1.1. The filename suffix is the content
-fingerprint from Next's original output; retain it when replacing files so a
-changed font gets a new URL.
-
-`src/app/fonts.css` defines their Unicode subsets and the existing Arial
-fallback metrics. The root layout preloads only Latin, as the Google-font
-configuration did. Baloo 2 covers Devanagari, Vietnamese, Latin extended and
-Latin; Nunito covers Cyrillic extended, Cyrillic, Vietnamese, Latin extended
-and Latin. The files are variable fonts; the CSS exposes the site's existing
-600–800 display and 400–800 body weight ranges.
+- **Hanken Grotesk because it stays out of the way of the food.** It is quiet at
+  70px and clear at 15px, and it has the Vietnamese letters, so "Phở Bò Tái" is
+  set in one font rather than half in Arial.
+- **How its files were cut.** From the font on Google Fonts with `fonttools`:
+  subset to the same Latin, Latin extended and Vietnamese ranges as the other
+  two, hinting dropped, and its weight limited to 400–700. The OG card's
+  `hanken-grotesk-500.ttf` is one weight and only the letters the card draws.
+- Baloo 2 and Nunito are the unmodified files Next.js 16.3.1 emitted on 2 October
+  2026. Nothing preloads them, and Nunito is not fetched until the phones are
+  near, because they are not laid out before then (`content-visibility` on
+  `.phone` in `globals.css`).
+- The filename suffix is a fingerprint of the content. A changed font needs a new
+  one, because these are cached for a year, and `fonts.css` and the preload in
+  `layout.tsx` name it.
 
 #### vinext, not Next.js
 
@@ -10826,7 +10954,7 @@ repository any more.
 
 Every change lands through a pull request, and merging to `main` is the deploy.
 A website-only pull request skips `deploy.yml` (its `pull_request` filter), and a
-website-only merge starts no store build (`NON_APP_PATHS`), though the merge
+website-only merge sends no OTA update (`NON_APP_PATHS`), though the merge
 still runs its Test job. `pnpm --filter @ricecal/web run deploy`
 does the same as the production job from a laptop, for when Actions is
 unavailable; it uses your `cf` login (`pnpm --filter @ricecal/web exec cf auth
@@ -10866,52 +10994,118 @@ are generated from `src/app`, per request.
 
 ### Where the design comes from
 
-The home page is a port of **`RiceCal Landing Page.dc.html`** in the RiceCal
-Design System. Section order, copy, type scale, colours and the illustrative
-cards all come from that document; the tokens in `src/app/globals.css` come
-from *RiceCal Foundations* and the light-to-dark map in the design system's own
-`CLAUDE.md`. If the design changes, re-read it and change this, rather than
-improvising on top.
+The site makes one claim, that RiceCal already knows this food, so it opens on a
+table laid with a country's dishes, each with its calories, and a search of the
+real catalogue in the middle of it. Everything after that is the app, in plain
+words.
 
-Two rules from that document are load-bearing and easy to break by accident:
+The rules that keep it that way:
 
-- **Two backgrounds only** per mode, canvas and surface. Colour is for state and
-  data, never decoration.
-- **Cards lose their slab in dark mode** and take a line instead. Buttons keep
-  theirs. That is why `--card-slab` and `--card-border` are variables rather
-  than utility classes.
+- **The page is a table, seen from above.** `.table-top` in
+  `src/app/globals.css` is one end of it, `.table-end` the other, and everything
+  between them stands on it. The floor shows only past the ends: under the
+  header, and under the footer.
+- **The food is the only colour on it.** The rest is greys: `--page` is the
+  table, `--floor` what it stands on, `--panel` a card or a field laid on it.
+  `--accent` is for a tick, a saving and the focus ring. `--carbs`, `--protein`
+  and `--fat` appear only beside their names and in the ring round a dish.
+- **Every dish is seen from straight above, in one light, near its real size.**
+  Every picture fills its frame alike, so beside others a dish is drawn at
+  `scaleOf` its own: a glass of tea is not as wide as a plate of rice.
+- **Nothing is cut.** Nothing may crop a picture, because the frame outside the
+  crockery is its shadow. No dish is cut by the side of the screen. No food is
+  cut by its plate (*The food*, below). A long name takes a second line rather
+  than an ellipsis.
+- **Quiet type.** One family; 450 for text, 500 for a heading or a large number,
+  550 to 600 for a name. Space and hairlines separate things. A box is for what
+  is laid on the table: the prices, the search and its answers.
+- **Motion is the table's, and it answers somebody.** It turns by hand, with the
+  focus, or to bring round what a search found, and food on the plate grows with
+  its portion. It also comes to rest once as a page opens, and at the far end as
+  that is scrolled to. No carousels, marquees or counters, nothing is hidden
+  until it is scrolled to, and `prefers-reduced-motion` turns all of it off.
+- **Say the thing.** A heading names what is under it ("Pricing", "Page not
+  found"). No slogans, puns or jokes, and no sentence that would fit any other
+  app.
+- **Two sets of tokens, never mixed.** The first in `src/app/globals.css` is the
+  site's. The second is the app's own (`--canvas`, `--surface`, `--pandan`, with
+  Baloo 2 and Nunito) and draws the phone screens and nothing else, so a phone
+  looks like the app rather than like the page round it.
 
-The phone screens in the feature tour (`src/components/home/screens.tsx`, drawn
-with the furniture in `phone.tsx`) are HTML rather than pictures, so they stay
-sharp, follow the theme, show the reader's own country's food, and cost nothing
-to correct when a screen changes.
+`RoundTable` (`src/components/home/round-table.tsx`) is the table's dishes. Where
+one stands is worked out in CSS from `--at` and `--turn`, both counted in dishes,
+so the component only ever says which one is in front. Three can be seen on a
+phone and five on anything wider. How far apart they stand (`--reach`) follows
+from where the outermost has to be to stay whole, and below 1024 px the ones
+beside the front are smaller and have no names. While the table turns, one that
+goes round moves down the side and not past it, and fades there. A browser from
+before 2023 cannot do that sum and shows the one in front alone (the
+`@supports not` rules in `globals.css`).
 
-#### Deliberate departures from the comp
+Until somebody touches it, only the dishes that can be seen are there to be
+fetched, and its links do not prefetch their pages. A search lays it again with
+what was found, and the same answers are listed under the box, which is the copy
+a screen reader hears.
 
-- **The hero's right half is a live search box**, not a phone. The comp draws a
-  Today screen; a picture of the app only repeats the claim the paragraph
-  beside it makes, and `FoodSearch` lets a reader check it in one keystroke.
-- **Pro is one card with a billing-period picker**, not three cards. Monthly,
-  yearly and lifetime are one product at three prices, and its button says "Get
-  RiceCal Pro". Monthly and yearly are billed from purchase; lifetime is a
-  one-off purchase.
-- **The footer carries Privacy, Terms, Data deletion and Support.** The comp has
-  Privacy, Support and Food database. Apple and Google want the legal pages
-  reachable from every page.
-- **Dark mode exists.** The comp is light only. The tokens carry the design
-  system's own dark values, and the weekly-review section stays inverted in
-  both schemes because the inversion is the point.
-- **The home page copy is pan-Asian, not Malaysian.** The comp's headline and
-  body name mamak, kopitiam and nasi lemak. One home page serves the whole
-  region, so it names the region's food and leaves each market's own words
-  to that market's page — and to the dish marquee, which localises itself.
+"Every item on the plate, counted" (`src/components/home/plate-log.tsx`) is the
+one part of the app a sentence cannot show, so it works: put something on the
+plate, take half a scoop off, and the picture and the total follow. The plate and
+each thing on it are separate pictures in one frame, laid over each other. Its
+rows are the catalogue's, by slug, and a slug the catalogue drops fails the build.
+
+`DishList` is the table every list of dishes is, and `MacroRing` draws where a
+dish's calories come from round its picture, on its own page.
+
+The phone screens (`src/components/home/screens.tsx`, drawn with the furniture in
+`phone.tsx`) are HTML rather than pictures, so they stay sharp, follow the colour
+scheme, show the reader's own country's food, and cost nothing to correct when a
+screen changes. From 1280 px all five are in view, in a row. Redraw them when the
+app's tabs or its log sheet change: they are a claim about what the reader is
+about to install.
+
+#### The food
+
+The site takes its own pictures, in Blender. `apps/web/scripts/dishes` holds a
+studio (`kit.py`), crockery and food to put in it (`food.py`) and a book of
+recipes (`recipes.py`): a plate of pad thai is noodles, two prawns, bean sprouts,
+peanuts and a wedge of lime. `render.py` photographs them, all from straight above
+in the light of one window, and says at the top how it is run. It writes three
+sizes of each to `public/dishes`, the plate on the home page a layer at a time
+(`public/dishes/plate`), the share card's dish (`src/app/og-dish.jpg`), and the
+list of them with how many centimetres wide each is (`src/lib/pictures.ts`). The
+same recipe always gives the same picture. All of it is committed: change a recipe
+and take the picture again rather than editing one. Run no more than two at once,
+because three run a Mac mini out of GPU memory.
+
+A recipe is written as if a plate were flat. It is not, and it would come up
+through an egg at its edge and hide it, so before a picture is taken `settle`
+raises everything on the slope by as much as the plate has risen there. What lies
+on other food goes inside `over`, which does the same with a height it is given
+(an egg on a mound of rice), or inside `atop`, which finds the height itself
+(leaves on pieces of chicken). `apart` and `off` keep solid things from running
+through each other. Look at a new picture at full size for a straight or a torn
+edge where there should be a whole one.
+
+They are not the app's icons because those are 192 px, and enlarged to half a
+screen they are soft. The phone screens keep the icons: they are pictures of the
+app.
+
+`src/lib/plates.ts` decides which picture a dish gets: by slug for every dish a
+country page shows, then by the app's icon, then a plate of home cooking. **It
+changes the picture and never the number.** `scripts/catalogue.mjs` does not know
+about it, so after regenerating the catalogue, look at any dish that is new to a
+country's page.
+
+`DishPhoto` (`src/components/dish-photo.tsx`) writes the `srcset`, since
+`next/image` has no optimizer to write one for. It puts a `priority` picture in a
+`picture` element, because React preloads any other eager one in a page that is
+only being prefetched.
 
 #### Store reviews
 
-`src/components/home/reviews.tsx` draws the Money2Time-style laurel badges and
-review wall before "Counted across Asia" on `/` and every `/{code}`. The cards
-use RiceCal's existing surface, type and dark-mode tokens. The header links to
-`/#reviews`.
+`src/components/home/reviews.tsx` sets them as plain text before "Counted across
+Asia" on `/` and every `/{code}`, two to a row, and in one row to scroll on a
+phone. The header links to `/#reviews`.
 
 The eight selected reviews in `reviews-data.ts` were read on 27 November 2026:
 the App Store's through App Store Connect (`asc reviews list --app
@@ -10921,10 +11115,10 @@ last week's reviews). Bodies are the reviewers' own words with light
 punctuation and grammar edits and emoji dropped; the cards carry no excerpt
 label. App Store titles keep their original wording with capitalisation
 tidied; Play reviews have no title. Reviewer names, individual stars and dates
-(the review's UTC day) are preserved. An App Store card links to its source
-storefront and shows that country's flag; a Play card links to the Play
-listing. The store's review IDs stay in the data for checking the originals.
-The reviews are baked in, so a visit makes no new request to either store.
+(the review's UTC day) are preserved. An App Store review links to its source
+storefront and names that country; a Play review links to the Play listing. The
+store's review IDs stay in the data for checking the originals. The reviews are
+baked in, so a visit makes no new request to either store.
 
 The **5K users** figure and **4.8 rating** were supplied by the owner on the
 same date. The 4.8 is the Google Play listing's rating that day; the App Store's
@@ -10945,7 +11139,7 @@ give you):
 |---|---|---|
 | answers | what is this app | what does this dish cost me |
 | H1 | `country.title` | "{adjective} dishes and their calories" |
-| body | `country.intro`, the places-to-eat chips | the dish table, `dishNote`, the FAQ |
+| body | `country.intro`, the places to eat (`contexts`) under "Wherever you eat" | the dish table, `dishNote`, the FAQ |
 | linked from | the footer picker, hreflang | "Counted across Asia" on every home page |
 
 The rules that shaped it:
@@ -11006,9 +11200,9 @@ not hand-edit either file.
 The site shows the catalogue in three places, and only one of them talks to the
 network:
 
-- **The dish tables and the seeded search rows** come from `src/lib/catalogue.ts`,
-  baked in at build time, so landing on a page costs no query. D1 bills rows
-  read and one search reads about 1,500 of them.
+- **The country pages' lists, and the dishes the home page's table opens with,**
+  come from `src/lib/catalogue.ts`, baked in at build time, so landing on a page
+  costs no query. D1 bills rows read and one search reads about 1,500 of them.
 - **The dish pages** at `/food/{slug}` are 52,000 pages. About 3,100 are
   built from `src/lib/catalogue-static.ts` and stay cached for the build's life.
   The rest render per request; `src/lib/food.ts` caches their catalogue response
@@ -11016,8 +11210,11 @@ network:
   from the catalogue's per-IP cap. A missing dish returns `null` and 404s, but
   an unreachable catalogue throws and 500s — a 404 would tell Google to drop a
   page that is really there.
-- **The hero search box** queries the Worker live, debounced, once somebody
-  types. It is the one claim on the site a reader can check rather than take.
+- **The home page's search** queries the Worker live, debounced, once
+  somebody types (`src/lib/use-food-search.ts`). It is the one claim on the site a
+  reader can check rather than take. The browser owns the text in the box, not
+  React: a controlled input empties itself when the scripts arrive, and on a slow
+  phone somebody has already typed by then.
 
 Every dish page links on to eight others in its own `place`, as successors in a
 ring rather than as "most popular": that way every dish is linked to and a
@@ -11051,9 +11248,8 @@ answers the question "which country", and there are exactly two answers, in
 `src/lib/use-region.tsx`:
 
 - **The URL, on `/my` and the rest.** `RegionLock` is context, not a
-  client-side swap, so `/my` is *prerendered* with Malaysian food in its HTML —
-  the marquee, the search query, both log rows, the scan card, the describe
-  card and all three of the foods somebody wrote. A crawler is served the page a reader in Kuala
+  client-side swap, so `/my` is *prerendered* with Malaysian food in its HTML:
+  the dishes on the table, all five phones and the prices. A crawler is served the page a reader in Kuala
   Lumpur is served, which is the only thing that makes the URL worth having.
 - **The browser, on `/`.** `useSyncExternalStore` over `localStorage` plus the
   time zone, with the server snapshot fixed at `asia` — so the HTML served from
@@ -11073,17 +11269,16 @@ Around that:
 - **The picker shows `useRegion`'s answer**, which means the URL on a page that
   has a country in it and the reader's own choice everywhere else, so the
   control never disagrees with the page around it.
-- **Nine dishes have their own render** in `/public/dishes`; the rest borrow the
-  closest one through the stand-ins in `src/lib/dish-icons.ts`, which are named
-  for what they look like rather than what they are. At 26px an icon is a shape
-  and a colour. Drop a new render in and repoint the entry.
-- **Chip names are the short spoken forms**, not the catalogue rows in
-  `catalogue.ts` — "Ramen", not "Hakata Tonkotsu Ramen".
-- **The marquee carries no label above it.** The dishes name the region on
-  their own; the places people eat are still listed, as chips, in the
-  localised hero from that country's `contexts` in `src/lib/countries.ts`.
+- **`/` opens with nasi lemak in front**, not its first dish: it is the picture
+  the whole site is judged by, so it is chosen (`OPENS_ON` in `food-search.tsx`).
+  Every country opens on its own first dish.
+- **The phones use the small icons** in `src/lib/dish-icons.ts`, named for what
+  they look like rather than what they are. At 26px an icon is a shape and a
+  colour, so a bowl of laksa can stand in for a bowl of phở. The table cannot
+  borrow like that; see *The food*. What a phone draws is a WebP copy in
+  `public/dishes/phone`, sized for a 3x screen by `scripts/phone-icons.mjs`.
 
-The five phone screens in the feature tour follow the same region, from
+The five phone screens follow the same region, from
 `src/lib/region-preview.ts`. Being HTML rather than screenshots is what makes
 that possible — a picture of the app logging nasi lemak would have to be reshot
 fifteen times. Two rules there:
@@ -11178,7 +11373,7 @@ diagnostics, session replay and product analytics, and no advertising SDK on eit
 builds RiceCal's localized App Store and Play Store assets and pushes them
 straight to App Store Connect and Google Play. It runs only on a laptop: nothing
 deploys it, and `deploy.yml` counts `apps/app-studio/**` as outside the app
-(`NON_APP_PATHS`), so a studio-only merge starts no store build. Until November 2026 it was its own repository,
+(`NON_APP_PATHS`), so a studio-only merge sends no OTA update. Until November 2026 it was its own repository,
 `NelsonGan/ricecal-screenshots-creator`. Paths in this section are relative to
 `apps/app-studio` unless they start with `apps/`.
 
@@ -11898,16 +12093,19 @@ it so test traffic never reaches PostHog and GA4 as production.
 
 ### What a merge to main deploys
 
+The paths a push to `main` changes decide what it deploys. Only one that changes the app builds and uploads both mobile apps.
+
 | Path changed | What runs | Where it is described |
 |---|---|---|
-| `apps/mobile`, `apps/supabase`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, then per platform a store build beside the check and the submit once both passed. An over-the-air update is never sent by a merge, only by an `ota` dispatch | [Over-the-air updates](#over-the-air-updates) |
-| `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function | this section |
+| `apps/mobile`, `apps/supabase/functions/_shared`, `packages/` or anything else not listed below | `deploy.yml`: `pnpm check`, both store builds, and an update to `beta` (TestFlight) and, an hour later, `production`. | [Over-the-air updates](#over-the-air-updates) |
+| `apps/supabase/**` | the Supabase GitHub integration: migrations, then every edge function. Outside `functions/_shared`, no store build and no update | this section |
 | `apps/cloudflare/**` | `cloudflare.yml`: D1 schema, then the Workers | [The food catalogue](#the-food-catalogue) |
-| `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web`; no store build | [The website, Deployment](#the-website) |
+| `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web` | [The website, Deployment](#the-website) |
 | `apps/app-studio/**` | `app-studio.yml` (**App Studio**) tests and builds it; nothing deploys | [The App Studio](#the-app-studio) |
 
-Pull requests run the same split. **CI / CD** (`deploy.yml`) runs its Test job
-(`pnpm check`, which covers every package, the website and the studio included)
+Pull requests run the same split. **CI / CD** (`deploy.yml`) runs `pnpm check`,
+which covers every package, the website and the studio included, as three jobs
+side by side: Test, and App tests (the app's jest, in two halves);
 and, beside it, its Bundle job (the app's JavaScript through Metro for both
 platforms) unless the PR touches only `apps/web` or `apps/app-studio`. **Web**,
 **App Studio** and **Cloudflare** run when their own folder changes. No check is
@@ -11923,105 +12121,141 @@ submits the binaries.
 **The rule that comes first: an agent never pushes a hot update unasked.**
 Unless the person it works for asks in that conversation, it does not run
 `hot-updater deploy`, change a bundle's rollout, enable, promote or force-update
-a bundle, or dispatch `deploy.yml` with `ota` (AGENTS.md).
+a bundle, or dispatch `deploy.yml` with `ota` or `production`, or `ota.yml`
+(AGENTS.md). A merge to `main` sends an update to TestFlight at once and to
+every store install an hour later, so merging stays the person's decision too.
 
 ### What a merge ships
 
-**A merge never sends an update.** A merge to `main` that changes the app
-(anything but `apps/cloudflare`, `apps/web`, `apps/app-studio`, Markdown, and
-the repository's tooling: `.github`, `.githooks`, `.agents`, `.claude`,
-`.codex` and `scripts`: `NON_APP_PATHS` in `deploy.yml`, which `plan` checks
-against the push's own diff) is a
-store build and submit of both platforms, **Production · App**, as it was
-before HotUpdater. After each submit that succeeded, **Production ·
-Register** runs `native-build import` on that binary, so a later `ota`
-dispatch can reach it. Money2Time's CI / CD works the same way.
+Every push to `main` that changes the app builds both platforms and follows the independent update process below. Any other push does neither: its store build would be the same app under a new build number.
 
-Two app merges close together each get a run, and neither cancels the other's
-run as a whole. The newer store build of a platform replaces the older one
-(`deploy`'s concurrency), and a run whose commit `main` has already moved past
-with another app change builds nothing (`plan`, `.github/scripts/newer-app-change.sh`),
-since the newer run ships its changes too. The store build checks that again
-after building, right before it submits, and then also waits for the backend
-(below), so an app never reaches a store before the code it calls. A build that
-already reached the store is therefore always registered: Register is never
-cancelled by a newer merge, and it fails, rather than skip, when it cannot find
-the build job. If a newer store build cuts an older one off during its submit,
-Register fails rather than guess whether the store got it; check App Store
-Connect or Play, and import that binary by hand (below) if it is there.
-
-Updates go out only by hand, from the Actions tab: run **CI / CD** on `main`
-with profile `ota`, a platform (or `all`), and a rollout (1 to 100, `100` by
-default), or from a terminal:
+| When | What ships | Who it reaches |
+|---|---|---|
+| A merge to `main` that changes the app | An update on the `beta` channel, minutes after the merge (**Beta · Update**) | TestFlight installs |
+| An hour later | The same bundle, promoted to `production` at 100% (**Beta · Soak an hour**, then **Production · Promote**) | Every App Store and Play install |
+| A push to `main` that changes the app | Upload iOS to TestFlight and Android to Google Play production review | TestFlight testers and Play reviewers |
+| `deploy.yml` with profile `production` | Build the selected platforms | Same |
 
 ```bash
-gh workflow run deploy.yml -f profile=ota -f platform=all
-gh workflow run deploy.yml -f profile=ota -f platform=android -f rollout=20
+gh workflow run deploy.yml -f profile=production -f platform=all   # request both store builds
+gh workflow run deploy.yml -f profile=ota                          # send main as an update again, as a merge does
 ```
 
-**Release · Plan** then asks HotUpdater, per platform, whether a store build
-with this commit's native fingerprint is registered on `production`
-(`.github/scripts/release-plan.sh`, `hot-updater native-build find`), and runs
-**Production · Update** for each platform found: the JavaScript goes out as an
-update, signed, offered to the rollout's share of devices. A platform with no
-store build for this fingerprint fails the run, since an update would reach
-nobody: that commit needs a store build first. A build counts once it is
-submitted, not once it is approved, so if a store rejects one, cut a new store
-build before dispatching an update.
+"Changes the app" means anything but `apps/cloudflare`, `apps/web`,
+`apps/app-studio`, Markdown, the repository's tooling (`.github`,
+`.githooks`, `.agents`, `.claude`, `.codex` and `scripts`), and what is under
+`apps/supabase` but not in `functions/_shared`: `NON_APP_PATHS` in `deploy.yml`,
+which `.github/scripts/push-changes-app.sh` checks against the push's own diff.
+A diff it cannot read counts as an app change. `functions/_shared` stays an app
+change because the app bundles its ingredient icon matcher from there
+(`src/lib/ingredient-icon.ts`), and a repo rule fails when the app imports
+anything `NON_APP_PATHS` lists. An app change that needs a migration still waits
+for it: **Beta · Update** and the store build both wait for the backend (below).
 
-The store binary reaches **Production · Register** sealed
-(`.github/scripts/store-build-handoff.sh`, with the public key in
+If a store build fails, a later docs or database merge does not build it again:
+re-run the failed job, or dispatch `production`.
+
+**A merge:**
+
+1. **Release · Plan** asks HotUpdater, per platform, whether a store build with
+   this commit's native fingerprint is registered on `production`
+   (`.github/scripts/release-plan.sh`, `hot-updater native-build find`). A
+   platform without one gets no update: the commit changed native code, and
+   ships with the next store build. It then compares the commit with the
+   newest enabled update on `beta` (`.github/scripts/ota-pending.sh`, table
+   below).
+2. **Beta · Update** waits for Test, then for the backend
+   (`.github/scripts/wait-for-backend.sh`: the **Supabase Preview** check on
+   this commit, and a successful `cloudflare.yml` run on `main` that includes
+   the newest change to `apps/cloudflare`), so the deploy order holds even
+   though an update is out in minutes; beta phones use the production backend.
+   It pulls the EAS `production` environment into `.env.local` before
+   bundling, because Babel inlines every `EXPO_PUBLIC_` value and an update has
+   to carry exactly the store build's, and checks it first
+   (`.github/scripts/check-ota-env.sh`, which the store build runs too): no
+   `EXPO_PUBLIC_HOT_UPDATER_URL` override, no test channel, analytics on, and a
+   well-formed client key the server accepts right now. It makes step 1's
+   comparison again, then deploys a signed bundle of every platform in one
+   `hot-updater deploy` to `beta`, its source maps in PostHog. The bundle's
+   message ends in its commit, `(<sha7>)`, which is how the scripts read it
+   back.
+3. **Beta · Soak an hour** waits an hour: the wait timer (60 minutes) of the
+   GitHub environment `ota-soak`, so no runner is held.
+4. **Production · Promote** copies the beta bundle to `production` at 100%
+   (`hot-updater bundle promote`: the same files, no new build), through
+   `.github/scripts/ota-promote.sh`. It skips, with a notice, when:
+   - production already had this commit's update (a re-run, or a rollback
+     that stands);
+   - the update was disabled on beta during the hour (how to stop it);
+   - `main` has a newer app change on the same fingerprint. That merge's own
+     run promotes an hour after it reaches beta, with this commit's code in
+     it, or without it if it reverted this commit. So **two merges within an
+     hour** send production one update, the newer one, an hour after it; **a
+     merge reverted within the hour** never reaches production; and merges
+     every few minutes all day hold production until an hour after the last.
+     A newer native change does not count: it cannot reach these store builds;
+   - production already has an update from a newer commit;
+   - production's newest release is a disabled one: it was rolled back, and
+     every newer merge may still hold that code unless it reverted it.
+     Promotion stops until you promote a fix by hand (`ota.yml`, `promote`),
+     which puts an enabled release on top and resumes it.
+
+   The update must itself have been on beta for the hour: one the same
+   commit sent again later waits its own hour, in its own run. Right before
+   copying, Promote reads production and beta again, so a disable or rollback
+   made meanwhile still stops it. A manual `promote` (`ota.yml`) waits in the
+   same queue and refuses a disabled update.
+
+| Newest enabled update on the channel | A merge's run | A dispatch |
+|---|---|---|
+| None, or from an older commit this one includes | Sends it | Sends it |
+| This commit, at the same rollout | Skips it: already sent | Skips it: already sent |
+| This commit, at another rollout | Fails: change it with `ota.yml` | Fails: change it with `ota.yml` |
+| From a newer commit that includes this one | Skips it: runs can finish out of order | Fails: it would take phones back to older code. Dispatch the newest `main` |
+| Not sent by CI (no commit in its message) | Fails: send by hand or disable it | Fails: send by hand or disable it |
+
+HotUpdater creates a channel with its first deploy, so before the first
+update `beta` does not exist; the scripts read a channel the server has not
+got as empty. A disabled update does not count, so dispatching `ota` for a rolled back
+commit sends it to beta again (its promotion still sees production had it,
+and skips). Beta uploads, native imports and pruning share a queue.
+Promotions have a separate queue and recheck eligibility when they start.
+Every step is safe to re-run. A lookup that fails, or answers
+anything but one build or none, fails the run; it never reads as "not found".
+Before it, Plan waits for the newest D1 schema change to have migrated (the
+same `cloudflare.yml` run), because HotUpdater refuses to read an older schema.
+
+**Store builds** queue per platform on every push to `main` that changes the app, even when no OTA is possible. A manual `production` run can select one platform or both. Checks and backend deployment must pass before upload. Set the release version manually in `apps/mobile/version.json` before a new release. EAS increments only the internal iOS build number and Android version code. Keep the version out of `app.json` so it stays outside the native fingerprint.
+
+Create the iOS release in App Store Connect. Android goes to Google Play's production track for review (`releaseStatus: completed`). Keep managed publishing enabled in Play Console to hold approved changes until you click Publish.
+
+After each upload that succeeded, **Production · Register** runs
+`native-build import` on that binary, so updates can reach it
+and fails if the binary's version is not the one in `version.json`. The binary reaches
+it sealed (`.github/scripts/store-build-handoff.sh`, with the public key in
 `.github/keys/store-build-handoff.pem`): this repository is public, and anyone
-signed in to GitHub can download its run artifacts. Only the `ota`
-environment holds the key that opens it. If Register fails after a good submit, re-run it;
-importing twice changes nothing. Once the sealed artifact has expired (three
-days), import the submitted binary by hand from `apps/mobile`, with the
+signed in to GitHub can download its run artifacts. Only the `ota` environment
+holds the key that opens it. If Register fails after a good upload, re-run it;
+importing twice changes nothing. If a build is cancelled
+during its upload, Register fails rather than guess whether the store got it;
+check App Store Connect or Play. Once the sealed artifact has expired (three
+days), import the uploaded binary by hand from `apps/mobile`, with the
 fingerprint it was built with:
 `HOT_UPDATER_IMPORT_FINGERPRINT=$(jq -r .ios.hash fingerprint.json) npx
 hot-updater native-build import <ipa or aab> --channel production` (`.android.hash`
 for Android).
 
-Both Plan and the deploy itself compare the commit with the newest enabled
-update on `production` for each platform (`.github/scripts/ota-pending.sh`), so
-dispatching again or re-running a failed job is safe:
+A build counts once it is uploaded, not once it is released: until you release
+it nobody runs it, and updates to its fingerprint wait for it. If a store
+rejects it, cut a new one (profile `production`).
 
-| Newest enabled update | What the dispatch does |
-|---|---|
-| None, or from an older commit this one includes | Sends it |
-| This commit, at the rollout asked for | Skips it: already sent |
-| This commit, at another rollout | Fails: change the rollout with `bundle update` below instead |
-| From a commit this one does not include | Fails: it would take phones back to older code. Dispatch the newest `main` |
-| Not sent by CI (no commit in its message) | Fails: send by hand or disable it |
-
-A disabled update does not count, so dispatching a rolled back commit sends it
-again. An `ota` run waits for the one before it rather than cancelling it, and
-neither a merge nor a store build cancels one. GitHub keeps only one waiting
-job per group, though: a third dispatch replaces the one still waiting, so
-check that one asked for nothing the newer one does not.
-
-A lookup that fails, or answers anything but one build or none, fails the run;
-it never reads as "not found". Before it, Plan waits for the newest D1 schema
-change to have migrated (the same `cloudflare.yml` run), because HotUpdater
-refuses to read an older schema. The
-update job waits for Test, then for the backend
-(`.github/scripts/wait-for-backend.sh`): the **Supabase Preview** check on this
-commit, and a successful `cloudflare.yml` run on `main` that includes the newest
-change to `apps/cloudflare` (its schema job and every Worker's deploy). That
-change may be an earlier push whose own release stood down for the next one, so the
-run is found from GitHub Actions rather than from the commit being deployed. So the deploy order
-holds even though an update is out in minutes. It pulls the EAS `production` environment into
-`.env.local` before bundling, because Babel inlines every `EXPO_PUBLIC_` value and
-an update has to carry exactly the store build's. Both the update job and the
-store build check that environment first (`.github/scripts/check-ota-env.sh`):
-no `EXPO_PUBLIC_HOT_UPDATER_URL` override, no test channel, analytics on, and a
-well-formed client key the server accepts right now, asked the way a phone asks. A binary or
-an update that cannot reach the update server could only be fixed by another
-store release.
-
-iOS still needs somebody to submit a TestFlight build in App Store Connect. Until
-they do, updates for the new fingerprint wait for that build and reach nobody,
-and phones on the old binary keep the last update for their own fingerprint.
-Android's builds go to the production track as before.
+**Planning merges.** JavaScript-only changes can merge any time. A native
+change (anything that changes `fingerprint.json`) stops updates of `main` from
+reaching current store installs until the next store build is released. To pull something already in production, disable it
+with `ota.yml` and merge the revert; once the revert is on beta, promote it
+with `ota.yml`, which also resumes automatic promotion. If a newer merge's run
+fails, re-run it: an older merge's promotion steps aside for it, so production
+waits until it goes through.
 
 ### What needs a store build
 
@@ -12032,9 +12266,10 @@ by version, `patches/`, the native files of `modules/`, and
 the app config and its plugins, the widget, watch and share targets, the
 Firebase files, the icons and the splash, and `eas.json`. A change to any of them
 is a new fingerprint, which no binary in the store has, so it reaches phones
-only through the store build its merge cuts; an `ota` dispatch of it fails. So
-does raising `version` in app.json, and raising `fingerprint.nativeVersion`,
-which is how to mark a native change none of those can see.
+only through the next store build; its merge sends no update. So does raising
+`fingerprint.nativeVersion`, which is how to mark a native change none of those
+can see. The version does not: it lives in `version.json`, outside the
+fingerprint.
 
 `pnpm check` runs `pnpm fingerprint:check`, which fails when `fingerprint.json`
 is stale and rewrites it: commit the new one. An update never reaches 1.0.0 or
@@ -12051,16 +12286,29 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   the last update that started cleanly. Nothing waits on the network before the
   first screen, and there is no loading screen (`hotUpdater.wrap` is not used).
 - After the root layout has committed and the thread is idle (at most 3 s
-  later), it asks the server, downloads any update in the background and stages
-  it. Coming back to the app asks again, at most every 30 minutes. A staged
-  update runs at the next cold start.
+  later), the first check is due. Checks and downloads only start while the
+  app is active. If it leaves before a transfer starts, it checks again on
+  return. A network interruption during a native download gets one retry
+  after 30 seconds or when the app is next active. Otherwise a return to the
+  app checks again after 30 minutes. A staged update runs at the next cold start.
 - Two things reload the running app sooner: an update deployed with `-f`
   (force), and a step back after `bundle disable`, which HotUpdater's protocol
   always marks forced. A reload loses whatever is only on screen, a meal half
   described for one, and an app brought back from the background still has
-  it on screen, so even these reload only when they are staged within 10
-  seconds of a cold launch; found later, they wait for the next cold start like
-  any other update.
+  it on screen. A forced update can reload only in the first 10 seconds of a
+  cold launch, while the app is active and before it has been backgrounded.
+  Otherwise it waits for the next cold start.
+- The version line at the foot of Me opens a Version page
+  (`app/settings/version.tsx`). It shows this session's update status, which
+  `ota.ts` writes to `src/lib/ota-status.ts` as it works: not checked yet,
+  checking, up to date, downloading with a percentage, ready, failed, or off in
+  a development build. Two things on it are the person's own doing, outside
+  the timing above: **Check now** (and **Try again**) checks at once, without
+  waiting for the interval, and **Restart now**, shown only once a newer bundle
+  has been downloaded this session, runs it at once instead of at the next cold
+  start. A step back and a newer Release of the bundle already running download
+  nothing and stay off the page. A dot on the version line says an update is
+  ready.
 - A staged update starts on probation. If it crashes, or the app is killed
   before its first screen twice, the next start puts the previous bundle back
   and keeps that artifact in a crash history so it is not installed there
@@ -12072,9 +12320,23 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   (`apps/mobile/keys/public-key.pem`, through the `@hot-updater/expo` config
   plugin), so a phone installs nothing the private key did not sign, whatever
   R2 or the Worker serves.
-- The first update after a store install patches the binary's own bundle
-  (`.bsdiff`, about 0.8 MB against a 12 MB Hermes bundle) and reuses every
-  asset already in the app; later ones patch the last update.
+- The beta deploy preloads `.github/scripts/ota-store-base.mjs` to look up
+  the matching store binary on production, where it was registered. The
+  CLI still looks for earlier updates on beta. It picks one eligible store
+  build, preferring the one marked as live and otherwise using the newest
+  registration, which may still be in review. Promotion reuses the same
+  files. Without a matching patch, phones download the full entry file
+  and reuse unchanged assets.
+- A TestFlight install follows `beta` instead of `production`. TestFlight and
+  the App Store install the same binary, so the app decides at each check:
+  the local module `modules/install-source` reads whether the App Store
+  receipt is the sandbox one, and the check names `beta` in TestFlight and
+  `production` everywhere else. The App Store version installed over a
+  TestFlight one of the same build keeps the switch to `beta`, which
+  HotUpdater will not leave by itself, so the app resets the channel first
+  (`resetChannel`): it starts the store build's own bundle until the
+  production update is downloaded. Android cannot tell a Play testing track
+  from production, so every Android install follows `production`.
 - Development builds ask nothing. A build without the client key
   (`EXPO_PUBLIC_HOT_UPDATER_API_KEY`) asks nothing; `app.config.ts` refuses a
   production EAS build without it, and refuses `HOT_UPDATER_CHANNEL` there.
@@ -12093,11 +12355,17 @@ workflow Money2Time has). Every action but `list` changes what phones run, so
 each is the rule at the top.
 
 ```bash
-gh workflow run ota.yml -f action=list -f platform=ios
-gh workflow run ota.yml -f action=rollout -f bundle_id=<id or v12> -f platform=ios -f percent=100
-gh workflow run ota.yml -f action=disable -f bundle_id=<id or v12> -f platform=ios   # roll back
+gh workflow run ota.yml -f action=list -f platform=ios -f channel=beta
+gh workflow run ota.yml -f action=disable -f bundle_id=<id or v12> -f platform=ios -f channel=beta   # keep it from production
+gh workflow run ota.yml -f action=promote -f bundle_id=<id or v12> -f platform=ios                  # beta to production now
+gh workflow run ota.yml -f action=disable -f bundle_id=<id or v12> -f platform=ios                  # roll back production
 gh workflow run ota.yml -f action=enable -f bundle_id=<id or v12> -f platform=ios
+gh workflow run ota.yml -f action=rollout -f bundle_id=<id or v12> -f platform=ios -f percent=20
 ```
+
+`channel` is `production` unless set. Every update goes out at 100%, on beta
+and on production: one that crashes at startup rolls back on each phone by
+itself, and the hour on TestFlight is the staged step.
 
 The same from `apps/mobile`, with `.env.hotupdater` there (a copy of the main
 checkout's `.secrets/ricecal-ota.env`):
@@ -12114,15 +12382,79 @@ After `bundle disable` the server answers with the new catalog within about 15
 seconds (the cache below); a phone acts on it at its next check, which is its
 next launch or its next return to the app after 30 minutes. It then moves to
 the newest older enabled bundle, or to the store build's own bundle when none is
-left, and reloads into it (a step back is always forced). A rollout started below
-100% (the `ota` dispatch's `rollout`) is raised with `ota.yml`'s `rollout` (or
-`bundle update`) on the same ID; nothing raises it by itself.
+left, and reloads into it (a step back is always forced). A rollout lowered
+with `ota.yml`'s `rollout` (or `bundle update`) is raised the same way on the
+same ID; nothing raises it by itself.
 
 **Each scope's catalog holds every enabled release and is capped at 256 KiB.**
 A deploy that would pass it fails, naming the channel. The update job runs
-`hot-updater doctor`, which warns (`RELEASE_CATALOG_NEAR_LIMIT`) at 80%; then
-disable releases older than the last few with `bundle disable`, and reclaim
-their files with `npx hot-updater storage prune`.
+`hot-updater doctor`, which warns (`RELEASE_CATALOG_NEAR_LIMIT`) at 80%; review the affected fingerprint if the warning persists after cleanup.
+
+#### OTA storage and retention
+
+Beta uses Brotli quality 7 for individual downloads and the full archive.
+Hot Updater 1.2.5 hardcodes quality 11. The deploy command preloads
+`ota-compression.mjs` in that process only, so Hot Updater still computes
+hashes and signatures over the final files. On upgrade, check for a native
+quality setting and replace the preload when available. A version mismatch
+warns and uses the upstream defaults.
+
+Beta caches Metro transforms by toolchain and public production variables.
+A deploy lists R2's shared assets once and reuses exact content hashes. A
+missing entry or failed listing falls back to checking the object directly.
+The index dies with the deploy. Never run a local upload during pruning.
+
+`ota-storage.yml` runs daily at 03:17 Kuala Lumpur time. A manual run
+on main only previews every step. The schedule does the following.
+
+1. Retire beta and production OTAs unchanged for 30 days only when five
+   newer enabled, untargeted, 100% releases cover the same channel, platform,
+   fingerprint and native compatibility key. Disable and delete by revision.
+   A changed revision stops cleanup. An old device can still update, but
+   may download a full file instead of a patch from a retired release.
+2. Mark the store builds and delete their binaries, as `register` also
+   does after each one (below).
+3. Run Hot Updater's [reference-aware prune](https://hot-updater.dev/docs/guides/storage-cleanup)
+   with seven days of object protection. This measures object age, not time
+   since deletion. Promoted copies share files. Disabling alone frees no space.
+   Uploads and pruning queue together so an unpublished asset cannot disappear.
+
+Never expire the entire bucket by age. Registered native builds and their
+built-in patch bases are separate from OTAs.
+
+`register` imports every store build it submits (`native-build import`). That
+stores two things: the build's own JS bundle, as a bundle with a one-file
+manifest, and the whole .ipa (about 80 MB) or .aab (about 165 MB) under
+`native-builds/`. OTAs reach phones without either. The JS bundle only lets a
+deploy send a phone that has not taken an OTA since its store install a patch
+against it instead of the whole bundle. A deploy makes that patch from one
+build per channel, platform and fingerprint: the one marked as the store
+build, or else the newest. It reads only the JS bundle. Only `native-build download`, `install`
+and the build cache of `native-build ios|android` read the binary, and CI uses
+none of them; TestFlight and Play Console keep every binary anyway. The update plan's fingerprint check and `store-builds.sh versions` read
+the registered builds, which all stay.
+
+`ota-native-builds.mjs` keeps this in step without anyone running it:
+
+- **Marking.** Right before each OTA deploy, after each registration and
+  daily, it marks the build most production installs ran in the last 14
+  days, by each install's latest update report, once at least 10 did (testers
+  and Play's test devices stay below that). That is the build the App Store or
+  Play sells, so patches fit the phones that have it. When a new store release
+  has more installs than the old one, it takes the mark; on a tie, the newer
+  build does. `npx hot-updater native-build mark <id>` picks a build by hand only
+  until the next run, which marks the most installed build again.
+- **Binaries.** After each registration and daily, it deletes every binary
+  under `native-builds/` except a sandbox build's, and one no build points at
+  once it is a day old. Every registered build and its JS bundle stay, so a
+  build released weeks after its upload can still be marked and patched from.
+  A deleted binary can't be downloaded with `native-build download` any more,
+  and the download URL `native-build find --json` prints for it returns 404.
+
+Either step stops at the first unexpected row or object, and a failure only
+warns, in the deploy, in `register` and in the daily job, which then still
+prunes: a deploy then patches from the build marked before, or the newest.
+Money2Time runs the same script.
 
 ### Trying an update on a device
 
@@ -12159,7 +12491,7 @@ delete <id>`), then `storage prune`.
 | Worker secret | `FILE_URL_SECRET`, which signs download URLs |
 | Client key | `ricecal-app-client`, in the EAS `production` environment as `EXPO_PUBLIC_HOT_UPDATER_API_KEY` (Sensitive) |
 | CLI token | Account-owned API token `ricecal-ota-cli`: D1 Write and object read/write on `ricecal-ota`. The R2 key pair is its id and the SHA-256 of its value. GitHub secrets `HOT_UPDATER_CLOUDFLARE_API_TOKEN`, `_R2_ACCESS_KEY_ID`, `_R2_SECRET_ACCESS_KEY` in the `ota` environment (the update and register jobs and `ota.yml`); the account id is the repository secret `CLOUDFLARE_ACCOUNT_ID` |
-| Read token | Account-owned API token `ricecal-ota CI: D1 read (deploy.yml plan)`: D1 Read only. Repository secret `OTA_D1_READ_TOKEN`, given to Plan on an `ota` dispatch from `main` only; the main checkout's `.secrets/ricecal-ota-d1-read.env` |
+| Read token | Account-owned API token `ricecal-ota CI: D1 read (deploy.yml plan)`: D1 Read only. Repository secret `OTA_D1_READ_TOKEN`, given to Plan on `main` only (an update looks up store builds, a store build their versions); the main checkout's `.secrets/ricecal-ota-d1-read.env` |
 | Signing key | RSA 4096. GitHub secret `HOT_UPDATER_BUNDLE_SIGNING_KEY` in the `ota` environment, which only `main` can deploy from and only the update job uses; the main checkout's `.secrets/ricecal-ota-bundle-signing-key.pem` |
 | Store-build hand-off key | RSA 4096. GitHub secret `STORE_BUILD_HANDOFF_KEY` in the `ota` environment, which opens the sealed binary Register imports; its public half is `.github/keys/store-build-handoff.pem`, its private half the main checkout's `.secrets/ricecal-store-build-handoff-key.pem` |
 
@@ -12231,6 +12563,10 @@ read the release notes for native changes: a native change in
 `@hot-updater/react-native` moves the fingerprint and ships as a store build. A
 merge then migrates D1 before it deploys the Worker, as for every database.
 
+The store base preload targets the 1.2.5 CLI. Check whether a new CLI can
+choose the native build channel directly. The preload stops on a different
+version or lookup shape so a change cannot silently drop the store patches.
+
 **One patch to carry, `patches/@hot-updater__protocol@1.2.5.patch`.** `native-build
 import` finds an Android build's fingerprint by collecting every 64-character
 hex string in its dex, and refuses when there is more than one. This app's dex
@@ -12250,9 +12586,9 @@ reads the fingerprint some other way, and drop the patch if it does; otherwise
 Production never received an EAS update (the `production` branch is empty; only
 the old pull request previews published any), so the store builds made with
 `expo-updates`, 1.5.0 and everything before it, lose nothing: they keep running
-the JavaScript they shipped with until people update from the store. Every app
-merge cuts store builds for both platforms, and their submits register their
-fingerprints; from then on an `ota` dispatch can reach them.
+the JavaScript they shipped with until people update from the store. Every
+store build registers its fingerprint when it is uploaded; from then on updates
+reach it.
 
 ## Testing
 
@@ -12283,14 +12619,17 @@ Every cache is named after what it depends on, and a cache is written once
 under a name and never rewritten. Both halves have gone wrong here: a cache
 named after files that do not exist is one name for ever (the Gradle cache was
 saved once and restored unchanged for three months), and two jobs sharing a
-name share whichever of them saved first.
+name share whichever of them saved first. A name that leaves something out fails
+as quietly: babel-jest puts the Node version in every entry's own key and the
+jest cache's name did not have it, so from a runner update on 17 December 2026
+until 25 December every run restored a cache it could not use.
 
 | Cache | Named after | Used by |
 |---|---|---|
-| pnpm store, whole workspace | the lockfile and `pnpm-workspace.yaml` | `deploy.yml` |
+| pnpm store, whole workspace | the lockfile and `pnpm-workspace.yaml` | `deploy.yml`, except App tests, which download only the app's packages: faster than restoring this |
 | pnpm store, one package | the lockfile and that package's `package.json` | `web.yml`, `app-studio.yml`, `cloudflare.yml` |
 | Turbo task results (`.turbo/cache`) | the Node version and the commit, falling back to the newest earlier commit | Test |
-| jest transforms (`apps/mobile/node_modules/.cache/jest`) | the lockfile | Test |
+| jest transforms (`apps/mobile/node_modules/.cache/jest`) | the Node version, the lockfile and the half | App tests |
 | Metro transforms (`apps/mobile/node_modules/.cache/metro`) | the lockfile | Bundle |
 | EAS CLI | its version | the store build |
 | EAS's local build plugin (`~/.npm/_npx`) | the EAS CLI's version | the store build |
@@ -13057,9 +13396,8 @@ returns hashes, not recoverable values. Local auth and database keys must stay
 local; only the AI provider credential is shared. Stop and start the local stack
 after changing the env file, and leave `MOCK_AI` unset. The prompt suite can read
 the same file with `deno run --env-file=apps/supabase/functions/.env -A
-apps/supabase/scripts/eval-prompts.ts refine 3`. It grades Haiku, the model
-every call asks first; `EVAL_ROUTE=fallback` grades Qwen, which answers whenever
-Haiku fails, so a prompt change should pass both. The key in that file is a
+apps/supabase/scripts/eval-prompts.ts refine 3`. It grades Ember 1.1.
+Set `EVAL_ROUTE=fallback` to grade Haiku 5.5 with the same cases. The key in that file is a
 separate OpenRouter key on the same account, so Haiku uses the same
 BYOK preference and credit fallback. `pnpm eval:refine --repeat=3`
 seeds its own local Pro account, checks persisted ingredients and totals, then

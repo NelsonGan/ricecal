@@ -16,7 +16,8 @@
  * environment variable, never at load.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { d1Database, r2Storage } from '@hot-updater/cloudflare'
 import { expo } from '@hot-updater/expo'
@@ -59,7 +60,7 @@ const hasPostHogKey = (dotenv: string) =>
   Boolean(process.env.POSTHOG_CLI_API_KEY?.trim()) ||
   (existsSync(dotenv) && /^POSTHOG_CLI_API_KEY=\S/m.test(readFileSync(dotenv, 'utf8')))
 
-function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactory {
+export function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactory {
   return (context) => {
     const adapter = factory(context)
     return {
@@ -76,12 +77,17 @@ function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactor
           return result
         }
         const app = JSON.parse(readFileSync(join(context.cwd, 'app.json'), 'utf8')).expo
+        // The store version the update goes out under, as the deploy job
+        // passes it (the newest store build's); version.json's otherwise.
+        const version =
+          process.env.APP_VERSION?.trim() ||
+          JSON.parse(readFileSync(join(context.cwd, 'version.json'), 'utf8')).version
         const bundle = join(result.buildPath, `index.${options.platform}.bundle`)
         const release = [
           '--release-name',
           options.platform === 'ios' ? app.ios.bundleIdentifier : app.android.package,
           '--release-version',
-          app.version,
+          version,
         ]
         const run = (args: string[]) =>
           execFileSync('posthog-cli', args, {
@@ -89,35 +95,73 @@ function withPostHogSourceMaps(factory: BuildAdapterFactory): BuildAdapterFactor
             // Read only when the key is not already in the environment.
             env: { ...process.env, POSTHOG_CLI_DOTENV_FILE: dotenv },
           })
-        run([
-          'hermes',
-          'clone',
-          '--minified-map-path',
-          `${bundle}.map`,
-          '--composed-map-path',
-          `${bundle}.hbc.map`,
-          ...release,
-        ])
-        run(['hermes', 'upload', '--directory', result.buildPath, ...release])
+        // The build directory also contains Metro's map. Hermes upload
+        // rejects it because only the composed map has function offsets.
+        const maps = mkdtempSync(join(tmpdir(), 'ota-maps-'))
+        try {
+          const composed = join(maps, `index.${options.platform}.bundle.map`)
+          copyFileSync(`${bundle}.hbc.map`, composed)
+          run([
+            'hermes',
+            'clone',
+            '--minified-map-path',
+            `${bundle}.map`,
+            '--composed-map-path',
+            composed,
+            ...release,
+          ])
+          run(['hermes', 'upload', '--directory', maps, ...release])
+        } finally {
+          rmSync(maps, { recursive: true, force: true })
+        }
         return result
       },
     }
   }
 }
 
+// Hot Updater checks every content-addressed file before uploading it. One
+// paginated R2 listing per deploy replaces thousands of HEAD requests on a
+// warm bucket. Never persist the index across runs or use it during pruning.
+type Storage = ReturnType<typeof r2Storage>
+export function withAssetIndex(storage: Storage): Storage {
+  let index: Promise<Set<string> | null> | undefined
+  return {
+    ...storage,
+    async exists(input) {
+      if (input.storageUri.includes('/assets/sha256/')) {
+        index ??= storage
+          .listObjects('assets/sha256')
+          .then((objects) => new Set(objects.map((object) => object.storageUri)))
+          .catch(() => {
+            console.warn('R2 asset listing failed. Checking each object directly.')
+            return null
+          })
+        if ((await index)?.has(input.storageUri)) return { exists: true }
+      }
+      // This also sees assets uploaded by the first platform after the list.
+      return storage.exists(input)
+    },
+  }
+}
+
+const storage = r2Storage({
+  bucketName: 'ricecal-ota',
+  accountId,
+  credentials: {
+    accessKeyId: secret('HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID'),
+    secretAccessKey: secret('HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY'),
+  },
+})
+
 export default defineConfig({
   // The OTA bundle is `expo export:embed` through the app's own Metro config,
   // so PostHog's serializer gives it debug ids as the store build's has.
-  build: withPostHogSourceMaps(expo({ sourcemap: true })),
+  build: withPostHogSourceMaps(
+    expo({ sourcemap: true, resetCache: !process.env.EXPO_METRO_CACHE_OUTPUT_DIR }),
+  ),
 
-  storage: r2Storage({
-    bucketName: 'ricecal-ota',
-    accountId,
-    credentials: {
-      accessKeyId: secret('HOT_UPDATER_CLOUDFLARE_R2_ACCESS_KEY_ID'),
-      secretAccessKey: secret('HOT_UPDATER_CLOUDFLARE_R2_SECRET_ACCESS_KEY'),
-    },
-  }),
+  storage: process.env.OTA_ASSET_INDEX === '1' ? withAssetIndex(storage) : storage,
   database: d1Database({
     databaseId: 'e5a945a6-3032-4e79-84ee-864f887d8dd2',
     accountId,
@@ -139,8 +183,9 @@ export default defineConfig({
      * share targets, the Firebase files and the icons and splash. A change to
      * any of them has to reach people as a store build, so it changes the
      * fingerprint, which is what sends a merge to the store instead of OTA.
-     * `version` in app.json is here too: raising it is how to ask for a
-     * release.
+     * The version is not: it lives in version.json, outside the fingerprint,
+     * so the weekly store build's version bump keeps updates reaching the
+     * versions before it (README: Over-the-air updates).
      */
     extraSources: [
       'app.json',

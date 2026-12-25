@@ -1167,6 +1167,23 @@ export const id = {
       help: 'Pusat bantuan',
       rate: 'Beri nilai RiceCal',
       signOut: 'Keluar',
+      version: 'Versi {{version}}',
+      versionHint: 'Menampilkan detail versi dan status pembaruan',
+    },
+    versionPage: {
+      title: 'Versi',
+      status: {
+        unavailable: 'Pembaruan nonaktif di build ini',
+        idle: 'Belum diperiksa',
+        checking: 'Memeriksa pembaruan',
+        upToDate: 'Terbaru',
+        downloading: 'Mengunduh pembaruan',
+        ready: 'Pembaruan siap',
+        failed: 'Pembaruan gagal',
+      },
+      restart: 'Mulai ulang',
+      checkNow: 'Periksa',
+      tryAgain: 'Coba lagi',
     },
 
     account: {
@@ -1228,7 +1245,6 @@ export const id = {
 
     money2time: {
       name: 'Money2Time',
-      ad: 'Iklan',
       card: 'Catat pengeluaranmu',
       title: 'Saya membuat aplikasi lain',
       body: 'Namanya Money2Time. Aplikasi ini mencatat pengeluaranmu dan menunjukkan berapa jam kerja untuk setiap pembelian. Saya harap kamu mau mencobanya.',

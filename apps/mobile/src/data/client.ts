@@ -55,9 +55,10 @@ export function unwrapOne<T>(result: PostgrestSingleResponse<T>): NonNullable<T>
 /**
  * How long a row stays fresh when every write to it goes through a mutation
  * here that updates or invalidates the cache itself: the profile, the settings,
- * the meal times, the targets, the weigh-ins and the health connection.
+ * the meal times, the targets, the weigh-ins, the health connection and a day's
+ * movement.
  *
- * The default thirty seconds refetched all six on every return to the app and
+ * The default thirty seconds refetched them all on every return to the app and
  * again whenever a screen reading one was opened, for an answer that could
  * only differ if another device had changed it. That case now waits up to this
  * long; a write on this phone is seen at once, as before.

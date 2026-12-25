@@ -1160,6 +1160,23 @@ export const ja = {
       help: 'ヘルプセンター',
       rate: 'RiceCal を評価する',
       signOut: 'ログアウト',
+      version: 'バージョン {{version}}',
+      versionHint: 'バージョン情報とアップデートの状況を表示します',
+    },
+    versionPage: {
+      title: 'バージョン',
+      status: {
+        unavailable: 'このビルドではアップデートはオフです',
+        idle: 'まだ確認していません',
+        checking: 'アップデートを確認中',
+        upToDate: '最新です',
+        downloading: 'アップデートをダウンロード中',
+        ready: 'アップデートの準備完了',
+        failed: 'アップデートに失敗しました',
+      },
+      restart: '再起動',
+      checkNow: '今すぐ確認',
+      tryAgain: '再試行',
     },
 
     account: {
@@ -1220,7 +1237,6 @@ export const ja = {
 
     money2time: {
       name: 'Money2Time',
-      ad: '広告',
       card: '支出を記録',
       title: 'もうひとつアプリを作りました',
       body: 'Money2Time というアプリです。支出を記録して、買い物ごとに何時間分の労働かを表示します。よければ使ってみてください。',

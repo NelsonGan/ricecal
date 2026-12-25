@@ -66,16 +66,12 @@ gh pr view <n> --repo NelsonGan/ricecal --json title,body,mergedAt
 ```
 
 Note which side of the version bump each one landed, then **ask the stores
-rather than the bump**. `ricecal#140` made every merge to `main` submit Android
-straight to production, so several builds ship under one version number and
-"merged after the bump" no longer means "not in the store".
+rather than the bump**. Every push to main that changes the app uploads builds. Several builds can share a manually chosen version. Check which build was released.
 
-Since the switch to HotUpdater (README: Over-the-air updates) somebody can
-also send `main`'s JavaScript as an over-the-air update by hand, so people on
-the current store version can have a change before its store build is
-approved. The note still describes the store build: everything merged since
-the last note is in the next one, whether it already arrived over the air or
-not.
+Every merge also reaches people over the air (README: Over-the-air updates):
+TestFlight at once, every store install an hour later. The note still
+describes the store build: everything merged since the last note is in the
+next one, whether it already arrived over the air or not.
 `npx hot-updater bundle list -c production` in `apps/mobile` lists what went
 out that way; reading it is fine, changing a bundle is not part of this skill.
 

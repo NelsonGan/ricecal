@@ -529,6 +529,109 @@ Deno.test('productFromLabel tolerates ordinary label rounding', () => {
 })
 
 /**
+ * The dish tier against a stubbed catalogue and model, out of mock mode. Every
+ * call takes 40 ms, so calls that overlap show in `most` and in the order they
+ * started.
+ */
+async function dishScan(
+  answers: { pick: unknown; estimates: unknown[] },
+  foods: SearchRow[] = [row('Spaghetti bolognese', 450, '1 plate')],
+) {
+  const env = {
+    CATALOGUE_URL: 'https://catalogue.test',
+    CATALOGUE_TOKEN: 'token',
+    OPENROUTER_API_KEY: 'test-key',
+    MOCK_AI: undefined,
+  }
+  const saved = Object.keys(env).map((key) => [key, Deno.env.get(key)] as const)
+  const savedFetch = globalThis.fetch
+  const set = (key: string, value: string | undefined) =>
+    value === undefined ? Deno.env.delete(key) : Deno.env.set(key, value)
+  for (const [key, value] of Object.entries(env)) set(key, value)
+
+  const calls: string[] = []
+  let running = 0
+  let most = 0
+  let estimates = 0
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).startsWith('https://catalogue.test')) return Response.json({ ok: true, foods })
+    const picking = String(init?.body).includes('Catalogue entries:')
+    calls.push(picking ? 'pick' : 'estimate')
+    most = Math.max(most, ++running)
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    running--
+    const answer = picking
+      ? answers.pick
+      : answers.estimates[Math.min(estimates++, answers.estimates.length - 1)]
+    if (answer instanceof Error) return new Response(answer.message, { status: 400 })
+    return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] })
+  }) as typeof fetch
+  const db = {
+    from: () => ({ insert: () => Promise.resolve({ error: null }) }),
+  } as unknown as Parameters<typeof resolveItem>[0]
+  const meter: Meter = { record() {}, spent: () => 0, observe() {} }
+  const item: VisionItem = {
+    name: 'Spaghetti bolognese',
+    specific_query: 'spaghetti bolognese',
+    generic_query: 'spaghetti',
+    count: 1,
+    components: [],
+    grams: null,
+    serving_hint: null,
+    kcal_low: 400,
+    kcal_high: 500,
+    confidence: 0.8,
+    suggested_edits: [],
+    icon: null,
+  }
+  try {
+    const resolved = await resolveItem(db, 'scan', item, undefined, meter)
+    // Let a call nobody waited for finish before the stub goes away.
+    while (running > 0) await new Promise((resolve) => setTimeout(resolve, 10))
+    return { resolved, calls, most }
+  } finally {
+    globalThis.fetch = savedFetch
+    for (const [key, value] of saved) set(key, value)
+  }
+}
+
+const estimate = { kcal: 460, carbs_g: 57, protein_g: 23, fat_g: 15 }
+
+Deno.test('a dish the verifier turns down is priced by the estimate sent beside it', async () => {
+  const { resolved, calls, most } = await dishScan({
+    pick: { choice: null },
+    estimates: [estimate],
+  })
+  eq(resolved?.tier, 4, 'tier')
+  eq(resolved?.food.kcal, 460, 'kcal')
+  eq(calls.sort().join(), 'estimate,pick', 'one call of each')
+  eq(most, 2, 'calls at once')
+})
+
+Deno.test('a dish the verifier accepts keeps the catalogue row, even if the estimate fails', async () => {
+  for (const early of [estimate, new Error('refused')]) {
+    const { resolved } = await dishScan({ pick: { choice: 0 }, estimates: [early] })
+    eq(resolved?.tier === 4, false, 'priced by the estimate')
+    eq(resolved?.food.kcal, 450, 'kcal')
+  }
+})
+
+Deno.test('an early estimate that contradicts itself is asked for once more', async () => {
+  const { resolved, calls } = await dishScan({
+    pick: { choice: null },
+    estimates: [{ ...estimate, kcal: 900 }, estimate],
+  })
+  eq(resolved?.food.kcal, 460, 'kcal')
+  eq(calls.filter((call) => call === 'estimate').length, 2, 'estimates')
+})
+
+Deno.test('with nothing to verify the estimate is asked for once', async () => {
+  const { resolved, calls } = await dishScan({ pick: { choice: 0 }, estimates: [estimate] }, [])
+  eq(resolved?.tier, 4, 'tier')
+  eq(calls.join(), 'estimate', 'calls')
+})
+
+/**
  * The widening backlog is for dishes the catalogue lacks, so a search that never
  * got an answer must not land on it. During one bad minute on 2026-10-20 every
  * timed-out search did, and "spaghetti", "shrimp" and "lettuce" went on the list
@@ -636,6 +739,28 @@ const dumplings: Partial<VisionItem> = {
   count: 4,
   grams: 30,
 }
+
+const part = (name: string, kcal: number) => ({
+  name,
+  count: 1,
+  grams: 100,
+  kcal,
+  carbs_g: null,
+  protein_g: null,
+  fat_g: null,
+})
+
+// The catalogue search folds a name to a-z0-9, so there is nothing to ask it
+// about "豆浆". The part was skipped for it, and with it the whole breakdown.
+Deno.test('a part the search cannot spell is priced by the model, not dropped', async () => {
+  for (const names of [
+    ['馒头', '豆浆'],
+    ['toast', '豆浆'],
+    ['ข้าวสวย', 'ไข่ดาว'],
+  ]) {
+    await missesFor(empty, { components: names.map((name) => part(name, 225)) }, 2)
+  }
+})
 
 Deno.test('a search the catalogue answered empty is a miss', async () => {
   const misses = await missesFor(empty)

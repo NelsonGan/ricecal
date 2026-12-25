@@ -49,13 +49,13 @@ A day over budget gets "a bit over today, tomorrow is a new count." Never a tell
 Terms of Use: https://ricecal.app/terms
 Privacy Policy: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Added workouts and streaks to the month calendar
-- Added a quicker way to start a routine
-- Added your avatar to profiles and group chats
-- Fixed the next set shown on the lock screen and watch
-- Fixed swapping part of a meal for a drink
+    whatsNew: `- Added full screen meal photos you can save to your phone
+- Added the app version to your profile
+- Fixed photo scans underestimating meals
+- Fixed place search sometimes not working
+- Fixed a crash on phones with no free storage
 
-Strength starts in the kitchen.`,
+Some meals are worth remembering.`,
   },
 
   ms: {
@@ -84,13 +84,13 @@ Hari yang terlebih sedikit dapat "lebih sedikit hari ini, esok kiraan baharu." B
 Terma Penggunaan: https://ricecal.app/terms
 Dasar Privasi: https://ricecal.app/privacy
 Hubungi kami: https://ricecal.app/contact`,
-    whatsNew: `- Menambah senaman dan rentetan pada kalendar bulanan
-- Menambah cara lebih pantas untuk memulakan rutin
-- Menambah avatar anda pada profil dan sembang kumpulan
-- Membaiki set seterusnya pada skrin kunci dan jam tangan
-- Membaiki pertukaran sebahagian hidangan kepada minuman
+    whatsNew: `- Menambah foto makanan skrin penuh yang boleh disimpan ke telefon
+- Menambah versi aplikasi pada profil anda
+- Membaiki imbasan foto yang menganggar hidangan terlalu rendah
+- Membaiki carian tempat yang kadangkala tidak berfungsi
+- Membaiki ranap pada telefon tanpa ruang storan
 
-Kekuatan bermula di dapur.`,
+Ada hidangan yang patut dikenang.`,
   },
 
   zh: {
@@ -119,13 +119,13 @@ Kekuatan bermula di dapur.`,
 使用条款：https://ricecal.app/terms
 隐私政策：https://ricecal.app/privacy
 联系我们：https://ricecal.app/contact`,
-    whatsNew: `- 新增了月历上的训练和连续记录
-- 新增了更快开始计划的方式
-- 新增了个人主页和群聊中的形象
-- 修复了锁屏和手表上显示的下一组
-- 修复了把餐食的一部分换成饮料的问题
+    whatsNew: `- 新增了可保存到手机的全屏餐食照片
+- 新增了个人资料中的应用版本信息
+- 修复了拍照识别低估餐食分量的问题
+- 修复了地点搜索有时无法使用的问题
+- 修复了手机存储空间已满时闪退的问题
 
-力量从厨房开始。`,
+有些美食值得珍藏。`,
   },
 
   id: {
@@ -154,13 +154,13 @@ Hari yang lewat sedikit dapat "hari ini sedikit lebih, besok hitungan baru." Buk
 Ketentuan Penggunaan: https://ricecal.app/terms
 Kebijakan Privasi: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Menambahkan latihan dan rentetan di kalender bulanan
-- Menambahkan cara lebih cepat untuk memulai rutinitas
-- Menambahkan avatarmu di profil dan obrolan grup
-- Memperbaiki set berikutnya di layar kunci dan jam tangan
-- Memperbaiki penggantian sebagian makanan dengan minuman
+    whatsNew: `- Menambahkan foto makanan layar penuh yang bisa disimpan ke ponsel
+- Menambahkan versi aplikasi di profilmu
+- Memperbaiki pemindaian foto yang menaksir makanan terlalu rendah
+- Memperbaiki pencarian tempat yang kadang tidak berfungsi
+- Memperbaiki crash di ponsel dengan penyimpanan penuh
 
-Kekuatan dimulai dari dapur.`,
+Ada hidangan yang layak dikenang.`,
   },
 
   th: {
@@ -189,13 +189,13 @@ Kekuatan dimulai dari dapur.`,
 ข้อกำหนดการใช้งาน: https://ricecal.app/terms
 นโยบายความเป็นส่วนตัว: https://ricecal.app/privacy
 ติดต่อเรา: https://ricecal.app/contact`,
-    whatsNew: `- เพิ่มการออกกำลังกายและสถิติต่อเนื่องในปฏิทินรายเดือน
-- เพิ่มวิธีเริ่มรูทีนที่เร็วขึ้น
-- เพิ่มอวาตาร์ของคุณในโปรไฟล์และแชตกลุ่ม
-- แก้ไขเซตถัดไปที่แสดงบนหน้าจอล็อกและนาฬิกา
-- แก้ไขการเปลี่ยนบางส่วนของมื้ออาหารเป็นเครื่องดื่ม
+    whatsNew: `- เพิ่มรูปอาหารแบบเต็มจอที่บันทึกลงโทรศัพท์ได้
+- เพิ่มเวอร์ชันของแอปในโปรไฟล์ของคุณ
+- แก้ปัญหาการสแกนรูปที่ประเมินอาหารต่ำเกินไป
+- แก้ปัญหาการค้นหาสถานที่บางครั้งใช้ไม่ได้
+- แก้ปัญหาแอปปิดเองเมื่อพื้นที่โทรศัพท์เต็ม
 
-ความแข็งแรงเริ่มต้นที่ครัว`,
+บางมื้อก็ควรค่าแก่การจดจำ`,
   },
 
   vi: {
@@ -224,13 +224,13 @@ Ngày quá một chút sẽ nhận được "hôm nay hơi quá, mai đếm lạ
 Điều khoản sử dụng: https://ricecal.app/terms
 Chính sách bảo mật: https://ricecal.app/privacy
 Liên hệ: https://ricecal.app/contact`,
-    whatsNew: `- Thêm buổi tập và chuỗi vào lịch tháng
-- Thêm cách nhanh hơn để bắt đầu giáo án
-- Thêm nhân vật của bạn vào hồ sơ và trò chuyện nhóm
-- Khắc phục lỗi set tiếp theo trên màn hình khóa và đồng hồ
-- Khắc phục lỗi đổi một phần bữa ăn thành đồ uống
+    whatsNew: `- Thêm ảnh bữa ăn toàn màn hình có thể lưu vào điện thoại
+- Thêm phiên bản ứng dụng vào hồ sơ của bạn
+- Sửa lỗi quét ảnh ước tính bữa ăn thấp hơn thực tế
+- Sửa lỗi tìm địa điểm đôi khi không hoạt động
+- Sửa lỗi ứng dụng bị thoát khi điện thoại hết dung lượng
 
-Sức mạnh bắt đầu từ căn bếp.`,
+Có những bữa ăn đáng để nhớ mãi.`,
   },
 
   ja: {
@@ -259,13 +259,13 @@ Apple Health または Health Connect をつなぐと、消費した分が食べ
 利用規約：https://ricecal.app/terms
 プライバシーポリシー：https://ricecal.app/privacy
 お問い合わせ：https://ricecal.app/contact`,
-    whatsNew: `- 月のカレンダーにワークアウトと連続記録を追加しました
-- ルーティンをすばやく始める方法を追加しました
-- プロフィールとグループチャットにアバターを追加しました
-- ロック画面とウォッチに表示される次のセットを修正しました
-- 食事の一部を飲み物に置き換えられない問題を修正しました
+    whatsNew: `- 食事の写真を全画面で見て端末に保存できるようにしました
+- プロフィールにアプリのバージョンを表示するようにしました
+- 写真の読み取りで食事が少なく見積もられる問題を修正しました
+- 場所の検索がときどき使えない問題を修正しました
+- 空き容量のない端末でアプリが落ちる問題を修正しました
 
-強さは台所から始まる。`,
+いつまでも覚えていたい食事がある。`,
   },
 
   ko: {
@@ -294,13 +294,13 @@ Apple Health나 Health Connect를 연결하면 소모한 칼로리가 먹을 수
 이용약관: https://ricecal.app/terms
 개인정보처리방침: https://ricecal.app/privacy
 문의: https://ricecal.app/contact`,
-    whatsNew: `- 월간 캘린더에 운동과 연속 기록을 추가했습니다
-- 루틴을 더 빠르게 시작하는 방법을 추가했습니다
-- 프로필과 그룹 채팅에 아바타를 추가했습니다
-- 잠금 화면과 워치에 표시되는 다음 세트를 수정했습니다
-- 식사 일부를 음료로 바꾸지 못하던 문제를 수정했습니다
+    whatsNew: `- 식사 사진을 전체 화면으로 보고 휴대폰에 저장하는 기능을 추가했습니다
+- 프로필에 앱 버전을 표시하는 기능을 추가했습니다
+- 사진 스캔이 식사를 적게 계산하던 문제를 수정했습니다
+- 장소 검색이 가끔 작동하지 않던 문제를 수정했습니다
+- 저장 공간이 가득 찬 휴대폰에서 앱이 종료되던 문제를 수정했습니다
 
-힘은 부엌에서 시작됩니다.`,
+오래 기억하고 싶은 식사가 있습니다.`,
   },
 
   hi: {
@@ -329,13 +329,13 @@ Apple Health या Health Connect जोड़िए और जो कैलो
 उपयोग की शर्तें: https://ricecal.app/terms
 गोपनीयता नीति: https://ricecal.app/privacy
 संपर्क: https://ricecal.app/contact`,
-    whatsNew: `- मासिक कैलेंडर में वर्कआउट और स्ट्रीक जोड़े गए
-- रूटीन जल्दी शुरू करने का तरीका जोड़ा गया
-- प्रोफ़ाइल और ग्रुप चैट में आपका अवतार जोड़ा गया
-- लॉक स्क्रीन और घड़ी पर दिखने वाला अगला सेट ठीक किया गया
-- भोजन के एक हिस्से को ड्रिंक से बदलना ठीक किया गया
+    whatsNew: `- भोजन फ़ोटो को फ़ुल स्क्रीन देखने और फ़ोन में सेव करने की सुविधा जोड़ी
+- प्रोफ़ाइल में ऐप का संस्करण दिखाने की सुविधा जोड़ी
+- फ़ोटो स्कैन में भोजन को कम आँकने की समस्या ठीक की
+- जगह खोजने के कभी-कभी काम न करने की समस्या ठीक की
+- भरी स्टोरेज वाले फ़ोन पर ऐप बंद होने की समस्या ठीक की
 
-ताक़त रसोई से शुरू होती है।`,
+कुछ भोजन हमेशा याद रहते हैं।`,
   },
 
   ta: {
@@ -364,13 +364,13 @@ Apple Health அல்லது Health Connect உடன் இணைத்த�
 பயன்பாட்டு விதிமுறைகள்: https://ricecal.app/terms
 தனியுரிமைக் கொள்கை: https://ricecal.app/privacy
 தொடர்புக்கு: https://ricecal.app/contact`,
-    whatsNew: `- மாத நாட்காட்டியில் வொர்க்அவுட்களும் தொடர்ச்சியும் சேர்க்கப்பட்டன
-- ரொட்டீனை விரைவாகத் தொடங்கும் வழி சேர்க்கப்பட்டது
-- சுயவிவரத்திலும் குழு அரட்டையிலும் உங்கள் அவதார் சேர்க்கப்பட்டது
-- பூட்டுத் திரையிலும் கடிகாரத்திலும் காட்டும் அடுத்த செட் சரிசெய்யப்பட்டது
-- உணவின் ஒரு பகுதியைப் பானமாக மாற்றுவது சரிசெய்யப்பட்டது
+    whatsNew: `- உணவுப் படங்களை முழுத் திரையில் பார்த்துத் தொலைபேசியில் சேமிக்கும் வசதி சேர்க்கப்பட்டது
+- சுயவிவரத்தில் செயலியின் பதிப்பைக் காட்டும் வசதி சேர்க்கப்பட்டது
+- புகைப்பட ஸ்கேன் உணவைக் குறைவாக மதிப்பிடுவது சரிசெய்யப்பட்டது
+- இடத் தேடல் சில நேரங்களில் வேலை செய்யாதது சரிசெய்யப்பட்டது
+- சேமிப்பிடம் நிரம்பிய தொலைபேசிகளில் ஏற்பட்ட செயலிழப்பு சரிசெய்யப்பட்டது
 
-வலிமை சமையலறையில் தொடங்குகிறது.`,
+சில உணவுகள் என்றும் நினைவில் நிற்கும்.`,
   },
 
   bn: {
@@ -399,13 +399,13 @@ Apple Health বা Health Connect যুক্ত করলে শরীরচ�
 ব্যবহারের শর্তাবলি: https://ricecal.app/terms
 গোপনীয়তার নীতি: https://ricecal.app/privacy
 যোগাযোগ: https://ricecal.app/contact`,
-    whatsNew: `- মাসিক ক্যালেন্ডারে ওয়ার্কআউট ও ধারা যোগ করা হয়েছে
-- রুটিন দ্রুত শুরু করার উপায় যোগ করা হয়েছে
-- প্রোফাইল ও গ্রুপ চ্যাটে আপনার অবতার যোগ করা হয়েছে
-- লক স্ক্রিন ও ঘড়িতে দেখানো পরের সেট ঠিক করা হয়েছে
-- খাবারের একটি অংশ পানীয় দিয়ে বদলানো ঠিক করা হয়েছে
+    whatsNew: `- খাবারের ছবি ফুল স্ক্রিনে দেখা ও ফোনে সেভ করার সুবিধা যোগ করা হয়েছে
+- প্রোফাইলে অ্যাপের সংস্করণ দেখানোর সুবিধা যোগ করা হয়েছে
+- ছবি স্ক্যানে খাবার কম ধরা ঠিক করা হয়েছে
+- জায়গা খোঁজা মাঝে মাঝে কাজ না করা ঠিক করা হয়েছে
+- স্টোরেজ ভরা ফোনে অ্যাপ বন্ধ হয়ে যাওয়া ঠিক করা হয়েছে
 
-শক্তির শুরু রান্নাঘরে।`,
+কিছু খাবার চিরকাল মনে থাকে।`,
   },
 
   fil: {
@@ -434,13 +434,13 @@ Ang araw na lumagpas nang kaunti ay makakakuha ng "medyo lumagpas ngayon, bukas 
 Mga Tuntunin ng Paggamit: https://ricecal.app/terms
 Patakaran sa Privacy: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Nagdagdag ng mga workout at streak sa buwanang kalendaryo
-- Nagdagdag ng mas mabilis na paraan para magsimula ng routine
-- Nagdagdag ng avatar mo sa profile at group chat
-- Inayos ang susunod na set na ipinapakita sa lock screen at relo
-- Inayos ang pagpapalit ng bahagi ng pagkain sa inumin
+    whatsNew: `- Nagdagdag ng full screen na litrato ng pagkain na mase-save sa telepono
+- Nagdagdag ng bersyon ng app sa iyong profile
+- Inayos ang photo scan na kulang ang tantya sa pagkain
+- Inayos ang paghahanap ng lugar na minsan ay hindi gumagana
+- Inayos ang pag-crash sa teleponong puno ang storage
 
-Sa kusina nagsisimula ang lakas.`,
+May mga pagkaing dapat alalahanin.`,
   },
 
   es: {
@@ -469,13 +469,13 @@ Un día pasado de la cuenta recibe "hoy te has pasado un poco, mañana se cuenta
 Términos de uso: https://ricecal.app/terms
 Política de privacidad: https://ricecal.app/privacy
 Contacto: https://ricecal.app/contact`,
-    whatsNew: `- Se añadieron entrenamientos y rachas al calendario mensual
-- Se añadió una forma más rápida de empezar una rutina
-- Se añadió tu avatar a los perfiles y chats de grupo
-- Se corrigió la siguiente serie en la pantalla de bloqueo y el reloj
-- Se corrigió el cambio de parte de una comida por una bebida
+    whatsNew: `- Se añadieron fotos de comidas a pantalla completa que puedes guardar en el teléfono
+- Se añadió la versión de la app a tu perfil
+- Se corrigió el escaneo de fotos que subestimaba las comidas
+- Se corrigió la búsqueda de lugares que a veces no funcionaba
+- Se corrigió un cierre inesperado en teléfonos sin espacio libre
 
-La fuerza empieza en la cocina.`,
+Hay comidas que merecen recordarse.`,
   },
 
   fr: {
@@ -504,13 +504,13 @@ Une journée un peu au-dessus reçoit « un peu trop aujourd’hui, demain on re
 Conditions d’utilisation: https://ricecal.app/terms
 Politique de confidentialité: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Ajout des entraînements et des séries de jours au calendrier mensuel
-- Ajout d'un moyen plus rapide de lancer une routine
-- Ajout de votre avatar aux profils et discussions de groupe
-- Correction de la série suivante sur l'écran verrouillé et la montre
-- Correction du remplacement d'une partie d'un repas par une boisson
+    whatsNew: `- Ajout des photos de repas en plein écran à enregistrer sur le téléphone
+- Ajout de la version de l'app dans le profil
+- Correction des scans de photos qui sous-estimaient les repas
+- Correction de la recherche de lieux parfois indisponible
+- Correction d'un plantage sur les téléphones sans espace libre
 
-La force commence en cuisine.`,
+Certains repas méritent qu'on s'en souvienne.`,
   },
 
   de: {
@@ -539,13 +539,13 @@ Ein Tag über dem Budget bekommt „heute ein bisschen drüber, morgen wird neu 
 Nutzungsbedingungen: https://ricecal.app/terms
 Datenschutzrichtlinie: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Workouts und Serien im Monatskalender hinzugefügt
-- Schnelleren Start einer Routine hinzugefügt
-- Eigenen Avatar in Profilen und Gruppenchats hinzugefügt
-- Anzeige des nächsten Satzes auf Sperrbildschirm und Uhr behoben
-- Tausch eines Teils einer Mahlzeit gegen ein Getränk behoben
+    whatsNew: `- Vollbild für Essensfotos mit Speichern aufs Handy hinzugefügt
+- App-Version im Profil hinzugefügt
+- Zu niedrig geschätzte Mahlzeiten bei Fotoscans behoben
+- Gelegentlich ausfallende Ortssuche behoben
+- Absturz auf Handys ohne freien Speicher behoben
 
-Stärke beginnt in der Küche.`,
+Manche Mahlzeiten bleiben unvergessen.`,
   },
 
   pt: {
@@ -574,13 +574,13 @@ Um dia acima da meta recebe "passou um pouco hoje, amanhã a conta recomeça." N
 Termos de Uso: https://ricecal.app/terms
 Política de Privacidade: https://ricecal.app/privacy
 Contato: https://ricecal.app/contact`,
-    whatsNew: `- Adicionados treinos e sequências ao calendário mensal
-- Adicionada uma forma mais rápida de iniciar uma rotina
-- Adicionado seu avatar aos perfis e chats de grupo
-- Corrigida a próxima série na tela de bloqueio e no relógio
-- Corrigida a troca de parte de uma refeição por uma bebida
+    whatsNew: `- Adicionadas fotos de refeições em tela cheia que você pode salvar no celular
+- Adicionada a versão do app ao seu perfil
+- Corrigida a leitura de fotos que subestimava as refeições
+- Corrigida a busca de lugares que às vezes não funcionava
+- Corrigido o fechamento do app em celulares sem espaço livre
 
-A força começa na cozinha.`,
+Algumas refeições merecem ser lembradas.`,
   },
 
   it: {
@@ -609,13 +609,13 @@ Una giornata sopra la soglia riceve "oggi un po’ oltre, domani si riconta." Ma
 Termini di utilizzo: https://ricecal.app/terms
 Informativa sulla privacy: https://ricecal.app/privacy
 Contatti: https://ricecal.app/contact`,
-    whatsNew: `- Aggiunti allenamenti e giorni consecutivi al calendario mensile
-- Aggiunto un modo più rapido per iniziare una routine
-- Aggiunto il tuo avatar a profili e chat di gruppo
-- Corretta la serie successiva sulla schermata di blocco e sull'orologio
-- Corretta la sostituzione di parte di un pasto con una bevanda
+    whatsNew: `- Aggiunte le foto dei pasti a schermo intero da salvare sul telefono
+- Aggiunta la versione dell'app nel profilo
+- Risolta la scansione delle foto che sottostimava i pasti
+- Risolta la ricerca dei luoghi che a volte non funzionava
+- Risolto un arresto anomalo sui telefoni senza spazio libero
 
-La forza comincia in cucina.`,
+Certi pasti meritano di essere ricordati.`,
   },
 
   nl: {
@@ -644,13 +644,13 @@ Een dag boven het budget krijgt "vandaag een beetje eroverheen, morgen telt opni
 Gebruiksvoorwaarden: https://ricecal.app/terms
 Privacybeleid: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Workouts en reeksen in de maandkalender toegevoegd
-- Snellere manier om een routine te starten toegevoegd
-- Je avatar op profielen en in groepschats toegevoegd
-- Volgende set op het vergrendelscherm en horloge opgelost
-- Vervangen van een deel van een maaltijd door een drankje opgelost
+    whatsNew: `- Maaltijdfoto's op volledig scherm om op je telefoon te bewaren toegevoegd
+- App-versie in je profiel toegevoegd
+- Te lage schattingen bij fotoscans verholpen
+- Zoeken naar plaatsen dat soms niet werkte verholpen
+- Crash op telefoons zonder vrije opslag verholpen
 
-Kracht begint in de keuken.`,
+Sommige maaltijden vergeet je nooit.`,
   },
 
   ru: {
@@ -679,13 +679,13 @@ Kracht begint in de keuken.`,
 Условия использования: https://ricecal.app/terms
 Политика конфиденциальности: https://ricecal.app/privacy
 Связаться с нами: https://ricecal.app/contact`,
-    whatsNew: `- Добавлены тренировки и серии дней в календарь месяца
-- Добавлен быстрый запуск программы тренировок
-- Добавлен ваш аватар в профили и групповые чаты
-- Исправлен следующий подход на экране блокировки и часах
-- Исправлена замена части блюда на напиток
+    whatsNew: `- Добавлен полноэкранный просмотр фото блюд с сохранением на телефон
+- Добавлена версия приложения в профиле
+- Исправлена заниженная оценка блюд при сканировании фото
+- Исправлен иногда не работавший поиск мест
+- Исправлен вылет на телефонах без свободной памяти
 
-Сила начинается на кухне.`,
+Некоторые блюда хочется помнить всегда.`,
   },
 
   tr: {
@@ -714,13 +714,13 @@ Bütçeyi biraz aşan gün "bugün biraz fazla oldu, yarın sayım yeniden başl
 Kullanım Koşulları: https://ricecal.app/terms
 Gizlilik Politikası: https://ricecal.app/privacy
 İletişim: https://ricecal.app/contact`,
-    whatsNew: `- Aylık takvime antrenmanlar ve seriler eklendi
-- Rutin başlatmanın daha hızlı bir yolu eklendi
-- Profillere ve grup sohbetlerine avatarın eklendi
-- Kilit ekranı ve saatte gösterilen sonraki set düzeltildi
-- Öğünün bir kısmını içecekle değiştirme düzeltildi
+    whatsNew: `- Telefona kaydedilebilen tam ekran yemek fotoğrafları eklendi
+- Profile uygulama sürümü eklendi
+- Fotoğraf taramalarının öğünleri düşük tahmin etmesi giderildi
+- Yer aramanın bazen çalışmaması giderildi
+- Boş alanı kalmayan telefonlarda çökme giderildi
 
-Güç mutfakta başlar.`,
+Bazı öğünler unutulmaz.`,
   },
 
   pl: {
@@ -749,13 +749,13 @@ Dzień ponad limit dostaje „dziś trochę więcej, jutro liczymy od nowa." Nig
 Warunki korzystania: https://ricecal.app/terms
 Polityka prywatności: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Dodano treningi i passy do kalendarza miesiąca
-- Dodano szybszy sposób na rozpoczęcie rutyny
-- Dodano twojego awatara do profili i czatów grupowych
-- Naprawiono następną serię na ekranie blokady i zegarku
-- Naprawiono zamianę części posiłku na napój
+    whatsNew: `- Dodano zdjęcia posiłków na pełnym ekranie z zapisem w telefonie
+- Dodano wersję aplikacji w profilu
+- Naprawiono zaniżanie posiłków w skanach zdjęć
+- Naprawiono czasem niedziałające wyszukiwanie miejsc
+- Naprawiono awarię na telefonach bez wolnego miejsca
 
-Siła zaczyna się w kuchni.`,
+Niektóre posiłki warto zapamiętać.`,
   },
 
   uk: {
@@ -784,13 +784,13 @@ Siła zaczyna się w kuchni.`,
 Умови використання: https://ricecal.app/terms
 Політика конфіденційності: https://ricecal.app/privacy
 Зв’язатися з нами: https://ricecal.app/contact`,
-    whatsNew: `- Додано тренування та серії днів у календар місяця
-- Додано швидкий запуск програми тренувань
-- Додано ваш аватар у профілі та групові чати
-- Виправлено наступний підхід на екрані блокування та годиннику
-- Виправлено заміну частини страви на напій
+    whatsNew: `- Додано повноекранний перегляд фото страв зі збереженням на телефон
+- Додано версію застосунку в профілі
+- Виправлено заниження оцінки страв під час сканування фото
+- Виправлено часом непрацюючий пошук місць
+- Виправлено збій на телефонах без вільної пам'яті
 
-Сила починається на кухні.`,
+Деякі страви варто запам'ятати.`,
   },
 
   sv: {
@@ -819,13 +819,13 @@ En dag över budget får "lite över idag, imorgon räknas det om." Aldrig en ti
 Användarvillkor: https://ricecal.app/terms
 Integritetspolicy: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Lade till träningspass och sviter i månadskalendern
-- Lade till ett snabbare sätt att starta en rutin
-- Lade till din avatar i profiler och gruppchattar
-- Åtgärdade nästa set på låsskärmen och klockan
-- Åtgärdade byte av en del av en måltid mot en dryck
+    whatsNew: `- Lade till måltidsfoton i helskärm som kan sparas i telefonen
+- Lade till appversionen i profilen
+- Åtgärdade fotoskanningar som underskattade måltider
+- Åtgärdade platssökning som ibland inte fungerade
+- Åtgärdade en krasch på telefoner utan ledigt utrymme
 
-Styrka börjar i köket.`,
+Vissa måltider är värda att minnas.`,
   },
 
   nb: {
@@ -854,13 +854,13 @@ En dag over budsjett får "litt over i dag, i morgen telles det på nytt." Aldri
 Bruksvilkår: https://ricecal.app/terms
 Personvernerklæring: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- La til økter og rekker i månedskalenderen
-- La til en raskere måte å starte en rutine på
-- La til avataren din i profiler og gruppechatter
-- Rettet neste sett på låseskjermen og klokken
-- Rettet bytte av en del av et måltid mot en drikke
+    whatsNew: `- La til måltidsbilder i fullskjerm som kan lagres på telefonen
+- La til appversjonen i profilen
+- Fikset fotoskanninger som undervurderte måltider
+- Fikset stedssøk som av og til ikke virket
+- Fikset en krasj på telefoner uten ledig lagringsplass
 
-Styrke begynner på kjøkkenet.`,
+Noen måltider er verdt å huske.`,
   },
 
   da: {
@@ -889,13 +889,13 @@ En dag over budgettet får "lidt over i dag, i morgen tælles der forfra." Aldri
 Brugsvilkår: https://ricecal.app/terms
 Privatlivspolitik: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Tilføjede træninger og stimer til månedskalenderen
-- Tilføjede en hurtigere måde at starte en rutine på
-- Tilføjede din avatar på profiler og i gruppechats
-- Rettede næste sæt på låseskærmen og uret
-- Rettede udskiftning af en del af et måltid med en drik
+    whatsNew: `- Tilføjede måltidsbilleder i fuld skærm som kan gemmes på telefonen
+- Tilføjede appversionen i profilen
+- Rettede fotoscanninger der undervurderede måltider
+- Rettede stedsøgning der nogle gange ikke virkede
+- Rettede et nedbrud på telefoner uden ledig plads
 
-Styrke begynder i køkkenet.`,
+Nogle måltider er værd at huske.`,
   },
 };
 

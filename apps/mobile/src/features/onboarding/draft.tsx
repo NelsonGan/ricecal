@@ -11,6 +11,7 @@ import {
 import { createMMKV } from 'react-native-mmkv'
 
 import type { ActivityLevel, Sex, Units } from '@/data'
+import { scrub } from '@/lib/scrub'
 
 /**
  * The onboarding answers, before there is an account to put them in. The
@@ -139,13 +140,22 @@ export function OnboardingDraftProvider({ children, userId }: OnboardingDraftPro
   const patch = useCallback((next: OnboardingDraft) => {
     setDraft((current) => {
       const merged = { ...current, ...next }
-      storage.set(KEY, JSON.stringify(merged))
+      try {
+        storage.set(KEY, JSON.stringify(merged))
+      } catch {
+        // MMKV throws from `set` when the phone has no room left, and every
+        // step's Continue lands here, so a throw closed the app on each
+        // question. The answers stay in state for this run; only a relaunch
+        // mid-onboarding loses them.
+      }
       return merged
     })
   }, [])
 
   const clear = useCallback(() => {
     storage.remove(KEY)
+    // An age, a height and a weight: gone from the file too, not only the store.
+    scrub(storage)
     setDraft({})
   }, [])
 

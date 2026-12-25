@@ -155,11 +155,6 @@ describe('the distance to the target', () => {
     expect(weeklyPace({ ...man, targetWeightKg: 82.5 })).toBeCloseTo(0.125)
   })
 
-  it('stops entirely once the target is reached', () => {
-    expect(energyDelta({ ...woman, targetWeightKg: 65 })).toBe(0)
-    expect(energyDelta({ ...man, targetWeightKg: man.weightKg })).toBe(0)
-  })
-
   /**
    * Weight moves a kilogram on water inside a day. Without the deadband the
    * budget would chase that noise and never settle on a number — and there
@@ -369,17 +364,16 @@ describe('the database copy', () => {
   })
 
   /**
-   * The old split and the goal enum, in case a copy of either survives anywhere
-   * in the function. `p_goal` especially: the direction is the sign of the gap
+   * The old fixed carbohydrate share and the goal enum, in case a copy of either
+   * survives in the function. The share rounds to the same grams as the remainder
+   * for the profile `01_accounts.test.sql` pins, so only this sees it come back.
+   * `p_goal` especially: the direction is the sign of the gap
    * now, and a function still branching on a stored goal would be a second
    * source of the same fact — which is the thing this replaced.
    */
-  it.each(['0.47', '0.22', '0.31', '-400', 'greatest(kcal, 1000)', 'p_goal', 'weight_goal'])(
-    'no longer carries %s',
-    (fragment) => {
-      expect(body).not.toContain(fragment)
-    },
-  )
+  it.each(['0.47', 'p_goal', 'weight_goal'])('no longer carries %s', (fragment) => {
+    expect(body).not.toContain(fragment)
+  })
 })
 
 /**

@@ -200,6 +200,11 @@ export function clearPendingSnaps(): void {
   }
 }
 
+/** The photos of the rows in storage, which may be the only copies there are. */
+export function pendingPhotoUris(): string[] {
+  return readStored().flatMap((snap) => (snap.photoUri ? [snap.photoUri] : []))
+}
+
 function readStored(): PendingSnap[] {
   try {
     const raw = store.getString(STORE_KEY)

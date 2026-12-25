@@ -1153,6 +1153,23 @@ export const zhHant = {
       help: '說明中心',
       rate: '為 RiceCal 評分',
       signOut: '登出',
+      version: '版本 {{version}}',
+      versionHint: '顯示版本資訊和更新狀態',
+    },
+    versionPage: {
+      title: '版本',
+      status: {
+        unavailable: '此版本已關閉更新',
+        idle: '尚未檢查',
+        checking: '正在檢查更新',
+        upToDate: '已是最新版本',
+        downloading: '正在下載更新',
+        ready: '更新已就緒',
+        failed: '更新失敗',
+      },
+      restart: '重新啟動',
+      checkNow: '立即檢查',
+      tryAgain: '再試一次',
     },
 
     account: {
@@ -1213,7 +1230,6 @@ export const zhHant = {
 
     money2time: {
       name: 'Money2Time',
-      ad: '廣告',
       card: '記錄你的開銷',
       title: '我做了另一個 App',
       body: '它叫 Money2Time。它記錄你的開銷，並告訴你每筆消費相當於幾小時的工作。希望你試試看。',

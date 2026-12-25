@@ -1177,6 +1177,23 @@ export const fil = {
       help: 'Tulong',
       rate: 'I-rate ang RiceCal',
       signOut: 'Mag-sign out',
+      version: 'Bersyon {{version}}',
+      versionHint: 'Ipinapakita ang detalye ng bersyon at status ng update',
+    },
+    versionPage: {
+      title: 'Bersyon',
+      status: {
+        unavailable: 'Naka-off ang mga update sa build na ito',
+        idle: 'Hindi pa nasusuri',
+        checking: 'Naghahanap ng update',
+        upToDate: 'Pinakabago na',
+        downloading: 'Dina-download ang update',
+        ready: 'Handa na ang update',
+        failed: 'Nabigo ang update',
+      },
+      restart: 'I-restart',
+      checkNow: 'Suriin ngayon',
+      tryAgain: 'Subukan ulit',
     },
 
     account: {
@@ -1239,7 +1256,6 @@ export const fil = {
 
     money2time: {
       name: 'Money2Time',
-      ad: 'Ad',
       card: 'I-track ang gastos',
       title: 'Gumawa ako ng isa pang app',
       body: 'Money2Time ang pangalan nito. Itinatala nito ang gastos mo at ipinapakita kung ilang oras ng trabaho ang bawat binili. Sana subukan mo.',

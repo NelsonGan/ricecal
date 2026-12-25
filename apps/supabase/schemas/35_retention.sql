@@ -95,42 +95,49 @@ stable
 security definer
 set search_path = ''
 as $$
-  -- Entitlement once per subscription rather than once per photograph. A Pro
-  -- account's old photographs are kept, so they are read again on every run,
-  -- and asking `is_entitled` about each one made the sweep grow with every
-  -- paying user's history: 1,381 calls to find 5 photographs on production.
-  -- `is_entitled` reads nothing but this table, so an account with no row here
-  -- is not entitled, which is what the coalesce below says.
-  with subscribers as materialized (
-    select s.user_id, s.current_period_end, public.is_entitled(s.user_id) as entitled
-    from public.subscriptions s
+  -- Who is exempt is settled first, once per subscription, and only their
+  -- names are carried into the diary read. A Pro account's old photographs are
+  -- kept, so they are met again on every run: joined to their subscriptions a
+  -- photograph at a time, the sweep took a second an hour on production to
+  -- find a dozen, and more with every paying user's history.
+  --
+  -- Two ways to be exempt, and everybody else is swept:
+  --   entitled now, or
+  --   inside the grace period: the paid period ended less than sixty days ago,
+  --   or exactly sixty, or has not ended yet (a billing retry). A null end is
+  --   not in it, so an account that never subscribed has nothing to wait for.
+  with held as materialized (
+    select s.user_id
+      from public.subscriptions s
+     where public.is_entitled(s.user_id)
+        or s.current_period_end >= now() - pg_catalog.make_interval(
+             days => public.lapsed_photo_grace_days()
+           )
+  ),
+  aged as materialized (
+    select f.id, f.user_id, f.photo_path, f.item_name, f.logged_at
+      from public.food_logs f
+     where f.photo_path is not null
+       and f.logged_at < now() - pg_catalog.make_interval(
+             days => public.free_photo_retention_days()
+           )
+       -- `user_id` is the primary key of `subscriptions`, so never null here.
+       and f.user_id not in (select h.user_id from held h)
   )
   select f.id, f.photo_path, f.item_name
-   from public.food_logs f
-    left join subscribers s on s.user_id = f.user_id
-   where f.photo_path is not null
-     -- The Worker deletes with bucket credentials. Apply the same key boundary
-     -- as the photo signer before untrusted diary text can reach that credential:
-     -- owned meals only, bounded, URL-safe and unable to walk out with `..`.
-     and f.photo_path like 'meals/' || f.user_id::text || '/%'
+    from aged f
+    left join public.subscriptions s on s.user_id = f.user_id
+   -- The Worker deletes with bucket credentials. Apply the same key boundary
+   -- as the photo signer before untrusted diary text can reach that credential:
+   -- owned meals only, bounded, URL-safe and unable to walk out with `..`.
+   where f.photo_path like 'meals/' || f.user_id::text || '/%'
      and pg_catalog.char_length(f.photo_path) <= 512
      and f.photo_path ~ '^[A-Za-z0-9/_.-]+$'
      and pg_catalog.strpos(f.photo_path, '..') = 0
-     and f.logged_at < now() - pg_catalog.make_interval(
-           days => public.free_photo_retention_days()
-         )
-     and not coalesce(s.entitled, false)
      -- Logged AFTER the paid period ended. See the note above: without this,
      -- a lapsed subscription hands the sweep every photograph the account ever
      -- took, on the night it lapses.
      and f.logged_at > coalesce(s.current_period_end, '-infinity'::timestamptz)
-     -- And the grace period: that period must ALSO be more than sixty days
-     -- gone. Null coalesces to -infinity, so an account that never subscribed
-     -- has nothing to wait for.
-     and coalesce(s.current_period_end, '-infinity'::timestamptz)
-           < now() - pg_catalog.make_interval(
-               days => public.lapsed_photo_grace_days()
-             )
    order by f.logged_at
    -- `least`/`greatest` are parser CONSTRUCTS rather than catalog functions, so
    -- they cannot be schema-qualified: `pg_catalog.greatest(...)` is a "function

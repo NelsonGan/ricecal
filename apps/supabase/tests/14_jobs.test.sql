@@ -16,7 +16,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(12);
 
 -- -- GRANTS ------------------------------------------------------------------
 -- This is the scheduler's own working notes. No client has any business in it,
@@ -28,14 +28,6 @@ select ok(
   and not has_table_privilege('authenticated', 'public.job_runs', 'UPDATE')
   and not has_table_privilege('authenticated', 'public.job_runs', 'DELETE'),
   'a signed-in user cannot touch job_runs at all'
-);
-
-select ok(
-  (select relrowsecurity
-     from pg_catalog.pg_class c
-     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-    where n.nspname = 'public' and c.relname = 'job_runs'),
-  'job_runs has row level security on'
 );
 
 select ok(

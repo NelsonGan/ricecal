@@ -381,24 +381,16 @@ describe('resolveStoredImage', () => {
     })
   })
 
-  it('hands back the copy on this device without asking the server', async () => {
-    cache.getCachePathAsync.mockResolvedValue('/var/cache/expo-image/abc')
-
-    await expect(resolveStoredImage(KEY)).resolves.toBe('file:///var/cache/expo-image/abc')
-    expect(supabase.functions.invoke).not.toHaveBeenCalled()
-  })
-
   /**
    * Both platforms answer with a bare filesystem path — `cachePath(forKey:)` on
    * iOS, `File.absolutePath` on Android — and a source with no scheme on it is
    * a source nothing reads back.
    */
-  it('puts a scheme on the path it is given', async () => {
-    cache.getCachePathAsync.mockResolvedValue(
-      '/data/user/0/com.ricecal/cache/image_manager_disk/xyz',
-    )
+  it('hands back the copy on this device without asking the server', async () => {
+    cache.getCachePathAsync.mockResolvedValue('/var/cache/expo-image/abc')
 
-    await expect(resolveStoredImage(KEY)).resolves.toMatch(/^file:\/\//)
+    await expect(resolveStoredImage(KEY)).resolves.toBe('file:///var/cache/expo-image/abc')
+    expect(supabase.functions.invoke).not.toHaveBeenCalled()
   })
 
   it('signs for a picture this device has never seen', async () => {

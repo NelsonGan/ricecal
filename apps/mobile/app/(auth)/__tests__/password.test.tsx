@@ -77,6 +77,11 @@ const fill = async (label: string, value: string) => {
   await user.type(screen.getByLabelText(label), value)
 }
 
+// `userEvent.press` holds each press for a real 130 ms unless the timers are
+// fake, and this file presses enough for that to be most of its time.
+beforeEach(() => jest.useFakeTimers())
+afterEach(() => jest.useRealTimers())
+
 beforeEach(() => {
   jest.clearAllMocks()
   mockParams.email = 'aisyah@example.com'

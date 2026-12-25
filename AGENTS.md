@@ -22,14 +22,18 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
   response shape. Ask what 1.0.0 does when it meets your change.
 - **Deploy the schema first, then the code that reads it:** D1 schema, Worker,
   edge functions, app. A merge to `main` deploys all of them and, when it
-  changes the app, cuts and submits a store build, so never merge or push to
-  `main` unasked.
+  changes the app, sends an update to TestFlight at once and to every store
+  install an hour later, so never merge or push to `main` unasked.
+- **When the user asks for a merge, wait for green CI, then squash merge
+  directly.** Never turn on auto-merge: `main` requires neither an approval nor
+  passing checks, so GitHub would not wait for CI. Only merge PRs opened by
+  NelsonGan, unless the user names the PR.
 - **Never push a hot update unasked.** Unless the user asks for it in this
   conversation, do not run `hot-updater deploy`, change a bundle's rollout,
   enable, promote or force-update a bundle, or dispatch `deploy.yml` with
-  `ota` (the only way CI sends one; a merge never does) or `ota.yml`. When
+  `ota` or `production`, or `ota.yml` (README: Over-the-air updates). When
   asked to try an update on a device, deploy to a channel no store build uses,
-  such as `ota-test`, never to `production`.
+  such as `ota-test`, never to `production` or `beta`.
 - **The database is declarative.** Edit `apps/supabase/schemas/*.sql` and run
   `pnpm db:diff <name>`. Never hand-write a migration or apply SQL through a
   dashboard or MCP server.
@@ -44,7 +48,9 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
   the old history: `git rebase --onto origin/main <its old base>`, never push it.
 - **This repo is public.** Secrets live in the main checkout's `.secrets/`
   (gitignored), the login keychain, or the console that issued them. Never write
-  a value, an account address or a store identifier into the repo.
+  a value, an account address or a store identifier into the repo. Weights, amounts,
+  names and business figures from the conversation stay out of code, tests, commits
+  and PRs too: show the same case with made-up numbers.
 
 ## Production, the stores and live accounts
 

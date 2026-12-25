@@ -91,18 +91,20 @@ create policy "subscriptions: read own"
 -- ---------------------------------------------------------------------------
 create or replace function public.is_entitled(p_user uuid)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select exists (
+begin
+  return exists (
     select 1
       from public.subscriptions s
      where s.user_id = p_user
        and s.status in ('trial', 'active')
        and (s.current_period_end is null or s.current_period_end > now())
   );
+end;
 $$;
 
 -- Not granted to `authenticated`: it takes a uuid, and a signed-in caller

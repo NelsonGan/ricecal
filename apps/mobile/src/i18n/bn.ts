@@ -1149,6 +1149,23 @@ export const bn = {
       help: 'সহায়তা কেন্দ্র',
       rate: 'RiceCal রেটিং দিন',
       signOut: 'সাইন আউট',
+      version: 'সংস্করণ {{version}}',
+      versionHint: 'সংস্করণের বিবরণ ও আপডেটের অবস্থা দেখায়',
+    },
+    versionPage: {
+      title: 'সংস্করণ',
+      status: {
+        unavailable: 'এই বিল্ডে আপডেট বন্ধ',
+        idle: 'এখনও দেখা হয়নি',
+        checking: 'আপডেট খোঁজা হচ্ছে',
+        upToDate: 'সর্বশেষ সংস্করণ',
+        downloading: 'আপডেট ডাউনলোড হচ্ছে',
+        ready: 'আপডেট তৈরি',
+        failed: 'আপডেট ব্যর্থ হয়েছে',
+      },
+      restart: 'রিস্টার্ট',
+      checkNow: 'এখনই দেখুন',
+      tryAgain: 'আবার চেষ্টা করুন',
     },
 
     account: {
@@ -1209,7 +1226,6 @@ export const bn = {
 
     money2time: {
       name: 'Money2Time',
-      ad: 'বিজ্ঞাপন',
       card: 'খরচ ট্র্যাক করুন',
       title: 'আমি আরেকটি অ্যাপ বানিয়েছি',
       body: 'এর নাম Money2Time। এটি আপনার খরচ ট্র্যাক করে এবং দেখায় প্রতিটি কেনাকাটা কত ঘণ্টার কাজের সমান। একবার চেষ্টা করে দেখুন।',

@@ -23,16 +23,28 @@ const KEY = 'preference'
 
 const VALUES: ColorSchemePreference[] = ['light', 'dark', 'system']
 
+/** A choice made this run that a full disk would not let us write down. */
+let unsaved: ColorSchemePreference | null = null
+
 /**
  * Validated rather than cast: the stored string outlives the build that wrote
  * it, so a renamed preference comes back as something with no palette here.
  * Anything unrecognised falls to `system`, the fresh-install default.
  */
 export function storedThemePreference(): ColorSchemePreference {
+  if (unsaved) return unsaved
   const stored = storage.getString(KEY)
   return VALUES.find((value) => value === stored) ?? 'system'
 }
 
 export function storeThemePreference(preference: ColorSchemePreference): void {
-  storage.set(KEY, preference)
+  try {
+    storage.set(KEY, preference)
+    unsaved = null
+  } catch {
+    // MMKV throws from `set` when the phone has no room left, and this runs
+    // from the appearance picker's tap, where a throw closes the app. The
+    // screen already shows the choice; the next launch opens in the saved one.
+    unsaved = preference
+  }
 }

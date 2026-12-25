@@ -208,10 +208,27 @@ function withUpdateChannel(cfg: ExpoConfig): ExpoConfig {
   }
 }
 
+/**
+ * The store version (CFBundleShortVersionString, versionName). Not in app.json
+ * on purpose: app.json is a fingerprint input (hot-updater.config.ts), so a
+ * version bump there would prevent older builds from receiving updates.
+ * Store builds pass the manually chosen version.json value as APP_VERSION.
+ * OTA source maps may use the version of an earlier registered build.
+ */
+function appVersion(): string {
+  const version =
+    process.env.APP_VERSION?.trim() || (require('./version.json') as { version: string }).version
+  if (!/^\d+\.\d+\.\d+$/.test(version)) {
+    throw new Error(`The app version must be MAJOR.MINOR.PATCH (got "${version}").`)
+  }
+  return version
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const merged: ExpoConfig = {
     ...baseConfig,
     ...config,
+    version: appVersion(),
     extra: {
       ...baseConfig.extra,
       ...config.extra,

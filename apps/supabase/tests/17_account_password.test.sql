@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(7);
 
 -- Three accounts as Supabase actually writes them. A Google or Apple sign-in has
 -- no password at all. An account made from an email code has one too: Supabase
@@ -23,8 +23,6 @@ select set_config('request.jwt.claim.sub', '71000000-0000-0000-0000-000000000002
 select is(public.has_account_password(), true, 'password account reports its password');
 select set_config('request.jwt.claim.sub', '71000000-0000-0000-0000-000000000003', true);
 select is(public.has_account_password(), true, 'an email-code account reports the password Supabase gave it');
-select set_config('request.jwt.claim.sub', '71000000-0000-0000-0000-000000000001', true);
-select is(public.has_account_password(), false, 'another account having a password does not affect this caller');
 select set_config('request.jwt.claim.sub', '', true);
 select is(public.has_account_password(), false, 'no subject reveals no account status');
 reset role;

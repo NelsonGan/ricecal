@@ -9,9 +9,10 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import type { HealthReading } from '@/lib/health'
-import { useAddWater, useDayMarks } from '../day'
+import { useAddWater, useDayLog, useDayMarks, useStreak } from '../day'
 import { invalidateAfterSync, readingFingerprints } from '../health-sync'
 import { invalidateEatenTotals, invalidateEntryPosts, keys } from '../keys'
+import { useHasLocatedEntries } from '../located'
 import { useRecipeQuota } from '../recipes'
 import { useSocialFeed } from '../social'
 import type { DayLog } from '../types'
@@ -32,13 +33,17 @@ const USER = 'eater'
 let mockEntitled = false
 const mockRpc = jest.fn()
 const mockCount = jest.fn()
+const mockLocated = jest.fn()
 
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (name: string, args: unknown) => mockRpc(name, args),
     from: () => ({
       // `.is('import_id', null)`: imported recipes do not count against the cap.
-      select: () => ({ eq: () => ({ is: () => mockCount() }) }),
+      // `.not('latitude', 'is', null)`: whether any meal has a place.
+      select: () => ({
+        eq: () => ({ is: () => mockCount(), not: () => ({ limit: () => mockLocated() }) }),
+      }),
     }),
   },
 }))
@@ -47,8 +52,10 @@ jest.mock('../session', () => ({ useUserId: () => 'eater' }))
 jest.mock('../subscription', () => ({
   useEntitlement: () => ({ entitled: mockEntitled, loading: false }),
 }))
+let mockSnaps: unknown[] = []
+const mockRemoveSnap = jest.fn()
 jest.mock('../pending-snaps', () => ({
-  usePendingSnaps: () => ({ snaps: [], remove: () => {} }),
+  usePendingSnaps: () => ({ snaps: mockSnaps, remove: mockRemoveSnap }),
   pendingAsEntry: () => null,
 }))
 jest.mock('@/lib/analytics', () => ({ track: jest.fn(), setPersonProps: jest.fn() }))
@@ -94,6 +101,9 @@ const settle = () => act(async () => new Promise<void>((resolve) => setTimeout(r
 
 beforeEach(() => {
   mockEntitled = false
+  mockSnaps = []
+  mockRemoveSnap.mockReset()
+  mockLocated.mockReset().mockResolvedValue({ data: [], error: null })
   mockRpc.mockReset()
   mockCount.mockReset()
 })
@@ -183,6 +193,100 @@ describe('a meal written', () => {
     for (const query of [feed, profile, post, entry, notifications]) query.stop()
   })
 
+  it('asks again whether a meal has a post when one is logged, not when one is edited', async () => {
+    const { client } = setup()
+    // As `useSocialEntry` keys the food page's question and the composer's.
+    const post = watched(
+      client,
+      keys.socialRead(USER, 'entry', { entryId: 'entry-1', postOnly: true }),
+    )
+    const composer = watched(client, keys.socialRead(USER, 'entry', { entryId: 'entry-1' }))
+
+    await invalidateEntryPosts(client, USER, { edited: true })
+    await settle()
+    expect(post.fetches.count).toBe(0)
+    expect(post.stale()).toBe(false)
+    // The composer shows the meal's calories.
+    expect(composer.fetches.count).toBe(1)
+
+    await invalidateEntryPosts(client, USER)
+    await settle()
+    expect(post.fetches.count).toBe(1)
+    post.stop()
+    composer.stop()
+  })
+
+  it('reloads the food map, but not whether there is one', async () => {
+    const { client } = setup()
+    const map = watched(client, keys.located(USER))
+    const any = watched(client, keys.locatedAny(USER))
+
+    invalidateEatenTotals(client, USER)
+    await settle()
+    expect(map.fetches.count).toBe(1)
+    expect(any.fetches.count).toBe(0)
+    expect(any.stale()).toBe(false)
+    map.stop()
+    any.stop()
+  })
+
+  it('asks whether any meal has a place once Locations is turned off, whatever was cached', async () => {
+    const { client, wrapper } = setup()
+    // Fresh from before Locations went on, and wrong since: a scan tagged a
+    // meal and finished with the app away.
+    client.setQueryData(keys.locatedAny(USER), false)
+    mockLocated.mockResolvedValue({ data: [{ id: 'entry-1' }], error: null })
+    const view = await renderHook(
+      ({ enabled }: { enabled: boolean }) => useHasLocatedEntries({ enabled }),
+      { wrapper, initialProps: { enabled: true } },
+    )
+    await settle()
+    expect(mockLocated).not.toHaveBeenCalled()
+
+    await view.rerender({ enabled: false })
+    await settle()
+    expect(mockLocated).not.toHaveBeenCalled()
+
+    await view.rerender({ enabled: true })
+    await waitFor(() => expect(view.result.current.data).toBe(true))
+    expect(mockLocated).toHaveBeenCalledTimes(1)
+    await view.unmount()
+  })
+
+  it('tells the streak about a scan that landed while the app was away', async () => {
+    const { client, wrapper } = setup()
+    const DATE = '2026-11-10'
+    mockRpc.mockResolvedValue({ data: [{ current_days: 3, best_days: 3 }], error: null })
+    client.setQueryData(keys.day(USER, DATE), { date: DATE, entries: [], waterMl: 0 })
+    // Fresh, so nothing below is the mount asking.
+    client.setQueryData(keys.streak(USER), { current: 2, best: 2 })
+    mockSnaps = [
+      {
+        id: 'snap-1',
+        userId: USER,
+        logDate: DATE,
+        loggedAt: '2026-11-10T12:00:00.000Z',
+        status: 'analysing',
+      },
+    ]
+    const view = await renderHook(() => ({ day: useDayLog(DATE), streak: useStreak() }), {
+      wrapper,
+    })
+    await settle()
+    expect(mockRpc).not.toHaveBeenCalled()
+
+    await act(async () => {
+      client.setQueryData(keys.day(USER, DATE), {
+        date: DATE,
+        waterMl: 0,
+        entries: [{ id: 'entry-1', source: 'camera', loggedAt: '2026-11-10T12:00:20.000Z' }],
+      })
+    })
+    await waitFor(() => expect(view.result.current.streak.current).toBe(3))
+    expect(mockRemoveSnap).toHaveBeenCalledWith('snap-1')
+    await view.unmount()
+  })
+
   it('refetches the feed when it is the tab in front', async () => {
     const { client, wrapper } = setup()
     // `abortSignal` is how the social reads send theirs.
@@ -235,10 +339,13 @@ describe('a health sync landed', () => {
     expect(weighed.movement).toBe(before.movement)
   })
 
-  it('reads the window sliding a day as a change', () => {
-    const monday = readingFingerprints('2026-11-03', '2026-11-09', [reading()])
-    const tuesday = readingFingerprints('2026-11-04', '2026-11-10', [reading()])
-    expect(tuesday.weights).not.toBe(monday.weights)
+  it('reads a new day as new movement, but not as a new weigh-in or workout', () => {
+    const read = [reading({ weights: [{ date: '2026-11-08', kg: 71.2, bodyFatPct: null }] })]
+    const monday = readingFingerprints('2026-11-03', '2026-11-09', read)
+    const tuesday = readingFingerprints('2026-11-04', '2026-11-10', read)
+    expect(tuesday.movement).not.toBe(monday.movement)
+    expect(tuesday.weights).toBe(monday.weights)
+    expect(tuesday.workouts).toBe(monday.workouts)
   })
 
   function mounted(client: QueryClient) {
@@ -250,6 +357,7 @@ describe('a health sync landed', () => {
       weighIns: watched(client, keys.weighIns(USER)),
       targets: watched(client, keys.goals(USER)),
       charts: watched(client, keys.trendSummary(USER, '30d')),
+      gym: watched(client, keys.workoutsOn(USER, '2026-11-10')),
     }
   }
 
@@ -282,6 +390,8 @@ describe('a health sync landed', () => {
     expect(queries.targets.fetches.count).toBe(1)
     expect(queries.charts.fetches.count).toBe(1)
     expect(queries.marks.fetches.count).toBe(1)
+    // A pull-up's volume is priced with the weigh-in.
+    expect(queries.gym.fetches.count).toBe(1)
     expect(queries.movement.fetches.count).toBe(0)
     expect(queries.diary.fetches.count).toBe(0)
     for (const query of Object.values(queries)) query.stop()

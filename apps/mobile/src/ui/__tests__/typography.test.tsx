@@ -1,4 +1,4 @@
-import { PixelRatio, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 
 import { render, screen } from '../../test-utils'
 import { DateStrip } from '../DateStrip'
@@ -17,14 +17,6 @@ import { TextScriptProvider } from '../TextScript'
  * Native rendering scales the resolved leading with the font. These numbers
  * are the ramp's unscaled points, even when Dynamic Type is turned up.
  */
-beforeEach(() => {
-  jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1)
-})
-
-afterEach(() => {
-  jest.restoreAllMocks()
-})
-
 const leadingOf = (node: { props: { style?: unknown } }) =>
   (StyleSheet.flatten(node.props.style as never) as { lineHeight?: number } | undefined)?.lineHeight
 
@@ -130,15 +122,6 @@ it('still floors a caller-set pair for a script that needs more', async () => {
 
   // 34 x 1.36 is 46, which beats the 42 the caller asked for.
   expect(leadingOf(screen.getByText('每天 2,710'))).toBe(46)
-})
-
-it('lets the native renderer scale leading once when Dynamic Type is on', async () => {
-  jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.35)
-
-  await renderIn('cjk', <Text variant="screenTitle">8月17日 周一</Text>)
-
-  // Native iOS and Android text scale both the font and this line height.
-  expect(leadingOf(screen.getByText('8月17日 周一'))).toBe(35)
 })
 
 /**

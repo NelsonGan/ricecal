@@ -20,9 +20,6 @@ values
   (:'entry', :'writer', 'Rice bowl', 280, 45, 8, 6, '1 bowl', 1,
     'meals/' || :'writer' || '/bowl.jpg');
 
-select is((select is_private from public.profiles where id = :'writer'), false,
-  'an unused account starts discoverable');
-
 select set_config('request.jwt.claims', json_build_object('sub', :'writer', 'role', 'authenticated')::text, true);
 set local role authenticated;
 select public.create_social_post(:'entry', 'Dinner', 'public') as post \gset

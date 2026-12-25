@@ -11,8 +11,11 @@ import {
 } from 'react'
 import { AppState } from 'react-native'
 import { identifyUser, resetIdentity } from '@/lib/analytics'
+import { forgetSavedQueries } from '@/lib/query'
 import { forgetPurchaser, identifyPurchaser } from '@/lib/revenuecat'
 import { storedSession, supabase, whenStoredSession } from '@/lib/supabase'
+import { clearAccountTraces } from './account-traces'
+import { forgetGoogleAccount } from './auth'
 import { clearPendingSnaps } from './pending-snaps'
 import { clearImageCache } from './photos'
 
@@ -146,20 +149,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
        */
       const nextUserId = resolved?.user.id ?? null
       const changed = cacheOwner.current !== undefined && cacheOwner.current !== nextUserId
+      // Signed out, or replaced by another account with no sign-out between,
+      // which a password reset link for a second account does.
+      const left = event === 'SIGNED_OUT' || (changed && Boolean(cacheOwner.current))
       cacheOwner.current = nextUserId
       if (changed || event === 'SIGNED_OUT') queryClient.clear()
 
-      // The pictures are not in that cache. They are on disk, in expo-image's,
-      // filed under a key that no longer rotates — so unlike every other trace
-      // of an account they do not age out by themselves. See `clearImageCache`
-      // for why this is the leaving edge only.
-      if (event === 'SIGNED_OUT') {
+      // Persisted, unencrypted, and outlives the process — so a departed
+      // account's in-flight meals would otherwise rehydrate for whoever opens
+      // the app next. See `clearPendingSnaps`. Not on a switch: each row is
+      // only ever sent as the account that took it.
+      if (event === 'SIGNED_OUT') clearPendingSnaps()
+
+      if (left) {
+        forgetSavedQueries()
+        // The pictures are not in that cache. They are on disk, in expo-image's,
+        // filed under a key that no longer rotates — so unlike every other trace
+        // of an account they do not age out by themselves. See `clearImageCache`
+        // for why this is the leaving edge only.
         void clearImageCache()
-        // Persisted, unencrypted, and outlives the process — so a departed
-        // account's in-flight meals would otherwise rehydrate for whoever opens
-        // the app next. See `clearPendingSnaps`.
-        clearPendingSnaps()
+        void forgetGoogleAccount()
+        // Required here for the reason `signOut` imports the push module there.
+        const { dismissAccountNotifications } =
+          require('@/lib/notifications') as typeof import('@/lib/notifications')
+        void dismissAccountNotifications()
       }
+      // After the rows are gone, so their photos go too.
+      if (left || (event === 'INITIAL_SESSION' && !resolved)) clearAccountTraces()
 
       // RevenueCat has to be told who this is, or a purchase arrives at the
       // webhook under an anonymous id with no account to credit.

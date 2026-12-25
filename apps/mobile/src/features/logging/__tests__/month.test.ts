@@ -1,4 +1,4 @@
-import { MONTHS_BACK, monthEnd, monthStart, monthWeeks, stepMonth } from '../month'
+import { MONTHS_BACK, monthAt, monthEnd, monthOffset, monthStart, monthWeeks } from '../month'
 
 /**
  * The month grid on Today.
@@ -36,15 +36,19 @@ it('adds no empty week to a month that fills its own', () => {
   expect(monthWeeks('2027-02-01')).toHaveLength(4)
 })
 
-it('will not page past today', () => {
-  expect(stepMonth('2026-08-01', 1, TODAY)).toBeNull()
-  expect(stepMonth('2026-07-01', 1, TODAY)).toBe('2026-08-01')
+it('numbers the pages back from this month', () => {
+  expect(monthAt(0, TODAY)).toBe('2026-08-01')
+  expect(monthAt(-1, TODAY)).toBe('2026-07-01')
+  // Counted from the 1st, so the 31st of a long month does not skip a short one.
+  expect(monthAt(-1, '2026-03-31')).toBe('2026-02-01')
+  expect(monthOffset('2026-07-01', TODAY)).toBe(-1)
+  expect(monthOffset('2025-12-01', '2026-01-02')).toBe(-1)
 })
 
-it('will not page back further than the calendar reaches', () => {
-  const oldest = stepMonth('2025-09-01', -1, TODAY)
-  expect(oldest).toBe('2025-08-01')
-  expect(stepMonth(oldest as string, -1, TODAY)).toBeNull()
+it('has no page past today, nor further back than the calendar reaches', () => {
+  expect(monthOffset('2026-09-01', TODAY)).toBe(0)
+  expect(monthOffset('2025-08-01', TODAY)).toBe(-MONTHS_BACK)
+  expect(monthOffset('2025-07-01', TODAY)).toBe(-MONTHS_BACK)
   // Which is a year, spelled the way the constant spells it.
   expect(MONTHS_BACK).toBe(12)
 })

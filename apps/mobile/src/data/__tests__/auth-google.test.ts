@@ -1,4 +1,4 @@
-import { completeGoogleSignIn } from '../auth'
+import { completeGoogleSignIn, forgetGoogleAccount } from '../auth'
 
 /**
  * The two Google tokens travel together.
@@ -93,4 +93,12 @@ it('does not fetch or exchange tokens after the account picker is cancelled', as
 
   expect(mockGoogleSignin.getTokens).not.toHaveBeenCalled()
   expect(supabase.auth.signInWithIdToken).not.toHaveBeenCalled()
+})
+
+it('never fails a sign-out over a Google session it cannot end', async () => {
+  // Jest cannot load the SDK, which is a build without it.
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  await expect(forgetGoogleAccount()).resolves.toBeUndefined()
+  expect(warn).toHaveBeenCalled()
+  warn.mockRestore()
 })

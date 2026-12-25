@@ -498,7 +498,10 @@ deno_version = 2
 # secret_key = "env(SECRET_VALUE)"
 
 [analytics]
-enabled = true
+# Off: the local log server (Logflare and Vector) held about 1 GB of memory all
+# day and nothing here reads it. `docker logs supabase_db_ricecal` (or `_auth_`,
+# `_edge_runtime_`) shows a service's logs. Set it to true to get Studio's Logs page.
+enabled = false
 port = 54427
 # Configure one of the supported backends: `postgres`, `bigquery`.
 backend = "postgres"
@@ -539,7 +542,7 @@ entrypoint = "./functions/healthcheck/index.ts"
 # The photo-scan cascade. verify_jwt = false for the same reason as
 # healthcheck: the function inspects the Authorization header itself. Secrets
 # it reads: OPENROUTER_API_KEY (absent locally, which switches it into mock
-# mode), optional OPENROUTER_BYOK_MODEL (`off` skips Haiku), OPENROUTER_MODEL
+# mode), optional OPENROUTER_PRIMARY_MODEL (`off` skips Ember), OPENROUTER_FALLBACK_MODEL
 # (the fallback) and MOCK_AI.
 [functions.scan-meal]
 enabled = true

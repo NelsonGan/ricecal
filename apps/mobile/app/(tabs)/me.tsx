@@ -24,7 +24,9 @@ import { usePlanSummary } from '@/features/paywall'
 import { HelpSheet, MONEY2TIME_LOGO, Money2TimeSheet } from '@/features/settings'
 import { ScreenTitle, SettingRow } from '@/features/shared'
 import { track } from '@/lib/analytics'
+import { appVersionLabel } from '@/lib/app-version'
 import { datePattern } from '@/lib/dates'
+import { useOtaStatus } from '@/lib/ota-status'
 import { askForRating } from '@/lib/rating'
 import { ReplayMask } from '@/lib/replay-mask'
 import { showWeight, UNIT_KEY, unitFor } from '@/lib/units'
@@ -32,8 +34,6 @@ import { useThemeColors } from '@/theme/useTheme'
 import {
   Aside,
   Avatar,
-  Badge,
-  Button,
   Card,
   ConfirmSheet,
   Icon,
@@ -41,6 +41,7 @@ import {
   ProRing,
   Screen,
   StatTile,
+  Tappable,
   Text,
 } from '@/ui'
 
@@ -50,6 +51,9 @@ export default function MeScreen() {
   const router = useRouter()
   const colors = useThemeColors()
   const { session } = useSession()
+  // Fixed for the launch: a downloaded update runs only after a restart.
+  const [appVersion] = useState(appVersionLabel)
+  const updateReady = useOtaStatus().phase === 'ready'
 
   const { data: profile } = useProfile()
   const memberSince = profile?.created_at ?? session?.user.created_at
@@ -207,13 +211,32 @@ export default function MeScreen() {
             value={targets ? targets.kcal.toLocaleString() : '—'}
           />
         </View>
-        <ListRow
-          title={t('profile:account.title')}
-          leading={<Icon set="ui" name="edit" size={22} tintColor={colors.muted} />}
-          onPress={() => router.push('/settings/account')}
-          divider={false}
-          className="border-t-2 border-track pb-0"
-        />
+        {/* The account line closes the card, as in Money2Time: the profile on
+          the left, and a quiet Sign out beside it, easy to find without
+          reading as the page's main action. The sheet still asks first. */}
+        <View className="min-h-sm flex-row items-center gap-md border-t-2 border-track pt-3.5">
+          <Tappable
+            onPress={() => router.push('/settings/account')}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile:account.title')}
+            className="min-h-sm flex-1 flex-row items-center gap-md active:opacity-70"
+          >
+            <Icon set="ui" name="edit" size={22} tintColor={colors.muted} />
+            <Text variant="bodyStrong" numberOfLines={1} className="shrink">
+              {t('profile:account.title')}
+            </Text>
+          </Tappable>
+          <Tappable
+            onPress={() => setConfirmSignOut(true)}
+            accessibilityRole="button"
+            hitSlop={10}
+            className="min-h-sm justify-center active:opacity-70"
+          >
+            <Text variant="label" className="text-muted">
+              {t('profile:home.signOut')}
+            </Text>
+          </Tappable>
+        </View>
       </Card>
 
       {/* One group with the offers under it, at the gap between the two offer
@@ -240,7 +263,9 @@ export default function MeScreen() {
 
         {/* Free accounts only (see `showFreeOffers`). Share & Earn is the way to
             Pro without paying, beside the Pro row that sells it; the Money2Time
-            card is the ad Money2Time runs for RiceCal in return. */}
+            card points to our own other app, which shows a RiceCal card in
+            return. It carries no "Ad" badge: nobody pays to appear there, and
+            the App Store age rating answers No to Advertising. */}
         {showFreeOffers ? (
           <View className="flex-row gap-2.5">
             <Card
@@ -266,18 +291,13 @@ export default function MeScreen() {
                 setMoney2TimeOpen(true)
               }}
             >
-              <View className="flex-row items-start justify-between gap-1">
-                <Image
-                  source={MONEY2TIME_LOGO}
-                  style={{ width: 36, height: 36, borderRadius: 10 }}
-                  contentFit="cover"
-                  transition={0}
-                  accessible={false}
-                />
-                <Badge tone="neutral" size="sm">
-                  {t('profile:money2time.ad')}
-                </Badge>
-              </View>
+              <Image
+                source={MONEY2TIME_LOGO}
+                style={{ width: 36, height: 36, borderRadius: 10 }}
+                contentFit="cover"
+                transition={0}
+                accessible={false}
+              />
               <Text variant="label" numberOfLines={2}>
                 {t('profile:money2time.name')}
               </Text>
@@ -415,23 +435,31 @@ export default function MeScreen() {
           />
         </Card>
 
-        {/* Small and centred rather than a full-width control at the foot of the
-          screen. Signing out is the least likely thing anyone came here to do,
-          and at button size it read as the page's main action.
-
-          `self-center` on the BUTTON rather than `items-center` on the row:
-          `Button` sets `self-start` on its own container, and align-self beats
-          a parent's align-items — so this sat against the left gutter for as
-          long as the sentence above claimed it was centred. */}
         <View>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-center"
-            onPress={() => setConfirmSignOut(true)}
-          >
-            {t('profile:home.signOut')}
-          </Button>
+          {appVersion ? (
+            <Tappable
+              onPress={() => router.push('/settings/version')}
+              accessibilityRole="button"
+              accessibilityHint={t('profile:home.versionHint')}
+              // The pill stays slim; the touch area reaches 44 points.
+              hitSlop={{ top: 6, bottom: 6 }}
+              className="mt-2 flex-row items-center self-center gap-2 rounded-full border border-line bg-surface px-4 py-2 active:opacity-70"
+            >
+              <Icon set="ui" name="tag" size={16} tintColor={colors.pandanInk} />
+              <Text variant="caption" className="shrink text-center">
+                {t('profile:home.version', { version: appVersion })}
+              </Text>
+              {/* A staged update waits for a restart: the dot says the Version
+                  page has something to show. */}
+              {updateReady ? (
+                <View
+                  className="h-2 w-2 rounded-full bg-pandan"
+                  accessibilityLabel={t('profile:versionPage.status.ready')}
+                />
+              ) : null}
+              <Icon set="ui" name="chevron-right" size={14} tintColor={colors.muted} />
+            </Tappable>
+          ) : null}
         </View>
       </Aside>
 

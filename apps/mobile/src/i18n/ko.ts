@@ -1152,6 +1152,23 @@ export const ko = {
       help: '고객 지원',
       rate: 'RiceCal 평가하기',
       signOut: '로그아웃',
+      version: '버전 {{version}}',
+      versionHint: '버전 정보와 업데이트 상태를 보여줍니다',
+    },
+    versionPage: {
+      title: '버전',
+      status: {
+        unavailable: '이 빌드에서는 업데이트가 꺼져 있어요',
+        idle: '아직 확인하지 않음',
+        checking: '업데이트 확인 중',
+        upToDate: '최신 상태',
+        downloading: '업데이트 다운로드 중',
+        ready: '업데이트 준비됨',
+        failed: '업데이트 실패',
+      },
+      restart: '다시 시작',
+      checkNow: '지금 확인',
+      tryAgain: '다시 시도',
     },
 
     account: {
@@ -1212,7 +1229,6 @@ export const ko = {
 
     money2time: {
       name: 'Money2Time',
-      ad: '광고',
       card: '지출 기록하기',
       title: '앱을 하나 더 만들었어요',
       body: '이름은 Money2Time이에요. 지출을 기록하고 구매할 때마다 몇 시간의 노동인지 보여 줘요. 한번 써 보세요.',

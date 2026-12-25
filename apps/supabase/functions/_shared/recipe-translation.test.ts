@@ -7,6 +7,7 @@ import { assertEquals } from 'jsr:@std/assert@1'
 import {
   shapeTranslation,
   type TranslationSource,
+  translateRecipe,
   translateUserMessage,
   translationLanguage,
   translationSource,
@@ -106,4 +107,49 @@ Deno.test('every line comes back on one line, without the number it was shown wi
 Deno.test('an answer with nothing usable is no translation', () => {
   assertEquals(shapeTranslation({}, SOURCE), null)
   assertEquals(shapeTranslation('炒粿条', SOURCE), null)
+})
+
+Deno.test('an incomplete Ember translation goes to Haiku within the same import', async () => {
+  const saved = {
+    fetch: globalThis.fetch,
+    key: Deno.env.get('OPENROUTER_API_KEY'),
+    mock: Deno.env.get('MOCK_AI'),
+  }
+  const calls: string[] = []
+  const observed: Array<[number, boolean | undefined]> = []
+  try {
+    Deno.env.set('OPENROUTER_API_KEY', 'test')
+    Deno.env.delete('MOCK_AI')
+    globalThis.fetch = (_url, init) => {
+      calls.push(JSON.parse(String(init?.body)).model)
+      const content = JSON.stringify({
+        name: '炒粿条',
+        steps: ['热油。', '炒粿条两分钟。'],
+        ingredients: calls.length === 1 ? ['粿条'] : ['粿条', '鸡蛋'],
+      })
+      return Promise.resolve(Response.json({ choices: [{ message: { content } }] }))
+    }
+    const translated = await translateRecipe(
+      SOURCE,
+      'zh-Hans',
+      {
+        record() {},
+        spent: () => calls.length,
+        observe: (g) => void observed.push([g.attempt ?? 0, g.isBackupModel]),
+      },
+      Date.now() + 60_000,
+    )
+    assertEquals(translated?.ingredients, { 'Flat rice noodle': '粿条', Egg: '鸡蛋' })
+    assertEquals(calls, ['meta/muse-ember-1.1', 'anthropic/claude-haiku-5.5'])
+    assertEquals(observed, [
+      [0, false],
+      [1, true],
+    ])
+  } finally {
+    globalThis.fetch = saved.fetch
+    if (saved.key === undefined) Deno.env.delete('OPENROUTER_API_KEY')
+    else Deno.env.set('OPENROUTER_API_KEY', saved.key)
+    if (saved.mock === undefined) Deno.env.delete('MOCK_AI')
+    else Deno.env.set('MOCK_AI', saved.mock)
+  }
 })

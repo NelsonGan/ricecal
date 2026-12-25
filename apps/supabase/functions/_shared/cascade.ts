@@ -638,8 +638,9 @@ async function resolveByComponents(
     })
   })
   for (const [index, component] of item.components.entries()) {
+    // Empty for a name with no Latin letters ("豆浆"). There is no row to find,
+    // but it is still food the person had: the model's figures below price it.
     const q = usable(component.name)
-    if (!q) continue
 
     const found = await searches[index]
     const rows = found ?? []
@@ -913,6 +914,37 @@ async function resolveByCount(
 const SAME_PORTION_LOW = 0.7
 const SAME_PORTION_HIGH = 1.4
 
+/**
+ * The tier 4 estimate, asked for while the verifier is still choosing.
+ *
+ * The verifier turns down every row for about one dish in three, and the
+ * estimate used to start only then, so those scans waited on two model calls in
+ * a row. It reads the item and nothing the verifier says, so asking early
+ * changes when the answer comes and never what it is. An unused one costs about
+ * a hundredth of a cent.
+ */
+type EarlyEstimate = { answer?: Promise<Nutrition> }
+
+function startEstimate(
+  item: VisionItem,
+  mock: MockSteer | undefined,
+  meter: Meter,
+): Promise<Nutrition> {
+  const answer = estimateNutrition(item, mock, meter)
+  // Nobody awaits it once a row is chosen. This keeps the worker alive until
+  // the call is reported to PostHog, and a failure nobody asked about quiet;
+  // `resolveByEstimate` still sees the failure when it does ask.
+  const settled = { error: null }
+  writeBehind(
+    'cascade',
+    answer.then(
+      () => settled,
+      () => settled,
+    ),
+  )
+  return answer
+}
+
 /** Tiers 1 and 3: the dish-level catalogue match. */
 async function resolveByDish(
   db: SupabaseClient,
@@ -920,6 +952,7 @@ async function resolveByDish(
   item: VisionItem,
   mock: MockSteer | undefined,
   meter: Meter,
+  early: EarlyEstimate,
   trace?: string[],
 ): Promise<Resolved | null> {
   const llmMid = (item.kcal_low + item.kcal_high) / 2
@@ -946,6 +979,7 @@ async function resolveByDish(
   // tier has no answer, so fall through rather than settle for a near miss.
   let chosen: SearchRow | null = null
   if (candidates.length) {
+    early.answer = startEstimate(item, mock, meter)
     // A verifier that failed is "no match", and the tier below takes over.
     const idx = await pickCandidate(item, candidates, mock, meter).catch(() => null)
     chosen = idx === null ? null : (candidates[idx] ?? null)
@@ -1185,11 +1219,15 @@ export function productFromLabel(
   }
 }
 
-/** Tier 4: validated model nutrition, kept as the entry's own numbers. */
+/**
+ * Tier 4: validated model nutrition, kept as the entry's own numbers. `early`
+ * is the first attempt, when the dish tier already sent it.
+ */
 async function resolveByEstimate(
   item: VisionItem,
   mock: MockSteer | undefined,
   meter: Meter,
+  early?: Promise<Nutrition>,
 ): Promise<Resolved | null> {
   const atwaterOk = (n: Nutrition): boolean => {
     if (n.kcal <= 0) return false
@@ -1212,7 +1250,7 @@ async function resolveByEstimate(
   // model not knowing this dish. Failing both ends the cascade.
   let nutrition: Nutrition | null = null
   for (let attempt = 0; attempt < 2 && !nutrition; attempt++) {
-    const candidate = await estimateNutrition(item, mock, meter)
+    const candidate = await (attempt === 0 && early ? early : estimateNutrition(item, mock, meter))
     if (atwaterOk(candidate) && inBand(candidate)) nutrition = candidate
   }
   if (!nutrition) return null
@@ -1277,15 +1315,16 @@ export async function resolveItem(
       return null
     })
   }
+  const early: EarlyEstimate = {}
   resolved =
     resolved ??
-    (await resolveByDish(db, scanId, item, mock, meter, trace).catch((error) => {
+    (await resolveByDish(db, scanId, item, mock, meter, early, trace).catch((error) => {
       note('dish stage threw', error)
       return null
     }))
   resolved =
     resolved ??
-    (await resolveByEstimate(item, mock, meter).catch((error) => {
+    (await resolveByEstimate(item, mock, meter, early.answer).catch((error) => {
       note('estimate stage threw', error)
       return null
     }))
