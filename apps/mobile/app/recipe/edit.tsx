@@ -126,11 +126,24 @@ export default function RecipeFormScreen() {
   const existing = recipeQuery.data
   const existingIngredients = ingredientsQuery.data
   const { data: settings } = useSettings()
+  /** The recipe the form has been filled from. It is filled once, and then the cook's. */
+  const [filledFor, setFilledFor] = useState<string | null>(null)
+  const filled = !recipeId || filledFor === recipeId
   /**
-   * An edit whose recipe is not all here, loading or failed. Save rewrites the
-   * whole ingredient list, so a form drawn without it would wipe the real one.
+   * What the form still waits for. An old copy is not enough, even one whose
+   * refetch failed: Save rewrites the whole recipe, so a form filled from it would
+   * put the old ingredients back. That is one phone's problem too, when Edit is
+   * tapped again before the page behind has refetched.
    */
-  const missing = recipeId ? [recipeQuery, ingredientsQuery].filter((query) => !query.data) : []
+  const waiting = filled
+    ? []
+    : [recipeQuery, ingredientsQuery].filter(
+        (query) =>
+          query.data === undefined ||
+          query.isStale ||
+          query.isError ||
+          query.fetchStatus !== 'idle',
+      )
 
   const save = useSaveRecipe()
   const read = useReadRecipe()
@@ -235,23 +248,24 @@ export default function RecipeFormScreen() {
     return from
   }
 
-  /**
-   * Fill the form from the recipe being edited, and again when a newer answer
-   * arrives, until the first change. The first answer is often the saved copy
-   * from before another phone's edit, and it still has to open the form at once
-   * and offline. After a change the form is the cook's, and `commit` brings a
-   * newer save into it instead.
-   */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new answer is the only reason to refill
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fills once, when the wait is over
   useEffect(() => {
-    if (!recipeId || !existing || !existingIngredients) return
-    if (base.current?.recipeId === recipeId && dirty) return
+    if (filled || waiting.length > 0 || !existing || !existingIngredients) return
     const from = startFrom(existing, existingIngredients)
     show(from.fields, from.items)
     // Whatever is on the row IS their answer, default or not, so a read on this
     // form may not overwrite it.
     pictureChosen.current = true
-  }, [recipeId, existing, existingIngredients])
+    setFilledFor(recipeId)
+  }, [recipeId, filled, waiting.length, existing, existingIngredients])
+
+  // One answer can go stale while the other is still on its way, and nothing else
+  // would ask for it again.
+  const idle = waiting.filter((query) => query.fetchStatus === 'idle' && !query.isError)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asks when one falls idle, not every render
+  useEffect(() => {
+    for (const query of idle) void query.refetch()
+  }, [idle.length])
 
   const totals = potTotals(items, servings)
   const ready = name.trim().length > 0
@@ -574,7 +588,7 @@ export default function RecipeFormScreen() {
         />
       }
       footer={
-        !reading && missing.length === 0 ? (
+        !reading && filled ? (
           <View className="gap-2">
             {/* The preview. Reads the staged values, so it cannot disagree
                 with what Save is about to write. */}
@@ -604,13 +618,13 @@ export default function RecipeFormScreen() {
           arrive around it. For these few seconds there is no answer to edit. */}
       {reading ? (
         <ReadingRecipe source={reading} />
-      ) : existing === null ? (
+      ) : !filled && existing === null && !waiting.includes(recipeQuery) ? (
         <EmptyState
           title={t('recipes:detail.goneTitle')}
           description={t('recipes:detail.goneBody')}
           icon={{ set: 'ui', name: 'search' }}
         />
-      ) : missing.some((query) => query.isError) ? (
+      ) : waiting.some((query) => query.isError && query.fetchStatus === 'idle') ? (
         <EmptyState
           title={t('common:offline.unreachableTitle')}
           description={t('common:offline.unreachableBody')}
@@ -618,16 +632,16 @@ export default function RecipeFormScreen() {
             <Button
               variant="secondary"
               onPress={() => {
-                for (const query of missing) void query.refetch()
+                for (const query of waiting) void query.refetch()
               }}
             >
               {t('common:action.retry')}
             </Button>
           }
         />
-      ) : missing.some((query) => query.fetchStatus === 'paused') ? (
+      ) : waiting.some((query) => query.fetchStatus === 'paused') ? (
         <EmptyState title={t('common:offline.title')} description={t('common:offline.body')} />
-      ) : missing.length > 0 ? (
+      ) : !filled ? (
         <View className="gap-4">
           <Skeleton className="h-[130px] w-full" />
           <Skeleton className="h-[52px] w-full" />

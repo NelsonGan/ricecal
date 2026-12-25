@@ -24,6 +24,7 @@ type MockQuery = {
   data?: unknown
   isPending?: boolean
   isError?: boolean
+  isStale?: boolean
   fetchStatus?: string
   refetch?: () => void
 }
@@ -502,17 +503,60 @@ describe('editing a recipe that did not load', () => {
     expect(screen.queryByText('Save recipe')).toBeNull()
   })
 
-  it('opens on the stored recipe when a refetch fails over a loaded one', async () => {
-    mockRecipe.current = loaded(recipe)
-    mockIngredients.current = { ...loaded([{ name: 'Chicken thigh' }]), isError: true }
-    await render(<RecipeFormScreen />)
+  /** An old copy is on the phone. Save would put it back over a newer one. */
+  describe('with an older copy on the phone', () => {
+    const old = [{ id: 'i1', name: 'Chicken thigh' }]
+    const fresh = [
+      { id: 'i2', name: 'Chicken thigh' },
+      { id: 'i3', name: 'Lime' },
+    ]
+    const copy = (over: object) => ({ ...loaded(old), isStale: true, refetch: jest.fn(), ...over })
+    const formIsShut = () => {
+      expect(screen.queryByPlaceholderText('What do you call it?')).toBeNull()
+      expect(screen.queryByText('Save recipe')).toBeNull()
+    }
 
-    expect(await screen.findByDisplayValue('Kari ayam')).toBeOnTheScreen()
-    expect(screen.getByText('Chicken thigh')).toBeOnTheScreen()
+    beforeEach(() => {
+      mockRecipe.current = loaded(recipe)
+    })
+
+    it('waits for the refetch, then opens on its answer', async () => {
+      mockIngredients.current = copy({ fetchStatus: 'fetching' })
+      const view = await render(<RecipeFormScreen />)
+      formIsShut()
+
+      mockIngredients.current = loaded(fresh)
+      await view.rerender(<RecipeFormScreen />)
+      expect(await screen.findByText('Lime')).toBeOnTheScreen()
+      expect(screen.getByDisplayValue('Kari ayam')).toBeOnTheScreen()
+    })
+
+    it('offers a retry when the refetch failed', async () => {
+      const refetch = jest.fn()
+      mockIngredients.current = copy({ isError: true, refetch })
+      await render(<RecipeFormScreen />)
+      formIsShut()
+      await fireEvent.press(screen.getByText('Try again'))
+      expect(refetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('says so when there is no connection to refetch over', async () => {
+      mockIngredients.current = copy({ fetchStatus: 'paused' })
+      await render(<RecipeFormScreen />)
+      formIsShut()
+      expect(screen.getByText('Waiting for a connection')).toBeOnTheScreen()
+    })
+
+    it('asks again itself when a copy went stale with nothing on its way', async () => {
+      const refetch = jest.fn()
+      mockIngredients.current = copy({ refetch })
+      await render(<RecipeFormScreen />)
+      formIsShut()
+      expect(refetch).toHaveBeenCalledTimes(1)
+    })
   })
 })
 
-/** The form is often filled from the copy saved on the phone, which can be old. */
 describe('a recipe another phone has changed', () => {
   const chicken = { id: 'i1', name: 'Chicken', amount: 600, unit: 'g', perUnit: {} }
   const lime = { id: 'i9', name: 'Lime', amount: 20, unit: 'g', perUnit: {} }
@@ -536,26 +580,21 @@ describe('a recipe another phone has changed', () => {
     mockSave.mockResolvedValue({ id: 'r1' })
   })
 
-  it('follows a fresh answer that arrives before anything was changed', async () => {
-    const view = await render(<RecipeFormScreen />)
-    expect(screen.queryByText('Lime')).toBeNull()
-
-    mockIngredients.current = answers(newer)
-    await view.rerender(<RecipeFormScreen />)
-    expect(await screen.findByText('Lime')).toBeOnTheScreen()
-
-    await fireEvent.press(screen.getByText('Save recipe'))
-    await waitFor(() => expect(names()).toEqual(['Chicken', 'Lime']))
-    expect(mockSave.mock.calls[0][0].knownIngredients).toEqual(['i8', 'i9'])
-  })
-
-  it('keeps what was typed when the fresh answer arrives later', async () => {
+  it('never refills an open form, whatever a later refetch brings', async () => {
     const view = await render(<RecipeFormScreen />)
     await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
-    mockIngredients.current = answers(newer)
-    await view.rerender(<RecipeFormScreen />)
 
-    expect(screen.getByDisplayValue('Kari ikan')).toBeOnTheScreen()
+    for (const later of [
+      { ...loaded(older), isStale: true, fetchStatus: 'fetching' },
+      { ...loaded(older), isStale: true, isError: true },
+      loaded(newer),
+    ]) {
+      mockIngredients.current = later
+      await view.rerender(<RecipeFormScreen />)
+      expect(screen.getByDisplayValue('Kari ikan')).toBeOnTheScreen()
+      expect(screen.queryByText('Lime')).toBeNull()
+      expect(screen.getByText('Save recipe')).toBeOnTheScreen()
+    }
   })
 
   it('adds the other change to the form and waits, then saves both', async () => {

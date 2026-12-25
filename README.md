@@ -3357,8 +3357,9 @@ tables themselves. Every save gives the ingredient rows new ids, so the ids the
 form started from say whether another phone saved since. If one did, the function
 refuses with `recipe_changed`, and the form brings that save in under whatever was
 changed here (`features/recipes/merge.ts`), says so and waits for another Save.
-Until the first change the form simply follows a newer answer, so it still opens
-at once, and offline, from the copy on the phone. A server without the function
+The form is filled once, from an answer fetched in the last thirty seconds: an
+older copy waits for its refetch, and shows the error or offline state when that
+fails. A server without the function
 answers `PGRST202` and the app saves in separate requests as it used to
 (`saveInSteps`). A photo the form drops is deleted only when no stored recipe has
 it, because a save that reported a failure may still have landed.
