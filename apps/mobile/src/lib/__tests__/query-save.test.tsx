@@ -126,3 +126,27 @@ it('saves again after a save that threw', async () => {
   await aSecond()
   expect(onDisk()).toEqual(['day/user/1'])
 })
+
+it('writes nothing while it restores, nor for what it restored', async () => {
+  await launch()
+  queryClient.setQueryData(['day', 'user', 1], {})
+  await aSecond()
+  await screen.unmount()
+  queryClient.clear()
+
+  const save = jest.spyOn(persister, 'persistClient')
+  await launch()
+  expect(queryClient.getQueryData(['day', 'user', 1])).toEqual({})
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('saves for a change to a mutation, judging every age in that one save', async () => {
+  jest.setSystemTime(Date.now() + 60 * DAY)
+  // In the cache before anything listened, and the old one is judged first.
+  queryClient.setQueryData(['day', 'user', 'old'], {}, { updatedAt: Date.now() - 9 * DAY })
+  queryClient.setQueryData(['day', 'user', 'new'], {})
+  await launch()
+  queryClient.getMutationCache().build(queryClient, { mutationKey: ['log'] })
+  await aSecond()
+  expect(onDisk()).toEqual(['day/user/new'])
+})
