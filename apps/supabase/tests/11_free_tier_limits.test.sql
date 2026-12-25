@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(24);
 
 \set free '44444444-4444-4444-4444-444444444444'
 \set pro  '55555555-5555-5555-5555-555555555555'
@@ -345,6 +345,45 @@ select is(
     where photo_path like '%paid-era.jpg'),
   0,
   'a plate logged while they were paying is never swept, grace period or not'
+);
+
+-- Every other shape a subscription row takes, one account each with one plate
+-- past the free window, so a rewrite of the sweep cannot move a boundary
+-- unseen. Named by what should happen to the plate.
+create temporary table sweep_cases (n integer, status text, period_end timestamptz, plate text);
+insert into sweep_cases values
+  (1, 'expired', null, 'swept: no end date and not entitled'),
+  (2, 'trial', null, 'kept: a trial with no end date'),
+  (3, 'active', null, 'kept: lifetime'),
+  (4, 'billing_retry', now() + interval '3 days', 'kept: billing retry, period not over'),
+  (5, 'active', now() - interval '1 hour', 'kept: ended today, status not corrected'),
+  (6, 'expired', now() - make_interval(days => public.lapsed_photo_grace_days()),
+   'kept: the last moment of the grace period'),
+  (7, 'expired', now() - make_interval(days => public.lapsed_photo_grace_days(), secs => 1),
+   'swept: a second past the grace period'),
+  (8, 'active', now() - make_interval(days => public.lapsed_photo_grace_days() + 5),
+   'swept: long over, status never corrected');
+
+insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+select ('99999999-9999-9999-9999-99999999990' || n)::uuid, '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'sweep-' || n || '@example.test', '{}'::jsonb, '{}'::jsonb, now(), now()
+from sweep_cases;
+insert into public.subscriptions (user_id, status, plan, current_period_end)
+select ('99999999-9999-9999-9999-99999999990' || n)::uuid, status::public.subscription_status, 'yearly', period_end
+from sweep_cases;
+insert into public.food_logs
+  (user_id, item_name, base_kcal, base_carbs_g, base_protein_g, base_fat_g,
+   serving_label, serving_factor, photo_path, source, logged_at)
+select ('99999999-9999-9999-9999-99999999990' || n)::uuid, plate, 500, 60, 20, 18, '1 plate', 1,
+  'meals/99999999-9999-9999-9999-99999999990' || n || '/plate.jpg', 'camera',
+  now() - make_interval(days => public.free_photo_retention_days() + 1)
+from sweep_cases;
+
+select is(
+  (select array_agg(item_name order by item_name) from public.expired_meal_photos()
+    where photo_path like 'meals/99999999%'),
+  (select array_agg(plate order by plate) from sweep_cases where plate like 'swept:%'),
+  'each kind of subscription is held or swept on the right side of its boundary'
 );
 
 select * from finish();
