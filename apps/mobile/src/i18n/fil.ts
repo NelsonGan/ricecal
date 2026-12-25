@@ -1852,6 +1852,7 @@ export const fil = {
       saved: 'Na-save ang recipe',
       nameRequired: 'Pangalanan mo muna ito',
       saveFailed: 'Hindi ma-save iyon. Subukan ulit.',
+      changedElsewhere: 'Binago sa ibang phone. Tingnan muna, saka i-save.',
       limitReached: 'Nagtatago ang libreng account ng {{count}} recipe. Walang limitasyon ang Pro.',
       discardTitle: 'Umalis nang hindi nagse-save?',
       discardBody: 'Mawawala ang mga pagbabagong ginawa mo dito.',

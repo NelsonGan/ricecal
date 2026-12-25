@@ -4446,6 +4446,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_recipe: {
+        Args: {
+          p_ingredients: Json
+          p_known_ingredients?: string[]
+          p_recipe: Json
+          p_recipe_id: string
+          p_source_url?: string
+        }
+        Returns: {
+          id: string
+          replaced_photo_path: string
+        }[]
+      }
       save_recipe_copy: { Args: { p_recipe_id: string }; Returns: string }
       save_shared_recipe_copy: {
         Args: { p_share_slug: string }

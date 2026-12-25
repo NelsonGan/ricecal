@@ -1,7 +1,7 @@
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import '@/i18n'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { fireEvent, render, screen, userEvent } from '@/test-utils'
 import { type EditableRecipeIngredient, RecipeIngredientEditor } from '../RecipeIngredientEditor'
 
@@ -233,4 +233,51 @@ it('keeps the unit pill where another unit still fits', async () => {
   )
   await user.press(screen.getByRole('button', { name: 'Unit for Chicken thighs, g' }))
   expect(screen.getByRole('radio', { name: '1 kg, 1,700 kcal' })).toBeOnTheScreen()
+})
+
+/** Save reads the row, so a number without the tick has to be on it already. */
+describe('an amount still being typed', () => {
+  function Form({ onAmount }: { onAmount: (amount: number) => void }) {
+    const [row, setRow] = useState(RICE)
+    return (
+      <RecipeIngredientEditor
+        ingredients={[row]}
+        onAmountChange={(_key, amount) => {
+          onAmount(amount)
+          setRow((current) => ({ ...current, amount }))
+        }}
+        onAdd={jest.fn()}
+        onRemove={jest.fn()}
+        onReplace={jest.fn()}
+      />
+    )
+  }
+  const start = async () => {
+    const onAmount = jest.fn()
+    await render(<Form onAmount={onAmount} />)
+    await fireEvent(screen.getByLabelText(/^Change how much Rice/), 'focus')
+    const type = (text: string) =>
+      fireEvent.changeText(screen.getByLabelText(/^Change how much Rice/), text)
+    return { onAmount, type }
+  }
+
+  it("is the row's amount before the tick", async () => {
+    const { onAmount, type } = await start()
+    await type('7')
+    await type('70')
+    await type('700')
+    expect(onAmount).toHaveBeenLastCalledWith(700)
+    expect(screen.getByLabelText(/^Change how much Rice/)).toHaveDisplayValue('700')
+  })
+
+  it('puts the old amount back when what is left is not one', async () => {
+    const { onAmount, type } = await start()
+    await type('7')
+    await type('')
+    expect(onAmount).toHaveBeenLastCalledWith(200)
+    await type('0.')
+    expect(onAmount).toHaveBeenLastCalledWith(200)
+    await type('0.5')
+    expect(onAmount).toHaveBeenLastCalledWith(0.5)
+  })
 })

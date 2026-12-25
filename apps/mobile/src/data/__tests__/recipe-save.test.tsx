@@ -5,7 +5,9 @@ import {
   ingredientName,
   isStorableAmount,
   isStorablePerUnit,
+  RecipeChangedError,
   type RecipeInput,
+  removeUnsavedRecipePhoto,
   storedAmount,
   useSaveRecipe,
 } from '../recipes'
@@ -21,25 +23,43 @@ jest.mock('@/lib/supabase', () => {
     // A real promise with the builder's methods on it, so `await` lands on the
     // answer however many of them the caller chains.
     const chain = Promise.resolve(mockAnswers[`${verb} ${table}`] ?? { data: null, error: null })
-    return Object.assign(chain, { select: () => chain, eq: () => chain, single: () => chain })
+    return Object.assign(chain, {
+      select: () => chain,
+      eq: () => chain,
+      limit: () => chain,
+      single: () => chain,
+    })
   }
   return {
     supabase: {
+      rpc: (name: string, args: unknown) => {
+        mockRows[name] = args
+        return builder(name, 'rpc')
+      },
       from: (table: string) => ({
+        select: () => builder(table, 'select'),
         insert: (rows: unknown) => {
           mockRows[table] = rows
           return builder(table, 'insert')
         },
         update: () => builder(table, 'update'),
         delete: () => builder(table, 'delete'),
+        upsert: () => builder(table, 'upsert'),
       }),
     },
   }
 })
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
+const mockRemovePhoto = jest.fn((_path: string) => Promise.resolve())
+jest.mock('../photos', () => ({ removeMealPhoto: (path: string) => mockRemovePhoto(path) }))
 jest.mock('../session', () => ({ useUserId: () => 'cook' }))
 jest.mock('@/lib/analytics', () => ({ track: jest.fn() }))
 
+/** PostgREST's answer from a server the migration has not reached. */
+const noFunction = {
+  data: null,
+  error: { message: 'Could not find the function', code: 'PGRST202' },
+}
 const refused = { data: null, error: { message: 'violates check constraint', code: '23514' } }
 
 const recipe = (id?: string): RecipeInput => ({
@@ -66,12 +86,104 @@ function setup() {
   return { client, wrapper }
 }
 
+async function save(input: RecipeInput) {
+  const { client, wrapper } = setup()
+  const { result, unmount } = await renderHook(useSaveRecipe, { wrapper })
+  let outcome: unknown
+  await act(async () => {
+    outcome = await result.current.mutateAsync(input).catch((error: unknown) => error)
+  })
+  await unmount()
+  client.clear()
+  return outcome
+}
+
 beforeEach(() => {
   mockCalls.length = 0
+  mockRemovePhoto.mockClear()
   for (const key of Object.keys(mockAnswers)) delete mockAnswers[key]
   for (const key of Object.keys(mockRows)) delete mockRows[key]
+  mockAnswers['rpc save_recipe'] = noFunction
   mockAnswers['insert recipes'] = { data: { id: 'new-recipe', is_public: false }, error: null }
   mockAnswers['update recipes'] = { data: { id: 'old-recipe', is_public: false }, error: null }
+  mockAnswers['select recipes'] = { data: { photo_path: null }, error: null }
+  mockAnswers['select recipe_ingredients'] = { data: [{ id: 'b' }, { id: 'a' }], error: null }
+})
+
+describe('with save_recipe on the server', () => {
+  const saved = (photo: string | null = null) => ({
+    data: { id: 'old-recipe', replaced_photo_path: photo },
+    error: null,
+  })
+
+  it('sends the recipe, its ingredients and the list it started from as one request', async () => {
+    mockAnswers['rpc save_recipe'] = saved()
+    const input = { ...recipe('old-recipe'), knownIngredients: ['a', 'b'], sourceUrl: ' ' }
+    expect(await save(input)).toEqual({ id: 'old-recipe' })
+    expect(mockCalls).toEqual(['rpc save_recipe'])
+    expect(mockRows.save_recipe).toMatchObject({
+      p_recipe_id: 'old-recipe',
+      p_recipe: { name: 'Kari ayam', servings: 4, photo_path: null },
+      p_ingredients: [{ name: 'Chicken', amount: 1000, position: 0 }],
+      p_known_ingredients: ['a', 'b'],
+    })
+  })
+
+  it('never falls back to separate requests when the save itself was refused', async () => {
+    mockAnswers['rpc save_recipe'] = refused
+    expect(await save(recipe('old-recipe'))).toBe(refused.error)
+    expect(mockCalls).toEqual(['rpc save_recipe'])
+  })
+
+  it('says when somebody saved it since', async () => {
+    mockAnswers['rpc save_recipe'] = {
+      data: null,
+      error: { message: 'recipe_changed', code: 'P0001' },
+    }
+    expect(await save(recipe('old-recipe'))).toBeInstanceOf(RecipeChangedError)
+  })
+
+  it('deletes the photo the server took off, and only that one', async () => {
+    mockAnswers['rpc save_recipe'] = saved('meals/cook/old.jpg')
+    await save({ ...recipe('old-recipe'), photoPath: 'meals/cook/new.jpg' })
+    expect(mockRemovePhoto.mock.calls).toEqual([['meals/cook/old.jpg']])
+  })
+})
+
+describe('before the migration has reached the server', () => {
+  it('refuses to overwrite a newer list, and writes nothing', async () => {
+    const input = { ...recipe('old-recipe'), knownIngredients: ['a'] }
+    expect(await save(input)).toBeInstanceOf(RecipeChangedError)
+    expect(mockCalls).toEqual(['rpc save_recipe', 'select recipe_ingredients'])
+  })
+
+  it('saves over the list the edit started from', async () => {
+    mockAnswers['select recipes'] = { data: { photo_path: 'meals/cook/old.jpg' }, error: null }
+    const input = { ...recipe('old-recipe'), knownIngredients: ['a', 'b'] }
+    expect(await save(input)).toEqual({ id: 'old-recipe' })
+    expect(mockCalls).toEqual([
+      'rpc save_recipe',
+      'select recipe_ingredients',
+      'select recipes',
+      'update recipes',
+      'delete recipe_ingredients',
+      'insert recipe_ingredients',
+      'upsert recipe_private',
+    ])
+    expect(mockRemovePhoto.mock.calls).toEqual([['meals/cook/old.jpg']])
+  })
+})
+
+describe('a photo the form no longer wants', () => {
+  it.each([
+    ['deletes one no recipe has', { data: [], error: null }, 1],
+    ['keeps one a save put on a recipe', { data: [{ id: 'old-recipe' }], error: null }, 0],
+    ['keeps it when that cannot be asked', { data: null, error: { message: 'offline' } }, 0],
+  ])('%s', async (_case, answer, removed) => {
+    mockAnswers['select recipes'] = answer
+    await removeUnsavedRecipePhoto('meals/cook/new.jpg')
+    expect(mockRemovePhoto).toHaveBeenCalledTimes(removed)
+  })
 })
 
 it('takes a new recipe back out when its ingredients are refused', async () => {
@@ -81,7 +193,12 @@ it('takes a new recipe back out when its ingredients are refused', async () => {
   await act(async () => {
     await expect(result.current.mutateAsync(recipe())).rejects.toBeTruthy()
   })
-  expect(mockCalls).toEqual(['insert recipes', 'insert recipe_ingredients', 'delete recipes'])
+  expect(mockCalls).toEqual([
+    'rpc save_recipe',
+    'insert recipes',
+    'insert recipe_ingredients',
+    'delete recipes',
+  ])
   await unmount()
   client.clear()
 })
@@ -94,6 +211,8 @@ it('leaves an existing recipe in place when its ingredients are refused', async 
     await expect(result.current.mutateAsync(recipe('old-recipe'))).rejects.toBeTruthy()
   })
   expect(mockCalls).toEqual([
+    'rpc save_recipe',
+    'select recipes',
     'update recipes',
     'delete recipe_ingredients',
     'insert recipe_ingredients',
@@ -108,7 +227,7 @@ it('keeps a new recipe whose ingredients were written', async () => {
   await act(async () => {
     await result.current.mutateAsync(recipe())
   })
-  expect(mockCalls).toEqual(['insert recipes', 'insert recipe_ingredients'])
+  expect(mockCalls).toEqual(['rpc save_recipe', 'insert recipes', 'insert recipe_ingredients'])
   await unmount()
   client.clear()
 })

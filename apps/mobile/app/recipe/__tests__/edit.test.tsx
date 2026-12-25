@@ -1,6 +1,7 @@
 import '@/i18n'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { onlineManager } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 import type { ScannedRecipe } from '@/data'
 import { clearRecipeRead, stageRecipeRead } from '@/features/recipes'
@@ -9,6 +10,8 @@ import RecipeFormScreen from '../edit'
 const mockRead = jest.fn()
 const mockUpload = jest.fn()
 const mockRemovePhoto = jest.fn((_path: string) => Promise.resolve())
+const mockRemoveUnsaved = jest.fn((_path: string) => Promise.resolve())
+const mockToast = jest.fn()
 const mockBack = jest.fn()
 const mockReplace = jest.fn()
 const mockGoBack = jest.fn()
@@ -22,6 +25,7 @@ type MockQuery = {
   data?: unknown
   isPending?: boolean
   isError?: boolean
+  isStale?: boolean
   fetchStatus?: string
   refetch?: () => void
 }
@@ -38,6 +42,8 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/data', () => ({
   isRecipeLimit: () => false,
+  RecipeChangedError: class RecipeChangedError extends Error {},
+  removeUnsavedRecipePhoto: (path: string) => mockRemoveUnsaved(path),
   RECIPE_TAGS: ['breakfast', 'lunch', 'dinner', 'snack', 'dessert', 'drink'],
   removeMealPhoto: (path: string) => mockRemovePhoto(path),
   storedImageSource: () => undefined,
@@ -52,14 +58,26 @@ jest.mock('@/data', () => ({
   useSaveRecipe: () => ({ mutateAsync: mockSave, isPending: false }),
 }))
 
+jest.mock('@/data/recipes', () => ({
+  ingredientName: (name: string) => name.trim(),
+  storedAmount: (amount: number) => amount,
+}))
+
 jest.mock('@/data/refusals', () => ({
   announceRefusal: () => false,
   openPaywall: jest.fn(),
 }))
 
-jest.mock('@/features/logging', () => ({
-  IconPicker: () => null,
-}))
+jest.mock('@/features/logging', () => {
+  const { Pressable, Text } = jest.requireActual('react-native') as typeof import('react-native')
+  return {
+    IconPicker: ({ onPickPhoto }: { onPickPhoto: (uri: string) => void }) => (
+      <Pressable onPress={() => onPickPhoto('file:///new.jpg')}>
+        <Text>Pick a photo</Text>
+      </Pressable>
+    ),
+  }
+})
 
 jest.mock('@/features/recipes', () => {
   const { Text, View } = jest.requireActual('react-native') as typeof import('react-native')
@@ -131,13 +149,23 @@ jest.mock('@/ui', () => {
     Button: ({
       children,
       disabled,
+      loading,
       onPress,
     }: {
       children: import('react').ReactNode
       disabled?: boolean
+      loading?: boolean
       onPress: () => void
     }) => (
-      <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ busy: Boolean(loading) }}
+        disabled={disabled}
+        // Answers nothing, as a real press does, or the test waits out the save.
+        onPress={() => {
+          onPress()
+        }}
+      >
         <Text>{children}</Text>
       </Pressable>
     ),
@@ -251,7 +279,7 @@ jest.mock('@/ui', () => {
       </View>
     ),
     useNumpadField: () => ({ ref: { current: null } }),
-    useToast: () => ({ show: jest.fn(), dismiss: jest.fn() }),
+    useToast: () => ({ show: mockToast, dismiss: jest.fn() }),
   }
 })
 
@@ -496,12 +524,295 @@ describe('editing a recipe that did not load', () => {
     expect(screen.queryByText('Save recipe')).toBeNull()
   })
 
-  it('opens on the stored recipe when a refetch fails over a loaded one', async () => {
-    mockRecipe.current = loaded(recipe)
-    mockIngredients.current = { ...loaded([{ name: 'Chicken thigh' }]), isError: true }
-    await render(<RecipeFormScreen />)
+  /** An old copy is on the phone. Save would put it back over a newer one. */
+  describe('with an older copy on the phone', () => {
+    const old = [{ id: 'i1', name: 'Chicken thigh' }]
+    const fresh = [
+      { id: 'i2', name: 'Chicken thigh' },
+      { id: 'i3', name: 'Lime' },
+    ]
+    const copy = (over: object) => ({ ...loaded(old), isStale: true, refetch: jest.fn(), ...over })
+    const formIsShut = () => {
+      expect(screen.queryByPlaceholderText('What do you call it?')).toBeNull()
+      expect(screen.queryByText('Save recipe')).toBeNull()
+    }
 
-    expect(await screen.findByDisplayValue('Kari ayam')).toBeOnTheScreen()
-    expect(screen.getByText('Chicken thigh')).toBeOnTheScreen()
+    beforeEach(() => {
+      mockRecipe.current = loaded(recipe)
+    })
+
+    it('waits for the refetch, then opens on its answer', async () => {
+      mockIngredients.current = copy({ fetchStatus: 'fetching' })
+      const view = await render(<RecipeFormScreen />)
+      formIsShut()
+
+      mockIngredients.current = loaded(fresh)
+      await view.rerender(<RecipeFormScreen />)
+      expect(await screen.findByText('Lime')).toBeOnTheScreen()
+      expect(screen.getByDisplayValue('Kari ayam')).toBeOnTheScreen()
+    })
+
+    it('offers a retry when the refetch failed', async () => {
+      const refetch = jest.fn()
+      mockIngredients.current = copy({ isError: true, refetch })
+      await render(<RecipeFormScreen />)
+      formIsShut()
+      await fireEvent.press(screen.getByText('Try again'))
+      expect(refetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('says so when there is no connection to refetch over', async () => {
+      mockIngredients.current = copy({ fetchStatus: 'paused' })
+      await render(<RecipeFormScreen />)
+      formIsShut()
+      expect(screen.getByText('Waiting for a connection')).toBeOnTheScreen()
+    })
+
+    it('asks again itself when a copy went stale with nothing on its way', async () => {
+      const refetch = jest.fn()
+      mockIngredients.current = copy({ refetch })
+      await render(<RecipeFormScreen />)
+      formIsShut()
+      expect(refetch).toHaveBeenCalledTimes(1)
+    })
+  })
+})
+
+describe('a recipe another phone has changed', () => {
+  const chicken = { id: 'i1', name: 'Chicken', amount: 600, unit: 'g', perUnit: {} }
+  const lime = { id: 'i9', name: 'Lime', amount: 20, unit: 'g', perUnit: {} }
+  const older = [chicken]
+  const newer = [{ ...chicken, id: 'i8' }, lime]
+  const { RecipeChangedError } = jest.requireMock('@/data') as {
+    RecipeChangedError: new () => Error
+  }
+  const answers = (data: unknown) => ({
+    ...loaded(data),
+    refetch: () => Promise.resolve({ isSuccess: true, data }),
+  })
+  const names = () =>
+    mockSave.mock.calls.at(-1)?.[0].ingredients.map((i: { name: string }) => i.name)
+
+  beforeEach(() => {
+    mockParams.current = { id: 'r1' }
+    mockRecipe.current = answers(STORED)
+    mockIngredients.current = { ...loaded(older), refetch: answers(newer).refetch }
+    mockSave.mockReset()
+    mockSave.mockResolvedValue({ id: 'r1' })
+  })
+
+  it('never refills an open form, whatever a later refetch brings', async () => {
+    const view = await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+
+    for (const later of [
+      { ...loaded(older), isStale: true, fetchStatus: 'fetching' },
+      { ...loaded(older), isStale: true, isError: true },
+      loaded(newer),
+    ]) {
+      mockIngredients.current = later
+      await view.rerender(<RecipeFormScreen />)
+      expect(screen.getByDisplayValue('Kari ikan')).toBeOnTheScreen()
+      expect(screen.queryByText('Lime')).toBeNull()
+      expect(screen.getByText('Save recipe')).toBeOnTheScreen()
+    }
+  })
+
+  it('adds the other change to the form and waits, then saves both', async () => {
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await fireEvent.press(screen.getByText('Save recipe'))
+
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+    expect(screen.getByDisplayValue('Kari ikan')).toBeOnTheScreen()
+    expect(mockSave).toHaveBeenCalledTimes(1)
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Changed on another phone. Check it, then save.' }),
+    )
+
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(names()).toEqual(['Chicken', 'Lime']))
+    expect(mockSave.mock.calls[1][0]).toMatchObject({
+      name: 'Kari ikan',
+      knownIngredients: ['i8', 'i9'],
+    })
+  })
+
+  it('saves straight on when the newer save says the same as this form', async () => {
+    mockIngredients.current = {
+      ...loaded(older),
+      refetch: answers([{ ...chicken, id: 'i8' }]).refetch,
+    }
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    expect(mockSave.mock.calls[1][0].knownIngredients).toEqual(['i8'])
+  })
+
+  /** A save the test answers itself, for what happens while it is out. */
+  const heldSave = () => {
+    let refuse = () => {}
+    mockSave.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          refuse = () => reject(new RecipeChangedError())
+        }),
+    )
+    return () => act(async () => refuse())
+  }
+
+  it('keeps what was typed while the refused save was out', async () => {
+    const refuse = heldSave()
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ikan'), 'Kari ikan pari')
+    await fireEvent.changeText(screen.getByLabelText('Prep time'), '15')
+    await refuse()
+
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+    expect(screen.getByDisplayValue('Kari ikan pari')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Prep time')).toHaveDisplayValue('15')
+  })
+
+  it('keeps a field put back to how it was while the save was out', async () => {
+    mockRecipe.current = {
+      ...loaded(STORED),
+      refetch: answers({ ...STORED, name: 'Curry' }).refetch,
+    }
+    const refuse = heldSave()
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ikan'), 'Kari ayam')
+    await refuse()
+
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+    expect(screen.getByDisplayValue('Kari ayam')).toBeOnTheScreen()
+  })
+
+  it('keeps a photo replaced while the save was out, and deletes neither yet', async () => {
+    mockRecipe.current = answers({ ...STORED, photoPath: 'meals/user-1/old.jpg' })
+    mockUpload.mockResolvedValue('meals/user-1/new.jpg')
+    const refuse = heldSave()
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.press(screen.getByText('Pick a photo'))
+    await waitFor(() => expect(mockUpload).toHaveBeenCalled())
+    await refuse()
+    expect(await screen.findByText('Lime')).toBeOnTheScreen()
+    expect(mockRemoveUnsaved).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() =>
+      expect(mockSave.mock.calls[1][0]).toMatchObject({ photoPath: 'meals/user-1/new.jpg' }),
+    )
+  })
+
+  it('sends what is in the form now when it saves again by itself', async () => {
+    mockIngredients.current = {
+      ...loaded(older),
+      refetch: answers([{ ...chicken, id: 'i8' }]).refetch,
+    }
+    const refuse = heldSave()
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await refuse()
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    expect(mockSave.mock.calls[1][0]).toMatchObject({ name: 'Kari ikan', knownIngredients: ['i8'] })
+  })
+
+  it('shows Save as busy while it reads the newer recipe, and gives up when the connection goes', async () => {
+    mockIngredients.current = { ...loaded(older), refetch: () => new Promise(() => {}) } as never
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save recipe' })).toBeBusy())
+
+    await act(async () => onlineManager.setOnline(false))
+    expect(screen.getByRole('button', { name: 'Save recipe' })).not.toBeBusy()
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not save that. Try again.' }),
+    )
+    await act(async () => onlineManager.setOnline(true))
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2))
+  })
+
+  it('keeps an edit back to the start after a save that landed but said it failed', async () => {
+    mockIngredients.current = {
+      ...loaded(older),
+      refetch: answers([{ ...chicken, id: 'i8' }]).refetch,
+    }
+    mockRecipe.current = {
+      ...loaded(STORED),
+      refetch: answers({ ...STORED, name: 'Kari ikan' }).refetch,
+    }
+    mockSave.mockRejectedValueOnce(new Error('connection lost'))
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), ' Kari ikan ')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockToast).toHaveBeenCalled())
+    await fireEvent.changeText(screen.getByDisplayValue(' Kari ikan '), 'Kari ayam')
+    await fireEvent.press(screen.getByText('Save recipe'))
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    expect(mockSave.mock.calls[2][0]).toMatchObject({ name: 'Kari ayam', knownIngredients: ['i8'] })
+  })
+
+  it('still follows the other phone after meeting its list half saved', async () => {
+    const refetch = jest
+      .fn()
+      .mockResolvedValueOnce({ isSuccess: true, data: [] })
+      .mockResolvedValue({ isSuccess: true, data: [{ ...chicken, id: 'i8', amount: 700 }] })
+    mockIngredients.current = { ...loaded(older), refetch }
+    // The empty list is saved over, but the other phone's insert lands first.
+    for (let i = 0; i < 3; i++) mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1))
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(2))
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+
+    expect(mockSave.mock.calls.at(-1)?.[0].ingredients).toMatchObject([{ amount: 700 }])
+  })
+
+  it('stays on the form when the newer recipe cannot be read', async () => {
+    mockIngredients.current = {
+      ...loaded(older),
+      refetch: () => Promise.resolve({ isSuccess: false, data: older }),
+    } as typeof mockIngredients.current
+    mockSave.mockRejectedValueOnce(new RecipeChangedError())
+    await render(<RecipeFormScreen />)
+    await fireEvent.press(screen.getByText('Save recipe'))
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not save that. Try again.' }),
+      ),
+    )
+    expect(mockSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before deleting a photo when the form is left after a failed save', async () => {
+    mockParams.current = { read: '1' }
+    stageRecipeRead({ kind: 'photo', uri: 'file:///recipe.jpg' })
+    mockSave.mockRejectedValueOnce(new Error('connection lost'))
+    const view = await render(<RecipeFormScreen />)
+    await screen.findByDisplayValue('Chicken curry')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await waitFor(() => expect(mockToast).toHaveBeenCalled())
+    await view.unmount()
+
+    expect(mockRemoveUnsaved).toHaveBeenCalledWith('meals/user-1/recipe.jpg')
+    expect(mockRemovePhoto).not.toHaveBeenCalled()
   })
 })

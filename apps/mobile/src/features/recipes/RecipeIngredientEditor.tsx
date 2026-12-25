@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextInput, View } from 'react-native'
 
@@ -74,28 +74,38 @@ function AmountField({
   const { t } = useTranslation('recipes')
   const [typed, setTyped] = useState<string | null>(null)
 
+  /** The amount to go back to, and the last one typed here, which is not it. */
+  const before = useRef(ingredient.amount)
+  const reported = useRef<number | null>(null)
+
   // Typed in the unit shown and stored in the row's own: "2" beside tbsp is
   // 29.57 ml. The bounds are the column's, so they are checked on the stored
-  // figure.
-  const commit = () => {
-    const raw = (typed ?? '').replace(',', '.').trim()
-    const parsed = Number(raw)
-    setTyped(null)
-    if (!raw || !Number.isFinite(parsed)) return
-    const stored = storedFrom(parsed, unitKey)
-    if (stored < MIN_AMOUNT || stored > MAX_AMOUNT) return
-    onChange(roundedAmount(stored))
+  // figure. Told to the form at each key and not only at the tick, because Save
+  // can be tapped without it. What is not an amount puts the old one back.
+  const type = (text: string) => {
+    setTyped(text)
+    if (ingredient.amount !== reported.current) before.current = ingredient.amount
+    const raw = text.replace(',', '.').trim()
+    const stored = raw ? roundedAmount(storedFrom(Number(raw), unitKey)) : Number.NaN
+    const amount = stored >= MIN_AMOUNT && stored <= MAX_AMOUNT ? stored : before.current
+    if (amount === ingredient.amount) return
+    reported.current = amount
+    onChange(amount)
   }
+  const done = () => setTyped(null)
 
   const label = t('ingredient.change', { name: ingredient.name, measure })
   const numpad = useNumpadField({
     value: typed ?? '',
-    onChangeText: setTyped,
+    onChangeText: type,
     decimal: true,
     maxLength: 9,
     label,
-    onFocus: () => setTyped(''),
-    onBlur: commit,
+    onFocus: () => {
+      reported.current = null
+      setTyped('')
+    },
+    onBlur: done,
     returnKeyType: 'done',
   })
 
@@ -103,8 +113,8 @@ function AmountField({
     <TextInput
       allowFontScaling={TEXT_SCALES}
       value={typed ?? figure}
-      onChangeText={setTyped}
-      onSubmitEditing={commit}
+      onChangeText={type}
+      onSubmitEditing={done}
       placeholder={typed === '' ? figure : undefined}
       placeholderTextColor={colors.faint}
       keyboardType="decimal-pad"

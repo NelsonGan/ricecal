@@ -1811,6 +1811,7 @@ export const zhHans = {
       saved: '食谱已保存',
       nameRequired: '先给它起个名字',
       saveFailed: '这个没能保存。再试一次。',
+      changedElsewhere: '已在另一部手机上更改。请查看后保存。',
       limitReached: '免费账号可以留 {{count}} 个食谱。Pro 没有上限。',
       discardTitle: '不保存就离开？',
       discardBody: '你在这里做的更改会丢掉。',

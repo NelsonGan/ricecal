@@ -3340,6 +3340,7 @@ tiles under them for servings, prep and cook. The meal tags are one row that
 scrolls. Ingredients, Steps and Source each sit under a sentence-case heading,
 the ingredients with the pot's calories opposite. An ingredient is one line:
 its name over its calories, and the amount typed into a pill with its unit.
+A number counts as it is typed, since Save can be tapped without the tick.
 Recipe rows have no minus and plus, unlike a plate's parts (`PartRow` `inline`),
 because a recipe's amounts are measured, not nudged by eye. Replace and Delete
 are still behind the swipe. The steps show as a preview (the first three, one
@@ -3349,6 +3350,24 @@ rows of tags and two lines per ingredient, which put seven ingredients across
 three screens. An edit whose recipe or ingredients did not load shows the error
 and a retry, never the form: Save rewrites the whole ingredient list, so a form
 opened blank would wipe it.
+
+**Saving a recipe is one transaction**, `save_recipe` (`96_recipes.sql`): the
+recipe, its whole ingredient list and its private link land together or not at
+all. It runs with the caller's own rights, and released apps still write the
+tables themselves. Every save gives the ingredient rows new ids, so the ids the
+form started from say whether another phone saved since. If one did, the function
+refuses with `recipe_changed`, and the form brings that save in under whatever was
+changed here, up to that moment (`features/recipes/merge.ts`), says so and waits
+for another Save. A save that landed but reported a failure is recognised by what
+it sent, so an edit made after it counts from there. A recipe with no ingredients
+has no ids to compare, so another
+phone's change to its name or method is still overwritten.
+The form is filled once, from an answer fetched in the last thirty seconds: an
+older copy waits for its refetch, and shows the error or offline state when that
+fails. A server without the function
+answers `PGRST202` and the app saves in separate requests as it used to
+(`saveInSteps`). A photo the form drops is deleted only when no stored recipe has
+it, because a save that reported a failure may still have landed.
 
 **Cook mode**, `/recipe/cook?id=&servings=&date=`, pages the method one step at
 a time in large type with the screen kept awake (`useScreenAwake`, never the
