@@ -537,24 +537,28 @@ const lastRead = createMMKV({ id: 'ricecal-health-read' })
 export type SyncChange = { movement: boolean; workouts: boolean; weights: boolean }
 
 const EVERYTHING: SyncChange = { movement: true, workouts: true, weights: true }
-const NOTHING: SyncChange = { movement: false, workouts: false, weights: false }
 const SYNC_PARTS = ['movement', 'workouts', 'weights'] as const
 
 /**
- * The fingerprint of each part of a pass. The range is in every one, so the
- * window sliding forward a day reads as a change even when the days in both
- * are the same.
+ * The fingerprint of each part of a pass.
+ *
+ * The range is in the movement's, so the window sliding forward a day reads as
+ * a change even when the days in both are the same: a new day has begun. A
+ * workout and a weigh-in carry their own date, so a range in theirs only made
+ * the first pass of every day refetch the weigh-ins, the targets and the
+ * charts with nothing new read. One that slides out of the window changes the
+ * list, and costs that one refetch.
  */
 export function readingFingerprints(
   from: string,
   to: string,
   readings: readonly HealthReading[],
 ): Record<keyof SyncChange, string> {
-  const print = (part: unknown) => fingerprintOf(JSON.stringify([from, to, part]))
+  const print = (part: unknown) => fingerprintOf(JSON.stringify(part))
   return {
-    movement: print(readings.map((reading) => [reading.days, reading.hours])),
-    workouts: print(readings.map((reading) => reading.workouts)),
-    weights: print(readings.map((reading) => reading.weights)),
+    movement: print([from, to, readings.map((reading) => [reading.days, reading.hours])]),
+    workouts: print(readings.flatMap((reading) => reading.workouts)),
+    weights: print(readings.flatMap((reading) => reading.weights)),
   }
 }
 
@@ -762,7 +766,9 @@ async function noteSync(
  *   `weight_logs_sync_daily_goals`, so a sync can change the calorie target
  *   without anything in the app asking it to. It is a new point on the chart, a
  *   new "current weight" on Me and the goals screen, and a recomputed target
- *   under the dots.
+ *   under the dots. It also prices a body weight set (README, "A body weight
+ *   movement lifts the body"), so the workouts go with it as they do for a
+ *   typed one.
  *
  * The diary is on neither list: a day's meals and water are not the health
  * store's, though every pass that read one more step used to refetch them.
@@ -784,6 +790,7 @@ export function invalidateAfterSync(
     queryClient.invalidateQueries({ queryKey: keys.weighIns(userId) })
     queryClient.invalidateQueries({ queryKey: keys.goals(userId) })
     queryClient.invalidateQueries({ queryKey: keys.trendsAll(userId) })
+    queryClient.invalidateQueries({ queryKey: keys.workoutsAll(userId) })
   }
   if (changed.movement || changed.weights) {
     queryClient.invalidateQueries({ queryKey: keys.dayMarksAll(userId) })
@@ -889,6 +896,8 @@ export function useConnectHealth() {
         to,
         onProgress,
       )
+      // Before the note, as in `useSyncHealth`.
+      invalidateAfterSync(queryClient, userId)
       await noteSync(userId, id, { deviceName, backfilledFrom: from })
 
       return { granted: true, days }
@@ -906,7 +915,6 @@ export function useConnectHealth() {
         days: result.days,
       })
       if (result.granted) setPersonProps({ health_provider: provider })
-      invalidateAfterSync(queryClient, userId)
     },
     // Settled, not succeeded. The connection is written before the backfill
     // so an interrupted one still leaves the account connected, and the cache
@@ -930,11 +938,11 @@ export function useSyncHealth() {
   return useMutation({
     mutationFn: async (
       id: ProviderId,
-    ): Promise<{ days: number; changed: SyncChange; connection?: HealthConnection }> => {
+    ): Promise<{ days: number; connection?: HealthConnection }> => {
       const provider = providerFor(id)
 
       const availability = await provider.isAvailable()
-      if (!availability.ok) return { days: 0, changed: NOTHING }
+      if (!availability.ok) return { days: 0 }
 
       // Before the read, because a type this device has never been asked about returns
       // nothing rather than failing. Almost always a no-op: it touches the platform
@@ -948,17 +956,22 @@ export function useSyncHealth() {
       // that connected before a watch was paired would otherwise never learn its name,
       // so the settings screen would say "Apple Health" and never "Apple Watch".
       const { days, deviceName, changed } = await syncRange(queryClient, userId, provider, from, to)
+      // As soon as the readings are in, not after the note below: Today waited
+      // a round trip longer for steps that were already stored. And `syncRange`
+      // has remembered this reading by now, so if the note failed first nothing
+      // would ever refetch for it; the next pass reads the same and calls it
+      // unchanged.
+      invalidateAfterSync(queryClient, userId, changed)
       const connection = await noteSync(userId, id, { deviceName })
-      return { days, changed, connection }
+      return { days, connection }
     },
 
-    onSuccess: ({ changed, connection }) => {
+    onSuccess: ({ connection }) => {
       // The row carries the last sync time, which moves on every pass. It came
       // back with the write, so it goes into the cache as it is: invalidating
       // it instead was a request per foreground for a timestamp one settings
       // screen shows.
       if (connection) queryClient.setQueryData(keys.healthConnection(userId), connection)
-      invalidateAfterSync(queryClient, userId, changed)
     },
   })
 }

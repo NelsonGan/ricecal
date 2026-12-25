@@ -235,10 +235,13 @@ describe('a health sync landed', () => {
     expect(weighed.movement).toBe(before.movement)
   })
 
-  it('reads the window sliding a day as a change', () => {
-    const monday = readingFingerprints('2026-11-03', '2026-11-09', [reading()])
-    const tuesday = readingFingerprints('2026-11-04', '2026-11-10', [reading()])
-    expect(tuesday.weights).not.toBe(monday.weights)
+  it('reads a new day as new movement, but not as a new weigh-in or workout', () => {
+    const read = [reading({ weights: [{ date: '2026-11-08', kg: 71.2, bodyFatPct: null }] })]
+    const monday = readingFingerprints('2026-11-03', '2026-11-09', read)
+    const tuesday = readingFingerprints('2026-11-04', '2026-11-10', read)
+    expect(tuesday.movement).not.toBe(monday.movement)
+    expect(tuesday.weights).toBe(monday.weights)
+    expect(tuesday.workouts).toBe(monday.workouts)
   })
 
   function mounted(client: QueryClient) {
@@ -250,6 +253,7 @@ describe('a health sync landed', () => {
       weighIns: watched(client, keys.weighIns(USER)),
       targets: watched(client, keys.goals(USER)),
       charts: watched(client, keys.trendSummary(USER, '30d')),
+      gym: watched(client, keys.workoutsOn(USER, '2026-11-10')),
     }
   }
 
@@ -282,6 +286,8 @@ describe('a health sync landed', () => {
     expect(queries.targets.fetches.count).toBe(1)
     expect(queries.charts.fetches.count).toBe(1)
     expect(queries.marks.fetches.count).toBe(1)
+    // A pull-up's volume is priced with the weigh-in.
+    expect(queries.gym.fetches.count).toBe(1)
     expect(queries.movement.fetches.count).toBe(0)
     expect(queries.diary.fetches.count).toBe(0)
     for (const query of Object.values(queries)) query.stop()
