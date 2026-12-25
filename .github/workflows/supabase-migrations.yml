@@ -45,15 +45,14 @@ jobs:
           # developer's machine run the same diff engine.
           version: 2.110.0
 
-      - name: Start local Postgres
-        run: supabase db start
-
-      # Applies every migration in order against an empty database. Catches the
-      # failure mode that only ever shows up on a fresh environment: a migration
-      # that works against your dev database because of state a previous
-      # hand-edit left behind.
+      # Applies every migration in order against an empty database, which
+      # catches the failure mode that only ever shows up on a fresh environment:
+      # a migration that works against your dev database because of state a
+      # previous hand-edit left behind. A `db reset` used to follow and applied
+      # them all a second time, to the same schema: on a runner the database is
+      # always new.
       - name: Migrations apply cleanly from scratch
-        run: supabase db reset --local
+        run: supabase db start
 
       # pgTAP. The RLS suite is the reason this job exists at all: a missing
       # policy does not fail, it returns other people's rows, and nothing else
