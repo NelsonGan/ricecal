@@ -419,6 +419,14 @@ the diary itself. One return to the app was 29 requests, and 16 after these:
   and a catalogue dish stays fresh for a day. Its feed post is asked for
   without the entry row it already has. Today's movement sums the day's manual
   sessions from the list it already shows rather than reading them twice.
+- **An edit does not ask what only a new meal can change.** A portion tap used
+  to ask again whether the meal has a feed post, and every meal logged asked
+  whether any meal has a place (Today's map button) and which photos are about
+  to be removed, which a meal logged now is never among. The first is asked
+  again when a meal is logged, shared or deleted (`invalidateEntryPosts` with
+  `edited`), the second when a write touches a location or Locations is turned
+  off (`locatedAny`), and the third when a photo changes. The streak and the
+  recipe count are fresh for five minutes, like the rows above.
 - **Counts the server pushes are not polled on every return.** The subscription
   mirror is fresh for five minutes like the rows this phone writes (a purchase,
   a restore and the store's listener invalidate it), and the groups badge for

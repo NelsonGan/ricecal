@@ -110,7 +110,7 @@ function restoreParts(queryClient: QueryClient, entryId: string, context?: Plate
  */
 function afterPlateWrite(queryClient: QueryClient, userId: string, input: PlateTarget) {
   queryClient.invalidateQueries({ queryKey: keys.entryIngredients(input.entryId) })
-  invalidateEntryPosts(queryClient, userId)
+  invalidateEntryPosts(queryClient, userId, { edited: true })
   queryClient.invalidateQueries({ queryKey: keys.day(userId, input.logDate) })
   invalidateEatenTotals(queryClient, userId)
 }
@@ -370,7 +370,7 @@ export function useRefineEntry() {
           queryClient.invalidateQueries({ queryKey: keys.entryIngredients(input.entryId) }),
         ])
         // Not awaited: the row on screen does not read the feed.
-        void invalidateEntryPosts(queryClient, userId)
+        void invalidateEntryPosts(queryClient, userId, { edited: true })
         invalidateEatenTotals(queryClient, userId)
         // A correction spends a scan like a plate does. Invisible today — the
         // count is only drawn for a free account and only Pro can refine — and
