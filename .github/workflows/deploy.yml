@@ -11,8 +11,10 @@ name: CI / CD
 #   same fingerprint replaces it, or production already has it or something
 #   newer (ota-promote.sh). A native change ships in no update: it waits for
 #   the next store build.
-#   Every push to main also builds both platforms independently of the
-#   update and submits to TestFlight and Google Play production review.
+#   A push that changes the app also builds both platforms, independently of
+#   the update, and submits to TestFlight and Google Play production review.
+#   One that cannot (NON_APP_PATHS below) would upload the same app again
+#   under a new build number, so it builds nothing.
 # - **pull_request** → Test only. A PR publishes nothing: no update, no
 #   Worker version, no build. To try a branch on a device, run it from a dev
 #   client against your own Metro.
@@ -45,10 +47,10 @@ run-name: >-
 on:
   push:
     branches: [main]
-    # Every push to main runs, and `plan` decides from the push's own diff
-    # whether it can reach the app (NON_APP_PATHS below), as Money2Time's
-    # `changes` job does. A Worker-, website-, App Studio-, docs- or
-    # tooling-only merge then sends no update.
+    # Every push to main runs, and `plan` and `store_plan` decide from the
+    # push's own diff whether it can reach the app (push-changes-app.sh with
+    # NON_APP_PATHS below). A Worker-, website-, App Studio-, database-, docs-
+    # or tooling-only merge then sends no update and builds for no store.
     #
     # Not a `paths-ignore` here, which this was: GitHub reads only the first
     # 300 changed files against a path filter, so a push of 300 store
@@ -101,13 +103,16 @@ env:
   # The one place the EAS CLI's version is written. The store build's cache of
   # its local build plugin is named after it too.
   EAS_CLI_VERSION: 27.5.0
-  # What a push to main may change without sending an update: a Worker
-  # (cloudflare.yml deploys it), the website (web.yml), the App Studio, the
-  # docs, and the repository's own tooling (CI, agent instructions, git hooks,
-  # `scripts/`). Anything else, a path nobody listed included, is an app
-  # change. Read by `plan`, for the push's own diff, and by `promote`, for a newer app change on main.
-  # Money2Time's has the same shape.
-  NON_APP_PATHS: '^(apps/cloudflare/|apps/web/|apps/app-studio/|\.github/|\.githooks/|\.agents/|\.claude/|\.codex/|scripts/)|(^|/)[^/]*\.md$'
+  # What a push to main may change without an update or a store build: a
+  # Worker (cloudflare.yml deploys it), the website (web.yml), the App Studio,
+  # the docs, the repository's own tooling (CI, agent instructions, git hooks,
+  # `scripts/`), and the parts of the backend no app code imports (the Supabase
+  # integration deploys them). `apps/supabase/functions/_shared` is left out:
+  # the app bundles its ingredient icon matcher from there. Anything else, a
+  # path nobody listed included, is an app change; `scripts/repo-rules.test.mjs`
+  # fails when the app imports a path listed here. Read by push-changes-app.sh
+  # for the push's own diff, and by `promote` for a newer app change on main.
+  NON_APP_PATHS: '^(apps/cloudflare/|apps/web/|apps/app-studio/|apps/supabase/(migrations|schemas|tests|templates|scripts|data)/|apps/supabase/config\.toml$|apps/supabase/functions/[^_/][^/]*/|apps/supabase/functions/_shared/[^/]*\.test\.ts$|\.github/|\.githooks/|\.agents/|\.claude/|\.codex/|scripts/)|(^|/)[^/]*\.md$'
 
 jobs:
   # This job was `ci.yml`, folded in so `pnpm check` runs once per PR rather than
@@ -299,34 +304,13 @@ jobs:
         run: .github/scripts/wait-for-backend.sh schema
 
       # A push sends an update only when it changes something outside
-      # NON_APP_PATHS. The push's own range (it may hold several commits);
-      # when that cannot be read, it counts as an app change. core.quotePath=false,
-      # or git quotes a non-ASCII path and no NON_APP_PATHS prefix matches it.
-      # Each grep writes to a file rather than a pipe: under pipefail a reader that stops early hands its
-      # writer's SIGPIPE to the `if` on a big diff, which reads as "no app
-      # change" (Money2Time lost a release to that once).
+      # NON_APP_PATHS.
       - name: Classify the push
         id: changes
         if: github.event_name == 'push'
-        shell: bash
         env:
           BEFORE: ${{ github.event.before }}
-        run: |
-          set -uo pipefail
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
-            || ! git -c core.quotePath=false diff --name-only --no-renames "$BEFORE" HEAD > "$RUNNER_TEMP/changed.txt"; then
-            echo "The push's changes could not be read; treating it as an app change."
-            echo "app=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          grep -vE "$NON_APP_PATHS" "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/app.txt" || true
-          if [ -s "$RUNNER_TEMP/app.txt" ]; then
-            echo "App changes:"; sed 's/^/  /' "$RUNNER_TEMP/app.txt"
-            echo "app=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Nothing in this push reaches the app, so no update:"; sed 's/^/  /' "$RUNNER_TEMP/changed.txt"
-            echo "app=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: .github/scripts/push-changes-app.sh "$BEFORE"
 
       - name: Decide each platform
         id: plan
@@ -343,7 +327,8 @@ jobs:
             "${{ github.event_name == 'workflow_dispatch' && 'dispatch' || github.event_name }}" \
             "${{ github.event_name == 'workflow_dispatch' && inputs.platform || 'all' }}"
 
-  # Store builds never wait for OTA eligibility or deployment.
+  # Store builds never wait for OTA eligibility or deployment, so this job
+  # classifies the push itself rather than reading `plan`'s answer.
   store_plan:
     name: Plan store builds
     if: >-
@@ -359,13 +344,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: apps/mobile/version.json
+          sparse-checkout: |
+            apps/mobile/version.json
+            .github/scripts/push-changes-app.sh
           sparse-checkout-cone-mode: false
+      - name: Classify the push
+        id: changes
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: .github/scripts/push-changes-app.sh "$BEFORE"
+      # An empty list skips `deploy` and `register`. Only a plain "false" does
+      # that: a dispatch, which asked for a build, has no answer here.
       - id: plan
         env:
           PLATFORM: ${{ github.event_name == 'push' && 'all' || inputs.platform }}
+          APP_CHANGED: ${{ steps.changes.outputs.app }}
         run: |
           version=$(jq -er .version apps/mobile/version.json)
+          if [ "$APP_CHANGED" = false ]; then
+            echo "store=[]" >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "### No store build: nothing in this push reaches the app" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           store=$(jq -cn --arg p "$PLATFORM" '[
             {platform:"ios",label:"iOS",os:"xcode-27",profile:"production"},
             {platform:"android",label:"Android",os:"ubuntu-latest",profile:"production"}

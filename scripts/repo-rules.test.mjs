@@ -6,8 +6,19 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, posix } from 'node:path'
 import { test } from 'node:test'
 
 const root = join(import.meta.dirname, '..')
@@ -296,9 +307,10 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
 })
 
 test('deploy.yml decides from NON_APP_PATHS which pushes reach the app', () => {
-  // A push that changes only these paths sends no OTA update, and `plan` uses
-  // the same list to tell whether main has moved past a commit with an app
-  // change, in which case that commit's run stands down for the newer one.
+  // A push that changes only these paths sends no OTA update and builds for no
+  // store, and `promote` uses the same list to tell whether main has moved past
+  // a commit with an app change, in which case that commit's run stands down
+  // for the newer one.
   // The push trigger has no path filter: GitHub reads only the first 300
   // changed files against one, so a big push with an app change could start
   // no run while the run before it stood down for that change.
@@ -310,8 +322,22 @@ test('deploy.yml decides from NON_APP_PATHS which pushes reach the app', () => {
   assert.doesNotMatch(
     push,
     /^ {4}paths(-ignore)?:/m,
-    'no path filter on push; plan classifies the diff',
+    'no path filter on push; plan and store_plan classify the diff',
   )
+  for (const [job, next] of [
+    ['plan', 'store_plan'],
+    ['store_plan', 'deploy'],
+  ]) {
+    const body = workflow.slice(
+      workflow.indexOf(`\n  ${job}:\n`),
+      workflow.indexOf(`\n  ${next}:\n`),
+    )
+    assert.match(
+      body,
+      /^ {8}run: \.github\/scripts\/push-changes-app\.sh "\$BEFORE"$/m,
+      `\`${job}\` classifies the push with push-changes-app.sh`,
+    )
+  }
   const pattern = workflow.match(/^ {2}NON_APP_PATHS: '([^']+)'$/m)?.[1]
   assert.ok(pattern, 'deploy.yml sets NON_APP_PATHS in its top-level env')
   const nonApp = new RegExp(pattern)
@@ -327,18 +353,109 @@ test('deploy.yml decides from NON_APP_PATHS which pushes reach the app', () => {
     'scripts/repo-rules.test.mjs',
     'README.md',
     'apps/mobile/notes.md',
+    'apps/supabase/migrations/20260101000000_a.sql',
+    'apps/supabase/schemas/a.sql',
+    'apps/supabase/tests/a.test.sql',
+    'apps/supabase/scripts/lib/a.mjs',
+    'apps/supabase/config.toml',
+    'apps/supabase/functions/scan-meal/index.ts',
+    'apps/supabase/functions/_shared/a.test.ts',
   ]) {
-    assert.match(path, nonApp, `${path} cannot reach the app, so it must send no OTA update`)
+    assert.match(path, nonApp, `${path} cannot reach the app, so it must ship nothing to phones`)
   }
   for (const path of [
     'apps/mobile/app.json',
     'apps/mobile/scripts/a.mjs',
-    'apps/supabase/schemas/a.sql',
+    'apps/supabase/functions/_shared/icon-match.ts',
+    'apps/supabase/a-new-folder/a.ts',
     'packages/a/b.ts',
     'patches/a.patch',
     'pnpm-lock.yaml',
     'package.json',
   ]) {
     assert.doesNotMatch(path, nonApp, `NON_APP_PATHS must not match ${path}, which reaches the app`)
+  }
+
+  // The app may import from outside its own folder (`src/lib/ingredient-icon.ts`
+  // takes the edge functions' matcher). Follow each such import, and what it
+  // imports in turn: a listed path the app bundles would change the app without
+  // an update or a store build.
+  const contents = (path) =>
+    existsSync(join(root, path))
+      ? read(path)
+      : execFileSync('git', ['show', `:${path}`], { cwd: root, encoding: 'utf8' })
+  const source = /\.(?:[cm]?[jt]sx?)$/
+  const imports = (path) =>
+    [...contents(path).matchAll(/(?:from|import|require)\s*\(?\s*['"](\.[^'"]+)['"]/g)].map((m) =>
+      posix.normalize(posix.join(posix.dirname(path), m[1])),
+    )
+  const outside = tracked
+    .filter((path) => /^(apps\/mobile|packages)\//.test(path) && source.test(path))
+    .filter((path) => !/(^|\/)__tests__\/|\.test\./.test(path))
+    .flatMap(imports)
+    .filter((path) => !/^(apps\/mobile|packages)\//.test(path))
+  const reached = new Set()
+  while (outside.length > 0) {
+    const path = outside.pop()
+    if (reached.has(path)) continue
+    reached.add(path)
+    assert.doesNotMatch(path, nonApp, `the app imports ${path}, so NON_APP_PATHS must not list it`)
+    if (tracked.includes(path) && source.test(path)) outside.push(...imports(path))
+  }
+  assert.ok(
+    reached.has('apps/supabase/functions/_shared/icon-match.ts'),
+    'the import scan still finds the matcher the app takes from the edge functions',
+  )
+})
+
+test('a push whose changes cannot be read counts as an app change', () => {
+  const pattern = read('.github/workflows/deploy.yml').match(/^ {2}NON_APP_PATHS: '([^']+)'$/m)?.[1]
+  const dir = mkdtempSync(join(tmpdir(), 'push-changes-app-'))
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+    }).trim()
+  const commit = (...paths) => {
+    for (const path of paths) {
+      mkdirSync(join(dir, dirname(path)), { recursive: true })
+      writeFileSync(join(dir, path), `${Math.random()}`)
+    }
+    git('add', '-A')
+    git('commit', '-qm', 'a')
+    return git('rev-parse', 'HEAD')
+  }
+  const answer = (before, nonApp = pattern) => {
+    const output = join(dir, '.git', 'output')
+    writeFileSync(output, '')
+    execFileSync('bash', [join(root, '.github/scripts/push-changes-app.sh'), before], {
+      cwd: dir,
+      env: { ...process.env, GITHUB_OUTPUT: output, NON_APP_PATHS: nonApp },
+      stdio: 'pipe',
+    })
+    return readFileSync(output, 'utf8').trim()
+  }
+  try {
+    git('init', '-q')
+    const first = commit('README.md')
+    const app = commit('apps/mobile/src/a.ts', 'README.md')
+    assert.equal(answer(first), 'app=true')
+    const database = commit('apps/supabase/schemas/a.sql', 'apps/web/ä.ts')
+    assert.equal(answer(app), 'app=false')
+    // The whole push counts, not its last commit.
+    assert.equal(answer(first), 'app=true')
+    commit('a-path-nobody-listed')
+    assert.equal(answer(database), 'app=true')
+    // Unreadable: a commit that is not there, a new branch, no commit at all,
+    // and a pattern that is missing or broken.
+    commit('README.md')
+    assert.equal(answer('1'.repeat(40)), 'app=true')
+    assert.equal(answer('0'.repeat(40)), 'app=true')
+    assert.equal(answer(''), 'app=true')
+    assert.equal(answer('HEAD^', ''), 'app=true')
+    assert.equal(answer('HEAD^', '('), 'app=true')
+    assert.equal(answer('HEAD^'), 'app=false')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })

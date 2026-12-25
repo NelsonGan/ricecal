@@ -66,7 +66,7 @@ gh pr view <n> --repo NelsonGan/ricecal --json title,body,mergedAt
 ```
 
 Note which side of the version bump each one landed, then **ask the stores
-rather than the bump**. Every push to main uploads builds. Several builds can share a manually chosen version. Check which build was released.
+rather than the bump**. Every push to main that changes the app uploads builds. Several builds can share a manually chosen version. Check which build was released.
 
 Every merge also reaches people over the air (README: Over-the-air updates):
 TestFlight at once, every store install an hour later. The note still
