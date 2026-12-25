@@ -232,3 +232,22 @@ it('tells the network reporter about every response, whatever its status', async
   expect(mockNoteResponse).toHaveBeenCalledWith(FUNCTION_URL)
   expect(mockReportNetworkFailure).not.toHaveBeenCalled()
 })
+
+it("asks for the answer to stay out of the phone's HTTP cache, with the caller's headers", async () => {
+  respondWith(200)
+  const sent = () => (global.fetch as jest.Mock).mock.calls.at(-1)?.[1] as RequestInit
+  const header = (name: string) => new Headers(sent().headers).get(name)
+
+  await mockOptions.global.fetch(FUNCTION_URL, {
+    method: 'POST',
+    body: '{}',
+    headers: { apikey: 'anon', 'Content-Type': 'application/json' },
+  })
+  expect(header('cache-control')).toBe('no-store')
+  expect(header('apikey')).toBe('anon')
+  expect(header('content-type')).toBe('application/json')
+  expect(sent()).toMatchObject({ method: 'POST', body: '{}' })
+
+  await mockOptions.global.fetch(FUNCTION_URL)
+  expect(header('cache-control')).toBe('no-store')
+})

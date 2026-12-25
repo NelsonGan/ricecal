@@ -496,6 +496,14 @@ Deno.test('a caption is clipped between code points, never through an emoji', as
   eq(clip(null, 5), null, 'nothing stays nothing')
 })
 
+Deno.test('an answer is not kept on the phone, and a function can say otherwise', async () => {
+  const { json } = await import('./http.ts')
+  const answer = json({ ok: true })
+  eq(answer.headers.get('cache-control'), 'no-store', 'the default')
+  eq(answer.headers.get('content-type'), 'application/json', 'still JSON')
+  eq(json({}, 200, { 'Cache-Control': 'no-cache' }).headers.get('cache-control'), 'no-cache', 'own')
+})
+
 Deno.test('a slow answer is kept alive with spaces and still parses as its JSON', async () => {
   const { respondWithin } = await import('./http.ts')
   const fast = await respondWithin(
@@ -516,6 +524,7 @@ Deno.test('a slow answer is kept alive with spaces and still parses as its JSON'
   )
   const res = await slow
   eq(res.status, 200, 'a late answer is a 200 stream')
+  eq(res.headers.get('cache-control'), 'no-store', 'and is not kept on the phone')
   const body = await res.text()
   eq(body.startsWith(' '), true, 'kept alive with whitespace')
   eq((JSON.parse(body) as { code: string }).code, 'import_limit', 'and the code survives')

@@ -30,11 +30,16 @@ export async function readBoundedBytes(
   return bytes
 }
 
-/** A JSON answer. Every function speaks `{ ok, … }` with the status beside it. */
+/**
+ * A JSON answer. Every function speaks `{ ok, … }` with the status beside it.
+ *
+ * `no-store` because every answer is about one account, and iOS files any
+ * answer without it on the phone, a POST's included.
+ */
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers },
   })
 }
 
@@ -121,5 +126,8 @@ export async function respondWithin(
       stopBeat()
     },
   })
-  return new Response(stream, { status: 200, headers: { 'Content-Type': 'application/json' } })
+  return new Response(stream, {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  })
 }

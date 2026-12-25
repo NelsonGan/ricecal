@@ -201,6 +201,7 @@ function badRequest(reqId: string, kind: Kind, error: string): Response {
 function json(data: unknown, status: number): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'content-type': 'application/json' },
+    // The places near somebody: iOS files any answer without this on the phone.
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   })
 }

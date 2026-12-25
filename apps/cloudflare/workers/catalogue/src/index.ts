@@ -87,10 +87,13 @@ const ROUTES: Record<string, 'public' | 'user' | 'service'> = {
 const WEIGHTS = { exactName: 3.0, exactAlias: 2.5, fts: 1.0, trgm: 0.8 } as const
 const K = 50
 
+/** For the app's own answers: iOS files any without `no-store` on the phone, with the search in it. */
+const PRIVATE_JSON = { 'content-type': 'application/json', 'cache-control': 'no-store' }
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: PRIVATE_JSON,
   })
 }
 
@@ -325,11 +328,7 @@ async function cachedSearch(
   const fresh = isService && /no-cache/i.test(request.headers.get('cache-control') ?? '')
   if (cache && !fresh) {
     const hit = await cache.match(key)
-    if (hit)
-      return new Response(hit.body, {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })
+    if (hit) return new Response(hit.body, { status: 200, headers: PRIVATE_JSON })
   }
   const body = JSON.stringify({ ok: true, foods: await search(env, q, limit) })
   if (cache) {
@@ -345,7 +344,7 @@ async function cachedSearch(
       ),
     )
   }
-  return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } })
+  return new Response(body, { status: 200, headers: PRIVATE_JSON })
 }
 
 async function search(env: Env, q: string, limit: number): Promise<unknown[]> {

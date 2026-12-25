@@ -11,6 +11,7 @@ import {
 import { createMMKV } from 'react-native-mmkv'
 
 import type { ActivityLevel, Sex, Units } from '@/data'
+import { scrub } from '@/lib/scrub'
 
 /**
  * The onboarding answers, before there is an account to put them in. The
@@ -153,6 +154,8 @@ export function OnboardingDraftProvider({ children, userId }: OnboardingDraftPro
 
   const clear = useCallback(() => {
     storage.remove(KEY)
+    // An age, a height and a weight: gone from the file too, not only the store.
+    scrub(storage)
     setDraft({})
   }, [])
 
