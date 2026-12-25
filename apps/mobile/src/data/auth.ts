@@ -1,3 +1,5 @@
+import type { Session } from '@supabase/supabase-js'
+import { onlineManager } from '@tanstack/react-query'
 import * as AppleAuthentication from 'expo-apple-authentication'
 import { Platform } from 'react-native'
 
@@ -6,7 +8,7 @@ import { isValidEmailAddress, normalizeEmailAddress } from '@/lib/email'
 import { env, isConfigured } from '@/lib/env'
 import { queryClient } from '@/lib/query'
 import { appScheme } from '@/lib/scheme'
-import { supabase } from '@/lib/supabase'
+import { storedSession, supabase } from '@/lib/supabase'
 import { keys } from './keys'
 import { clearRecovered, markRecovered } from './recovery'
 
@@ -800,13 +802,22 @@ export async function signInWithGoogle(): Promise<void> {
   await completeGoogleSignIn(GoogleSignin)
 }
 
+/** Whether Supabase would refresh this session before using it: 90 s early. */
+const expired = (session: Session | null) =>
+  Boolean(session?.expires_at && session.expires_at * 1000 - Date.now() < 90_000)
+
 export async function signOut(): Promise<void> {
   // Imported here so the data layer does not load the notifications module
   // for every screen and test that only reads the session.
-  const { forgetPushToken } = await import('@/lib/push')
+  const { forgetPushToken } = require('@/lib/push') as typeof import('@/lib/push')
+  // An expired session is refreshed before it can be ended, which offline is
+  // half a minute of silence and then a failure, so that is said now.
+  if (!onlineManager.isOnline() && expired(storedSession())) throw new AuthProblem('offline')
   await forgetPushToken()
   const { error } = await supabase.auth.signOut()
-  if (error) throw error
+  // With a token still good the phone is signed out even when the server could
+  // not be told, and that is what was asked for.
+  if (error && storedSession()) throw error
   // Before the provider's own `reset`, which the `SIGNED_OUT` event triggers a
   // tick later, so this event is still filed against the account it is about.
   track('Signed Out', {})

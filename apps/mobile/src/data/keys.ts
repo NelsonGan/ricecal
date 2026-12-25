@@ -386,3 +386,25 @@ export function invalidateGroupBoards(
       (lists && query.queryKey[2] === 'my_groups' && !behindAnotherScreen(query)),
   })
 }
+
+/**
+ * Takes somebody just blocked out of everything but the social feed, which each
+ * caller clears itself.
+ *
+ * The boards and chats are cleared rather than marked stale, or going back to
+ * one drew the blocked person again until its refetch landed.
+ */
+export async function clearBlockedAuthor(queryClient: QueryClient, userId: string): Promise<void> {
+  queryClient.invalidateQueries({ queryKey: keys.recipesAll(userId) })
+  queryClient.invalidateQueries({ queryKey: ['recipe'] })
+  const live = (query: Query) =>
+    query.queryKey[2] === 'group_board' ||
+    query.queryKey[2] === 'group_messages' ||
+    query.queryKey[2] === 'group_chat_summary'
+  await queryClient.cancelQueries({ queryKey: keys.groups(userId), predicate: live })
+  await queryClient.resetQueries({ queryKey: keys.groups(userId), predicate: live })
+  queryClient.invalidateQueries({
+    queryKey: keys.groups(userId),
+    predicate: (query) => !live(query),
+  })
+}

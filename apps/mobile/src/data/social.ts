@@ -12,7 +12,7 @@ import {
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Database } from '@/lib/database.types'
 import { supabase } from '@/lib/supabase'
-import { keys } from './keys'
+import { clearBlockedAuthor, keys } from './keys'
 import { useUserId } from './session'
 import type { IconRef, ReportReason } from './types'
 import { type WorkoutDetail, workoutDetailFrom } from './workouts'
@@ -899,8 +899,14 @@ export function useSocialAction() {
                   ]
         await refresh(names)
       }
-      if (input.action === 'block' || input.action === 'unblock') {
-        await client.invalidateQueries({ queryKey: keys.recipesAll(viewer) })
+      if (input.action === 'block') {
+        await clearBlockedAuthor(client, viewer)
+      } else if (input.action === 'unblock') {
+        await Promise.all([
+          client.invalidateQueries({ queryKey: keys.recipesAll(viewer) }),
+          client.invalidateQueries({ queryKey: ['recipe'] }),
+          client.invalidateQueries({ queryKey: keys.groups(viewer) }),
+        ])
       }
     },
     onSettled: (_data, _error, input, context) => {

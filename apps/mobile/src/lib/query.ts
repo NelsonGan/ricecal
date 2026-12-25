@@ -4,9 +4,11 @@ import {
   defaultShouldDehydrateQuery,
   dehydrate,
   focusManager,
+  hashKey,
   onlineManager,
   type Query,
   QueryClient,
+  type QueryKey,
 } from '@tanstack/react-query'
 import { AppState } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
@@ -186,13 +188,47 @@ export const persistOptions = {
   buster: SCHEMA_VERSION,
   dehydrateOptions: {
     shouldDehydrateQuery: (query: Query) => shouldPersistQuery(query),
+    // A write waiting for a connection is finished by this run or not at all.
+    // Saved, it came back without the function that sends it and failed unseen.
+    shouldDehydrateMutation: () => false,
   },
 }
 
 function snapshot() {
   // All of them before the first is judged, so one save is enough to be exact.
   for (const query of queryClient.getQueryCache().getAll()) noteAnswer(query)
-  return dehydrate(queryClient, persistOptions.dehydrateOptions)
+  const state = dehydrate(queryClient, persistOptions.dehydrateOptions)
+  const before = beforeWaitingWrites()
+  if (before.size === 0) return state
+  return {
+    ...state,
+    queries: state.queries.map((query) =>
+      before.has(query.queryHash)
+        ? {
+            ...query,
+            state: { ...query.state, data: before.get(query.queryHash), isInvalidated: true },
+          }
+        : query,
+    ),
+  }
+}
+
+/**
+ * What a query held before the writes still waiting for a connection were drawn
+ * on it, by query hash. That is what goes to disk: the writes do not, so a
+ * restart would otherwise show a change the server never got. A mutation takes
+ * part by answering `previous` and `queryKey` from `onMutate`.
+ */
+function beforeWaitingWrites(): Map<string, unknown> {
+  const before = new Map<string, unknown>()
+  for (const { state } of queryClient.getMutationCache().getAll()) {
+    const drawn = state.context as { previous?: unknown; queryKey?: QueryKey } | undefined
+    if (!state.isPaused || !drawn?.queryKey || drawn.previous === undefined) continue
+    const hash = hashKey(drawn.queryKey)
+    // Oldest first, and each later one was drawn on top of it.
+    if (!before.has(hash)) before.set(hash, drawn.previous)
+  }
+  return before
 }
 
 /**

@@ -4,7 +4,7 @@ import type { TablesUpdate } from '@/lib/database.types'
 import type { BodyInput } from '@/lib/nutrition'
 import { ageFrom } from '@/lib/nutrition'
 import { supabase } from '@/lib/supabase'
-import { OWN_WRITES_STALE_MS, today, unwrapMaybe, unwrapOne } from './client'
+import { OWN_WRITES_STALE_MS, replaceCached, today, unwrapMaybe, unwrapOne } from './client'
 import { keys } from './keys'
 import { useIdentity, useUserId } from './session'
 import type { ActivityLevel, Profile, Sex, Units } from './types'
@@ -177,10 +177,10 @@ export function useUpdateProfile() {
     onError: (_error, _patch, context) => {
       // Back to what the server last said, so a screen never goes on claiming
       // an answer that was never stored.
-      if (context?.previous) queryClient.setQueryData(keys.profile(userId), context.previous)
+      if (context?.previous) replaceCached(queryClient, keys.profile(userId), context.previous)
     },
     onSuccess: (profile: Profile) => {
-      queryClient.setQueryData(keys.profile(userId), profile)
+      replaceCached(queryClient, keys.profile(userId), profile)
       queryClient.invalidateQueries({ queryKey: keys.goals(userId) })
     },
   })
