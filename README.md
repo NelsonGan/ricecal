@@ -12554,14 +12554,17 @@ Every cache is named after what it depends on, and a cache is written once
 under a name and never rewritten. Both halves have gone wrong here: a cache
 named after files that do not exist is one name for ever (the Gradle cache was
 saved once and restored unchanged for three months), and two jobs sharing a
-name share whichever of them saved first.
+name share whichever of them saved first. A name that leaves something out fails
+as quietly: the jest cache left out the Node version, which babel-jest puts in
+every entry, so from the runner's move to a new Node on 17 December 2026 until
+25 December each run restored a cache it could not use and compiled everything.
 
 | Cache | Named after | Used by |
 |---|---|---|
 | pnpm store, whole workspace | the lockfile and `pnpm-workspace.yaml` | `deploy.yml` |
 | pnpm store, one package | the lockfile and that package's `package.json` | `web.yml`, `app-studio.yml`, `cloudflare.yml` |
 | Turbo task results (`.turbo/cache`) | the Node version and the commit, falling back to the newest earlier commit | Test |
-| jest transforms (`apps/mobile/node_modules/.cache/jest`) | the lockfile | Test |
+| jest transforms (`apps/mobile/node_modules/.cache/jest`) | the Node version and the lockfile | Test |
 | Metro transforms (`apps/mobile/node_modules/.cache/metro`) | the lockfile | Bundle |
 | EAS CLI | its version | the store build |
 | EAS's local build plugin (`~/.npm/_npx`) | the EAS CLI's version | the store build |

@@ -170,13 +170,16 @@ jobs:
 
       # Jest's transform cache (`cacheDirectory` in jest.config.js). Most of it
       # is React Native and Expo compiled by Babel, which is most of a cold run.
+      # The exact Node version is in the name because babel-jest puts it in
+      # every entry's own key: saved under one Node and restored under the next,
+      # the cache "hits", matches nothing, and is never saved again.
       # No `restore-keys`: jest never deletes an entry, so carrying a cache
       # across lockfiles would only grow it.
       - name: Restore the jest cache
         uses: actions/cache@v4
         with:
           path: apps/mobile/node_modules/.cache/jest
-          key: jest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: jest-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       # One command, unlike money2time's check-then-test: `pnpm check` here is
       # already turbo typecheck + test followed by a root Biome pass. Lint is a
