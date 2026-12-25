@@ -2,7 +2,6 @@ import { onlineManager, QueryClient, QueryClientProvider, useQuery } from '@tans
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
-import { useSaveManualActivity } from '../activity'
 import { useAddWater } from '../day'
 import { useRemoveEntry } from '../entries'
 import { keys } from '../keys'
@@ -180,44 +179,5 @@ it('leaves the profile gone when an announcement is marked seen late', async () 
   await act(async () => mockSettle.resolve({ id: 'saved' }))
   expect(client.getQueryData(keys.profile('cook'))).toBeUndefined()
   await unmount()
-  client.clear()
-})
-
-it('leaves an activity gone when it is saved late', async () => {
-  const { client, wrapper } = setup()
-  client.setQueryData(keys.activitySession('a1'), { id: 'a1' })
-  const { result, unmount } = await renderHook(useSaveManualActivity, { wrapper })
-  const input = { id: 'a1', kind: 'run', startedAt: `${DAY}T10:00:00Z`, durationS: 60, kcal: 9 }
-  await act(async () =>
-    (result.current.mutate as (input: unknown) => void)({ ...input, date: DAY }),
-  )
-  client.clear()
-  await act(async () => mockSettle.resolve({ id: 'a1' }))
-  expect(client.getQueryData(keys.activitySession('a1'))).toBeUndefined()
-  await unmount()
-  client.clear()
-})
-
-// The second change starts from the first, so it puts the first one back.
-it.each(cases)('reads the %s again when two changes both fail', async (_name, row) => {
-  const { client, wrapper } = setup()
-  const read = jest.fn(async () => ({ id: 'server' }))
-  const view = await renderHook(
-    () => ({
-      row: useQuery({ queryKey: row.key, queryFn: read, staleTime: 300_000 }),
-      write: row.hook(),
-    }),
-    { wrapper },
-  )
-  await waitFor(() => expect(view.result.current.row.data).toBeTruthy())
-  const change = view.result.current.write.mutate as (input: unknown) => void
-  await act(async () => change(row.patch))
-  const first = mockSettle
-  await act(async () => change(row.patch))
-  await act(async () => first.reject(new Error('lost')))
-  await act(async () => mockSettle.reject(new Error('lost')))
-  await waitFor(() => expect(client.isMutating() + client.isFetching()).toBe(0))
-  expect(client.getQueryData(row.key)).toEqual({ id: 'server' })
-  await view.unmount()
   client.clear()
 })

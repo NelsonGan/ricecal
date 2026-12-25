@@ -124,36 +124,40 @@ it.each([
   await unmount()
 })
 
-it('keeps a change on its way off the disk until it is answered', async () => {
-  let answer: (reply: unknown) => void = () => {}
-  mockAnswer = new Promise((resolve) => {
-    answer = resolve
-  })
-  onlineManager.setOnline(true)
-  const { result, unmount } = await renderHook(useUpdateSettings, { wrapper })
-  await act(async () => result.current.mutate({ units: 'imperial' }))
-  await act(async () => jest.advanceTimersByTime(1000))
-  expect(savedQuery(keys.settings('cook'))?.data).toMatchObject({ units: 'metric' })
-  expect(savedQuery(keys.settings('cook'))?.isInvalidated).toBe(true)
-
-  await act(async () => answer({ data: { units: 'imperial' }, error: null }))
-  await act(async () => jest.advanceTimersByTime(1000))
-  expect(savedQuery(keys.settings('cook'))?.data).toEqual({ units: 'imperial' })
-  expect(savedQuery(keys.settings('cook'))?.isInvalidated).toBe(false)
-  await unmount()
-})
-
-it("keeps a recipe's star off the disk, on its page and on the shelves", async () => {
-  const recipe = { id: 'r1', isFavourite: false }
-  const shelf = [...keys.recipesAll('cook'), 'mine', '']
+const recipe = { id: 'r1', isFavourite: false }
+const other = { id: 'r2', isFavourite: false }
+const shelf = [...keys.recipesAll('cook'), 'mine', '']
+async function star() {
   queryClient.setQueryData(keys.recipe('r1'), recipe)
-  queryClient.setQueryData(shelf, [recipe])
+  queryClient.setQueryData(keys.recipe('r2'), other)
+  queryClient.setQueryData(shelf, [recipe, other])
   const { result, unmount } = await renderHook(useFavouriteRecipe, { wrapper })
   await act(async () => result.current.mutate({ id: 'r1', favourite: true }))
   await act(async () => jest.advanceTimersByTime(1000))
+  return unmount
+}
 
+it("keeps a recipe's star off the disk, on its page and on the shelves", async () => {
+  const unmount = await star()
   expect(queryClient.getQueryData(keys.recipe('r1'))).toMatchObject({ isFavourite: true })
   expect(savedQuery(keys.recipe('r1'))?.data).toEqual(recipe)
-  expect(savedQuery(shelf)?.data).toEqual([recipe])
+  expect(savedQuery(shelf)?.data).toEqual([recipe, other])
+  // A recipe the star is not on keeps its saved copy as it is.
+  expect(savedQuery(keys.recipe('r2'))?.isInvalidated).toBe(false)
+  await unmount()
+})
+
+it('takes a star back off when the connection drops under it', async () => {
+  onlineManager.setOnline(true)
+  let fail: (error: Error) => void = () => {}
+  mockAnswer = new Promise((_resolve, reject) => {
+    fail = reject
+  })
+  const unmount = await star()
+  onlineManager.setOnline(false)
+  await act(async () => fail(new Error('lost')))
+  await act(async () => jest.advanceTimersByTime(1000))
+  expect(queryClient.getQueryData(keys.recipe('r1'))).toEqual(recipe)
+  expect(savedQuery(shelf)?.data).toEqual([recipe, other])
   await unmount()
 })

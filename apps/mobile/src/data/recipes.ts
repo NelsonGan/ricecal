@@ -1,5 +1,11 @@
 import { FREE_RECIPES, FREE_VIDEO_IMPORTS } from '@ricecal/shared'
-import { type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  type QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { currentLanguage } from '@/i18n'
 import { track } from '@/lib/analytics'
@@ -531,6 +537,37 @@ const RECIPE_PREFIX = ['recipe'] as const
 const RECIPE_INGREDIENTS_PREFIX = ['recipe-ingredients'] as const
 
 /**
+ * Draws a recipe's star on every cached copy of it, its page and the shelves,
+ * and answers what those held before.
+ */
+function drawStar(
+  queryClient: QueryClient,
+  userId: string,
+  id: string,
+  favourite: boolean,
+): [QueryKey, unknown][] {
+  const drawn: [QueryKey, unknown][] = []
+  const star = (recipe: Recipe) =>
+    recipe.id === id ? { ...recipe, isFavourite: favourite } : recipe
+  for (const [key, recipe] of queryClient.getQueriesData<Recipe | null>({
+    queryKey: RECIPE_PREFIX,
+  })) {
+    if (recipe?.id !== id) continue
+    drawn.push([key, recipe])
+    queryClient.setQueryData(key, star(recipe))
+  }
+  for (const [key, shelf] of queryClient.getQueriesData<Recipe[]>({
+    queryKey: keys.recipesAll(userId),
+  })) {
+    // The recipe count is under the same key.
+    if (!Array.isArray(shelf) || !shelf.some((recipe) => recipe.id === id)) continue
+    drawn.push([key, shelf])
+    queryClient.setQueryData(key, shelf.map(star))
+  }
+  return drawn
+}
+
+/**
  * Star one of your own recipes, or take the star off. Optimistic, because a
  * heart that waits a round trip to fill reads as a missed tap; the shelves and
  * the recipe are refetched either way, so a refused write puts it back.
@@ -565,22 +602,12 @@ export function useFavouriteRecipe() {
         queryClient.cancelQueries({ queryKey: keys.recipesAll(userId) }),
         queryClient.cancelQueries({ queryKey: RECIPE_PREFIX }),
       ])
-      const queries = queryClient.getQueryCache()
-      const drawn = [
-        ...queries.findAll({ queryKey: RECIPE_PREFIX }),
-        ...queries.findAll({ queryKey: keys.recipesAll(userId) }),
-      ].map(({ queryKey, state }): [QueryKey, unknown] => [queryKey, state.data])
-      queryClient.setQueriesData<Recipe | null>({ queryKey: RECIPE_PREFIX }, (current) =>
-        current?.id === id ? { ...current, isFavourite: favourite } : current,
-      )
-      queryClient.setQueriesData<Recipe[]>({ queryKey: keys.recipesAll(userId) }, (current) =>
-        Array.isArray(current)
-          ? current.map((recipe) =>
-              recipe.id === id ? { ...recipe, isFavourite: favourite } : recipe,
-            )
-          : current,
-      )
-      return { drawn }
+      return { drawn: drawStar(queryClient, userId, id, favourite) }
+    },
+    // Put back here and not left to the refetch, which waits when the reason
+    // for the failure was the connection.
+    onError: (_error, { id, favourite }) => {
+      drawStar(queryClient, userId, id, !favourite)
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: keys.recipesAll(userId) })

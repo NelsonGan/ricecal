@@ -198,7 +198,7 @@ function snapshot() {
   // All of them before the first is judged, so one save is enough to be exact.
   for (const query of queryClient.getQueryCache().getAll()) noteAnswer(query)
   const state = dehydrate(queryClient, persistOptions.dehydrateOptions)
-  const before = beforeUnansweredWrites()
+  const before = beforeWaitingWrites()
   if (before.size === 0) return state
   return {
     ...state,
@@ -214,17 +214,17 @@ function snapshot() {
 }
 
 /**
- * What a query held before the writes the server has not answered were drawn on
- * it, by query hash: the ones waiting for a connection, and the ones on their
- * way. That is what goes to disk: the writes do not, so a restart would
- * otherwise show a change the server never got. A mutation takes part by
- * answering `previous` and `queryKey` from `onMutate`, or `drawn` when it draws
- * on several queries.
+ * What a query held before the writes still waiting for a connection were drawn
+ * on it, by query hash. That is what goes to disk: the writes do not, so a
+ * restart would otherwise show a change the server never got. A mutation takes
+ * part by answering `previous` and `queryKey` from `onMutate`, or `drawn` when
+ * it draws on several queries. Not a write on its way: reads and other writes
+ * land beside it, and what it held first would be saved over their answers.
  */
-function beforeUnansweredWrites(): Map<string, unknown> {
+function beforeWaitingWrites(): Map<string, unknown> {
   const before = new Map<string, unknown>()
   for (const { state } of queryClient.getMutationCache().getAll()) {
-    if (state.status !== 'pending') continue
+    if (!state.isPaused) continue
     const { previous, queryKey, drawn } = (state.context ?? {}) as {
       previous?: unknown
       queryKey?: QueryKey

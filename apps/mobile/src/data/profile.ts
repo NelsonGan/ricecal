@@ -178,9 +178,6 @@ export function useUpdateProfile() {
       // Back to what the server last said, so a screen never goes on claiming
       // an answer that was never stored.
       if (context?.previous) replaceCached(queryClient, keys.profile(userId), context.previous)
-      // And read again: a second change made while this one was out starts from
-      // it, so what that one puts back may be a change that failed too.
-      queryClient.invalidateQueries({ queryKey: keys.profile(userId) })
     },
     onSuccess: (profile: Profile) => {
       replaceCached(queryClient, keys.profile(userId), profile)
