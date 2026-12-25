@@ -12,7 +12,10 @@
 #
 # - "Supabase Preview" on this commit: the Supabase GitHub integration's check,
 #   which it posts on every commit to main once it has applied the migrations
-#   and redeployed the edge functions. (Not in `schema` mode.)
+#   and redeployed the edge functions. (Not in `schema` mode.) Or the same
+#   check on a newer commit on main: when two merges land seconds apart,
+#   Supabase deploys only the newer one and leaves the older one's check at
+#   in_progress. The newer deploy carries this commit's backend.
 # - A `cloudflare.yml` run on main that succeeded and includes the newest
 #   change to `apps/cloudflare` at or before this commit: its schema job
 #   applies every D1 schema and migration and its deploy jobs deploy every
@@ -141,6 +144,41 @@ check_cloudflare() {
   fi
 }
 
+# Whether Supabase has deployed a commit on main newer than this one, set in
+# $newer_deployed, with what else the look found in $newer_note. Newest first,
+# and only the newest 10: one success is enough. A commit that is not on main
+# has no newer ones there (`diverged`). Asked every round, so a check that has
+# ended without success is remembered rather than read again.
+newer_deployed=""
+newer_note=""
+find_newer_deploy() {
+  newer_deployed=""
+  newer_note=""
+  if ! api "$repo/compare/$GITHUB_SHA...main" \
+    --jq 'select(.status == "ahead") | [.commits[].sha] | reverse | .[:10][]'; then
+    newer_note=", and GitHub did not say what is newer on main"
+    return
+  fi
+  local shas=$answer sha ended
+  for sha in $shas; do
+    ended=$cache/supabase-$sha
+    if [ ! -f "$ended" ]; then
+      if ! api "$repo/commits/$sha/check-runs?check_name=Supabase%20Preview&per_page=10" \
+        --jq '.check_runs[0] // empty | select(.status == "completed") | (.conclusion // "")'; then
+        newer_note=", and GitHub did not answer for ${sha:0:7}"
+        return
+      fi
+      if [ "$answer" = success ]; then
+        newer_deployed=$sha
+        return
+      fi
+      [ -n "$answer" ] || continue
+      printf '%s\n' "$answer" > "$ended"
+    fi
+    [ -n "$newer_note" ] || newer_note=", and on the newer ${sha:0:7} it ended as $(cat "$ended")"
+  done
+}
+
 # Sets $supabase to ok, pending:<why> or failed:<why>.
 supabase=""
 check_supabase() {
@@ -149,18 +187,31 @@ check_supabase() {
     supabase="pending:GitHub did not answer"
     return
   fi
-  if [ -z "$answer" ]; then
-    supabase="pending:Supabase Preview has not started on ${GITHUB_SHA:0:7}"
-    return
-  fi
-  local status conclusion
-  IFS=$'\t' read -r status conclusion <<< "$answer"
-  if [ "$status" != completed ]; then
-    supabase="pending:Supabase Preview is $status"
-  elif [ "$conclusion" = success ]; then
+  local status="" conclusion=""
+  [ -z "$answer" ] || IFS=$'\t' read -r status conclusion <<< "$answer"
+  case "$status:$conclusion" in
+    completed:success)
+      supabase=ok
+      return
+      ;;
+    # Dropped rather than failed. GitHub closes a check left unfinished for two
+    # weeks as stale, and a job can be run again later than that.
+    completed:stale | completed:cancelled | completed:skipped) ;;
+    completed:*)
+      supabase="failed:Supabase Preview: $conclusion"
+      return
+      ;;
+  esac
+  find_newer_deploy
+  if [ -n "$newer_deployed" ]; then
+    echo "Supabase deployed ${newer_deployed:0:7}, which includes ${GITHUB_SHA:0:7}."
     supabase=ok
+  elif [ -z "$status" ]; then
+    supabase="pending:Supabase Preview has not started on ${GITHUB_SHA:0:7}$newer_note"
+  elif [ "$status" = completed ]; then
+    supabase="failed:Supabase Preview: $conclusion$newer_note"
   else
-    supabase="failed:Supabase Preview: $conclusion"
+    supabase="pending:Supabase Preview is $status$newer_note"
   fi
 }
 

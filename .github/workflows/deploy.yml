@@ -1044,7 +1044,7 @@ jobs:
         run: .github/scripts/wait-for-jobs.sh Test "App tests (1/2)" "App tests (2/2)"
 
       # The backend this commit calls must be live before the app that calls
-      # it reaches a store: Supabase Preview on this commit and a successful `cloudflare.yml` run that includes the newest Cloudflare change (.github/scripts/wait-for-backend.sh). A build usually takes long enough
+      # it reaches a store: Supabase Preview on this commit (or a newer one on main) and a successful `cloudflare.yml` run that includes the newest Cloudflare change (.github/scripts/wait-for-backend.sh). A build usually takes long enough
       # that this finds it deployed. The history it reads is fetched first
       # (without blobs), since this job checks out one commit.
       - name: Wait for the backend to deploy

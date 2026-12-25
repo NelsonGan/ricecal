@@ -12192,9 +12192,11 @@ re-run the failed job, or dispatch `production`.
    below).
 2. **Beta · Update** waits for Test, then for the backend
    (`.github/scripts/wait-for-backend.sh`: the **Supabase Preview** check on
-   this commit, and a successful `cloudflare.yml` run on `main` that includes
-   the newest change to `apps/cloudflare`), so the deploy order holds even
-   though an update is out in minutes; beta phones use the production backend.
+   this commit, or on a newer one on `main`, since Supabase never finishes the
+   check of a commit another merge overtook, and a successful `cloudflare.yml`
+   run on `main` that includes the newest change to `apps/cloudflare`), so the
+   deploy order holds even though an update is out in minutes; beta phones use
+   the production backend.
    It pulls the EAS `production` environment into `.env.local` before
    bundling, because Babel inlines every `EXPO_PUBLIC_` value and an update has
    to carry exactly the store build's, and checks it first
@@ -13334,7 +13336,8 @@ because nothing reads a preview. Start such a migration with
 takes the view and every table under it in the order a read does. The `DO` is
 needed: the CLI applies migrations outside a transaction, where a bare `LOCK` is
 an error. After a merge that touches the schema,
-check the **Supabase Preview** check on the `main` commit, not just the PR's.
+check the **Supabase Preview** check on the `main` commit, not just the PR's (or
+on a newer `main` commit, when another merge overtook it).
 
 **`supabase db diff` misses function grants.** Against the full local stack it
 reports no changes for `revoke`/`grant` deltas; the CI `migrations` job catches
