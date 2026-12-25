@@ -51,7 +51,10 @@ export async function claimSocialKeys(
       (!row.photo_etag || /^"[a-zA-Z0-9-]+"$/.test(row.photo_etag)) &&
       ownsKey(row.photo_path, row.owner_id, row.kind)
     ) {
-      etags[row.photo_path] = row.photo_etag
+      // One photo can come back twice: as a published post with its recorded
+      // ETag, and as a group mate's diary photo, which has nowhere to keep one.
+      // The recorded one wins whichever is last, or the signer asks R2 again.
+      etags[row.photo_path] = row.photo_etag ?? etags[row.photo_path] ?? null
       kinds[row.photo_path] = row.kind
     }
   }
