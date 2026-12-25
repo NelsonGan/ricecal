@@ -48,7 +48,9 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
   the old history: `git rebase --onto origin/main <its old base>`, never push it.
 - **This repo is public.** Secrets live in the main checkout's `.secrets/`
   (gitignored), the login keychain, or the console that issued them. Never write
-  a value, an account address or a store identifier into the repo.
+  a value, an account address or a store identifier into the repo. Weights, amounts,
+  names and business figures from the conversation stay out of code, tests, commits
+  and PRs too: show the same case with made-up numbers.
 
 ## Production, the stores and live accounts
 
