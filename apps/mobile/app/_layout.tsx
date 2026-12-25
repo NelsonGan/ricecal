@@ -6,7 +6,6 @@ import '@/lib/skia-view-ids'
 // renders a raw key on the first frame.
 import '@/i18n'
 
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation'
@@ -35,7 +34,7 @@ import { WatchSignOut } from '@/features/workouts'
 import { currentLanguage, scriptFor } from '@/i18n'
 import { startMetaAppEvents } from '@/lib/meta-app-events'
 import { initOnlineManager } from '@/lib/online'
-import { persistOptions, queryClient } from '@/lib/query'
+import { PersistedQueryProvider } from '@/lib/PersistedQueryProvider'
 import { initErrorTracking, initServices } from '@/lib/startup'
 import { startTikTokAppEvents } from '@/lib/tiktok-app-events'
 import { fontMap } from '@/theme/fonts'
@@ -104,7 +103,7 @@ export default function RootLayout() {
             property of the script the app is currently set in. */}
             <TextScriptScope>
               <ThemeScope>
-                <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+                <PersistedQueryProvider>
                   {/* Inside the query provider, because signing in and out clears the
                 cache — one account's diary must never appear under another's
                 name, even for a frame. */}
@@ -180,7 +179,7 @@ export default function RootLayout() {
                       </OnboardingDraftScope>
                     </SelectedDateProvider>
                   </SessionProvider>
-                </PersistQueryClientProvider>
+                </PersistedQueryProvider>
               </ThemeScope>
             </TextScriptScope>
           </NumpadScope>

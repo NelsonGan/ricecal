@@ -15,7 +15,7 @@ import type { ReactNode } from 'react'
  * again, each subscribes and refetches if it went stale meanwhile, which is
  * the one moment the answer is wanted.
  *
- * This is the switch `PersistQueryClientProvider` holds while it restores the
+ * This is the switch `PersistedQueryProvider` holds while it restores the
  * cache from disk, and it is used here because it reaches every query in a
  * subtree, including the ones a later card adds. The per-query spelling is
  * `subscribed`, which every hook under the screen would have to be handed.
