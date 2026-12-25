@@ -18,6 +18,16 @@ const mockStack: {
 } = { current: { index: 0, routes: [{ name: 'edit' }] } }
 const mockSave = jest.fn()
 
+type MockQuery = {
+  data?: unknown
+  isPending?: boolean
+  isError?: boolean
+  fetchStatus?: string
+  refetch?: () => void
+}
+const mockRecipe: { current: MockQuery } = { current: {} }
+const mockIngredients: { current: MockQuery } = { current: {} }
+
 const mockParams: { current: Record<string, string> } = { current: {} }
 
 jest.mock('expo-router', () => ({
@@ -36,8 +46,8 @@ jest.mock('@/data', () => ({
   useFoodSearch: () => ({ data: [], isFetching: false }),
   useMealPhotoUrl: () => ({ data: undefined, isLoading: false }),
   useReadRecipe: () => ({ mutateAsync: mockRead }),
-  useRecipe: () => ({ data: undefined }),
-  useRecipeIngredients: () => ({ data: undefined }),
+  useRecipe: () => mockRecipe.current,
+  useRecipeIngredients: () => mockIngredients.current,
   useSettings: () => ({ data: { units: 'metric' } }),
   useSaveRecipe: () => ({ mutateAsync: mockSave, isPending: false }),
 }))
@@ -174,6 +184,12 @@ jest.mock('@/ui', () => {
           </Pressable>
         </View>
       ) : null,
+    EmptyState: ({ title, action }: { title: string; action?: import('react').ReactNode }) => (
+      <View>
+        <Text>{title}</Text>
+        {action}
+      </View>
+    ),
     Icon: () => null,
     Screen: ({
       header,
@@ -256,10 +272,15 @@ const DRAFT: ScannedRecipe = {
   ],
 }
 
+const STORED = { id: 'r1', name: 'Kari ayam', servings: 4, tags: [], steps: '' }
+const loaded = (data: unknown) => ({ data, isPending: false, isError: false, fetchStatus: 'idle' })
+
 beforeEach(() => {
   jest.clearAllMocks()
   clearRecipeRead()
   mockParams.current = {}
+  mockRecipe.current = {}
+  mockIngredients.current = {}
   mockStack.current = { index: 0, routes: [{ name: 'edit' }] }
   mockSave.mockResolvedValue({ id: 'new-recipe' })
   mockRead.mockResolvedValue(DRAFT)
@@ -367,6 +388,8 @@ it('goes back to the recipe page that opened an edit, keeping the day it logs in
   // what logs. Pushing a fresh copy of it after the save dropped the day, so
   // the next "Add" filed yesterday's dinner under today.
   mockParams.current = { id: 'recipe-1' }
+  mockRecipe.current = loaded(STORED)
+  mockIngredients.current = loaded([])
   mockStack.current = {
     index: 1,
     routes: [{ name: '[id]', params: { id: 'recipe-1' } }, { name: 'edit' }],
@@ -389,6 +412,8 @@ it.each([
   ],
 ])('opens the saved recipe fresh when the form has %s', async (_case, stack) => {
   mockParams.current = { id: 'recipe-1' }
+  mockRecipe.current = loaded(STORED)
+  mockIngredients.current = loaded([])
   mockStack.current = stack
   mockSave.mockResolvedValue({ id: 'recipe-1' })
   await render(<RecipeFormScreen />)
@@ -418,4 +443,65 @@ it('opens a new recipe on its own page in place of the form', async () => {
     }),
   )
   expect(mockGoBack).not.toHaveBeenCalled()
+})
+
+/**
+ * Save rewrites the whole ingredient list, so a form that opened blank because
+ * the recipe never arrived would replace the real one with nothing.
+ */
+describe('editing a recipe that did not load', () => {
+  const recipe = STORED
+  const failed = (refetch: () => void) => ({
+    data: undefined,
+    isPending: false,
+    isError: true,
+    fetchStatus: 'idle',
+    refetch,
+  })
+
+  beforeEach(() => {
+    mockParams.current = { id: 'r1' }
+  })
+
+  it.each(['ingredients', 'recipe'])(
+    'offers a retry, not a blank form, when the %s fail',
+    async (part) => {
+      const refetch = jest.fn()
+      mockRecipe.current = part === 'recipe' ? failed(refetch) : loaded(recipe)
+      mockIngredients.current = part === 'ingredients' ? failed(refetch) : loaded([])
+      await render(<RecipeFormScreen />)
+
+      expect(screen.queryByPlaceholderText('What do you call it?')).toBeNull()
+      expect(screen.queryByText('Save recipe')).toBeNull()
+      await fireEvent.press(screen.getByText('Try again'))
+      expect(refetch).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('says it is offline rather than waiting for ever', async () => {
+    mockRecipe.current = loaded(recipe)
+    mockIngredients.current = { isPending: true, isError: false, fetchStatus: 'paused' }
+    await render(<RecipeFormScreen />)
+
+    expect(screen.getByText('Waiting for a connection')).toBeOnTheScreen()
+    expect(screen.queryByText('Save recipe')).toBeNull()
+  })
+
+  it('does not offer a blank form for a recipe that is gone', async () => {
+    mockRecipe.current = loaded(null)
+    mockIngredients.current = loaded([])
+    await render(<RecipeFormScreen />)
+
+    expect(screen.getByText('Recipe not found')).toBeOnTheScreen()
+    expect(screen.queryByText('Save recipe')).toBeNull()
+  })
+
+  it('opens on the stored recipe when a refetch fails over a loaded one', async () => {
+    mockRecipe.current = loaded(recipe)
+    mockIngredients.current = { ...loaded([{ name: 'Chicken thigh' }]), isError: true }
+    await render(<RecipeFormScreen />)
+
+    expect(await screen.findByDisplayValue('Kari ayam')).toBeOnTheScreen()
+    expect(screen.getByText('Chicken thigh')).toBeOnTheScreen()
+  })
 })

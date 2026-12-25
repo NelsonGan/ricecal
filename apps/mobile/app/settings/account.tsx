@@ -32,8 +32,10 @@ import {
 import { forgetRemovedAccount } from '@/data/account-traces'
 import { asAuthProblem, deleteAccount, emailSendRetryAfter, onPasswordRecovery } from '@/data/auth'
 import { keys } from '@/data/keys'
+import { openManageSubscriptions } from '@/data/purchases'
 import { useSocialAction, useSocialOnline, useSocialProfile } from '@/data/social'
 import { CaptchaProvider, PasswordField, useAuthMessage, useCaptchaToken } from '@/features/auth'
+import { usePlanSummary } from '@/features/paywall'
 // From the store itself, not the feature's barrel: this screen has no use
 // for the rest of the logger, its native modules included.
 import { forgetWorkoutsOnPhone } from '@/features/workouts/store'
@@ -864,6 +866,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(['profile', 'common'])
   const toast = useToast()
   const userId = useUserId()
+  const { mayCharge } = usePlanSummary()
   const [detailsOpen, setDetailsOpen] = useState(false)
   const overlay = useOverlayInsets()
   const [confirmation, setConfirmation] = useState('')
@@ -918,6 +921,20 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
         </IconButton>
       </View>
       <Text variant="body">{t('profile:account.confirmBody')}</Text>
+      {/* The store does the billing and never hears that the account is gone. */}
+      {mayCharge ? (
+        <View className="gap-2">
+          <Text variant="body">{t('profile:account.cancelFirst')}</Text>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-center"
+            onPress={() => openManageSubscriptions('cancel', 'account')}
+          >
+            {t('profile:subscription.manage')}
+          </Button>
+        </View>
+      ) : null}
       <TextField
         label={t('profile:account.typeDelete')}
         value={confirmation}

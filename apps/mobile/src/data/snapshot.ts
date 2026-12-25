@@ -120,7 +120,7 @@ export function snapshotFromEntry(entry: {
   icon?: IconRef
   place?: Place
   base: Macros
-  extras?: ExtraNutrients
+  baseExtras?: ExtraNutrients
   servingLabel: string
   servingFactor: number
   baseServingGrams?: number
@@ -140,7 +140,7 @@ export function snapshotFromEntry(entry: {
     icon: entry.icon,
     place: entry.place,
     base: entry.base,
-    extras: entry.extras,
+    extras: entry.baseExtras,
     servingLabel: entry.servingLabel,
     servingFactor: entry.servingFactor,
     servingGrams: entry.baseServingGrams,

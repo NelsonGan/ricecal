@@ -1,5 +1,6 @@
 import type { Plan } from '@/data'
 import { useEntitlement, useStoreEntitlement, useSubscription } from '@/data'
+import type { StoreEntitlement } from '@/lib/revenuecat'
 
 /**
  * What plan this account is on, and whether it is a trial.
@@ -23,8 +24,11 @@ export type PlanSummary = {
   trialEndsAt: string | null
   /** The store's start of this trial, if its current receipt is available. */
   trialStartedAt: string | null
-  /** Whether this plan renews at all, which lifetime does not. */
-  renews: boolean
+  /**
+   * Whether the store may still take money, for the delete-account sheet and
+   * nothing else: true in billing retry, when the account is not Pro.
+   */
+  mayCharge: boolean
 }
 
 /**
@@ -46,13 +50,35 @@ export function planOfProduct(productId: string | null | undefined): Plan | null
   return null
 }
 
+/**
+ * Whether the store itself says this subscription was cancelled. Only it knows:
+ * our mirror keeps a cancelled plan at `active` until the period ends. Anything
+ * short of a clear yes is false, so the billing warning stays.
+ *
+ * `willRenew` is also false while a payment is failing, and for a promotional
+ * grant sitting over a paid plan. Neither is a cancellation.
+ */
+function cancelledInStore(store: StoreEntitlement | null | undefined): boolean {
+  if (!store?.active || store.willRenew || store.billingIssue) return false
+  return !store.productId?.startsWith('rc_promo_')
+}
+
 export function usePlanSummary(): PlanSummary {
   const { entitled } = useEntitlement()
   const { data: subscription } = useSubscription()
   const { data: store } = useStoreEntitlement()
 
+  // The store keeps trying a card that failed after the plan itself has lapsed.
+  const retrying = subscription?.status === 'billing_retry'
+
   if (!entitled) {
-    return { state: 'none', plan: null, trialEndsAt: null, trialStartedAt: null, renews: false }
+    return {
+      state: 'none',
+      plan: null,
+      trialEndsAt: null,
+      trialStartedAt: null,
+      mayCharge: retrying,
+    }
   }
 
   // The mirror first: it carries the plan as a column rather than a product id
@@ -69,9 +95,7 @@ export function usePlanSummary(): PlanSummary {
     // can be had about, so it leads.
     trialEndsAt: trial ? (subscription?.trial_ends_at ?? store?.expiresAt ?? null) : null,
     trialStartedAt: trial ? (store?.trialStartedAt ?? null) : null,
-    // An unnamed plan is treated as not renewing: a promotional grant renews
-    // nothing, and "Renews at $4.90" against one quoted the monthly price to
-    // somebody who had never been charged.
-    renews: plan === 'monthly' || plan === 'yearly',
+    // An unnamed plan is a promotional grant, which charges nothing.
+    mayCharge: retrying || ((plan === 'monthly' || plan === 'yearly') && !cancelledInStore(store)),
   }
 }

@@ -58,6 +58,8 @@ type StoreEntitlementInfo = {
   latestPurchaseDate?: string | null
   productIdentifier: string
   isSandbox: boolean
+  unsubscribeDetectedAt?: string | null
+  billingIssueDetectedAt?: string | null
 }
 
 const loadPurchases = async (): Promise<PurchasesSdk> =>
@@ -435,6 +437,12 @@ export type StoreEntitlement = {
    */
   willRenew: boolean
   /**
+   * The last payment failed and nobody has cancelled, so the store keeps trying.
+   * RevenueCat says `willRenew: false` then too. Absent from an answer saved by
+   * an older version.
+   */
+  billingIssue?: boolean
+  /**
    * A sandbox purchase. Worth having on hand: the webhook deliberately refuses
    * to grant on one, so a tester whose store says yes and whose mirror says no
    * is looking at that rule rather than at a bug.
@@ -461,6 +469,7 @@ export function proEntitlementOf(info: StoreCustomerInfo): StoreEntitlement {
       trialStartedAt: null,
       productId: null,
       willRenew: false,
+      billingIssue: false,
       sandbox: false,
     }
   }
@@ -472,6 +481,7 @@ export function proEntitlementOf(info: StoreCustomerInfo): StoreEntitlement {
     trialStartedAt: trial ? (pro.latestPurchaseDate ?? null) : null,
     productId: pro.productIdentifier ?? null,
     willRenew: pro.willRenew === true,
+    billingIssue: Boolean(pro.billingIssueDetectedAt) && !pro.unsubscribeDetectedAt,
     sandbox: pro.isSandbox === true,
   }
 }
