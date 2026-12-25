@@ -1,10 +1,16 @@
-import { render as rntlRender, screen, userEvent } from '@testing-library/react-native'
+import {
+  act,
+  fireEvent,
+  render as rntlRender,
+  screen,
+  userEvent,
+} from '@testing-library/react-native'
 import type { ReactElement, ReactNode } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import '@/i18n'
 import { ThemeProvider } from '@/theme/ThemeProvider'
-import { ToastProvider } from '@/ui'
+import { icons, ToastProvider } from '@/ui'
 import { IconPicker } from '../IconPicker'
 
 /**
@@ -16,10 +22,9 @@ import { IconPicker } from '../IconPicker'
  * There is no "use no picture" row any more: nothing arrives here carrying a
  * picture it did not ask for.
  *
- * Before adding a case, know that the grid arrives in two parts: forty tiles on
- * the frame the sheet opens and the rest once the thread is free, because
- * building all of them at once made this sheet stick. A tile past the first forty
- * needs `findBy`, not `getBy`.
+ * Before adding a case, know that only the rows near the screen exist, because
+ * building all of them made this sheet stick. A tile past the first forty has to
+ * be searched for or scrolled to.
  */
 
 function Providers({ children }: { children: ReactNode }) {
@@ -40,6 +45,8 @@ function Providers({ children }: { children: ReactNode }) {
 const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers })
 const user = userEvent.setup()
 
+const find = (name: string) => user.type(screen.getByLabelText('Search pictures'), name)
+
 const onSelect = jest.fn()
 const onClose = jest.fn()
 
@@ -53,10 +60,9 @@ beforeEach(() => {
 it('offers the local dishes by name', async () => {
   await open()
   // The slug read as words, which is also what a screen reader gets: these are
-  // images and the label is the only name they have. `findBy` because both of these
-  // are past the first thirty tiles.
-  expect(await screen.findByLabelText('nasi lemak')).toBeOnTheScreen()
-  expect(await screen.findByLabelText('teh tarik')).toBeOnTheScreen()
+  // images and the label is the only name they have.
+  expect(screen.getByLabelText('char kuey teow')).toBeOnTheScreen()
+  expect(screen.getByLabelText('bak kut teh')).toBeOnTheScreen()
 })
 
 it('narrows to what was typed', async () => {
@@ -65,12 +71,13 @@ it('narrows to what was typed', async () => {
   await user.type(screen.getByLabelText('Search pictures'), 'mee')
 
   expect(screen.getByLabelText('mee goreng')).toBeOnTheScreen()
-  expect(screen.queryByLabelText('nasi lemak')).toBeNull()
+  expect(screen.queryByLabelText('chicken rice')).toBeNull()
 })
 
 it('hands back the pair, not two loose props', async () => {
   await open()
-  await user.press(await screen.findByLabelText('roti canai'))
+  await find('roti')
+  await user.press(screen.getByLabelText('roti canai'))
 
   expect(onSelect).toHaveBeenCalledWith({ set: 'dishes', name: 'roti-canai' })
   expect(onClose).toHaveBeenCalled()
@@ -78,12 +85,13 @@ it('hands back the pair, not two loose props', async () => {
 
 it('marks the picture already on the row as chosen', async () => {
   await open({ set: 'dishes', name: 'nasi-lemak' })
+  await find('nasi')
 
   // `toBeSelected`, not `toHaveAccessibilityState` — RNTL v14 dropped the
   // whole-object matcher, and calling it fails as "not a function" rather than as
   // a bad assertion.
-  expect(await screen.findByLabelText('nasi lemak')).toBeSelected()
-  expect(await screen.findByLabelText('roti canai')).not.toBeSelected()
+  expect(screen.getByLabelText('nasi lemak')).toBeSelected()
+  expect(screen.getByLabelText('nasi goreng')).not.toBeSelected()
 })
 
 /**
@@ -96,12 +104,12 @@ it('opens on the pictures and switches to the camera', async () => {
   await render(<IconPicker visible onClose={onClose} onSelect={onSelect} onPickPhoto={jest.fn()} />)
 
   expect(screen.getByLabelText('Search')).toBeSelected()
-  expect(await screen.findByLabelText('nasi lemak')).toBeOnTheScreen()
+  expect(screen.getByLabelText('chicken rice')).toBeOnTheScreen()
 
   await user.press(screen.getByLabelText('Camera'))
 
   // The grid and its field are gone, and the shutter is there instead.
-  expect(screen.queryByLabelText('nasi lemak')).toBeNull()
+  expect(screen.queryByLabelText('chicken rice')).toBeNull()
   expect(screen.queryByLabelText('Search pictures')).toBeNull()
   expect(screen.getByLabelText('Take a photo')).toBeOnTheScreen()
 })
@@ -113,7 +121,7 @@ it('offers no camera when the host cannot take one', async () => {
   expect(screen.queryByLabelText('Camera')).toBeNull()
   expect(screen.queryByLabelText('Search')).toBeNull()
   // The pictures are still there — they are the sheet's own job.
-  expect(await screen.findByLabelText('nasi lemak')).toBeOnTheScreen()
+  expect(screen.getByLabelText('chicken rice')).toBeOnTheScreen()
 })
 
 it('says so when the search matches nothing', async () => {
@@ -122,7 +130,41 @@ it('says so when the search matches nothing', async () => {
   expect(screen.getByText(/Nothing matches/)).toBeOnTheScreen()
 })
 
-// There is no test here for "forty tiles first". Whether the staged mount has
-// already flushed by the time `render` resolves depends on what else is in the
-// queue, so asserting the count either way is a coin toss. `useAfterInteractions`
-// is tested directly instead, which is where the behaviour lives.
+const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 100))))
+
+it('builds only the tiles near the screen, and the rest as they are scrolled to', async () => {
+  await open()
+  const total = Object.keys(icons.dishes).length + Object.keys(icons.food).length
+  const rows = Math.ceil(total / 5)
+  const height = 130 + rows * 74
+  const list = screen.getByTestId('icon-grid')
+  await fireEvent(list, 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 350, height: 700 } },
+  })
+  await fireEvent(list, 'contentSizeChange', 350, height)
+  await settle()
+
+  const built = () => screen.getAllByRole('radio').length
+  // The screen and two more below it, of more than six hundred.
+  expect(built()).toBeGreaterThan(40)
+  expect(built()).toBeLessThan(200)
+
+  const last = Object.keys(icons.food).at(-1)?.replace(/-/g, ' ') ?? ''
+  expect(screen.queryByLabelText(last)).toBeNull()
+  await fireEvent.scroll(list, {
+    nativeEvent: {
+      contentOffset: { x: 0, y: height - 700 },
+      contentSize: { width: 350, height },
+      layoutMeasurement: { width: 350, height: 700 },
+    },
+  })
+  await settle()
+  expect(screen.getAllByLabelText(last).length).toBeGreaterThan(0)
+  expect(built()).toBeLessThan(250)
+
+  // Clearing a search is the other way all of them used to be built at once.
+  await find('mee')
+  await user.press(screen.getByLabelText('Clear search'))
+  await settle()
+  expect(built()).toBeLessThan(250)
+})
