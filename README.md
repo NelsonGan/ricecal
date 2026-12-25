@@ -12046,8 +12046,9 @@ The paths a push to `main` changes decide what it deploys. Only one that changes
 | `apps/web/**` | `web.yml` (**Web**): checks, builds and deploys `ricecal-web` | [The website, Deployment](#the-website) |
 | `apps/app-studio/**` | `app-studio.yml` (**App Studio**) tests and builds it; nothing deploys | [The App Studio](#the-app-studio) |
 
-Pull requests run the same split. **CI / CD** (`deploy.yml`) runs its Test job
-(`pnpm check`, which covers every package, the website and the studio included)
+Pull requests run the same split. **CI / CD** (`deploy.yml`) runs `pnpm check`,
+which covers every package, the website and the studio included, as three jobs
+side by side: Test, and App tests (the app's jest, in two halves);
 and, beside it, its Bundle job (the app's JavaScript through Metro for both
 platforms) unless the PR touches only `apps/web` or `apps/app-studio`. **Web**,
 **App Studio** and **Cloudflare** run when their own folder changes. No check is
@@ -12568,10 +12569,10 @@ until 25 December every run restored a cache it could not use.
 
 | Cache | Named after | Used by |
 |---|---|---|
-| pnpm store, whole workspace | the lockfile and `pnpm-workspace.yaml` | `deploy.yml` |
+| pnpm store, whole workspace | the lockfile and `pnpm-workspace.yaml` | `deploy.yml`, except App tests, which download only the app's packages: faster than restoring this |
 | pnpm store, one package | the lockfile and that package's `package.json` | `web.yml`, `app-studio.yml`, `cloudflare.yml` |
 | Turbo task results (`.turbo/cache`) | the Node version and the commit, falling back to the newest earlier commit | Test |
-| jest transforms (`apps/mobile/node_modules/.cache/jest`) | the Node version and the lockfile | Test |
+| jest transforms (`apps/mobile/node_modules/.cache/jest`) | the Node version, the lockfile and the half | App tests |
 | Metro transforms (`apps/mobile/node_modules/.cache/metro`) | the lockfile | Bundle |
 | EAS CLI | its version | the store build |
 | EAS's local build plugin (`~/.npm/_npx`) | the EAS CLI's version | the store build |

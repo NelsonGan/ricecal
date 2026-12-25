@@ -459,3 +459,36 @@ test('a push whose changes cannot be read counts as an app change', () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('CI runs all of `pnpm check`, and nothing ships before it passed', () => {
+  // `pnpm check` runs in three jobs in CI: the app's jest in halves
+  // (`app-tests`), the rest in `test`. A part added to `pnpm check` alone would
+  // pass everywhere and be run by nobody.
+  const workflow = read('.github/workflows/deploy.yml')
+  const job = (from, to) =>
+    workflow.slice(workflow.indexOf(`\n  ${from}:\n`), workflow.indexOf(`\n  ${to}:\n`))
+  const rest = job('test', 'app-tests')
+  const appTests = job('app-tests', 'bundle')
+  const [turbo, ...others] = JSON.parse(read('package.json')).scripts.check.split(' && ')
+  assert.equal(turbo, 'turbo typecheck test lint', 'split a new turbo task between the jobs too')
+  assert.match(rest, /^ {10}pnpm exec turbo typecheck lint$/m)
+  assert.match(rest, /^ {10}pnpm exec turbo test --filter='!@ricecal\/mobile'$/m)
+  for (const part of others) {
+    const command = part.replace(/^biome/, 'pnpm exec biome')
+    assert.ok(rest.includes(`\n          ${command}\n`), `the Test job runs \`${command}\``)
+  }
+  assert.equal(
+    JSON.parse(read('apps/mobile/package.json')).scripts.test,
+    'jest --passWithNoTests',
+    'App tests runs what the app calls its tests',
+  )
+  const shards = appTests.match(/^ {8}shard: \[([\d, ]+)\]$/m)[1].split(', ')
+  assert.ok(appTests.includes(`--shard=\${{ matrix.shard }}/${shards.length}\n`), 'every shard runs')
+
+  // The store build and the update wait for these jobs by name.
+  const waits = workflow.match(/wait-for-jobs\.sh .*$/gm)
+  assert.equal(waits.length, 2)
+  const names = ['Test', ...shards.map((n) => `"App tests (${n}/${shards.length})"`)]
+  for (const wait of waits) assert.equal(wait, `wait-for-jobs.sh ${names.join(' ')}`)
+  assert.ok(appTests.includes(`name: App tests (\${{ matrix.shard }}/${shards.length})\n`))
+})
