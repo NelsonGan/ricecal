@@ -1,5 +1,5 @@
 import { assertEquals as eq } from 'jsr:@std/assert@1'
-import { iconFor, matchIcon, SCRIPT_TABLE, TABLE, WEAK_PHRASES } from './icon-match.ts'
+import { iconFor, matchIcon, SCRIPT_TABLE, TABLE, WEAK } from './icon-match.ts'
 import { ICON_NAMES } from './icons.generated.ts'
 
 // The one failure on this path with no symptom. `icon_name` is free text in D1
@@ -114,7 +114,7 @@ Deno.test('a longer compound beats a longer single word', () => {
 // one that is not a key does nothing at all and says nothing about it. `sesame`
 // sat here inert after its drawing turned out to be beans and was renamed.
 Deno.test('every weak phrase is a real table entry', () => {
-  for (const phrase of WEAK_PHRASES) {
+  for (const phrase of WEAK) {
     if (!(phrase in TABLE)) throw new Error(`"${phrase}" is weak but maps to nothing`)
   }
 })

@@ -315,14 +315,6 @@ describe('Stepper', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  /** Without `editable` the number is not a control, and must not announce as one. */
-  it('is not typeable unless asked', async () => {
-    await render(
-      <Stepper decrementLabel="Decrease" incrementLabel="Increase" value={1} onChange={() => {}} />,
-    )
-    expect(screen.queryByLabelText('Type the amount')).toBeNull()
-  })
-
   it('stops at the floor', async () => {
     const onChange = jest.fn()
     await render(

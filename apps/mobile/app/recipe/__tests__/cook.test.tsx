@@ -85,6 +85,11 @@ function renderScreen() {
   )
 }
 
+// `userEvent.press` holds each press for a real 130 ms unless the timers are
+// fake, and this file presses enough for that to be most of its time.
+beforeEach(() => jest.useFakeTimers())
+afterEach(() => jest.useRealTimers())
+
 // The step is remembered per recipe for the life of the app, so each test
 // cooks a recipe of its own.
 let nextId = 0

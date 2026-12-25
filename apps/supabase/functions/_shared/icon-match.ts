@@ -1252,8 +1252,8 @@ const WEAK_PHRASES = Object.keys(TABLE)
   .sort(bySpecificity)
 const PHRASES = [...STRONG_PHRASES, ...WEAK_PHRASES]
 
-/** Exported so a test can assert each one is a real key. */
-export { WEAK_PHRASES }
+/** `WEAK` too, so a test can assert each one is a real key of `TABLE`. */
+export { WEAK, WEAK_PHRASES }
 
 /**
  * Phrases that describe the shape of the food rather than an ingredient in it.

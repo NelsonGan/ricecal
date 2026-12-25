@@ -43,7 +43,12 @@ function deferredResponse() {
 }
 function setup() {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false, gcTime: 0 } },
+    // `retryDelay` for the hooks that set their own `retry`: the default first
+    // delay is a real second.
+    defaultOptions: {
+      queries: { retry: false, retryDelay: 0 },
+      mutations: { retry: false, gcTime: 0 },
+    },
   })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
