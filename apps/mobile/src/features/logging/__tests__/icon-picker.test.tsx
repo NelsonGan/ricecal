@@ -6,6 +6,7 @@ import {
   userEvent,
 } from '@testing-library/react-native'
 import type { ReactElement, ReactNode } from 'react'
+import { StyleSheet, type ViewStyle } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import '@/i18n'
@@ -83,6 +84,13 @@ it('hands back the pair, not two loose props', async () => {
   expect(onClose).toHaveBeenCalled()
 })
 
+it('hands back the tile pressed, wherever it is in its row', async () => {
+  await open()
+  // The third of the second row.
+  await user.press(screen.getAllByRole('radio')[7])
+  expect(onSelect).toHaveBeenCalledWith({ set: 'dishes', name: Object.keys(icons.dishes)[7] })
+})
+
 it('marks the picture already on the row as chosen', async () => {
   await open({ set: 'dishes', name: 'nasi-lemak' })
   await find('nasi')
@@ -132,6 +140,19 @@ it('says so when the search matches nothing', async () => {
 
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 100))))
 
+/** The heights the list holds open for the rows it has not built. */
+function spacers(): number[] {
+  const heights: number[] = []
+  const walk = (node: ReturnType<typeof screen.toJSON> | string) => {
+    if (!node || typeof node === 'string') return
+    const style = StyleSheet.flatten(node.props.style as ViewStyle) ?? {}
+    if (Object.keys(style).join() === 'height') heights.push(Number(style.height))
+    for (const child of node.children ?? []) walk(child as never)
+  }
+  walk(screen.toJSON())
+  return heights
+}
+
 it('builds only the tiles near the screen, and the rest as they are scrolled to', async () => {
   await open()
   const total = Object.keys(icons.dishes).length + Object.keys(icons.food).length
@@ -148,6 +169,9 @@ it('builds only the tiles near the screen, and the rest as they are scrolled to'
   // The screen and two more below it, of more than six hundred.
   expect(built()).toBeGreaterThan(40)
   expect(built()).toBeLessThan(200)
+  // The rest of the grid at its true height, or a fling stops at the last row built.
+  const unbuilt = rows - built() / 5
+  expect(spacers()).toEqual([unbuilt * 72.75])
 
   const last = Object.keys(icons.food).at(-1)?.replace(/-/g, ' ') ?? ''
   expect(screen.queryByLabelText(last)).toBeNull()
