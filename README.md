@@ -4917,8 +4917,11 @@ path: `social_photo_claims` also returns diary photos of anyone the caller share
 a group with, from the last sixty days (the pager's reach), unless either has
 blocked the other. The owner is read from the key (`meals/<owner>/…`, which the
 photos function checks again), so the lookup goes through the diary's owner index
-instead of scanning `food_logs` for the key on every feed photo. Those photos have no recorded ETag, so each signature costs
-the signer a HEAD on R2. The viewer's own photos are signed as their own.
+instead of scanning `food_logs` for the key on every feed photo. A photo that
+is also a published post comes back twice, and the signer keeps the post's
+recorded ETag whichever row is last (`claimSocialKeys`). One with no post has
+nowhere to record an ETag, so each signature costs the signer a HEAD on R2. The
+viewer's own photos are signed as their own.
 
 ---
 
