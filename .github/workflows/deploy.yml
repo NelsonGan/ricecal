@@ -215,15 +215,9 @@ jobs:
       matrix:
         shard: [1, 2]
     steps:
-      # The tests read the README's analytics tables, the SQL schemas and the
-      # edge functions' icon matcher. Cone mode keeps the files at the root.
+      # The whole repository: the tests read the README, the SQL schemas, a
+      # Worker's source and CI's own scripts, and the next one may read more.
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            apps/mobile
-            apps/supabase
-            packages
-            patches
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       # No pnpm store cache: restoring the workspace's (1 GB) and installing
       # from it takes twice as long as downloading what the app needs.

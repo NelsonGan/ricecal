@@ -483,7 +483,10 @@ test('CI runs all of `pnpm check`, and nothing ships before it passed', () => {
     'App tests runs what the app calls its tests',
   )
   const shards = appTests.match(/^ {8}shard: \[([\d, ]+)\]$/m)[1].split(', ')
-  assert.ok(appTests.includes(`--shard=\${{ matrix.shard }}/${shards.length}\n`), 'every shard runs')
+  assert.ok(
+    appTests.includes(`--shard=\${{ matrix.shard }}/${shards.length}\n`),
+    'every shard runs',
+  )
 
   // The store build and the update wait for these jobs by name.
   const waits = workflow.match(/wait-for-jobs\.sh .*$/gm)
