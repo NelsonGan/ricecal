@@ -5,7 +5,7 @@ import { noteMealLoggedHere } from '@/lib/mealsLogged'
 import { autoTagLocation, autoTagWanted, recordMealForLocationsOffer } from '@/lib/places'
 import { recordMealLogged } from '@/lib/rating'
 import { supabase } from '@/lib/supabase'
-import { today, unwrap, unwrapOne } from './client'
+import { replaceCached, today, unwrap, unwrapOne } from './client'
 import { invalidateEatenTotals, invalidateEntryPosts, keys } from './keys'
 import { locationColumns } from './mappers'
 import { removeMealPhoto } from './photos'
@@ -449,11 +449,11 @@ export function useRemoveEntry() {
           entries: previous.entries.filter((entry) => entry.id !== id),
         })
       }
-      return { previous }
+      return { previous, queryKey: keys.day(userId, logDate) }
     },
     onError: (_error, variables, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(keys.day(userId, variables.logDate), context.previous)
+        replaceCached(queryClient, keys.day(userId, variables.logDate), context.previous)
       }
     },
     // On success rather than on settled: an optimistic removal that the server

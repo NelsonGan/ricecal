@@ -87,7 +87,7 @@ export function useSeeAnnouncement() {
         return
       }
       await queryClient.cancelQueries({ queryKey: key })
-      queryClient.setQueryData(key, profile)
+      replaceCached(queryClient, key, profile)
     },
   })
 }
@@ -172,7 +172,7 @@ export function useUpdateProfile() {
       await queryClient.cancelQueries({ queryKey: key })
       const previous = queryClient.getQueryData<Profile>(key)
       if (previous) queryClient.setQueryData<Profile>(key, { ...previous, ...toRow(patch) })
-      return { previous }
+      return { previous, queryKey: key }
     },
     onError: (_error, _patch, context) => {
       // Back to what the server last said, so a screen never goes on claiming
@@ -340,7 +340,7 @@ export function useFinishOnboarding() {
       )
     },
     onSuccess: (profile: Profile) => {
-      queryClient.setQueryData(keys.profile(userId), profile)
+      replaceCached(queryClient, keys.profile(userId), profile)
       // Both were computed server-side during the writes above, so neither
       // cache has ever seen them.
       queryClient.invalidateQueries({ queryKey: keys.goals(userId) })

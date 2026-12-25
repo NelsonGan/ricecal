@@ -1,10 +1,17 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  type QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useCallback } from 'react'
 
 import { track } from '@/lib/analytics'
 import { isPartUnit, type PartUnit } from '@/lib/measures'
 import { supabase } from '@/lib/supabase'
 import { useToast } from '@/ui'
+import { replaceCached } from './client'
 import { invalidateEatenTotals, invalidateEntryPosts, keys } from './keys'
 import { scalePart } from './part-scale'
 import { useRefiningEntries } from './refining'
@@ -81,7 +88,7 @@ export function useEntryIngredients(entryId: string | undefined) {
 }
 
 type PlateTarget = { entryId: string; logDate: string }
-type PlateSnapshot = { previous?: EntryIngredient[] }
+type PlateSnapshot = { previous?: EntryIngredient[]; queryKey: QueryKey }
 
 /**
  * Redraw a plate's parts before the write lands, keeping what was there for
@@ -97,11 +104,13 @@ async function patchParts(
   await queryClient.cancelQueries({ queryKey: key })
   const previous = queryClient.getQueryData<EntryIngredient[]>(key)
   if (previous) queryClient.setQueryData(key, patch(previous))
-  return { previous }
+  return { previous, queryKey: key }
 }
 
 function restoreParts(queryClient: QueryClient, entryId: string, context?: PlateSnapshot) {
-  if (context?.previous) queryClient.setQueryData(keys.entryIngredients(entryId), context.previous)
+  if (context?.previous) {
+    replaceCached(queryClient, keys.entryIngredients(entryId), context.previous)
+  }
 }
 
 /**

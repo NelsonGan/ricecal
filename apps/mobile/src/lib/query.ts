@@ -217,16 +217,24 @@ function snapshot() {
  * What a query held before the writes still waiting for a connection were drawn
  * on it, by query hash. That is what goes to disk: the writes do not, so a
  * restart would otherwise show a change the server never got. A mutation takes
- * part by answering `previous` and `queryKey` from `onMutate`.
+ * part by answering `previous` and `queryKey` from `onMutate`, or `drawn` when
+ * it draws on several queries. Not a write on its way: reads and other writes
+ * land beside it, and what it held first would be saved over their answers.
  */
 function beforeWaitingWrites(): Map<string, unknown> {
   const before = new Map<string, unknown>()
   for (const { state } of queryClient.getMutationCache().getAll()) {
-    const drawn = state.context as { previous?: unknown; queryKey?: QueryKey } | undefined
-    if (!state.isPaused || !drawn?.queryKey || drawn.previous === undefined) continue
-    const hash = hashKey(drawn.queryKey)
-    // Oldest first, and each later one was drawn on top of it.
-    if (!before.has(hash)) before.set(hash, drawn.previous)
+    if (!state.isPaused) continue
+    const { previous, queryKey, drawn } = (state.context ?? {}) as {
+      previous?: unknown
+      queryKey?: QueryKey
+      drawn?: [QueryKey, unknown][]
+    }
+    for (const [key, held] of drawn ?? (queryKey ? [[queryKey, previous] as const] : [])) {
+      const hash = hashKey(key)
+      // Oldest first, and each later one was drawn on top of it.
+      if (held !== undefined && !before.has(hash)) before.set(hash, held)
+    }
   }
   return before
 }
