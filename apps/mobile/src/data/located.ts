@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { supabase } from '@/lib/supabase'
 import { everyRow, unwrap } from './client'
@@ -80,11 +81,26 @@ export function useLocatedEntries({ enabled = true }: { enabled?: boolean } = {}
 /**
  * Whether this account has tagged any meal, for Today's map button while
  * Locations is off: one row's id from the partial index, not the entries.
+ *
+ * Kept for a day, since only a write that touches a location can change it and
+ * those invalidate it. While Locations is on nobody reads this and nearly every
+ * tag is written, some by a scan that finished with the app away, so turning it
+ * off again asks afresh.
  */
 export function useHasLocatedEntries({ enabled = true }: { enabled?: boolean } = {}) {
   const userId = useUserId()
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (enabled) return
+    // Stale rather than removed: turning Locations off keeps drawing the last
+    // answer until the new one lands.
+    queryClient.invalidateQueries({ queryKey: keys.locatedAny(userId), refetchType: 'none' })
+  }, [enabled, userId, queryClient])
+
   return useQuery({
     queryKey: keys.locatedAny(userId),
+    staleTime: 24 * 60 * 60_000,
     queryFn: async () => {
       const rows = unwrap(
         await supabase

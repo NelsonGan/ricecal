@@ -64,7 +64,10 @@ export const keys = {
    * map and the place picker's recent places (README: Meal locations).
    */
   located: (userId: string) => ['located', userId] as const,
-  /** Whether any meal is tagged, for Today's map button. Inside `located`, so it is invalidated with it. */
+  /**
+   * Whether any meal is tagged, for Today's map button. Inside `located`, but
+   * not refetched for every meal as that is: see `invalidateEatenTotals`.
+   */
   locatedAny: (userId: string) => ['located', userId, 'any'] as const,
   /**
    * One week of dots under the strip on Today: eaten, goal and movement per day.
@@ -275,8 +278,10 @@ export function invalidateEatenTotals(queryClient: QueryClient, userId: string):
   queryClient.invalidateQueries({ queryKey: keys.trendsAll(userId) })
   queryClient.invalidateQueries({ queryKey: keys.dayMarksAll(userId) })
   // The food map adds up the same calories by place, and any write can move
-  // one onto the map, off it, or to another day.
-  queryClient.invalidateQueries({ queryKey: keys.located(userId) })
+  // one onto the map, off it, or to another day. Whether there is a map at all
+  // changes only with a location, so the writes that touch one say so
+  // themselves (`locatedAny`). It was asked again after every meal.
+  queryClient.invalidateQueries({ queryKey: keys.located(userId), exact: true })
   // Food also moves the lists' "logged today" count.
   invalidateGroupBoards(queryClient, userId, { lists: true })
 }
@@ -295,6 +300,11 @@ const behindAnotherScreen = (query: Query): boolean =>
 const feedBehindAnotherTab = (query: Query): boolean =>
   query.queryKey[2] === 'social_feed' && behindAnotherScreen(query)
 
+/** `useSocialEntry` without the entry: "is this meal on the feed?" */
+const asksOnlyForPost = (query: Query): boolean =>
+  query.queryKey[2] === 'entry' &&
+  (query.queryKey[3] as { postOnly?: boolean } | undefined)?.postOnly === true
+
 const chatBehindAnotherScreen = (query: Query): boolean =>
   query.queryKey[2] === 'group_messages' && behindAnotherScreen(query)
 
@@ -309,8 +319,17 @@ const chatBehindAnotherScreen = (query: Query): boolean =>
  * This was every social read: the tab stays mounted once visited, so each meal
  * logged and each portion changed on Today refetched every loaded page of the
  * feed behind it, as each workout saved once did.
+ *
+ * `edited` for a change to a meal already logged. The food page asks whether
+ * the meal has a post (`postOnly`), and only logging a meal, sharing it or
+ * deleting it can change that, so an edit leaves the answer alone. It was asked
+ * again after every portion tap.
  */
-export function invalidateEntryPosts(queryClient: QueryClient, userId: string): Promise<void> {
+export function invalidateEntryPosts(
+  queryClient: QueryClient,
+  userId: string,
+  { edited = false }: { edited?: boolean } = {},
+): Promise<void> {
   queryClient.invalidateQueries({
     queryKey: keys.social(userId),
     predicate: (query) => query.queryKey[2] === 'social_profile' || feedBehindAnotherTab(query),
@@ -319,7 +338,7 @@ export function invalidateEntryPosts(queryClient: QueryClient, userId: string): 
   return queryClient.invalidateQueries({
     queryKey: keys.social(userId),
     predicate: (query) =>
-      ENTRY_POST_READS.has(String(query.queryKey[2])) ||
+      (ENTRY_POST_READS.has(String(query.queryKey[2])) && !(edited && asksOnlyForPost(query))) ||
       (query.queryKey[2] === 'social_feed' && !feedBehindAnotherTab(query)),
   })
 }
