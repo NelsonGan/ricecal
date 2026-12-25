@@ -186,11 +186,11 @@ export function Squish({
 
 /** The app's own tabs, in its order (`apps/mobile/app/(tabs)/_layout.tsx`). */
 const NAV = [
-  { icon: "/icons/ui/home.png", label: "Today" },
-  { icon: "/icons/food/cooking-pot.png", label: "Recipes" },
-  { icon: "/icons/system/users-group.png", label: "Social" },
-  { icon: "/icons/ui/trends.png", label: "Trends" },
-  { icon: "/icons/ui/profile.png", label: "Me" },
+  { icon: "/dishes/phone/home.webp", label: "Today" },
+  { icon: "/dishes/phone/cooking-pot.webp", label: "Recipes" },
+  { icon: "/dishes/phone/users-group.webp", label: "Social" },
+  { icon: "/dishes/phone/trends.webp", label: "Trends" },
+  { icon: "/dishes/phone/profile.webp", label: "Me" },
 ];
 
 /** The bar at the foot of every tab screen. An inactive tab is grey. */
@@ -229,7 +229,7 @@ export function NavBar({ active }: { active: string }) {
 export function Fab() {
   return (
     <span className="absolute bottom-[86px] right-4 flex h-[52px] w-[52px] items-center justify-center rounded-[19px] bg-pandan shadow-[0_5px_0_var(--color-pandan-deep)]">
-      <Glyph className="h-[20px] w-[20px]" src="/icons/ui/plus.png" />
+      <Glyph className="h-[20px] w-[20px]" src="/dishes/phone/plus.webp" />
     </span>
   );
 }

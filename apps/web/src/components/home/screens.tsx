@@ -161,7 +161,7 @@ export function TodayScreen() {
             <span className="flex h-8 w-8 items-center justify-center rounded-[12px] bg-surface shadow-[0_3px_0_var(--line)]">
               <Glyph
                 className="h-[17px] w-[17px]"
-                src="/icons/ui/calendar-view.png"
+                src="/dishes/phone/calendar-view.webp"
               />
             </span>
           }
@@ -170,7 +170,7 @@ export function TodayScreen() {
             <span className="flex items-center gap-1 rounded-pill bg-kaya-soft px-2.5 py-1.5">
               <Glyph
                 className="h-[15px] w-[15px]"
-                src="/icons/body/flame-burn.png"
+                src="/dishes/phone/flame-burn.webp"
               />
               <span className="font-sans text-[11px] font-extrabold leading-none text-ink">
                 12 day streak
@@ -253,9 +253,9 @@ export function TodayScreen() {
               </span>
               <span className="absolute inset-0 flex flex-col justify-between px-3 py-2.5 text-[#1c2321]">
                 <span className="flex items-center gap-1 font-display text-[13px] font-extrabold leading-none text-ink">
-                  <Glyph className="h-[15px] w-[15px]" src="/icons/body/water-drop.png" />
+                  <Glyph className="h-[15px] w-[15px]" src="/dishes/phone/water-drop.webp" />
                   <span className="flex-1">Water</span>
-                  <Glyph className="h-[14px] w-[14px]" src="/icons/ui/plus.png" />
+                  <Glyph className="h-[14px] w-[14px]" src="/dishes/phone/plus.webp" />
                 </span>
                 <span>
                   <span className="block font-display text-[19px] font-extrabold leading-none">
@@ -271,7 +271,7 @@ export function TodayScreen() {
             <div className="flex-1">
               <AppCard className="flex h-full flex-col justify-between px-3 py-2.5">
                 <span className="flex items-center gap-1 font-display text-[13px] font-extrabold leading-none text-ink">
-                  <Glyph className="h-[16px] w-[16px]" src="/icons/body/running-shoe.png" />
+                  <Glyph className="h-[16px] w-[16px]" src="/dishes/phone/running-shoe.webp" />
                   Activity
                 </span>
                 <span className="font-display text-[19px] font-extrabold leading-none text-heading">
@@ -279,7 +279,7 @@ export function TodayScreen() {
                   <span className="font-sans text-[11px] text-muted">steps</span>
                 </span>
                 <span className="flex h-[30px] items-center justify-center gap-1.5 rounded-[11px] border-2 border-pandan-soft-line font-display text-[12px] font-extrabold text-pandan-deep">
-                  <Glyph className="h-[14px] w-[14px]" src="/icons/body/dumbbell.png" />
+                  <Glyph className="h-[14px] w-[14px]" src="/dishes/phone/dumbbell.webp" />
                   Workouts
                 </span>
               </AppCard>
@@ -316,19 +316,19 @@ export function TodayScreen() {
 const TILES = [
   {
     fill: "bg-pandan-soft",
-    icon: "/icons/system/camera.png",
+    icon: "/dishes/phone/camera.webp",
     label: "Snap",
     slab: "var(--pandan-soft-line)",
   },
   {
     fill: "bg-kaya-soft",
-    icon: "/icons/system/sparkle.png",
+    icon: "/dishes/phone/sparkle.webp",
     label: "Describe",
     slab: "var(--kaya-soft-line)",
   },
   {
     fill: "bg-surface-sunk",
-    icon: "/icons/ui/search.png",
+    icon: "/dishes/phone/search.webp",
     label: "Search",
     slab: "var(--line-strong)",
   },
@@ -447,7 +447,7 @@ export function SnapScreen() {
       <div
         className="flex items-center gap-2 rounded-[16px] bg-pandan-soft px-3 py-2.5"
       >
-        <Glyph className="h-[18px] w-[18px]" src="/icons/system/sparkle.png" />
+        <Glyph className="h-[18px] w-[18px]" src="/dishes/phone/sparkle.webp" />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 font-sans text-[13px] font-extrabold leading-tight text-ink">
             Looks like {scan.dish}
@@ -485,7 +485,7 @@ export function DescribeScreen() {
       <div
         className="flex items-center gap-2"
       >
-        <Glyph className="h-[17px] w-[17px]" src="/icons/system/sparkle.png" />
+        <Glyph className="h-[17px] w-[17px]" src="/dishes/phone/sparkle.webp" />
         <span className="font-sans text-[12px] font-extrabold text-pandan-deep">
           {describe.rows.length} ingredients, {describe.servings} servings
         </span>
@@ -545,7 +545,7 @@ export function RecipesScreen() {
           title="Recipes"
           trailing={
             <span className="flex gap-1.5">
-              {["/icons/ui/search.png", "/icons/ui/plus.png"].map((src) => (
+              {["/dishes/phone/search.webp", "/dishes/phone/plus.webp"].map((src) => (
                 <span
                   className="flex h-8 w-8 items-center justify-center rounded-[12px] bg-pandan shadow-[0_3px_0_var(--color-pandan-deep)]"
                   key={src}
@@ -592,7 +592,7 @@ export function RecipesScreen() {
                     </span>
                   </span>
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-pandan shadow-[0_3px_0_var(--color-pandan-deep)]">
-                    <Glyph className="h-[12px] w-[12px]" src="/icons/ui/plus.png" />
+                    <Glyph className="h-[12px] w-[12px]" src="/dishes/phone/plus.webp" />
                   </span>
                 </span>
               </div>
@@ -602,7 +602,7 @@ export function RecipesScreen() {
           <span
             className="flex h-[118px] flex-col items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-line-strong font-sans text-[12px] font-extrabold leading-none text-pandan-deep"
           >
-            <Glyph className="h-[20px] w-[20px]" src="/icons/ui/plus.png" />
+            <Glyph className="h-[20px] w-[20px]" src="/dishes/phone/plus.webp" />
             New recipe
           </span>
         </div>
@@ -695,7 +695,7 @@ export function TrendsScreen() {
             <span className="flex items-center gap-1 rounded-pill bg-pandan-soft px-2 py-1">
               <Glyph
                 className="h-[13px] w-[13px]"
-                src="/icons/body/trend-down.png"
+                src="/dishes/phone/trend-down.webp"
               />
               <span className="font-sans text-[11px] font-extrabold leading-none text-pandan-deep">
                 {BUDGET - AVERAGE} under
@@ -780,7 +780,7 @@ export function TrendsScreen() {
         <AppCard className="flex items-center gap-2.5 p-3">
           <Glyph
             className="h-[26px] w-[26px]"
-            src="/icons/ui/calendar-view.png"
+            src="/dishes/phone/calendar-view.webp"
           />
           <span className="min-w-0 flex-1">
             <span className="block font-sans text-[13px] font-extrabold leading-tight text-ink">
@@ -792,7 +792,7 @@ export function TrendsScreen() {
           </span>
           <Glyph
             className="h-[14px] w-[14px]"
-            src="/icons/ui/chevron-right.png"
+            src="/dishes/phone/chevron-right.webp"
           />
         </AppCard>
       </div>
