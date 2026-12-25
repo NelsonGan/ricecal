@@ -857,6 +857,13 @@ full text, trigram. Then it multiplies a bounded prior (locale, popularity,
 verified; capped at 1.35) that can settle a near-tie and can never outrank
 relevance.
 
+One statement does all of it (`searchStatement`): the arms, the shortlist and
+the shortlist's rows and portions. D1 is about 55 ms from the Worker and the
+query takes under ten, so fetching the dishes in a second batch made every
+search wait for two trips. SQL only shortlists. The fusion is replayed in the
+Worker from each dish's place in each arm, because SQLite's `sum` and
+JavaScript's `+` can differ in the last bit and swap a near-tie.
+
 The two FTS5 indexes are contentless. `food_trgm` is the one thing that had to
 be rebuilt rather than ported: `pg_trgm` scored similarity, while FTS5's trigram
 tokenizer only matches substrings, and a misspelling is by definition not a
@@ -887,7 +894,7 @@ caller, so `cachedSearch` keeps each answer in the data centre's Cache API,
 keyed on the normalized query (all `search` reads) and the limit: the app's
 keystrokes ("n", "na", "nas") and the scan cascade's parts ("rice", "egg")
 share them, "Nasi Lemak " from a capitalizing keyboard shares "nasi lemak",
-and a hit skips both D1 batches. A query that normalizes to nothing answers
+and a hit skips D1 altogether. A query that normalizes to nothing answers
 empty without D1. A dish imported or aliased shows up within the hour.
 `pnpm foods:gate` sends `Cache-Control: no-cache` with the service token, which
 asks D1 itself, so it never grades an hour-old ranking; from an app token the

@@ -105,12 +105,11 @@ function tokenMatches(given: string, expected: string): boolean {
 type FoodRow = Record<string, unknown> & { id: string }
 
 /**
- * How many `?` D1 will accept in one statement. A platform limit rather than a
- * tuning knob, named here because the candidate list is bound one id per
- * parameter, so it becomes a cap on how wide a search may look. Over it, D1
- * errors rather than truncating.
+ * How many dishes a search re-ranks at most. It was once D1's ceiling on bound
+ * parameters, when each id was one; it stays because raising it changes the
+ * ranking (run `pnpm foods:gate`) and reads more rows.
  */
-const D1_MAX_BOUND_PARAMS = 100
+const MAX_SHORTLIST = 100
 
 /**
  * The longest search string worth honouring. A real dish name is well under it;
@@ -154,43 +153,58 @@ async function foodDetails(env: Env, ids: string[]): Promise<Map<string, FoodRow
     ).bind(...ids),
   ])
 
-  const byId = new Map<string, FoodRow>()
-  for (const row of foods.results as FoodRow[]) byId.set(row.id, { ...row, servings: [] })
-  for (const s of servings.results as Record<string, unknown>[]) {
-    const food = byId.get(s.food_id as string)
-    if (!food) continue
-    // Shaped rather than passed through, which is why the function is called
-    // `foodDetails`. The client maps this with the same `toFood` it used against
-    // the Postgres view, which reads `id`, `label` and `factor` off each portion.
-    // D1 has no serving id, since the row is keyed (food_id, slug), so the id is
-    // minted here once rather than by two callers differently.
-    //
-    // Getting it wrong is silent: `toServings` drops any entry without a string
-    // `id`, so the picker rendered nothing at all rather than erroring.
-    ;(food.servings as unknown[]).push({
-      id: `${s.food_id}:${s.slug}`,
-      label: s.label,
-      factor: Number(s.factor ?? 1),
-      grams: s.grams,
-      is_default: s.is_default === 1,
-      position: s.position,
-      slug: s.slug,
-    })
+  const portions = new Map<string, PortionRow[]>()
+  for (const s of servings.results as (PortionRow & { food_id: string })[]) {
+    const list = portions.get(s.food_id)
+    if (list) list.push(s)
+    else portions.set(s.food_id, [s])
   }
+  return new Map(
+    (foods.results as FoodRow[]).map((row) => [row.id, shapeFood(row, portions.get(row.id) ?? [])]),
+  )
+}
 
+type PortionRow = {
+  slug: string
+  label: string
+  factor: number | null
+  grams: number | null
+  is_default: number
+  position: number
+}
+
+/** A `food` row and its `food_serving` rows, in order, as the client reads them. */
+function shapeFood(row: FoodRow, portions: PortionRow[]): FoodRow {
+  // Shaped rather than passed through. The client maps this with the same
+  // `toFood` it used against the Postgres view, which reads `id`, `label` and
+  // `factor` off each portion. D1 has no serving id, since the row is keyed
+  // (food_id, slug), so the id is minted here once rather than by two callers
+  // differently.
+  //
+  // Getting it wrong is silent: `toServings` drops any entry without a string
+  // `id`, so the picker rendered nothing at all rather than erroring.
+  const servings = portions.map((s) => ({
+    id: `${row.id}:${s.slug}`,
+    label: s.label,
+    factor: Number(s.factor ?? 1),
+    grams: s.grams,
+    is_default: s.is_default === 1,
+    position: s.position,
+    slug: s.slug,
+  }))
   // The three fields the view exposed ABOUT the default portion, which the
   // client reads off the food rather than hunting for in the list.
-  for (const food of byId.values()) {
-    const servings = food.servings as Array<Record<string, unknown>>
-    const base = servings.find((s) => s.is_default) ?? servings[0]
-    food.default_serving_id = base?.id ?? null
-    food.serving_label = base?.label ?? null
-    food.serving_g = base?.grams ?? null
+  const base = servings.find((s) => s.is_default) ?? servings[0]
+  return {
+    ...row,
+    servings,
+    default_serving_id: base?.id ?? null,
+    serving_label: base?.label ?? null,
+    serving_g: base?.grams ?? null,
     // SQLite has no boolean. Left as 0/1 this reaches `Food.verified` as a
     // number, and `0` is falsy so nothing looked wrong until something typed it.
-    food.verified = food.verified === 1
+    verified: row.verified === 1,
   }
-  return byId
 }
 
 /**
@@ -204,33 +218,73 @@ async function foodDetails(env: Env, ids: string[]): Promise<Map<string, FoodRow
  * Without `vocab` it ORs every trigram, the shape this replaced, for a database
  * that does not have the table yet.
  */
-function trigramArm(env: Env, grams: string[], vocab: boolean): D1PreparedStatement {
+function trigramArm(grams: string[], vocab: boolean): Arm {
   if (!vocab) {
-    return env.DB.prepare(
-      `select m.food_id as id
-         from (select rowid, bm25(food_trgm) as r from food_trgm
-                where food_trgm match ? order by r limit 200) t
-         join fts_map m on m.rowid = t.rowid
-        order by t.r`,
-    ).bind(grams.map(quote).join(' OR '))
+    return {
+      weight: WEIGHTS.trgm,
+      sql: `select m.food_id as id, row_number() over (order by t.r, t.rowid) as n
+              from (select rowid, bm25(food_trgm) as r from food_trgm
+                     where food_trgm match ? order by r limit 200) t
+              join fts_map m on m.rowid = t.rowid`,
+      binds: [grams.map(quote).join(' OR ')],
+    }
   }
+  return {
+    weight: WEIGHTS.trgm,
+    sql: `select m.food_id as id, row_number() over (order by t.r, t.rowid) as n
+            from (select g.rowid, bm25(food_trgm) as r
+                    from food_trgm g,
+                         (select coalesce(group_concat('"' || replace(term, '"', '""') || '"', ' OR '), '""') as e
+                            from (select term, doc,
+                                         sum(doc) over (order by doc, term rows unbounded preceding) as spent
+                                    from food_trgm_vocab
+                                   where term in (select value from json_each(?)))
+                           where spent - doc < ?) expr
+                   where food_trgm match expr.e order by r limit 200) t
+            join fts_map m on m.rowid = t.rowid`,
+    binds: [JSON.stringify(grams), TRIGRAM_DOC_BUDGET],
+  }
+}
+
+/** One way of finding a dish: SQL answering `id` and its place `n`, best first. */
+type Arm = { weight: number; sql: string; binds: unknown[] }
+
+/**
+ * How many more dishes the statement hands back than the ranking keeps.
+ *
+ * SQLite adds the arms' shares up with a compensated sum and JavaScript does
+ * not, so two scores can differ in their last bit and swap places. The database
+ * only shortlists; the order is decided here, and the spare rows mean a swap at
+ * the shortlist's edge cannot lose a dish the ranking would have kept.
+ */
+const SHORTLIST_SPARE = 10
+
+/**
+ * The arms, the shortlist and the shortlist's rows, in one statement.
+ *
+ * D1 is not beside the Worker: a trip there is about 55 ms and the query under
+ * ten. Fetching the dishes in a second batch, once the ids were known, made
+ * every search wait for two trips.
+ *
+ * `hits` is every place each dish took in every arm, so the fusion below can be
+ * replayed exactly.
+ */
+function searchStatement(env: Env, arms: Arm[], keep: number): D1PreparedStatement {
+  const share = arms.map((arm, i) => `when ${i} then ${arm.weight.toFixed(1)}`).join(' ')
   return env.DB.prepare(
-    `with picked as (
-       select term, doc,
-              sum(doc) over (order by doc, term rows unbounded preceding) as spent
-         from food_trgm_vocab
-        where term in (select value from json_each(?))
-     ),
-     expr as (
-       select coalesce(group_concat('"' || replace(term, '"', '""') || '"', ' OR '), '""') as e
-         from picked where spent - doc < ?
+    `with ${arms.map((arm, i) => `arm${i} as materialized (${arm.sql})`).join(',\n')},
+     hit as (${arms.map((_, i) => `select ${i} as arm, n, id from arm${i}`).join(' union all ')}),
+     shortlist as materialized (
+       select id, json_group_array(json_array(arm, n)) as hits
+         from hit group by id
+        order by sum(case arm ${share} end / (${K} + n)) desc limit ?
      )
-     select m.food_id as id
-       from (select t.rowid, bm25(food_trgm) as r from food_trgm t, expr
-              where food_trgm match expr.e order by r limit 200) t
-       join fts_map m on m.rowid = t.rowid
-      order by t.r`,
-  ).bind(JSON.stringify(grams), TRIGRAM_DOC_BUDGET)
+     select food.*, shortlist.hits,
+            (select json_group_array(json_array(slug, label, factor, grams, is_default, position))
+               from (select * from food_serving where food_id = food.id
+                      order by position, label)) as portions
+       from shortlist join food on food.id = shortlist.id`,
+  ).bind(...arms.flatMap((arm) => arm.binds), keep + SHORTLIST_SPARE)
 }
 
 /**
@@ -245,7 +299,7 @@ const APP_SEARCH_CACHE_SECONDS = 3600
  *
  * The answer is the same for every caller, so the app's keystrokes ("n", "na",
  * "nas") and the scan cascade's parts ("rice", "egg") share it: a hit skips
- * the four-arm D1 batch and the details read behind it. Keyed on the
+ * D1. Keyed on the
  * normalized query, which is all `search` reads, so "Nasi lemak" from a
  * capitalizing keyboard and "nasi lemak" from the cascade are one entry.
  *
@@ -306,42 +360,53 @@ async function search(env: Env, q: string, limit: number): Promise<unknown[]> {
   const grams = trigrams(qn)
   const trgm = grams.length > 0
 
-  // One round trip for all four arms. D1 charges per query and each is an index
-  // scan, so this is the difference between four sequential hops and one.
-  //
   // Both exact arms match a stored normalized column rather than `lower(name)`,
   // which was two bugs in one expression: no index can serve it, so each arm
   // scanned its whole table on every search, and `lower()` is not the folding
   // the query went through, so "Chicken Rice (Nasi Ayam)" could not be reached
   // by typing its own words.
-  const statements = (vocab: boolean) =>
-    [
-      env.DB.prepare('select id from food where name_norm = ? limit 200').bind(qn),
-      env.DB.prepare(
-        'select distinct food_id as id from food_alias where alias_norm = ? limit 200',
-      ).bind(qn),
-      // Both full-text arms rank inside a subquery and join `fts_map` after the
-      // limit, so the map is read for the 200 kept rather than for every match.
-      match
-        ? env.DB.prepare(
-            `select m.food_id as id
-               from (select rowid, bm25(food_fts, 10.0, 2.0, 5.0) as r from food_fts
-                      where food_fts match ? order by r limit 200) f
-               join fts_map m on m.rowid = f.rowid
-              order by f.r`,
-          ).bind(match)
-        : null,
-      trgm ? trigramArm(env, grams, vocab) : null,
-    ].filter((s): s is D1PreparedStatement => s !== null)
+  const arms = (vocab: boolean): Arm[] => [
+    {
+      weight: WEIGHTS.exactName,
+      sql: `select id, row_number() over () as n
+              from (select id from food where name_norm = ? limit 200)`,
+      binds: [qn],
+    },
+    {
+      weight: WEIGHTS.exactAlias,
+      sql: `select id, row_number() over () as n
+              from (select distinct food_id as id from food_alias where alias_norm = ? limit 200)`,
+      binds: [qn],
+    },
+    // Both full-text arms rank inside a subquery and join `fts_map` after the
+    // limit, so the map is read for the 200 kept rather than for every match.
+    ...(match
+      ? [
+          {
+            weight: WEIGHTS.fts,
+            sql: `select m.food_id as id, row_number() over (order by f.r, f.rowid) as n
+                    from (select rowid, bm25(food_fts, 10.0, 2.0, 5.0) as r from food_fts
+                           where food_fts match ? order by r limit 200) f
+                    join fts_map m on m.rowid = f.rowid`,
+            binds: [match],
+          },
+        ]
+      : []),
+    ...(trgm ? [trigramArm(grams, vocab)] : []),
+  ]
 
-  // A batch fails as a whole, so a database without `food_trgm_vocab` would
-  // fail every search. That database exists: a version uploaded by hand from a
-  // branch reads the production catalogue before merge has applied schema.sql,
-  // and so would a hotfix deployed ahead of it. Searching the old, dearer way
-  // beats a 500.
-  let results: D1Result[]
+  // Over-fetch four to one so the prior below has room to re-rank, up to a
+  // hundred.
+  const keep = Math.min(limit * 4, MAX_SHORTLIST)
+
+  // A database without `food_trgm_vocab` would fail every search. That
+  // database exists: a version uploaded by hand from a branch reads the
+  // production catalogue before merge has applied schema.sql, and so would a
+  // hotfix deployed ahead of it. Searching the old, dearer way beats a 500.
+  let used = arms(true)
+  let rows: (FoodRow & { hits: string; portions: string })[]
   try {
-    results = await env.DB.batch(statements(true))
+    rows = (await searchStatement(env, used, keep).all()).results as typeof rows
   } catch (error) {
     if (!String(error).includes('food_trgm_vocab')) throw error
     console.error(
@@ -349,42 +414,42 @@ async function search(env: Env, q: string, limit: number): Promise<unknown[]> {
       errorText(error),
       error,
     )
-    results = await env.DB.batch(statements(false))
+    used = arms(false)
+    rows = (await searchStatement(env, used, keep).all()).results as typeof rows
   }
+  if (rows.length === 0) return []
 
-  const arms: Array<[number, string[]]> = []
-  let cursor = 0
-  arms.push([WEIGHTS.exactName, (results[cursor++].results as { id: string }[]).map((r) => r.id)])
-  arms.push([WEIGHTS.exactAlias, (results[cursor++].results as { id: string }[]).map((r) => r.id)])
-  if (match) {
-    arms.push([WEIGHTS.fts, (results[cursor++].results as { id: string }[]).map((r) => r.id)])
-  }
-  if (trgm) {
-    arms.push([WEIGHTS.trgm, (results[cursor++].results as { id: string }[]).map((r) => r.id)])
-  }
-
+  // Every place taken, arm by arm and best first. The order matters twice: it
+  // is the order the shares are added in, and a tie goes to whoever came first.
+  const hits = rows
+    .flatMap((row) =>
+      (JSON.parse(row.hits) as [number, number][]).map(([arm, n]) => ({ id: row.id, arm, n })),
+    )
+    .sort((a, b) => a.arm - b.arm || a.n - b.n)
   const fused = new Map<string, number>()
-  for (const [weight, ids] of arms) {
-    ids.forEach((id, i) => {
-      fused.set(id, (fused.get(id) ?? 0) + weight / (K + i + 1))
-    })
+  for (const { id, arm, n } of hits) {
+    fused.set(id, (fused.get(id) ?? 0) + used[arm].weight / (K + n))
   }
-  if (fused.size === 0) return []
 
-  // Over-fetch four to one so the prior below has room to re-rank, but never
-  // past D1's ceiling on bound parameters.
-  //
-  // `foodDetails` binds one `?` per id, and D1 rejects more than 100. Unbounded,
-  // this broke at exactly `limit` 26 while the app asks for 50, so every search
-  // returned "query failed" and the panel drew "No dish by that name". At limit
-  // 1 and 3 it looked perfect.
-  const top = [...fused.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, Math.min(limit * 4, D1_MAX_BOUND_PARAMS))
-  const details = await foodDetails(
-    env,
-    top.map(([id]) => id),
+  const details = new Map(
+    rows.map(({ hits: _hits, portions, ...row }) => [
+      row.id,
+      shapeFood(
+        row as FoodRow,
+        (JSON.parse(portions) as [string, string, number, number, number, number][]).map(
+          ([slug, label, factor, grams, is_default, position]) => ({
+            slug,
+            label,
+            factor,
+            grams,
+            is_default,
+            position,
+          }),
+        ),
+      ),
+    ]),
   )
+  const top = [...fused.entries()].sort((a, b) => b[1] - a[1]).slice(0, keep)
 
   // The bounded prior, unchanged from Postgres: locale, popularity, verified,
   // capped so it can settle a near-tie and never outrank relevance.
