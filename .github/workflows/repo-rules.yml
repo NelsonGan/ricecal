@@ -7,6 +7,8 @@ name: Repo rules
 # built-ins only, so nothing is installed, and the checkout leaves out the
 # App Studio's captures (hundreds of MB). Cone mode keeps the files directly
 # in every listed directory's parents, such as apps/web/package.json.
+# A file a rule reads that is not checked out is fetched on its own, up to a
+# second each, so every folder with the app's code is listed.
 on:
   pull_request:
   push:
@@ -33,6 +35,11 @@ jobs:
             apps/app-studio/src
             apps/mobile/src
             apps/mobile/app
+            apps/mobile/modules
+            apps/mobile/plugins
+            apps/mobile/scripts
+            apps/mobile/stubs
+            packages
       - uses: actions/setup-node@v4
         with:
           node-version: 24
