@@ -2,9 +2,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Text } from 'react-native'
 
-import { budgetFields, isRecommended, readBudget } from '@/features/shared/BudgetEditor'
+import {
+  BudgetEditor,
+  budgetFields,
+  isRecommended,
+  readBudget,
+} from '@/features/shared/BudgetEditor'
 import i18n, { SUPPORTED_LANGUAGES, setEnergyUnit, setLanguage } from '@/i18n'
-import { act, render, screen } from '@/test-utils'
+import { act, fireEvent, render, screen } from '@/test-utils'
 import { Text as AppText } from '@/ui/Text'
 import { energyText, fromEnergy, toEnergy, useEnergyDraft } from '../energy'
 
@@ -109,4 +114,28 @@ it('writes kJ as its symbol in a capitals heading', async () => {
   )
   expect(screen.getByText('kJ LEFT')).toHaveStyle({ textTransform: 'none' })
   expect(screen.getByText('Burned')).not.toHaveStyle({ textTransform: 'none' })
+})
+
+it('puts back an emptied goal in the unit shown now', async () => {
+  const goal = { kcal: 2000, carbs: 250, protein: 100, fat: 60 }
+  const seen: string[] = []
+  function Goals() {
+    useTranslation()
+    const [fields, setFields] = useState(budgetFields(goal))
+    useEnergyDraft((inNewUnit) => setFields((now) => ({ ...now, kcal: inNewUnit(now.kcal) })))
+    seen.push(fields.kcal)
+    return (
+      <BudgetEditor value={fields} onChange={setFields} recommended={goal} onReset={() => {}} />
+    )
+  }
+  setEnergyUnit('kj')
+  await render(<Goals />)
+  const box = screen.getByLabelText('DAILY CALORIES')
+  await fireEvent(box, 'focus')
+  await fireEvent.changeText(box, '')
+  // The server refused the setting while the box was empty.
+  await act(async () => setEnergyUnit('kcal'))
+  await fireEvent(box, 'blur')
+  expect(seen).toContain('8368')
+  expect(seen.at(-1)).toBe('2000')
 })

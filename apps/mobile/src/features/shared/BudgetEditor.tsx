@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-import { energyText, fromEnergy, toEnergy } from '@/lib/energy'
+import { energyText, fromEnergy, toEnergy, useEnergyDraft } from '@/lib/energy'
 
 import { energyOf, KCAL_RANGE, MACRO_RANGE } from '@/lib/nutrition'
 import { Card, FormCard, FormRow, Tappable, Text, TextField } from '@/ui'
@@ -142,6 +142,11 @@ export function BudgetEditor({
    * one of them can be focused at a time.
    */
   const before = useRef('')
+  /** Whether that box is the energy one, whose figure follows a change of unit. */
+  const inEnergy = useRef(false)
+  useEnergyDraft((inNewUnit) => {
+    if (inEnergy.current) before.current = inNewUnit(before.current)
+  })
 
   /**
    * Blur is where the clamp becomes visible: "show me what you understood". The
@@ -179,6 +184,7 @@ export function BudgetEditor({
       onChangeText={set(field)}
       onFocus={() => {
         before.current = value[field]
+        inEnergy.current = false
       }}
       onBlur={settle(field)}
       keyboardType="number-pad"
@@ -200,6 +206,7 @@ export function BudgetEditor({
       onChangeText={set('kcal')}
       onFocus={() => {
         before.current = value.kcal
+        inEnergy.current = true
       }}
       onBlur={settle('kcal')}
       /* Whole calories. Nobody has half a kilocalorie of intent about a day. */
