@@ -96,6 +96,7 @@ import { MealPhoto, type Outgoing, useOutbox } from '@/features/shared'
 import { QueryNotice, SocialPhoto } from '@/features/social/components'
 import { track } from '@/lib/analytics'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import { showTabUnder, useBack } from '@/lib/navigation'
 import { dismissGroupChatNotifications, showingGroupChat } from '@/lib/notifications'
 import { useTheme, useThemeColors } from '@/theme/useTheme'
@@ -2221,7 +2222,7 @@ function WorkoutCard({ workout }: { workout: ChatWorkout }) {
       ? {
           key: 'kcal',
           label: t('statActive'),
-          value: `${count(workout.kcal)} ${t('common:unit.kcal')}`,
+          value: `${energyText(Math.round(workout.kcal))} ${t('common:unit.kcal')}`,
         }
       : null,
   ]
@@ -2315,7 +2316,7 @@ function FoodCard({ food, ownerId, mine }: { food: ChatFood; ownerId: string; mi
             {food.name}
           </Text>
           <Text className="font-body-black text-[16px] leading-[21px] text-heading">
-            {Math.round(food.kcal).toLocaleString()}{' '}
+            {energyText(Math.round(food.kcal))}{' '}
             <Text variant="caption">{t('common:unit.kcal')}</Text>
           </Text>
           {food.entry_id ? (
@@ -2412,7 +2413,7 @@ function RecipeCard({ recipe, mine }: { recipe: ChatRecipe; mine: boolean }) {
             {recipe.name}
           </Text>
           <Text variant="meta" numberOfLines={1}>
-            {t('recipePerServing', { kcal: count(recipe.kcal) })} ·{' '}
+            {t('recipePerServing', { kcal: energyText(Math.round(recipe.kcal)) })} ·{' '}
             {t('recipes:servings', { count: recipe.servings })}
           </Text>
         </View>
@@ -3288,7 +3289,7 @@ function FoodChoices({
           first={index === 0}
           onPress={() => onPick(post)}
           name={post.food_name ?? ''}
-          detail={`${count(post.kcal ?? 0)} ${t('common:unit.kcal')} · ${postedAt(post.created_at, t('common:date.today'), t('common:date.yesterday'))}`}
+          detail={`${energyText(Math.round(post.kcal ?? 0))} ${t('common:unit.kcal')} · ${postedAt(post.created_at, t('common:date.today'), t('common:date.yesterday'))}`}
           tint={post.photo_path ? 'bg-surface-alt' : 'bg-pandan-soft'}
           picture={<EntryPicture entry={foodOf(post)} ownerId={viewer} iconSize={38} />}
         />
@@ -3350,7 +3351,7 @@ function RecipeChoices({
           first={index === 0}
           onPress={() => onPick(recipe)}
           name={recipe.name}
-          detail={t('recipePerServing', { kcal: count(recipe.perServing.kcal) })}
+          detail={t('recipePerServing', { kcal: energyText(Math.round(recipe.perServing.kcal)) })}
           tint={recipe.photoPath ? 'bg-surface-alt' : 'bg-kaya-soft'}
           picture={<RecipePicture recipe={recipeOf(recipe)} mine iconSize={38} />}
         />

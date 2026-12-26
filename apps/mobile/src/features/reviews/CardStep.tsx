@@ -2,10 +2,10 @@ import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { ReviewBucket, ReviewKind, ReviewSummary } from '@/data'
 import { TrendChip } from '@/features/progress'
 import { StatRow } from '@/features/shared'
+import { energyText } from '@/lib/energy'
 import { showChange, type WeightUnit } from '@/lib/units'
 import { Card, cn, Text } from '@/ui'
 import { Shareable } from './ShareableCards'
@@ -74,7 +74,7 @@ export function CardStep({ title, summary, buckets, unit, workouts = 0 }: CardSt
                   what it looked like. Four points more, which the group below
                   absorbs. */}
               <Text className="font-display text-[42px] leading-[50px] text-ink">
-                {Math.round(average ?? 0).toLocaleString()}
+                {energyText(Math.round(average ?? 0))}
               </Text>
               <Text variant="label" className="text-muted">
                 {t('reviews:card.kcalADay')}
@@ -89,8 +89,8 @@ export function CardStep({ title, summary, buckets, unit, workouts = 0 }: CardSt
                   delta === 0
                     ? t('reviews:card.onBudget')
                     : delta > 0
-                      ? t('reviews:card.under', { value: delta.toLocaleString() })
-                      : t('reviews:card.over', { value: Math.abs(delta).toLocaleString() })
+                      ? t('reviews:card.under', { value: energyText(delta) })
+                      : t('reviews:card.over', { value: energyText(Math.abs(delta)) })
                 }
               />
             )}

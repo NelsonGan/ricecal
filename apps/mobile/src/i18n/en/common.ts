@@ -58,7 +58,7 @@ export const common = {
   },
 
   unit: {
-    kcal: 'kcal',
+    kcal: '{{energyUnit}}',
     kcalUpper: 'KCAL',
     grams: '{{value}}g',
     /** The bare symbol, for a field whose value is typed beside it. */

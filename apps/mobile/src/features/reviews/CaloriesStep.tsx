@@ -2,9 +2,9 @@ import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { ReviewBucket, ReviewKind, ReviewPeriod, ReviewSummary } from '@/data'
 import { TrendChip, TrendLine } from '@/features/progress'
+import { energyText, toEnergy } from '@/lib/energy'
 import { Card, ProgressBar, Text } from '@/ui'
 import { underGoalShare } from './period'
 import { Shareable } from './ShareableCards'
@@ -36,6 +36,8 @@ export function CaloriesStep({ kind, summary, buckets, periods }: CaloriesStepPr
   const { t } = useTranslation(['reviews', 'progress'])
 
   const goal = summary.kcalGoal
+  // The charts are drawn in the unit the app shows, so their ticks are round in it.
+  const shownGoal = goal === null ? null : toEnergy(goal)
   const average = summary.kcal
   const delta = goal !== null && average !== null ? Math.round(goal - average) : null
 
@@ -63,7 +65,7 @@ export function CaloriesStep({ kind, summary, buckets, periods }: CaloriesStepPr
           <View className="flex-row items-end justify-between gap-md">
             <View className="flex-row items-baseline gap-2">
               <Text className="font-display text-[38px] leading-[46px] text-ink">
-                {Math.round(average ?? 0).toLocaleString()}
+                {energyText(Math.round(average ?? 0))}
               </Text>
               <Text variant="label" className="text-muted">
                 {t('reviews:calories.kcal')}
@@ -76,8 +78,8 @@ export function CaloriesStep({ kind, summary, buckets, periods }: CaloriesStepPr
                 direction={delta >= 0 ? 'down' : 'up'}
                 label={
                   delta >= 0
-                    ? t('reviews:calories.under', { value: delta.toLocaleString() })
-                    : t('reviews:calories.over', { value: Math.abs(delta).toLocaleString() })
+                    ? t('reviews:calories.under', { value: energyText(delta) })
+                    : t('reviews:calories.over', { value: energyText(Math.abs(delta)) })
                 }
               />
             )}
@@ -95,14 +97,14 @@ export function CaloriesStep({ kind, summary, buckets, periods }: CaloriesStepPr
                 tone="pandan"
                 height={12}
                 accessibilityLabel={t('reviews:calories.goalNote', {
-                  goal: goal.toLocaleString(),
+                  goal: energyText(goal),
                   done: summary.daysUnderGoal,
                   total: summary.daysLogged,
                 })}
               />
               <Text variant="meta">
                 {t('reviews:calories.goalNote', {
-                  goal: goal.toLocaleString(),
+                  goal: energyText(goal),
                   done: summary.daysUnderGoal,
                   total: summary.daysLogged,
                 })}
@@ -128,17 +130,17 @@ export function CaloriesStep({ kind, summary, buckets, periods }: CaloriesStepPr
             className="mt-1"
             height={118}
             gaps="join"
-            goal={goal}
-            minPad={50}
+            goal={shownGoal}
+            minPad={toEnergy(50)}
             interactive={false}
-            dotTone={(value) => (goal !== null && value > goal ? 'kaya' : 'pandan')}
+            dotTone={(value) => (shownGoal !== null && value > shownGoal ? 'kaya' : 'pandan')}
             points={buckets.map((bucket, position) => ({
               key: bucket.start,
               label:
                 kind === 'week'
                   ? format(parseISO(bucket.start), 'EEEEE')
                   : t('progress:range.week', { index: position + 1 }),
-              value: bucket.kcal === null ? null : Math.round(bucket.kcal),
+              value: bucket.kcal === null ? null : toEnergy(Math.round(bucket.kcal)),
             }))}
             formatValue={(value) => Math.round(value).toLocaleString()}
             accessibilityLabel={t('reviews:calories.chart')}
@@ -184,15 +186,15 @@ export function CaloriesStep({ kind, summary, buckets, periods }: CaloriesStepPr
               className="mt-1"
               height={118}
               gaps="join"
-              goal={goal}
-              minPad={50}
+              goal={shownGoal}
+              minPad={toEnergy(50)}
               interactive={false}
-              dotTone={(value) => (goal !== null && value > goal ? 'kaya' : 'pandan')}
+              dotTone={(value) => (shownGoal !== null && value > shownGoal ? 'kaya' : 'pandan')}
               emphasis={summary.start}
               points={compared.map((period) => ({
                 key: period.start,
                 label: format(parseISO(period.start), kind === 'week' ? 'd MMM' : 'LLL'),
-                value: period.kcal === null ? null : Math.round(period.kcal),
+                value: period.kcal === null ? null : toEnergy(Math.round(period.kcal)),
               }))}
               formatValue={(value) => Math.round(value).toLocaleString()}
               accessibilityLabel={
@@ -225,7 +227,7 @@ function Extreme({ value, label }: { value: number | null; label: string }) {
     <View className="min-w-0 flex-1 gap-0.5">
       <View className="flex-row items-baseline gap-1">
         <Text className="font-display text-[20px] text-ink" numberOfLines={1}>
-          {(value ?? 0).toLocaleString()}
+          {energyText(value ?? 0)}
         </Text>
         <Text variant="micro">{t('calories.kcal')}</Text>
       </View>

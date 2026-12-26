@@ -4,7 +4,6 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-
 import {
   type HistoryMetric,
   type MealDay,
@@ -17,6 +16,7 @@ import {
   type WeightReading,
 } from '@/data'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { ReplayMask } from '@/lib/replay-mask'
 import { showChange, UNIT_KEY, unitFor, type WeightUnit } from '@/lib/units'
@@ -250,7 +250,7 @@ function useGroups(
       return (items as MealDay[]).map((day) => ({
         key: day.date,
         title: dayName(day.date),
-        figure: t('progress:history.dayTotal', { value: day.kcal.toLocaleString() }),
+        figure: t('progress:history.dayTotal', { value: energyText(day.kcal) }),
         rows: day.entries.map((entry, index) => (
           <RowGap key={entry.id} first={index === 0}>
             <MealRow entry={entry} onPress={openEntry} />

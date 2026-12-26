@@ -175,7 +175,7 @@ export const fil = {
     },
 
     unit: {
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'KCAL',
       grams: '{{value}}g',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -393,7 +393,7 @@ export const fil = {
       minutes: 'min',
       hoursLabel: 'Oras',
       minutesLabel: 'Minuto',
-      estimate: 'Gamitin ang tantya: {{kcal}} kcal',
+      estimate: 'Gamitin ang tantya: {{kcal}} {{energyUnit}}',
       save: 'Idagdag',
       saveEdit: 'I-save',
       added: 'Naidagdag ang aktibidad',
@@ -626,7 +626,7 @@ export const fil = {
     target: {
       title: 'Ang badyet mo kada araw',
       subtitle: 'Batay sa mga sagot mo. Palitan ang kahit anong numero.',
-      perDay: 'KCAL KADA ARAW',
+      perDay: '{{energyUnitUpper}} KADA ARAW',
       goalWeight: 'TARGET NA TIMBANG',
       goalBy: 'INAASAHANG MAABOT',
       maintain: 'PANATILIHIN',
@@ -702,7 +702,7 @@ export const fil = {
       day: {
         title: 'Panoorin ang araw mong mapuno',
         subtitle: 'Ang singsing ay ang natitira. Ang mga bar ay carbs, protina at taba.',
-        ringCaption: 'KCAL NA NATITIRA',
+        ringCaption: '{{energyUnitUpper}} NA NATITIRA',
         carbs: 'Carbs',
         protein: 'Protina',
         fat: 'Taba',
@@ -756,9 +756,9 @@ export const fil = {
       startWorkout: 'Simulan ang workout',
       searchFood: 'Maghanap ng pagkain',
       backToTodayA11y: 'Bumalik sa ngayon',
-      kcalLeft: 'KCAL NA NATITIRA',
-      kcalOver: 'KCAL NA LAMPAS',
-      kcalOfGoal: '/{{goal}} KCAL',
+      kcalLeft: '{{energyUnitUpper}} NA NATITIRA',
+      kcalOver: '{{energyUnitUpper}} NA LAMPAS',
+      kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
       grams: '{{value}}g',
       proteinLeft: 'PROTINA NA NATITIRA',
       proteinOver: 'PROTINA NA LAMPAS',
@@ -782,7 +782,7 @@ export const fil = {
       refiningCount: 'Muling binibilang ang calories…',
       scanDoneTitle: 'Nabilang na ang plato mo',
       describeDoneTitle: 'Nabilang na ang pagkain mo',
-      scanDoneBody: '{{food}} · {{kcal}} kcal',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: 'I-tap para makita kung ano ang laman.',
       deleteEntry: 'Burahin',
       noFoodTitle: 'Walang pagkain sa litratong ito',
@@ -832,7 +832,7 @@ export const fil = {
 
     selector: {
       title: 'Mag-log ng ulam',
-      remaining: '{{count}} kcal ang natitira',
+      remaining: '{{count}} {{energyUnit}} ang natitira',
       snap: 'Litrato',
       describe: 'Ilarawan',
       search: 'Hanapin',
@@ -894,7 +894,9 @@ export const fil = {
     },
 
     added: {
-      toast: 'Naidagdag, {{kcal}} kcal',
+      toast: 'Naidagdag, {{kcal}} {{energyUnit}}',
+
+      failed: 'Hindi maidagdag ang {{food}}',
       removedToast: 'Inalis mula ngayong araw',
     },
 
@@ -926,7 +928,7 @@ export const fil = {
     detail: {
       servings: 'Serving',
       typeServings: 'I-type ang eksaktong dami',
-      total: 'KABUUANG KCAL',
+      total: 'KABUUANG {{energyUnitUpper}}',
       moreNutrients: 'Iba pang nutrients',
       fibre: 'Hibla',
       sugar: 'Asukal',
@@ -953,7 +955,7 @@ export const fil = {
       plateEmptied:
         'Wala nang natira sa plato. Babalik ang entry sa pagbibilang bilang isang serving.',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} kcal',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: 'Bawasan ang {{name}}',
       moreOf: 'Dagdagan ang {{name}}',
       removeOf: 'Alisin ang {{name}}',
@@ -1020,7 +1022,7 @@ export const fil = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}, {{kcal}} kcal. Ni-log gamit ang RiceCal',
+      text: '{{food}}, {{kcal}} {{energyUnit}}. Ni-log gamit ang RiceCal',
       failed: 'Hindi magawa ang larawang iyon',
     },
 
@@ -1069,8 +1071,8 @@ export const fil = {
       between: '{{from}} hanggang {{to}}',
     },
     calories: {
-      unit: 'kcal kada araw',
-      value: '{{value}} kcal',
+      unit: '{{energyUnit}} kada araw',
+      value: '{{value}} {{energyUnit}}',
       under: '{{value}} kulang',
       over: '{{value}} lampas',
       chart: 'Calories kada araw sa {{span}}, laban sa target mo',
@@ -1133,7 +1135,7 @@ export const fil = {
       caloriesTitle: 'Kasaysayan ng calories',
       waterTitle: 'Kasaysayan ng tubig',
       weightTitle: 'Kasaysayan ng timbang',
-      dayTotal: '{{value}} kcal',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: '{{amount}} avg',
       goalMet: 'Naabot ang target',
       emptyTitle: 'Wala pang naka-log',
@@ -1168,7 +1170,7 @@ export const fil = {
       groupSupport: 'SUPORTA',
       personalisation: 'Personalisasyon',
       goals: 'Mga target at layunin',
-      goalsValue: '{{kcal}} kcal',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: 'Mga paalala',
       remindersValue: '{{count}} naka-on',
       healthOff: 'Hindi nakakonekta',
@@ -1305,7 +1307,7 @@ export const fil = {
       dailyCalories: 'CALORIES KADA ARAW',
       recommended: 'Inirerekomenda {{value}}',
       macroTargets: 'MGA TARGET NA MACRO',
-      macrosAddUpTo: 'Umaabot sa {{value}} kcal ang macros',
+      macrosAddUpTo: 'Umaabot sa {{value}} {{energyUnit}} ang macros',
       useRecommended: 'Gamitin ang inirerekomenda',
       goal: 'TARGET',
       currentWeight: 'Kasalukuyang timbang',
@@ -1832,7 +1834,7 @@ export const fil = {
       source: 'Pinagmulan',
       sourcePlaceholder: 'Link sa reel o post',
       sourceInvalid: 'Mukhang mali ang link na iyon',
-      perServing: '{{kcal}} kcal bawat serving, para sa {{count}}',
+      perServing: '{{kcal}} {{energyUnit}} bawat serving, para sa {{count}}',
       ingredients: 'Mga sangkap',
       addIngredient: 'Magdagdag ng sangkap',
       steps: 'Mga hakbang',
@@ -1974,12 +1976,12 @@ export const fil = {
     },
     list: {
       weekMeta: 'Linggo {{index}}',
-      weekSummary: '{{kcal}} kcal kada araw, {{done}} sa {{total}} ang naka-log',
+      weekSummary: '{{kcal}} {{energyUnit}} kada araw, {{done}} sa {{total}} ang naka-log',
       monthMeta: '{{weeks}} linggo, {{done}} sa {{total}} araw ang naka-log',
-      monthSummary: '{{kcal}} kcal kada araw',
-      monthSummaryWeight: '{{kcal}} kcal kada araw, {{weight}}',
+      monthSummary: '{{kcal}} {{energyUnit}} kada araw',
+      monthSummaryWeight: '{{kcal}} {{energyUnit}} kada araw, {{weight}}',
       summaryEmpty: 'Walang naka-log',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       workouts_one: 'workout',
       workouts_other: 'workout',
       workoutCount_one: '{{count}} workout',
@@ -2007,7 +2009,7 @@ export const fil = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: 'kcal kada araw',
+      kcalADay: '{{energyUnit}} kada araw',
       under: '{{value}} mas mababa sa target',
       over: '{{value}} lampas sa target',
       onBudget: 'Nasa badyet',
@@ -2020,7 +2022,7 @@ export const fil = {
       weightChange: 'TIMBANG',
       noWeight: '—',
       shareText:
-        '{{period}}: {{kcal}} kcal kada araw, {{done}} sa {{total}} araw ang naka-log. RiceCal',
+        '{{period}}: {{kcal}} {{energyUnit}} kada araw, {{done}} sa {{total}} araw ang naka-log. RiceCal',
     },
     training: {
       title: 'TRAINING',
@@ -2042,7 +2044,7 @@ export const fil = {
     },
     calories: {
       average: 'AVERAGE KADA ARAW',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       under: '{{value}} kulang',
       over: '{{value}} lampas',
       goalNote: 'Target {{goal}}. Mas mababa rito sa {{done}} sa {{total}} araw.',
@@ -2073,7 +2075,7 @@ export const fil = {
       moveNote_other: '{{count}} workout',
       moveNoteNone: 'Walang naitalang workout',
       burn: 'Nasunog kada araw',
-      burnValue: '{{value}} kcal',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: '{{value}} km ang nalakbay',
     },
   },
@@ -2442,7 +2444,7 @@ export const fil = {
       deleteBody: 'Mabubura rin ang mga set at record nito.',
       deleteHealth: 'Mabubura rin ang kopya nito sa Apple Health.',
       records: 'Mga record',
-      kcal: '{{value}} kcal',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: 'Nasunog',
     },
 
@@ -2780,7 +2782,7 @@ export const fil = {
     statActive: 'Aktibo',
     shareFoodEmpty: 'Dito lalabas ang mga pagkaing pinost mo.',
     shareThis: 'Ibahagi ang {{name}}',
-    recipePerServing: '{{kcal}} kcal bawat serving',
+    recipePerServing: '{{kcal}} {{energyUnit}} bawat serving',
     eventJoined: 'Sumali si {{name}}',
     eventJoinedYou: 'Sumali ka',
     eventLiked: 'Nagustuhan ni {{name}} ang {{food}} ni {{owner}}',
@@ -2833,8 +2835,8 @@ export const fil = {
   },
   avatar: {
     title: 'Ang avatar mo',
-    kcalLeft: 'kcal pa',
-    kcalOver: 'kcal sobra',
+    kcalLeft: '{{energyUnit}} pa',
+    kcalOver: '{{energyUnit}} sobra',
     openHint: 'Bubuksan ang avatar mo',
     biteHint: 'Kakain ng isang subo',
     toggle: {

@@ -35,15 +35,15 @@ export const reviews = {
      * shape says a figure twice.
      */
     weekMeta: 'Week {{index}}',
-    weekSummary: '{{kcal}} kcal a day, {{done}} of {{total}} logged',
+    weekSummary: '{{kcal}} {{energyUnit}} a day, {{done}} of {{total}} logged',
     monthMeta: '{{weeks}} weeks, {{done}} of {{total}} days logged',
-    monthSummary: '{{kcal}} kcal a day',
+    monthSummary: '{{kcal}} {{energyUnit}} a day',
     /** The same with the scale's answer, which is what a month is really about. */
-    monthSummaryWeight: '{{kcal}} kcal a day, {{weight}}',
+    monthSummaryWeight: '{{kcal}} {{energyUnit}} a day, {{weight}}',
     /** A period with a budget but nothing logged. Should not be listed at all. */
     summaryEmpty: 'Nothing logged',
     /** The figures on a row: "1,859 kcal", "4 workouts". */
-    kcal: 'kcal',
+    kcal: '{{energyUnit}}',
     workouts_one: 'workout',
     workouts_other: 'workouts',
     /** The workouts read out, after the row's summary. */
@@ -100,7 +100,7 @@ export const reviews = {
   card: {
     /** The wordmark at the foot of the card. Not translated: it is a name. */
     brand: 'RiceCal',
-    kcalADay: 'kcal a day',
+    kcalADay: '{{energyUnit}} a day',
     under: '{{value}} under goal',
     over: '{{value}} over goal',
     onBudget: 'On budget',
@@ -125,7 +125,8 @@ export const reviews = {
      * no copy of the card as an image, so sharing one would mean drawing it
      * twice and hoping the two agreed.
      */
-    shareText: '{{period}}: {{kcal}} kcal a day, {{done}} of {{total}} days logged. RiceCal',
+    shareText:
+      '{{period}}: {{kcal}} {{energyUnit}} a day, {{done}} of {{total}} days logged. RiceCal',
   },
 
   /** The training: a card for a period with any workout in it. */
@@ -156,7 +157,7 @@ export const reviews = {
   /** The calories. */
   calories: {
     average: 'AVERAGE A DAY',
-    kcal: 'kcal',
+    kcal: '{{energyUnit}}',
     under: '{{value}} under',
     over: '{{value}} over',
     goalNote: 'Goal {{goal}}. Under it on {{done}} of {{total}} days.',
@@ -195,7 +196,7 @@ export const reviews = {
     moveNote_other: '{{count}} workouts',
     moveNoteNone: 'No workouts recorded',
     burn: 'Burned a day',
-    burnValue: '{{value}} kcal',
+    burnValue: '{{value}} {{energyUnit}}',
     distanceValue: '{{value}} km covered',
   },
 } as const

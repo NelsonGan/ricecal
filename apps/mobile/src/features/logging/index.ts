@@ -44,6 +44,7 @@ export {
 } from './portion'
 export { QuickAction, type QuickActionProps } from './QuickAction'
 export { ScannedPacket, type ScannedPacketProps } from './ScannedPacket'
+export { useLogMeal } from './useLogMeal'
 export { WaterCard, type WaterCardProps } from './WaterCard'
 export { WeekPicker } from './WeekPicker'
 export {

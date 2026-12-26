@@ -217,7 +217,7 @@ export const recipes = {
     sourcePlaceholder: 'Link to the reel or post',
     sourceInvalid: 'That link does not look right',
     /** Over the save button. */
-    perServing: '{{kcal}} kcal per serving, serves {{count}}',
+    perServing: '{{kcal}} {{energyUnit}} per serving, serves {{count}}',
     ingredients: 'Ingredients',
     addIngredient: 'Add an ingredient',
     steps: 'Steps',

@@ -1,11 +1,11 @@
 import { Image } from 'expo-image'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import { workoutIcon, workoutKindKey } from '@/features/activity/workoutKind'
 import { AvatarSummary, useAvatar } from '@/features/avatar'
 import { ONBOARDING_ART } from '@/features/onboarding/art'
 import { durationText } from '@/features/workouts/format'
+import { energyText } from '@/lib/energy'
 import { useThemeColors } from '@/theme/useTheme'
 import { Avatar, Icon, Text } from '@/ui'
 
@@ -40,7 +40,7 @@ export function AvatarPreview() {
           outfit={outfit}
           state={{ mood: 'satisfied' }}
           height={AVATAR_HEIGHT}
-          figure={(1027).toLocaleString()}
+          figure={energyText(1027)}
           caption={t('avatar:kcalLeft')}
           // Still: the pager keeps every page mounted, and an idle loop on a
           // page swiped past would redraw off screen until the card closed.
@@ -146,7 +146,7 @@ export function PastActivityPreview() {
         <View className="flex-row items-center justify-center gap-1.5 rounded-[14px] bg-hibiscus-soft py-2">
           <Icon set="body" name="flame-burn" size={22} />
           <Text variant="numeric" className="text-[22px] leading-[28px] text-hibiscus-ink">
-            420
+            {energyText(420)}
           </Text>
           <Text variant="label" className="text-hibiscus-ink">
             {t('common:unit.kcal')}

@@ -4,10 +4,10 @@ import { useRouter } from 'expo-router'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import { useProfile, type WorkoutDetail, type WorkoutEntry } from '@/data'
 import { HeartRateCard } from '@/features/activity'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import { ageFrom } from '@/lib/nutrition'
 import { UNIT_KEY, type WeightUnit } from '@/lib/units'
 import { Badge, Card, cn, Divided, Icon, Tappable, Text } from '@/ui'
@@ -78,7 +78,7 @@ export function SessionFigures({
           {workout.kcal ? (
             <Stat
               label={t('workouts:detail.kcalLabel')}
-              value={t('workouts:detail.kcal', { value: workout.kcal.toLocaleString() })}
+              value={t('workouts:detail.kcal', { value: energyText(workout.kcal) })}
               info={note}
             />
           ) : null}

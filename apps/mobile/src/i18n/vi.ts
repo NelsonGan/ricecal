@@ -168,7 +168,7 @@ export const vi = {
     },
 
     unit: {
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'KCAL',
       grams: '{{value}}g',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -385,7 +385,7 @@ export const vi = {
       minutes: 'phút',
       hoursLabel: 'Giờ',
       minutesLabel: 'Phút',
-      estimate: 'Dùng ước tính: {{kcal}} kcal',
+      estimate: 'Dùng ước tính: {{kcal}} {{energyUnit}}',
       save: 'Thêm',
       saveEdit: 'Lưu',
       added: 'Đã thêm hoạt động',
@@ -614,7 +614,7 @@ export const vi = {
     target: {
       title: 'Hạn mức hằng ngày của bạn',
       subtitle: 'Tính từ câu trả lời của bạn. Sửa con số nào cũng được.',
-      perDay: 'KCAL MỖI NGÀY',
+      perDay: '{{energyUnitUpper}} MỖI NGÀY',
       goalWeight: 'CÂN NẶNG MỤC TIÊU',
       goalBy: 'DỰ KIẾN ĐẠT',
       maintain: 'GIỮ NGUYÊN',
@@ -689,7 +689,7 @@ export const vi = {
       day: {
         title: 'Xem ngày của bạn đầy dần',
         subtitle: 'Vòng tròn là phần còn lại. Các thanh là tinh bột, đạm và chất béo.',
-        ringCaption: 'KCAL CÒN LẠI',
+        ringCaption: '{{energyUnitUpper}} CÒN LẠI',
         carbs: 'Tinh bột',
         protein: 'Đạm',
         fat: 'Chất béo',
@@ -741,9 +741,9 @@ export const vi = {
       startWorkout: 'Bắt đầu tập',
       searchFood: 'Tìm món ăn',
       backToTodayA11y: 'Quay lại hôm nay',
-      kcalLeft: 'KCAL CÒN LẠI',
-      kcalOver: 'KCAL VƯỢT',
-      kcalOfGoal: '/{{goal}} KCAL',
+      kcalLeft: '{{energyUnitUpper}} CÒN LẠI',
+      kcalOver: '{{energyUnitUpper}} VƯỢT',
+      kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
       grams: '{{value}}g',
       proteinLeft: 'ĐẠM CÒN LẠI',
       proteinOver: 'ĐẠM VƯỢT',
@@ -767,7 +767,7 @@ export const vi = {
       refiningCount: 'Đang tính lại calo…',
       scanDoneTitle: 'Đĩa của bạn đã được tính',
       describeDoneTitle: 'Bữa của bạn đã được tính',
-      scanDoneBody: '{{food}} · {{kcal}} kcal',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: 'Chạm để xem có gì trong đó.',
       deleteEntry: 'Xoá',
       noFoodTitle: 'Không có món ăn nào trong ảnh này',
@@ -817,7 +817,7 @@ export const vi = {
 
     selector: {
       title: 'Ghi một món',
-      remaining: 'còn {{count}} kcal',
+      remaining: 'còn {{count}} {{energyUnit}}',
       snap: 'Chụp',
       describe: 'Mô tả',
       search: 'Tìm',
@@ -877,7 +877,9 @@ export const vi = {
     },
 
     added: {
-      toast: 'Đã thêm, {{kcal}} kcal',
+      toast: 'Đã thêm, {{kcal}} {{energyUnit}}',
+
+      failed: 'Không thêm được {{food}}',
       removedToast: 'Đã bỏ khỏi hôm nay',
     },
 
@@ -910,7 +912,7 @@ export const vi = {
     detail: {
       servings: 'Khẩu phần',
       typeServings: 'Gõ số lượng chính xác',
-      total: 'TỔNG KCAL',
+      total: 'TỔNG {{energyUnitUpper}}',
       moreNutrients: 'Thêm dưỡng chất',
       fibre: 'Chất xơ',
       sugar: 'Đường',
@@ -936,7 +938,7 @@ export const vi = {
       addPartTyped: 'Mục này dùng con số calo bạn tự nhập, nên không tách ra được',
       plateEmptied: 'Không còn gì trên đĩa. Mục này quay lại tính như một khẩu phần.',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} kcal',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: 'Bớt {{name}}',
       moreOf: 'Thêm {{name}}',
       removeOf: 'Bỏ {{name}}',
@@ -1003,7 +1005,7 @@ export const vi = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}, {{kcal}} kcal. Ghi bằng RiceCal',
+      text: '{{food}}, {{kcal}} {{energyUnit}}. Ghi bằng RiceCal',
       failed: 'Không tạo được tấm hình đó',
     },
 
@@ -1052,8 +1054,8 @@ export const vi = {
       between: '{{from}} đến {{to}}',
     },
     calories: {
-      unit: 'kcal mỗi ngày',
-      value: '{{value}} kcal',
+      unit: '{{energyUnit}} mỗi ngày',
+      value: '{{value}} {{energyUnit}}',
       under: 'thấp hơn {{value}}',
       over: 'cao hơn {{value}}',
       chart: 'Calo mỗi ngày trong {{span}}, so với mục tiêu',
@@ -1116,7 +1118,7 @@ export const vi = {
       caloriesTitle: 'Lịch sử calo',
       waterTitle: 'Lịch sử uống nước',
       weightTitle: 'Lịch sử cân nặng',
-      dayTotal: '{{value}} kcal',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: 'trung bình {{amount}}',
       goalMet: 'Đạt mục tiêu',
       emptyTitle: 'Chưa có ghi chép nào',
@@ -1151,7 +1153,7 @@ export const vi = {
       groupSupport: 'HỖ TRỢ',
       personalisation: 'Cá nhân hoá',
       goals: 'Mục tiêu và chỉ tiêu',
-      goalsValue: '{{kcal}} kcal',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: 'Lời nhắc',
       remindersValue: '{{count}} đang bật',
       healthOff: 'Chưa kết nối',
@@ -1287,7 +1289,7 @@ export const vi = {
       dailyCalories: 'CALO HẰNG NGÀY',
       recommended: 'Khuyến nghị {{value}}',
       macroTargets: 'CHỈ TIÊU DƯỠNG CHẤT',
-      macrosAddUpTo: 'Dưỡng chất cộng lại là {{value}} kcal',
+      macrosAddUpTo: 'Dưỡng chất cộng lại là {{value}} {{energyUnit}}',
       useRecommended: 'Dùng mức đề xuất',
       goal: 'MỤC TIÊU',
       currentWeight: 'Cân nặng hiện tại',
@@ -1807,7 +1809,7 @@ export const vi = {
       source: 'Nguồn',
       sourcePlaceholder: 'Liên kết tới reel hoặc bài đăng',
       sourceInvalid: 'Liên kết đó có vẻ không đúng',
-      perServing: '{{kcal}} kcal mỗi khẩu phần, cho {{count}} người',
+      perServing: '{{kcal}} {{energyUnit}} mỗi khẩu phần, cho {{count}} người',
       ingredients: 'Nguyên liệu',
       addIngredient: 'Thêm một nguyên liệu',
       steps: 'Các bước',
@@ -1949,12 +1951,12 @@ export const vi = {
     },
     list: {
       weekMeta: 'Tuần {{index}}',
-      weekSummary: '{{kcal}} kcal mỗi ngày, ghi {{done}} trên {{total}}',
+      weekSummary: '{{kcal}} {{energyUnit}} mỗi ngày, ghi {{done}} trên {{total}}',
       monthMeta: '{{weeks}} tuần, ghi {{done}} trên {{total}} ngày',
-      monthSummary: '{{kcal}} kcal mỗi ngày',
-      monthSummaryWeight: '{{kcal}} kcal mỗi ngày, {{weight}}',
+      monthSummary: '{{kcal}} {{energyUnit}} mỗi ngày',
+      monthSummaryWeight: '{{kcal}} {{energyUnit}} mỗi ngày, {{weight}}',
       summaryEmpty: 'Không có ghi chép',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       workouts_one: 'buổi tập',
       workouts_other: 'buổi tập',
       workoutCount_one: '{{count}} buổi tập',
@@ -1982,7 +1984,7 @@ export const vi = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: 'kcal mỗi ngày',
+      kcalADay: '{{energyUnit}} mỗi ngày',
       under: '{{value}} dưới mục tiêu',
       over: '{{value}} trên mục tiêu',
       onBudget: 'Vừa đúng hạn mức',
@@ -1994,7 +1996,8 @@ export const vi = {
       workouts: 'BUỔI TẬP',
       weightChange: 'CÂN NẶNG',
       noWeight: '—',
-      shareText: '{{period}}: {{kcal}} kcal mỗi ngày, ghi {{done}} trên {{total}} ngày. RiceCal',
+      shareText:
+        '{{period}}: {{kcal}} {{energyUnit}} mỗi ngày, ghi {{done}} trên {{total}} ngày. RiceCal',
     },
     training: {
       title: 'TẬP LUYỆN',
@@ -2016,7 +2019,7 @@ export const vi = {
     },
     calories: {
       average: 'TRUNG BÌNH MỖI NGÀY',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       under: 'thấp hơn {{value}}',
       over: 'cao hơn {{value}}',
       goalNote: 'Mục tiêu {{goal}}. Dưới mức đó trong {{done}} trên {{total}} ngày.',
@@ -2047,7 +2050,7 @@ export const vi = {
       moveNote_other: '{{count}} buổi tập',
       moveNoteNone: 'Không có buổi tập nào được ghi',
       burn: 'Đốt mỗi ngày',
-      burnValue: '{{value}} kcal',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: 'đi được {{value}} km',
     },
   },
@@ -2413,7 +2416,7 @@ export const vi = {
       deleteBody: 'Các set và kỷ lục của buổi này cũng bị xoá.',
       deleteHealth: 'Bản sao trong Apple Health cũng bị xoá.',
       records: 'Kỷ lục',
-      kcal: '{{value}} kcal',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: 'Đã đốt',
     },
 
@@ -2752,7 +2755,7 @@ export const vi = {
     statActive: 'Vận động',
     shareFoodEmpty: 'Món ăn bạn đăng sẽ hiện ở đây.',
     shareThis: 'Chia sẻ {{name}}',
-    recipePerServing: '{{kcal}} kcal mỗi khẩu phần',
+    recipePerServing: '{{kcal}} {{energyUnit}} mỗi khẩu phần',
     eventJoined: '{{name}} đã tham gia',
     eventJoinedYou: 'Bạn đã tham gia',
     eventLiked: '{{name}} đã thích {{food}} của {{owner}}',
@@ -2805,8 +2808,8 @@ export const vi = {
   },
   avatar: {
     title: 'Nhân vật của bạn',
-    kcalLeft: 'kcal còn lại',
-    kcalOver: 'kcal vượt',
+    kcalLeft: '{{energyUnit}} còn lại',
+    kcalOver: '{{energyUnit}} vượt',
     openHint: 'Mở nhân vật của bạn',
     biteHint: 'Ăn một miếng',
     toggle: {

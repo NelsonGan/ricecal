@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-
 import {
   ENTRY_FOOD_ID,
   type EntryLocation,
@@ -23,7 +22,6 @@ import {
   useEntryIngredients,
   useFood,
   useLastPortion,
-  useLogFood,
   useMealPhotoUrl,
   useRefineEntry,
   useRemoveEntry,
@@ -62,6 +60,7 @@ import {
   shownIn,
   switchedQuantity,
   type TypedFigures,
+  useLogMeal,
   useMealShare,
   usePartMacros,
 } from '@/features/logging'
@@ -81,6 +80,7 @@ import {
   useMeasureText,
 } from '@/features/shared'
 import { track } from '@/lib/analytics'
+import { energyText } from '@/lib/energy'
 import { convert, foodBasis, MEASURES, measureOf, roundedFor } from '@/lib/measures'
 import { useBack, useDismissTo } from '@/lib/navigation'
 import { entryTotals, roundHalfUp } from '@/lib/nutrition'
@@ -233,7 +233,7 @@ function FoodDetail() {
   const { split } = useWindowLayout()
   const headerScrollY = useSharedValue(0)
   const toast = useToast()
-  const logFood = useLogFood()
+  const logMeal = useLogMeal()
   const requirePro = useRequirePro()
   const updateEntry = useUpdateEntry()
   const removeEntry = useRemoveEntry()
@@ -802,7 +802,7 @@ function FoodDetail() {
             // is the thing being multiplied.
             `${formatPortion(next)} × ${portionWord.replace(/^1(\.0+)?\s+/, '')}`,
       detail: t('logging:detail.partKcal', {
-        kcal: Math.round(food.macros.kcal * option.factor * next).toLocaleString(),
+        kcal: energyText(Math.round(food.macros.kcal * option.factor * next)),
       }),
       selected: option.id === chosen,
       disabled: !canSwitch(serving, quantity, option, basis),
@@ -1000,7 +1000,7 @@ function FoodDetail() {
     // free tier is a diary you can keep by searching and scanning, with the
     // model behind the wall. Editing was never gated either: a lapsed
     // subscription must not lock somebody out of their own diary.
-    logFood.mutate(
+    logMeal(
       {
         snapshot: snapshotFromFood(food, chosen),
         quantity,
@@ -1020,13 +1020,11 @@ function FoodDetail() {
         // nothing, and the data layer tags the row when the fix lands.
         location: draftLocation !== undefined ? draftLocation : autoLocation || undefined,
       },
-      {
-        // Only once the meal, and the place with it, is saved.
-        onSuccess: () => {
-          if (draftLocation && draftSource.current) {
-            track('Meal Location Set', { source: draftSource.current })
-          }
-        },
+      // Only once the meal, and the place with it, is saved.
+      () => {
+        if (draftLocation && draftSource.current) {
+          track('Meal Location Set', { source: draftSource.current })
+        }
       },
     )
     // The insert carries it now, so it is not an orphan for the unmount effect
@@ -1299,7 +1297,7 @@ function FoodDetail() {
    */
   const sendMeal = async () => {
     const outcome = await shareMeal.share(
-      t('logging:share.text', { food: dishName, kcal: Math.round(macros.kcal).toLocaleString() }),
+      t('logging:share.text', { food: dishName, kcal: energyText(Math.round(macros.kcal)) }),
     )
     if (outcome === 'sent') track('Meal Shared', { picture: sharePhoto ? 'photo' : 'drawing' })
     if (outcome === 'failed') toast.show({ title: t('logging:share.failed'), tone: 'error' })
@@ -1738,7 +1736,7 @@ function FoodDetail() {
           >
             {/* The figure alone. The card's own title already says KCAL TOTAL, and a
             "kcal" caption beside the number said it a second time. */}
-            <Text variant="displayMd">{macros.kcal.toLocaleString()}</Text>
+            <Text variant="displayMd">{energyText(macros.kcal)}</Text>
 
             {targets ? <MacroBars eaten={macros} targets={targets} /> : null}
 
@@ -1880,7 +1878,7 @@ function FoodDetail() {
                       ) : null}
                     </View>
                     <View className="flex-row items-baseline gap-1">
-                      <Text variant="numeric">{ingredient.kcal.toLocaleString()}</Text>
+                      <Text variant="numeric">{energyText(ingredient.kcal)}</Text>
                       <Text variant="caption">{t('common:unit.kcal')}</Text>
                     </View>
                   </View>
@@ -1896,7 +1894,7 @@ function FoodDetail() {
                   <View className="flex-row items-baseline justify-between gap-3">
                     <Text variant="bodyStrong">{t('logging:detail.plateTotal')}</Text>
                     <View className="flex-row items-baseline gap-1">
-                      <Text variant="numeric">{plateKcal.toLocaleString()}</Text>
+                      <Text variant="numeric">{energyText(plateKcal)}</Text>
                       <Text variant="caption">{t('common:unit.kcal')}</Text>
                     </View>
                   </View>
@@ -1912,7 +1910,7 @@ function FoodDetail() {
                       </Text>
                       <View className="flex-row items-baseline gap-1">
                         <Text variant="numeric">
-                          {roundHalfUp(plateKcal * plateQuantity).toLocaleString()}
+                          {energyText(roundHalfUp(plateKcal * plateQuantity))}
                         </Text>
                         <Text variant="caption">{t('common:unit.kcal')}</Text>
                       </View>

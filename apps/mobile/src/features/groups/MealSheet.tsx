@@ -20,6 +20,7 @@ import { type BoardEntry, type BoardMember, GROUP_MEALS, type GroupMeal } from '
 import { usePortionWords } from '@/features/shared/useMeasureText'
 import { track } from '@/lib/analytics'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import { portionLabel } from '@/lib/portions'
 import { cn, Icon, SegmentedControl, Sheet, Tappable, Text } from '@/ui'
 import { EntryPicture, MEAL_TINT, useGroupTask } from './parts'
@@ -191,7 +192,7 @@ function EntryRow({
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-baseline gap-1">
               <Text className="font-display text-[20px] leading-[26px] text-heading">
-                {Math.round(entry.kcal).toLocaleString()}
+                {energyText(Math.round(entry.kcal))}
               </Text>
               <Text variant="caption">{t('common:unit.kcal')}</Text>
             </View>

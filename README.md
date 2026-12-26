@@ -83,6 +83,7 @@ src/i18n/en/     all user-facing copy, and the shape every locale must meet
 src/i18n/*.ts    one file per translated locale
 src/lib/dates.ts date and time patterns, per language, in token order
 src/lib/units.ts kg <-> lb and cm <-> ft/in, for a database that stores metric
+src/lib/energy.ts kcal <-> kJ, for a database that stores kilocalories
 ```
 
 ---
@@ -1426,6 +1427,19 @@ The units answer goes into the onboarding draft and reaches `user_settings.units
 with the rest of the flush. The database stores kilograms and centimetres in
 every language and every unit system; `src/lib/units.ts` converts at the edges,
 and `about` is where both directions are exercised.
+
+### Kilojoules are a way to show and type, never to store
+
+`user_settings.energy` is kcal or kJ. Everything is stored and added up in
+kilocalories; `src/lib/energy.ts` converts where a figure is printed
+(`energyText`, `toEnergy`) or typed (`fromEnergy`). Copy never writes the unit:
+it says `{{energyUnit}}` (or `{{energyUnitUpper}}`), which `setEnergyUnit` in
+`src/i18n` fills in for every string and redraws the open screens with.
+`energy.test.tsx` fails on a sentence that spells the unit out.
+
+The home screen widgets and the watch app have "kcal" in their native code, so
+their figures stay in kilocalories. Converting only the numbers would label
+kilojoules as kcal on every installed build.
 
 ### What the language does NOT change, said where it is chosen
 
@@ -5524,6 +5538,9 @@ once only the Settings app can change it. Searching works either way.
 logged *for today* with where the phone is. A backdated lunch was not eaten
 where the phone is now, so it is never tagged. The tag never holds a meal up:
 
+- A screen that closes as it logs goes through `useLogMeal`, never
+  `useLogFood` directly: a refused meal is said after the screen is gone, with
+  Try again, which sends the same row id so a lost reply cannot log it twice.
 - `useLogFood` inserts the row, then `tagAfterInsert` writes the place onto it
   when the fix lands (`.is('latitude', null)`, so a place picked by hand in
   the meantime is never overwritten).

@@ -1,0 +1,84 @@
+import { useTranslation } from 'react-i18next'
+import { Text } from 'react-native'
+
+import { budgetFields, isRecommended, readBudget } from '@/features/shared/BudgetEditor'
+import i18n, { SUPPORTED_LANGUAGES, setEnergyUnit, setLanguage } from '@/i18n'
+import { act, render, screen } from '@/test-utils'
+import { energyText, fromEnergy, toEnergy } from '../energy'
+
+afterEach(() => {
+  setEnergyUnit('kcal')
+  setLanguage('en')
+})
+
+it('leaves kilocalories alone', () => {
+  expect(toEnergy(640.5)).toBe(640.5)
+  expect(fromEnergy(640.5)).toBe(640.5)
+  expect(energyText(1234)).toBe('1,234')
+})
+
+it('shows kilojoules, and every whole kilocalorie survives the round trip', () => {
+  setEnergyUnit('kj')
+  expect(energyText(640)).toBe('2,678')
+  for (let kcal = 0; kcal <= 10_000; kcal++) {
+    expect(Math.round(fromEnergy(toEnergy(kcal)))).toBe(kcal)
+  }
+})
+
+/** Every string of a bundle, with the key it is under. */
+function strings(value: unknown, path: string): [string, string][] {
+  if (typeof value === 'string') return [[path, value]]
+  return Object.entries(value as object).flatMap(([key, item]) => strings(item, `${path}.${key}`))
+}
+
+it.each(SUPPORTED_LANGUAGES)('names the unit in every sentence in %s', (language) => {
+  setLanguage(language)
+  const kcal = i18n.t('profile:preferences.kcal')
+  const kj = i18n.t('profile:preferences.kj')
+  const says = () => [
+    i18n.t('common:unit.kcal'),
+    i18n.t('logging:detail.partKcal', { kcal: '640' }),
+    i18n.t('logging:today.kcalLeft'),
+  ]
+  const upper = i18n.t('common:unit.kcalUpper')
+  expect(says()[0]).toBe(kcal)
+  expect(says()[1]).toContain(kcal)
+  expect(says()[2]).toContain(upper)
+
+  setEnergyUnit('kj')
+  for (const text of says()) expect(text).toContain(kj)
+  for (const text of says()) expect(text).not.toContain('{{')
+
+  // A unit written into a sentence would keep saying kcal beside kilojoules.
+  const definitions = ['profile.preferences.kcal', 'common.unit.kcalUpper']
+  const written = (i18n.options.ns as string[])
+    .flatMap((ns) => strings(i18n.getResourceBundle(language, ns), ns))
+    .filter(([path]) => !definitions.includes(path))
+    .filter(([, text]) =>
+      new RegExp(`(^|[^\\p{L}{])(${kcal}|kcal)(?![\\p{L}\\p{M}}])`, 'iu').test(text),
+    )
+  expect(written).toEqual([])
+})
+
+it('redraws a screen that is already open', async () => {
+  function Figure() {
+    const { t } = useTranslation('common')
+    return <Text>{`${energyText(100)} ${t('unit.kcal')}`}</Text>
+  }
+  await render(<Figure />)
+  expect(screen.getByText('100 kcal')).toBeOnTheScreen()
+  await act(async () => setEnergyUnit('kj'))
+  expect(screen.getByText('418 kJ')).toBeOnTheScreen()
+})
+
+it('keeps the daily goal in kilocalories whatever it is typed in', () => {
+  const goal = { kcal: 2000, carbs: 250, protein: 100, fat: 60 }
+  setEnergyUnit('kj')
+  const fields = budgetFields(goal)
+  expect(fields.kcal).toBe('8368')
+  expect(isRecommended(fields, goal)).toBe(true)
+  expect(readBudget({ ...fields, kcal: '9000' }, goal).kcal).toBe(2151)
+  // The floor is 800 kcal, not 800 kJ, and an empty box keeps the goal.
+  expect(readBudget({ ...fields, kcal: '800' }, goal).kcal).toBe(800)
+  expect(readBudget({ ...fields, kcal: '' }, goal).kcal).toBe(2000)
+})

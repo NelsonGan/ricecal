@@ -1,9 +1,9 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { createElement, useCallback, useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
-
 import i18n from '@/i18n'
 import { dateOffset, type ScanOutcome, track } from '@/lib/analytics'
+import { energyText } from '@/lib/energy'
 import { noteMealLoggedHere } from '@/lib/mealsLogged'
 import {
   announceScan,
@@ -360,7 +360,7 @@ function useSendScan() {
               entry
                 ? i18n.t('logging:today.scanDoneBody', {
                     food: entry.name,
-                    kcal: entry.kcal.toLocaleString(),
+                    kcal: energyText(entry.kcal),
                   })
                 : i18n.t('logging:today.scanDoneBodyPlain'),
             )

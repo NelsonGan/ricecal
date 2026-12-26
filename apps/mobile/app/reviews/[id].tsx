@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import {
   useEntitlement,
   useReviewMeals,
@@ -28,6 +27,7 @@ import {
   TrainingStep,
 } from '@/features/reviews'
 import { track } from '@/lib/analytics'
+import { energyText } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { recordReviewOpened } from '@/lib/rating'
 import { unitFor } from '@/lib/units'
@@ -232,7 +232,7 @@ export default function ReviewScreen() {
     <ShareableCards
       message={t('reviews:card.shareText', {
         period: title,
-        kcal: Math.round(found.kcal ?? 0).toLocaleString(),
+        kcal: energyText(Math.round(found.kcal ?? 0)),
         done: found.daysLogged,
         total: found.days,
       })}

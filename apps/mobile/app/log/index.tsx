@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type TextInputInstance, View } from 'react-native'
-
 import {
   burnedKcal,
   type LogSnapshot,
@@ -15,7 +14,6 @@ import {
   useActivityDay,
   useDayLog,
   useDescribeFood,
-  useLogFood,
   useRecipeQuota,
   useScanQuota,
   useSelectedDate,
@@ -34,11 +32,13 @@ import {
   InlineCamera,
   PhotoNotePanel,
   QuickAction,
+  useLogMeal,
 } from '@/features/logging'
 import { type LogPanel, storedLogPanel, storeLogPanel } from '@/features/logging/preference'
 import { useRequirePro } from '@/features/paywall'
 import { dateOffset, type LogMethod, track } from '@/lib/analytics'
 import { datePattern } from '@/lib/dates'
+import { toEnergy } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { sumMacros } from '@/lib/nutrition'
 import { eatenQuantity } from '@/lib/portions'
@@ -120,7 +120,7 @@ function LogSheet() {
   const { t } = useTranslation(['logging', 'common'])
   const router = useRouter()
   const goBack = useBack('/today')
-  const logFood = useLogFood()
+  const logMeal = useLogMeal()
   const snapFood = useSnapFood()
   const describeFood = useDescribeFood()
   const { selectedDate, todayKey } = useSelectedDate()
@@ -350,7 +350,7 @@ function LogSheet() {
     // `method` and `source` answer different questions: the column says how the
     // numbers were obtained, and `method` says which door the user came through.
     // See `LogInput` in `data/entries.ts`.
-    logFood.mutate({ snapshot, quantity, logDate: selectedDate, source: 'quickAdd', method })
+    logMeal({ snapshot, quantity, logDate: selectedDate, source: 'quickAdd', method })
     goBack()
   }
 
@@ -389,7 +389,7 @@ function LogSheet() {
           {t('logging:selector.title')}
         </Text>
         <Text variant="caption">
-          {t('logging:selector.remaining', { count: Math.max(0, left) })}
+          {t('logging:selector.remaining', { count: toEnergy(Math.max(0, left)) })}
         </Text>
       </View>
 

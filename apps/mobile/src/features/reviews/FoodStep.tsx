@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { ReviewMeal, ReviewSummary } from '@/data'
 import { storedImageSource, useMealPhotoUrl } from '@/data'
 import { MealPhoto } from '@/features/shared'
+import { energyText } from '@/lib/energy'
 import { energyShare } from '@/lib/nutrition'
 import { Card, cn, Divider, Icon, Skeleton, Text } from '@/ui'
 import { Shareable } from './ShareableCards'
@@ -170,7 +170,7 @@ function MealRow({ meal }: { meal: ReviewMeal }) {
             {meal.name}
           </Text>
           <Text variant="label" className="text-ink">
-            {meal.kcal.toLocaleString()}
+            {energyText(meal.kcal)}
           </Text>
         </View>
 

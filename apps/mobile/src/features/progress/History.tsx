@@ -5,7 +5,6 @@ import { router } from 'expo-router'
 import { type ReactNode, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import {
   dateKey,
   ENTRY_FOOD_ID,
@@ -17,6 +16,7 @@ import {
 } from '@/data'
 import { formatTime, ItemRow, ROW_TILE_COMPACT, usePortionWords } from '@/features/shared'
 import { datePattern } from '@/lib/dates'
+import { toEnergy } from '@/lib/energy'
 import { eatenQuantity, portionLabel } from '@/lib/portions'
 import { showChange, showWeight, UNIT_KEY, type WeightUnit } from '@/lib/units'
 import { volume, waterProgress } from '@/lib/water'
@@ -102,7 +102,7 @@ export function MealRow({ entry, onPress }: { entry: Entry; onPress: (entry: Ent
       title={entry.foodName}
       icon={entry.icon}
       photoPath={entry.photoPath}
-      value={entry.macros.kcal}
+      value={toEnergy(entry.macros.kcal)}
       unit={t('common:unit.kcal')}
       detail={formatTime(entry.loggedAt)}
       tags={portion ? [portion] : undefined}

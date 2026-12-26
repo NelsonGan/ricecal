@@ -168,7 +168,7 @@ export const ja = {
     },
 
     unit: {
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'KCAL',
       grams: '{{value}}g',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -386,7 +386,7 @@ export const ja = {
       minutes: '分',
       hoursLabel: '時間',
       minutesLabel: '分',
-      estimate: '推定値を使う：{{kcal}} kcal',
+      estimate: '推定値を使う：{{kcal}} {{energyUnit}}',
       save: '追加',
       saveEdit: '保存',
       added: 'アクティビティを追加しました',
@@ -617,7 +617,7 @@ export const ja = {
     target: {
       title: '1 日の枠',
       subtitle: '回答から計算しました。どの数字も変更できます。',
-      perDay: '1 日の KCAL',
+      perDay: '1 日の {{energyUnitUpper}}',
       goalWeight: '目標体重',
       goalBy: '到達見込み',
       maintain: '維持',
@@ -692,7 +692,7 @@ export const ja = {
       day: {
         title: '1 日が埋まっていくのを見る',
         subtitle: 'リングは残り。バーは炭水化物、たんぱく質、脂質です。',
-        ringCaption: '残り KCAL',
+        ringCaption: '残り {{energyUnitUpper}}',
         carbs: '炭水化物',
         protein: 'たんぱく質',
         fat: '脂質',
@@ -743,9 +743,9 @@ export const ja = {
       startWorkout: 'ワークアウトを開始',
       searchFood: '食べ物を検索',
       backToTodayA11y: '今日に戻る',
-      kcalLeft: '残り KCAL',
-      kcalOver: '超過 KCAL',
-      kcalOfGoal: '/{{goal}} KCAL',
+      kcalLeft: '残り {{energyUnitUpper}}',
+      kcalOver: '超過 {{energyUnitUpper}}',
+      kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
       grams: '{{value}}g',
       proteinLeft: 'たんぱく質 残り',
       proteinOver: 'たんぱく質 超過',
@@ -769,7 +769,7 @@ export const ja = {
       refiningCount: 'カロリーを再計算しています…',
       scanDoneTitle: 'お皿のカロリーを計算しました',
       describeDoneTitle: '食事のカロリーを計算しました',
-      scanDoneBody: '{{food}} · {{kcal}} kcal',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: 'タップすると中身が見られます。',
       deleteEntry: '削除',
       noFoodTitle: 'この写真に食べ物がありません',
@@ -819,7 +819,7 @@ export const ja = {
 
     selector: {
       title: '料理を記録',
-      remaining: '残り {{count}} kcal',
+      remaining: '残り {{count}} {{energyUnit}}',
       snap: '撮る',
       describe: '書く',
       search: '探す',
@@ -879,7 +879,9 @@ export const ja = {
     },
 
     added: {
-      toast: '{{kcal}} kcal を追加しました',
+      toast: '{{kcal}} {{energyUnit}} を追加しました',
+
+      failed: '{{food}}を追加できませんでした',
       removedToast: '今日から削除しました',
     },
 
@@ -911,7 +913,7 @@ export const ja = {
     detail: {
       servings: '人前',
       typeServings: '正確な量を入力',
-      total: '合計 KCAL',
+      total: '合計 {{energyUnitUpper}}',
       moreNutrients: 'その他の栄養素',
       fibre: '食物繊維',
       sugar: '糖類',
@@ -937,7 +939,7 @@ export const ja = {
       addPartTyped: 'この記録はご自分で入力したカロリーを使っているため、材料に分けられません',
       plateEmptied: 'お皿に何も残っていません。この記録は 1 人前として数え直されます。',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} kcal',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: '{{name}} を減らす',
       moreOf: '{{name}} を増やす',
       removeOf: '{{name}} を外す',
@@ -1004,7 +1006,7 @@ export const ja = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}、{{kcal}} kcal。RiceCal で記録',
+      text: '{{food}}、{{kcal}} {{energyUnit}}。RiceCal で記録',
       failed: 'その画像を作成できませんでした',
     },
 
@@ -1053,8 +1055,8 @@ export const ja = {
       between: '{{from}}〜{{to}}',
     },
     calories: {
-      unit: 'kcal/日',
-      value: '{{value}} kcal',
+      unit: '{{energyUnit}}/日',
+      value: '{{value}} {{energyUnit}}',
       under: '{{value}} 少ない',
       over: '{{value}} 多い',
       chart: '{{span}}の1日あたりのカロリーと目標',
@@ -1116,7 +1118,7 @@ export const ja = {
       caloriesTitle: 'カロリーの履歴',
       waterTitle: '水分の履歴',
       weightTitle: '体重の履歴',
-      dayTotal: '{{value}} kcal',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: '平均 {{amount}}',
       goalMet: '目標達成',
       emptyTitle: 'まだ記録がありません',
@@ -1151,7 +1153,7 @@ export const ja = {
       groupSupport: 'サポート',
       personalisation: 'パーソナライズ',
       goals: '目標と数値',
-      goalsValue: '{{kcal}} kcal',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: 'リマインダー',
       remindersValue: '{{count}} 件オン',
       healthOff: '未接続',
@@ -1285,7 +1287,7 @@ export const ja = {
       dailyCalories: '1 日のカロリー',
       recommended: '推奨 {{value}}',
       macroTargets: 'マクロの目標',
-      macrosAddUpTo: 'マクロの合計は {{value}} kcal',
+      macrosAddUpTo: 'マクロの合計は {{value}} {{energyUnit}}',
       useRecommended: 'おすすめの値にする',
       goal: '目標',
       currentWeight: '現在の体重',
@@ -1803,7 +1805,7 @@ export const ja = {
       source: '出典',
       sourcePlaceholder: 'リールや投稿へのリンク',
       sourceInvalid: 'そのリンクは正しくないようです',
-      perServing: '1 人前 {{kcal}} kcal（{{count}} 人分）',
+      perServing: '1 人前 {{kcal}} {{energyUnit}}（{{count}} 人分）',
       ingredients: '材料',
       addIngredient: '材料を追加',
       steps: '手順',
@@ -1945,12 +1947,12 @@ export const ja = {
     },
     list: {
       weekMeta: '第 {{index}} 週',
-      weekSummary: '1 日 {{kcal}} kcal、{{total}} 日中 {{done}} 日記録',
+      weekSummary: '1 日 {{kcal}} {{energyUnit}}、{{total}} 日中 {{done}} 日記録',
       monthMeta: '{{weeks}} 週、{{total}} 日中 {{done}} 日記録',
-      monthSummary: '1 日 {{kcal}} kcal',
-      monthSummaryWeight: '1 日 {{kcal}} kcal、{{weight}}',
+      monthSummary: '1 日 {{kcal}} {{energyUnit}}',
+      monthSummaryWeight: '1 日 {{kcal}} {{energyUnit}}、{{weight}}',
       summaryEmpty: '記録なし',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       workouts_one: '回',
       workouts_other: '回',
       workoutCount_one: 'ワークアウト {{count}} 回',
@@ -1976,7 +1978,7 @@ export const ja = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: '1 日あたり kcal',
+      kcalADay: '1 日あたり {{energyUnit}}',
       under: '目標より {{value}} 少ない',
       over: '目標より {{value}} 多い',
       onBudget: '枠ぴったり',
@@ -1988,7 +1990,8 @@ export const ja = {
       workouts: 'ワークアウト',
       weightChange: '体重',
       noWeight: '—',
-      shareText: '{{period}}：1 日 {{kcal}} kcal、{{total}} 日中 {{done}} 日記録。RiceCal',
+      shareText:
+        '{{period}}：1 日 {{kcal}} {{energyUnit}}、{{total}} 日中 {{done}} 日記録。RiceCal',
     },
     training: {
       title: 'トレーニング',
@@ -2010,7 +2013,7 @@ export const ja = {
     },
     calories: {
       average: '1 日平均',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       under: '{{value}} 少ない',
       over: '{{value}} 多い',
       goalNote: '目標 {{goal}}。{{total}} 日中 {{done}} 日は目標以内。',
@@ -2041,7 +2044,7 @@ export const ja = {
       moveNote_other: 'ワークアウト {{count}} 回',
       moveNoteNone: 'ワークアウトの記録なし',
       burn: '1 日の消費',
-      burnValue: '{{value}} kcal',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: '{{value}} km 移動',
     },
   },
@@ -2410,7 +2413,7 @@ export const ja = {
       deleteBody: 'セットと記録も一緒に削除されます。',
       deleteHealth: 'Apple ヘルスケアのコピーも削除されます。',
       records: '自己ベスト',
-      kcal: '{{value}} kcal',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: '消費',
     },
 
@@ -2749,7 +2752,7 @@ export const ja = {
     statActive: 'アクティブ',
     shareFoodEmpty: '投稿した食べ物がここに表示されます。',
     shareThis: '{{name}}をシェア',
-    recipePerServing: '1人前 {{kcal}} kcal',
+    recipePerServing: '1人前 {{kcal}} {{energyUnit}}',
     eventJoined: '{{name}}さんが参加しました',
     eventJoinedYou: '参加しました',
     eventLiked: '{{name}}さんが{{owner}}さんの{{food}}にいいねしました',
@@ -2802,8 +2805,8 @@ export const ja = {
   },
   avatar: {
     title: 'あなたのアバター',
-    kcalLeft: 'kcal 残り',
-    kcalOver: 'kcal オーバー',
+    kcalLeft: '{{energyUnit}} 残り',
+    kcalOver: '{{energyUnit}} オーバー',
     openHint: 'アバターを開きます',
     biteHint: 'ひと口食べます',
     toggle: {

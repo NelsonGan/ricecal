@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated'
+import { toEnergy } from '@/lib/energy'
 
 import { useBack } from '@/lib/navigation'
 import {
@@ -194,7 +195,7 @@ function Reads() {
             </View>
             <View className="items-end">
               <Text className="font-display text-[26px] leading-[31px] text-heading">
-                {t('onboarding:tutorial.read.exampleKcal')}
+                {toEnergy(Number(t('onboarding:tutorial.read.exampleKcal')))}
               </Text>
               <Text variant="caption">{t('common:unit.kcal')}</Text>
             </View>
@@ -247,13 +248,13 @@ function Fixes() {
       <View className="flex-row items-center gap-2.5">
         <Swap
           label={t('onboarding:tutorial.fix.beforeLabel')}
-          value={t('onboarding:tutorial.fix.before')}
+          value={String(toEnergy(Number(t('onboarding:tutorial.fix.before'))))}
           unit={t('common:unit.kcal')}
         />
         <Icon set="ui" name="arrow-right" size={22} />
         <Swap
           label={t('onboarding:tutorial.fix.afterLabel')}
-          value={t('onboarding:tutorial.fix.after')}
+          value={String(toEnergy(Number(t('onboarding:tutorial.fix.after'))))}
           unit={t('common:unit.kcal')}
           settled
         />

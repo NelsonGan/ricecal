@@ -2,6 +2,7 @@ import { Canvas, Path, Skia } from '@shopify/react-native-skia'
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import { Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated'
+import { energyText, energyUnit, toEnergy } from '@/lib/energy'
 
 import { motion } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
@@ -108,7 +109,10 @@ export function CalorieRing({
         className="absolute items-center justify-center"
         style={{ width: size - thickness * 2 - 12 }}
         accessibilityRole="progressbar"
-        accessibilityLabel={accessibilityLabel ?? `${value} of ${goal} kcal`}
+        accessibilityLabel={
+          accessibilityLabel ??
+          `${toEnergy(value)} of ${toEnergy(goal)} ${energyUnit() === 'kj' ? 'kJ' : 'kcal'}`
+        }
         accessibilityValue={{ min: 0, max: Math.round(goal), now: Math.round(value) }}
       >
         <Text
@@ -119,7 +123,7 @@ export function CalorieRing({
           maxFontSizeMultiplier={1.3}
           minimumFontScale={0.7}
         >
-          {centerLabel ?? remaining.toLocaleString()}
+          {centerLabel ?? energyText(remaining)}
         </Text>
         {/* Held inside the ring's hole and allowed to shrink. "/2,292 KCAL" with
             the overline's tracking is wider than the hole of a 112pt ring, and

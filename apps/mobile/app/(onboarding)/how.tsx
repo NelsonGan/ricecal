@@ -3,8 +3,8 @@ import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
-
 import { ONBOARDING_ART, OnboardingStep, ShowcaseFrame } from '@/features/onboarding'
+import { toEnergy } from '@/lib/energy'
 import { Icon, type IconProps, ProgressBar, Text } from '@/ui'
 
 /**
@@ -52,7 +52,9 @@ export default function HowStep() {
       primaryLabel={t('common:action.continue')}
       onPrimary={() => router.push('/(onboarding)/setup')}
     >
-      <ShowcaseFrame accessibilityLabel={`${SAMPLE.name}, ${SAMPLE.kcal} ${t('common:unit.kcal')}`}>
+      <ShowcaseFrame
+        accessibilityLabel={`${SAMPLE.name}, ${toEnergy(SAMPLE.kcal)} ${t('common:unit.kcal')}`}
+      >
         <View className="h-[170px] overflow-hidden rounded-tile">
           <Image
             source={ONBOARDING_ART.nasiLemak}
@@ -78,7 +80,7 @@ export default function HowStep() {
               <Text variant="meta">{t('how.portion')}</Text>
             </View>
             <Text variant="numeric" className="text-[28px] leading-[32px]">
-              {SAMPLE.kcal}
+              {toEnergy(SAMPLE.kcal)}
               <Text variant="meta"> {t('common:unit.kcal')}</Text>
             </Text>
           </View>
@@ -116,14 +118,14 @@ export default function HowStep() {
             key={dish.name}
             className="min-w-0 flex-1 flex-row items-center gap-1.5 px-1"
             accessible
-            accessibilityLabel={`${dish.name}, ${dish.kcal} ${t('common:unit.kcal')}`}
+            accessibilityLabel={`${dish.name}, ${toEnergy(dish.kcal)} ${t('common:unit.kcal')}`}
           >
             <Icon {...dish.icon} size={30} />
             <View className="min-w-0 flex-1">
               <Text variant="caption" numberOfLines={1} className="text-ink">
                 {dish.name}
               </Text>
-              <Text variant="caption">{dish.kcal}</Text>
+              <Text variant="caption">{toEnergy(dish.kcal)}</Text>
             </View>
           </View>
         ))}

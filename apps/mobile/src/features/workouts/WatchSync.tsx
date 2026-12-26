@@ -73,7 +73,7 @@ const ASK_WATCH_WITHIN_MS = 2 * 60 * 1000
  * or sent for a phone without one.
  */
 function useWatchSync(): void {
-  const { t } = useTranslation(['workouts', 'activity', 'common'])
+  const { t } = useTranslation(['workouts', 'activity', 'common', 'profile'])
   const router = useRouter()
   const toast = useToast()
   const { userId } = useIdentity()
@@ -305,7 +305,7 @@ function useWatchStatus(): WatchStatus {
  * missing.
  */
 function watchLabels(
-  t: TFunction<['workouts', 'activity', 'common']>,
+  t: TFunction<['workouts', 'activity', 'common', 'profile']>,
   unit: ReturnType<typeof unitFor>,
 ): Record<string, string> {
   return {
@@ -345,7 +345,8 @@ function watchLabels(
     nextSet: t('workouts:watch.nextSet'),
     heartRate: t('activity:workout.heartRate'),
     bpm: t('activity:workout.bpmUnit'),
-    kcal: t('common:unit.kcal'),
+    // Always kilocalories: the watch prints its own count beside this word.
+    kcal: t('profile:preferences.kcal'),
     duration: t('workouts:logger.duration'),
     sets: t('workouts:logger.sets'),
     done: t('common:action.done'),

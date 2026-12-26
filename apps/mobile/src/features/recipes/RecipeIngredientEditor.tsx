@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextInput, View } from 'react-native'
-
 import type { RecipeIngredientInput, Units } from '@/data'
 import {
   type MeasureChoice,
@@ -11,6 +10,7 @@ import {
 } from '@/features/shared/MeasurePicker'
 import { PartRow } from '@/features/shared/PartRow'
 import { measureFigure, useMeasureText } from '@/features/shared/useMeasureText'
+import { energyText } from '@/lib/energy'
 import { ingredientIcon } from '@/lib/ingredient-icon'
 import { type MeasureUnit, roundedFor } from '@/lib/measures'
 import { formatPortion } from '@/lib/portions'
@@ -183,7 +183,7 @@ export function RecipeIngredientEditor({
         // What the row would cost once rounded to that line, so the
         // calorie or so a spoon rounds by is seen before it happens.
         detail: t('logging:detail.partKcal', {
-          kcal: ingredientTotal(row.perUnit, stored).kcal.toLocaleString(),
+          kcal: energyText(ingredientTotal(row.perUnit, stored).kcal),
         }),
         selected: current,
         // A unit whose nearest figure would move the row by more than a

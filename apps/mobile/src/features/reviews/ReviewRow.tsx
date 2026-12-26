@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { ReviewPeriod } from '@/data'
+import { energyText } from '@/lib/energy'
 import { showChange, type WeightUnit } from '@/lib/units'
 import { useThemeColors } from '@/theme/useTheme'
 import { Card, cn, Divider, Icon, Tappable, Text } from '@/ui'
@@ -80,7 +80,7 @@ export function ReviewRow({
           total: period.days,
         })
 
-  const kcal = period.kcal === null ? null : Math.round(period.kcal).toLocaleString()
+  const kcal = period.kcal === null ? null : energyText(Math.round(period.kcal))
   const weight =
     period.weightChange === null
       ? null

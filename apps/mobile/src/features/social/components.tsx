@@ -40,6 +40,7 @@ import { type IconRef, REPORT_REASONS } from '@/data/types'
 import { WorkoutPreview } from '@/features/workouts/cards'
 import { ExerciseArt } from '@/features/workouts/ExerciseArt'
 import { durationText, volumeText } from '@/features/workouts/format'
+import { energyText, toEnergy } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { energyShare } from '@/lib/nutrition'
 import { unitFor } from '@/lib/units'
@@ -386,7 +387,7 @@ function usePostLabel() {
     if (!totals) return name
     return [
       name,
-      `${Math.round(totals.kcal)} ${t('common:unit.kcal')}`,
+      `${toEnergy(Math.round(totals.kcal))} ${t('common:unit.kcal')}`,
       ...MACROS.map(
         (macro) =>
           `${t(`common:${macro.label}`)} ${t('common:unit.gramsLong', { count: Math.round(totals[macro.key]) })}`,
@@ -418,7 +419,7 @@ function FoodFactsRow({
     <View className="flex-row flex-wrap items-baseline gap-x-3 gap-y-1">
       <View className="flex-row items-baseline gap-1">
         <Text className={cn('font-display text-[20px] leading-[26px]', strong)}>
-          {Math.round(totals.kcal).toLocaleString()}
+          {energyText(Math.round(totals.kcal))}
         </Text>
         <Text className={cn('font-body-bold text-[12px] leading-[16px]', soft)}>
           {t('unit.kcal')}
@@ -484,7 +485,7 @@ function FoodCaption({
               onPhoto ? 'text-white' : 'text-muted',
             )}
           >
-            {`${Math.round(totals.kcal).toLocaleString()} ${t('unit.kcal')}`}
+            {`${energyText(Math.round(totals.kcal))} ${t('unit.kcal')}`}
           </Text>
         ) : null}
       </View>

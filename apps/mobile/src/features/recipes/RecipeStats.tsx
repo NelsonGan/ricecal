@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { Recipe } from '@/data'
+import { energyText } from '@/lib/energy'
 import { energyShare } from '@/lib/nutrition'
 import { Text } from '@/ui'
 import { useDurationText } from './useDurationText'
@@ -80,11 +80,11 @@ export function RecipeNutrition({ perServing }: { perServing: Recipe['perServing
     <View
       className="gap-3"
       accessible
-      accessibilityLabel={`${perServing.kcal.toLocaleString()} ${t('common:unit.kcal')} ${t('recipes:detail.perServing')}. ${spoken}`}
+      accessibilityLabel={`${energyText(perServing.kcal)} ${t('common:unit.kcal')} ${t('recipes:detail.perServing')}. ${spoken}`}
     >
       <View className="flex-row items-baseline gap-1.5">
         <Text variant="displayMd" className="text-pandan-ink">
-          {perServing.kcal.toLocaleString()}
+          {energyText(perServing.kcal)}
         </Text>
         <Text variant="label" className="text-pandan-ink">
           {t('common:unit.kcal')}

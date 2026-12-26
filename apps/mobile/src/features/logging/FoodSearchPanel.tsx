@@ -1,7 +1,6 @@
 import { memo, type RefObject, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type TextInputInstance, View } from 'react-native'
-
 import {
   type Entry,
   type Food,
@@ -15,6 +14,7 @@ import { shownRecipe } from '@/features/recipes/recipeLanguage'
 import { ItemRow, ROW_TILE } from '@/features/shared'
 import { currentLanguage } from '@/i18n'
 import { track } from '@/lib/analytics'
+import { toEnergy } from '@/lib/energy'
 import { useDebouncedValue } from '@/lib/use-debounce'
 import { useThemeColors } from '@/theme/useTheme'
 import {
@@ -417,7 +417,7 @@ export function FoodSearchPanel({
                   // `icon-match.ts` took it to 73.5%, so the blank is now the
                   // exception.
                   icon={food.icon}
-                  value={food.macros.kcal}
+                  value={toEnergy(food.macros.kcal)}
                   unit={t('common:unit.kcal')}
                   detail={food.servingLabel}
                   onPress={() => {
@@ -581,7 +581,7 @@ function OwnFoodList({
               photoPath={recipe.photoPath}
               // What one serving costs, which is what the plus beside it writes.
               // Under the name so the action has a clear column of its own.
-              value={priced ? recipe.perServing.kcal : undefined}
+              value={priced ? toEnergy(recipe.perServing.kcal) : undefined}
               unit={priced ? t('common:unit.kcal') : undefined}
               valueUnderTitle
               onPress={() => onOpen(recipe)}
@@ -705,7 +705,7 @@ const HistoryList = memo(function HistoryList({
             title={entry.foodName}
             icon={entry.icon}
             photoPath={entry.photoPath}
-            value={entry.macros.kcal}
+            value={toEnergy(entry.macros.kcal)}
             unit={t('common:unit.kcal')}
             // WHEN, and only when. The portion is on the row it came from and
             // will be on the row this writes, and what somebody is picking out

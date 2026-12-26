@@ -307,7 +307,7 @@ export const workouts = {
     deleteBody: 'Its sets and records go with it.',
     deleteHealth: 'Its copy in Apple Health is removed too.',
     records: 'Records',
-    kcal: '{{value}} kcal',
+    kcal: '{{value}} {{energyUnit}}',
     kcalLabel: 'Burned',
   },
 

@@ -1,4 +1,5 @@
 export { DISCORD_INVITE, DISCORD_LOGO } from './discord'
+export { EnergyUnitSync } from './EnergyUnitSync'
 export { HelpSheet } from './HelpSheet'
 export { LanguageSync } from './LanguageSync'
 export { Money2TimeSheet } from './Money2TimeSheet'

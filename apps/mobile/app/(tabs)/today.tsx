@@ -70,6 +70,7 @@ import {
   WorkoutItem,
 } from '@/features/workouts'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import { sumMacros } from '@/lib/nutrition'
 import { useOnline } from '@/lib/online'
 import { useLocationsPreference } from '@/lib/places'
@@ -529,7 +530,7 @@ function TodayContent() {
     announced.current = justAdded.id
 
     toast.show({
-      title: t('logging:added.toast', { kcal: justAdded.macros.kcal.toLocaleString() }),
+      title: t('logging:added.toast', { kcal: energyText(justAdded.macros.kcal) }),
       tone: 'success',
       icon: { set: 'ui', name: 'check' },
       action: {
@@ -764,7 +765,7 @@ function TodayContent() {
                   <FocusedSummarySwitcher
                     userId={userId}
                     mood={avatarMood}
-                    figure={Math.abs(left).toLocaleString()}
+                    figure={energyText(Math.abs(left))}
                     caption={over ? t('avatar:kcalOver') : t('avatar:kcalLeft')}
                     mealLanded={meal.landed}
                     onMealPlayed={meal.played}
@@ -814,10 +815,10 @@ function TodayContent() {
                             goal={budget}
                             size={ringSize}
                             thickness={11}
-                            centerLabel={(showGoals ? eaten.kcal : Math.abs(left)).toLocaleString()}
+                            centerLabel={energyText(showGoals ? eaten.kcal : Math.abs(left))}
                             centerCaption={
                               showGoals
-                                ? t('logging:today.kcalOfGoal', { goal: budget.toLocaleString() })
+                                ? t('logging:today.kcalOfGoal', { goal: energyText(budget) })
                                 : over
                                   ? t('logging:today.kcalOver')
                                   : t('logging:today.kcalLeft')

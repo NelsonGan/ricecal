@@ -2,6 +2,7 @@ import { setDefaultOptions } from 'date-fns/setDefaultOptions'
 import i18n, { type ReadCallback } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
+import { type EnergyUnit, energyUnit, keepEnergyUnit } from '@/lib/energy'
 import type { Bundle } from './bundle'
 import { en } from './en'
 import {
@@ -126,6 +127,38 @@ i18n
     },
     returnNull: false,
   })
+
+/**
+ * What the copy calls the unit of energy: `{{energyUnit}}`, and
+ * `{{energyUnitUpper}}` in capitals. Given to every string by default, so
+ * no caller has to know that a sentence names it. Capitals leave kJ alone:
+ * "KJ" is not the symbol.
+ */
+function nameEnergyUnit(): void {
+  const kj = energyUnit() === 'kj'
+  const name = i18n.t(kj ? 'profile:preferences.kj' : 'profile:preferences.kcal')
+  if (i18n.options.interpolation) {
+    i18n.options.interpolation.defaultVariables = {
+      energyUnit: name,
+      energyUnitUpper: kj ? name : i18n.t('common:unit.kcalUpper'),
+    }
+  }
+}
+
+nameEnergyUnit()
+// Before any screen's own listener, which redraws with what this has set.
+i18n.on('languageChanged', nameEnergyUnit)
+
+/**
+ * Show energy in this unit, everywhere, in one call: the figures
+ * (`@/lib/energy`) and the word beside them. Announced as a language change,
+ * because that is what it is to a screen: the same keys now read differently.
+ */
+export function setEnergyUnit(unit: EnergyUnit): void {
+  if (unit === energyUnit()) return
+  keepEnergyUnit(unit)
+  i18n.emit('languageChanged', i18n.language)
+}
 
 /**
  * Switch language, everywhere, in one call.

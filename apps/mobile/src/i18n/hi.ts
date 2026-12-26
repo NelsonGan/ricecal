@@ -166,7 +166,7 @@ export const hi = {
     },
 
     unit: {
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'KCAL',
       grams: '{{value}}g',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -381,7 +381,7 @@ export const hi = {
       minutes: 'मिनट',
       hoursLabel: 'घंटे',
       minutesLabel: 'मिनट',
-      estimate: 'अनुमान इस्तेमाल करें: {{kcal}} kcal',
+      estimate: 'अनुमान इस्तेमाल करें: {{kcal}} {{energyUnit}}',
       save: 'जोड़ें',
       saveEdit: 'सेव करें',
       added: 'गतिविधि जोड़ी गई',
@@ -610,7 +610,7 @@ export const hi = {
     target: {
       title: 'आपका रोज़ का हिसाब',
       subtitle: 'आपके जवाबों से निकाला गया। कोई भी आंकड़ा बदलें।',
-      perDay: 'रोज़ KCAL',
+      perDay: 'रोज़ {{energyUnitUpper}}',
       goalWeight: 'लक्ष्य वज़न',
       goalBy: 'अनुमानित तारीख़',
       maintain: 'बनाए रखें',
@@ -684,7 +684,7 @@ export const hi = {
       day: {
         title: 'देखिए आपका दिन कैसे भरता है',
         subtitle: 'गोला बताता है कि कितना बचा। पट्टियां कार्ब्स, प्रोटीन और वसा हैं।',
-        ringCaption: 'बचा KCAL',
+        ringCaption: 'बचा {{energyUnitUpper}}',
         carbs: 'कार्ब्स',
         protein: 'प्रोटीन',
         fat: 'वसा',
@@ -735,9 +735,9 @@ export const hi = {
       startWorkout: 'वर्कआउट शुरू करें',
       searchFood: 'खाना खोजें',
       backToTodayA11y: 'आज पर वापस जाएं',
-      kcalLeft: 'बचा KCAL',
-      kcalOver: 'ज़्यादा KCAL',
-      kcalOfGoal: '/{{goal}} KCAL',
+      kcalLeft: 'बचा {{energyUnitUpper}}',
+      kcalOver: 'ज़्यादा {{energyUnitUpper}}',
+      kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
       grams: '{{value}}g',
       proteinLeft: 'प्रोटीन बाक़ी',
       proteinOver: 'प्रोटीन ज़्यादा',
@@ -761,7 +761,7 @@ export const hi = {
       refiningCount: 'कैलोरी फिर से गिनी जा रही है…',
       scanDoneTitle: 'आपकी थाली गिन ली गई',
       describeDoneTitle: 'आपका भोजन गिन लिया गया',
-      scanDoneBody: '{{food}} · {{kcal}} kcal',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: 'देखने के लिए दबाएं कि इसमें क्या था।',
       deleteEntry: 'हटाएं',
       noFoodTitle: 'इस तस्वीर में कोई खाना नहीं',
@@ -811,7 +811,7 @@ export const hi = {
 
     selector: {
       title: 'एक पकवान दर्ज करें',
-      remaining: '{{count}} kcal बचा',
+      remaining: '{{count}} {{energyUnit}} बचा',
       snap: 'फ़ोटो',
       describe: 'बताएं',
       search: 'खोजें',
@@ -870,7 +870,9 @@ export const hi = {
     },
 
     added: {
-      toast: 'जोड़ दिया, {{kcal}} kcal',
+      toast: 'जोड़ दिया, {{kcal}} {{energyUnit}}',
+
+      failed: '{{food}} जोड़ा नहीं जा सका',
       removedToast: 'आज में से हटा दिया',
     },
 
@@ -902,7 +904,7 @@ export const hi = {
     detail: {
       servings: 'हिस्से',
       typeServings: 'सटीक मात्रा लिखें',
-      total: 'कुल KCAL',
+      total: 'कुल {{energyUnitUpper}}',
       moreNutrients: 'और पोषक तत्व',
       fibre: 'फ़ाइबर',
       sugar: 'शक्कर',
@@ -928,7 +930,7 @@ export const hi = {
       addPartTyped: 'इस रिकॉर्ड में आपका अपना कैलोरी आंकड़ा है, इसलिए इसे बाँटा नहीं जा सकता',
       plateEmptied: 'थाली में कुछ नहीं बचा। यह रिकॉर्ड फिर से एक हिस्से के रूप में गिना जाएगा।',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} kcal',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: '{{name}} कम करें',
       moreOf: '{{name}} बढ़ाएं',
       removeOf: '{{name}} हटाएं',
@@ -995,7 +997,7 @@ export const hi = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}, {{kcal}} kcal. RiceCal से दर्ज',
+      text: '{{food}}, {{kcal}} {{energyUnit}}. RiceCal से दर्ज',
       failed: 'वह तस्वीर नहीं बन सकी',
     },
 
@@ -1044,8 +1046,8 @@ export const hi = {
       between: '{{from}} से {{to}}',
     },
     calories: {
-      unit: 'kcal प्रतिदिन',
-      value: '{{value}} kcal',
+      unit: '{{energyUnit}} प्रतिदिन',
+      value: '{{value}} {{energyUnit}}',
       under: '{{value}} कम',
       over: '{{value}} ज़्यादा',
       chart: '{{span}} में रोज़ की कैलोरी, आपके लक्ष्य के मुक़ाबले',
@@ -1108,7 +1110,7 @@ export const hi = {
       caloriesTitle: 'कैलोरी का इतिहास',
       waterTitle: 'पानी का इतिहास',
       weightTitle: 'वज़न का इतिहास',
-      dayTotal: '{{value}} kcal',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: 'औसत {{amount}}',
       goalMet: 'लक्ष्य पूरा',
       emptyTitle: 'अभी कुछ दर्ज नहीं हुआ',
@@ -1143,7 +1145,7 @@ export const hi = {
       groupSupport: 'सहायता',
       personalisation: 'पर्सनलाइज़ेशन',
       goals: 'लक्ष्य और आंकड़े',
-      goalsValue: '{{kcal}} kcal',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: 'रिमाइंडर',
       remindersValue: '{{count}} चालू',
       healthOff: 'जुड़ा नहीं है',
@@ -1277,7 +1279,7 @@ export const hi = {
       dailyCalories: 'रोज़ की कैलोरी',
       recommended: 'सुझाया गया {{value}}',
       macroTargets: 'मैक्रो लक्ष्य',
-      macrosAddUpTo: 'मैक्रो मिलाकर {{value}} kcal',
+      macrosAddUpTo: 'मैक्रो मिलाकर {{value}} {{energyUnit}}',
       useRecommended: 'सुझाया गया लें',
       goal: 'लक्ष्य',
       currentWeight: 'मौजूदा वज़न',
@@ -1793,7 +1795,7 @@ export const hi = {
       source: 'स्रोत',
       sourcePlaceholder: 'रील या पोस्ट का लिंक',
       sourceInvalid: 'यह लिंक सही नहीं लगता',
-      perServing: 'प्रति हिस्सा {{kcal}} kcal, {{count}} लोगों के लिए',
+      perServing: 'प्रति हिस्सा {{kcal}} {{energyUnit}}, {{count}} लोगों के लिए',
       ingredients: 'सामग्री',
       addIngredient: 'एक सामग्री जोड़ें',
       steps: 'चरण',
@@ -1935,12 +1937,12 @@ export const hi = {
     },
     list: {
       weekMeta: 'हफ़्ता {{index}}',
-      weekSummary: 'रोज़ {{kcal}} kcal, {{total}} में से {{done}} दर्ज',
+      weekSummary: 'रोज़ {{kcal}} {{energyUnit}}, {{total}} में से {{done}} दर्ज',
       monthMeta: '{{weeks}} हफ़्ते, {{total}} में से {{done}} दिन दर्ज',
-      monthSummary: 'रोज़ {{kcal}} kcal',
-      monthSummaryWeight: 'रोज़ {{kcal}} kcal, {{weight}}',
+      monthSummary: 'रोज़ {{kcal}} {{energyUnit}}',
+      monthSummaryWeight: 'रोज़ {{kcal}} {{energyUnit}}, {{weight}}',
       summaryEmpty: 'कुछ दर्ज नहीं',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       workouts_one: 'वर्कआउट',
       workouts_other: 'वर्कआउट',
       workoutCount_one: '{{count}} वर्कआउट',
@@ -1968,7 +1970,7 @@ export const hi = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: 'रोज़ kcal',
+      kcalADay: 'रोज़ {{energyUnit}}',
       under: 'लक्ष्य से {{value}} कम',
       over: 'लक्ष्य से {{value}} ज़्यादा',
       onBudget: 'हिसाब में',
@@ -1980,7 +1982,7 @@ export const hi = {
       workouts: 'वर्कआउट',
       weightChange: 'वज़न',
       noWeight: '—',
-      shareText: '{{period}}: रोज़ {{kcal}} kcal, {{total}} में से {{done}} दिन दर्ज। RiceCal',
+      shareText: '{{period}}: रोज़ {{kcal}} {{energyUnit}}, {{total}} में से {{done}} दिन दर्ज। RiceCal',
     },
     training: {
       title: 'ट्रेनिंग',
@@ -2002,7 +2004,7 @@ export const hi = {
     },
     calories: {
       average: 'रोज़ का औसत',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       under: '{{value}} कम',
       over: '{{value}} ज़्यादा',
       goalNote: 'लक्ष्य {{goal}}। {{total}} में से {{done}} दिन इसके भीतर।',
@@ -2033,7 +2035,7 @@ export const hi = {
       moveNote_other: '{{count}} वर्कआउट',
       moveNoteNone: 'कोई वर्कआउट दर्ज नहीं',
       burn: 'रोज़ का खर्च',
-      burnValue: '{{value}} kcal',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: '{{value}} km तय किया',
     },
   },
@@ -2395,7 +2397,7 @@ export const hi = {
       deleteBody: 'इसके सेट और रिकॉर्ड भी हट जाएंगे।',
       deleteHealth: 'Apple Health में इसकी कॉपी भी हट जाएगी।',
       records: 'रिकॉर्ड',
-      kcal: '{{value}} kcal',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: 'खर्च',
     },
 
@@ -2733,7 +2735,7 @@ export const hi = {
     statActive: 'सक्रिय',
     shareFoodEmpty: 'आपके पोस्ट किए गए खाने यहाँ दिखेंगे।',
     shareThis: '{{name}} साझा करें',
-    recipePerServing: 'प्रति हिस्सा {{kcal}} kcal',
+    recipePerServing: 'प्रति हिस्सा {{kcal}} {{energyUnit}}',
     eventJoined: '{{name}} जुड़े',
     eventJoinedYou: 'आप जुड़े',
     eventLiked: '{{name}} को {{owner}} का {{food}} पसंद आया',
@@ -2786,8 +2788,8 @@ export const hi = {
   },
   avatar: {
     title: 'आपका अवतार',
-    kcalLeft: 'kcal बाकी',
-    kcalOver: 'kcal ज़्यादा',
+    kcalLeft: '{{energyUnit}} बाकी',
+    kcalOver: '{{energyUnit}} ज़्यादा',
     openHint: 'आपका अवतार खोलता है',
     biteHint: 'एक कौर खाता है',
     toggle: {

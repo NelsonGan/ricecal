@@ -5,6 +5,7 @@ import { placeCategoryIcon } from '@/features/places/lib/placeIcons'
 import { PlatformLogo } from '@/features/recipes/PlatformLogo'
 import { UnitGroups } from '@/features/recipes/UnitGroups'
 import { useMeasureText } from '@/features/shared/useMeasureText'
+import { energyText } from '@/lib/energy'
 import { useThemeColors } from '@/theme/useTheme'
 import { Avatar, Icon, Text } from '@/ui'
 import { examplePlace } from './examplePlace'
@@ -138,7 +139,7 @@ export function SocialTabPreview() {
               Wei
             </Text>
             <Text variant="caption" numberOfLines={1}>
-              {`644 ${t('common:unit.kcal')}`}
+              {`${energyText(644)} ${t('common:unit.kcal')}`}
             </Text>
           </View>
           <Icon set="dishes" name="nasi-lemak" size={34} />
@@ -234,7 +235,7 @@ export function KitchenUnitsPreview() {
             {measure.amount(1, 'cup')}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            {`206 ${t('common:unit.kcal')}`}
+            {`${energyText(206)} ${t('common:unit.kcal')}`}
           </Text>
         </View>
         <UnitGroups keys={['g', 'oz', 'tsp', 'tbsp', 'cup']} value="cup" onChange={() => {}} />

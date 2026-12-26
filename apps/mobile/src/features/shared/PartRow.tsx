@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
+import { energyText } from '@/lib/energy'
 
 import { useThemeColors } from '@/theme/useTheme'
 import { cn, Icon, IconButton, Tappable, Text } from '@/ui'
@@ -113,9 +114,7 @@ export function PartRow({
           {leading}
           <View className="min-w-0 flex-1">
             {title}
-            <Text variant="meta">
-              {t('logging:detail.partKcal', { kcal: kcal.toLocaleString() })}
-            </Text>
+            <Text variant="meta">{t('logging:detail.partKcal', { kcal: energyText(kcal) })}</Text>
           </View>
           <View className="max-w-[60%] shrink-0">{children}</View>
         </View>
@@ -129,7 +128,7 @@ export function PartRow({
             <View className="flex-row items-baseline gap-3">
               <View className="min-w-0 flex-1">{title}</View>
               <Text variant="bodyStrong" className="shrink-0">
-                {t('logging:detail.partKcal', { kcal: kcal.toLocaleString() })}
+                {t('logging:detail.partKcal', { kcal: energyText(kcal) })}
               </Text>
             </View>
           ) : (
@@ -179,7 +178,7 @@ export function PartRow({
                 because reading it two inches from the control that changes it is
                 how the old card ended up truncating its names. */}
               <Text variant="meta" className="min-w-0 flex-1">
-                {t('logging:detail.partKcal', { kcal: kcal.toLocaleString() })}
+                {t('logging:detail.partKcal', { kcal: energyText(kcal) })}
               </Text>
 
               <View className="flex-row items-center gap-2">

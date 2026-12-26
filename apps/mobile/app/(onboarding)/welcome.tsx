@@ -2,12 +2,12 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 // The small module rather than the feature's barrel, which reaches the whole
 // data layer and its notification handler on the first screen of the app.
 import { duration } from '@/features/activity/format'
 import { ONBOARDING_ART, ShowcaseFrame } from '@/features/onboarding'
 import { track } from '@/lib/analytics'
+import { energyText, toEnergy } from '@/lib/energy'
 import { Button, CalorieRing, Icon, Screen, Text } from '@/ui'
 
 /**
@@ -114,7 +114,7 @@ export default function Welcome() {
 
       <ShowcaseFrame
         className="mt-6"
-        accessibilityLabel={`${t('common:date.today')}: ${MEALS.map((meal) => `${meal.name}, ${meal.kcal} ${t('common:unit.kcal')}`).join('; ')}; ${t('workouts.routine')}, ${workoutLine}. ${(BUDGET - EATEN).toLocaleString()} ${t('logging:today.kcalLeft')}`}
+        accessibilityLabel={`${t('common:date.today')}: ${MEALS.map((meal) => `${meal.name}, ${toEnergy(meal.kcal)} ${t('common:unit.kcal')}`).join('; ')}; ${t('workouts.routine')}, ${workoutLine}. ${energyText(BUDGET - EATEN)} ${t('logging:today.kcalLeft')}`}
       >
         <View className="flex-row items-center gap-4">
           <CalorieRing
@@ -123,16 +123,16 @@ export default function Welcome() {
             size={104}
             thickness={11}
             tone="pandan"
-            centerLabel={(BUDGET - EATEN).toLocaleString()}
+            centerLabel={energyText(BUDGET - EATEN)}
             centerCaption={t('logging:today.kcalLeft')}
           />
           <View className="min-w-0 flex-1 gap-0.5">
             <Text variant="overlineSm">{t('common:date.today')}</Text>
             <Text variant="numeric">
-              {EATEN.toLocaleString()}
+              {energyText(EATEN)}
               <Text variant="meta">
                 {' '}
-                / {BUDGET.toLocaleString()} {t('common:unit.kcal')}
+                / {energyText(BUDGET)} {t('common:unit.kcal')}
               </Text>
             </Text>
           </View>
@@ -196,7 +196,7 @@ function MealText({ name, meal }: { name: string; meal: string }) {
 function Kcal({ value, unit }: { value: number; unit: string }) {
   return (
     <Text variant="label">
-      {value}
+      {toEnergy(value)}
       <Text variant="caption"> {unit}</Text>
     </Text>
   )
