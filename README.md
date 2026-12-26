@@ -2432,7 +2432,8 @@ word counts as a join: that only leaves the model's breakdown in place, where a
 missed one throws food away. Dish names that hold a joining word are listed in
 `NAMES_WITH_A_JOIN`. "和牛" is there only where a dish begins: it is wagyu in
 "一份和牛盖饭", but "and" plus a food in "咖啡和牛角包" (coffee and a croissant).
-Japanese never uses 和 for "and", so with kana in the sentence it joins nothing. A
+With kana in the sentence, Japanese words that open with 和 ("和風", "和え") are
+names too, but any other 和 still joins: "おにぎり和牛奶" is a rice ball and milk. A
 new language needs its words there and in `describe-joins.test.ts`. A part whose
 name has no Latin letters cannot be searched in the catalogue, so the model's own
 figures price it; it is never skipped.
