@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import Reanimated from 'react-native-reanimated'
-
 import type { DayLog, Entry } from '@/data'
 import { storedImageSource, useMealPhotoUrl, useRefiningEntries } from '@/data'
+import { toEnergy } from '@/lib/energy'
 import { eatenQuantity, portionLabel } from '@/lib/portions'
 import { useThemeColors } from '@/theme/useTheme'
 import { Card, cn, Icon, IconButton, Text, useFontScale } from '@/ui'
@@ -280,7 +280,7 @@ function EntryRow({
       title={entry.foodName}
       icon={entry.icon}
       photoPath={entry.photoPath}
-      value={entry.macros.kcal}
+      value={toEnergy(entry.macros.kcal)}
       unit={t('common:unit.kcal')}
       // When, and how much. Each answers a question the other does not: the
       // time is where in the day this was, the portion is what the calories

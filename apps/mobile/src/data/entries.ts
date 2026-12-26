@@ -20,6 +20,11 @@ import { toDbSource } from './types'
 
 export type LogInput = {
   /**
+   * The row's id, minted once by a caller that may send the meal again, so a
+   * save whose reply was lost lands on the same row rather than add a second.
+   */
+  id?: string
+  /**
    * What this entry is: the name, the numbers and the portion, taken at the moment
    * of logging. Built by one of the three builders in `snapshot.ts`, never
    * assembled at a call site, because the portion is easy to count twice.
@@ -69,30 +74,33 @@ export function useLogFood() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (input: LogInput) =>
-      unwrapOne(
-        await supabase
-          .from('food_logs')
-          .insert({
-            user_id: userId,
-            ...snapshotColumns(input.snapshot),
-            quantity: input.quantity ?? 1,
-            note: input.note,
-            source: toDbSource(input.source ?? 'search'),
-            photo_path: input.photoPath,
-            log_date: input.logDate,
-            // Cast for the same reason as in `useUpdateEntry`:
-            // `database.types.ts` is generated from a running local stack and
-            // does not know these columns until `pnpm db:types` runs against the
-            // migration that adds them.
-            ...((input.icon
-              ? { icon_set: input.icon.set, icon_name: input.icon.name }
-              : {}) as object),
-            ...(input.location ? locationColumns(input.location) : {}),
-          })
-          .select('id')
-          .single(),
-      ),
+    mutationFn: async (input: LogInput) => {
+      const result = await supabase
+        .from('food_logs')
+        .insert({
+          ...(input.id ? { id: input.id } : {}),
+          user_id: userId,
+          ...snapshotColumns(input.snapshot),
+          quantity: input.quantity ?? 1,
+          note: input.note,
+          source: toDbSource(input.source ?? 'search'),
+          photo_path: input.photoPath,
+          log_date: input.logDate,
+          // Cast for the same reason as in `useUpdateEntry`:
+          // `database.types.ts` is generated from a running local stack and
+          // does not know these columns until `pnpm db:types` runs against the
+          // migration that adds them.
+          ...((input.icon
+            ? { icon_set: input.icon.set, icon_name: input.icon.name }
+            : {}) as object),
+          ...(input.location ? locationColumns(input.location) : {}),
+        })
+        .select('id')
+        .single()
+      // Already there: an earlier try was saved and only its reply was lost.
+      if (input.id && result.error?.code === '23505') return { id: input.id }
+      return unwrapOne(result)
+    },
     onSuccess: (row, input) => {
       const autoTag = input.location === undefined && autoTagWanted(userId, input.logDate)
       // On success rather than at the tap, unlike the scan paths: this write is
@@ -125,6 +133,16 @@ export function useLogFood() {
       invalidateEatenTotals(queryClient, userId)
     },
   })
+}
+
+/**
+ * Deletes the photo of a meal that was refused and not sent again: nothing else
+ * points at it. Only once the row is known not to be there, since a save whose
+ * reply was lost needs its photo.
+ */
+export async function forgetRefusedPhoto(id: string, photoPath: string): Promise<void> {
+  const { data, error } = await supabase.from('food_logs').select('id').eq('id', id).maybeSingle()
+  if (!error && !data) await removeMealPhoto(photoPath)
 }
 
 /**

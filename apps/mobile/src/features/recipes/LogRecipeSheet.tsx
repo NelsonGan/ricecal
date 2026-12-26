@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { Recipe } from '@/data'
+import { energyText } from '@/lib/energy'
 import { Button, Sheet, Slider, Text } from '@/ui'
 import { useLogRecipe } from './useLogRecipe'
 
@@ -127,7 +127,7 @@ export function LogRecipeSheet({
         <View className="items-center gap-1">
           <View className="flex-row items-baseline gap-1.5">
             <Text variant="display" className="text-pandan-ink">
-              {kcal.toLocaleString()}
+              {energyText(kcal)}
             </Text>
             <Text variant="label" className="text-muted">
               {t('common:unit.kcal')}
@@ -159,7 +159,7 @@ export function LogRecipeSheet({
         />
 
         <Text variant="meta" className="text-center">
-          {`${recipe.perServing.kcal.toLocaleString()} ${t('common:unit.kcal')} ${t('recipes:detail.perServing')}`}
+          {`${energyText(recipe.perServing.kcal)} ${t('common:unit.kcal')} ${t('recipes:detail.perServing')}`}
         </Text>
       </View>
     </Sheet>

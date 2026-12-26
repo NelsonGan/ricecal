@@ -28,13 +28,13 @@ export const logging = {
      * this is the sentence the arrow and the position are saying.
      */
     backToTodayA11y: 'Go back to today',
-    kcalLeft: 'KCAL LEFT',
-    kcalOver: 'KCAL OVER',
+    kcalLeft: '{{energyUnitUpper}} LEFT',
+    kcalOver: '{{energyUnitUpper}} OVER',
     /**
      * The same ring, tapped: eaten so far against the day's allowance. A slash
      * rather than the word "of", matching the macro bars.
      */
-    kcalOfGoal: '/{{goal}} KCAL',
+    kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
     /**
      * The ring for somebody whose focus is protein (Language and units). The
      * figure carries its unit, so the caption only has to say which way.
@@ -84,7 +84,7 @@ export const logging = {
     scanDoneTitle: 'Your plate is counted',
     /** The same banner for a meal that was typed: there was no plate. */
     describeDoneTitle: 'Your meal is counted',
-    scanDoneBody: '{{food}} · {{kcal}} kcal',
+    scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
     scanDoneBodyPlain: 'Tap to see what was on it.',
     /** On the panel behind a row being swiped away, and to a screen reader. */
     deleteEntry: 'Delete',
@@ -170,7 +170,7 @@ export const logging = {
 
   selector: {
     title: 'Log a dish',
-    remaining: '{{count}} kcal left',
+    remaining: '{{count}} {{energyUnit}} left',
     snap: 'Snap',
     describe: 'Describe',
     search: 'Search',
@@ -279,7 +279,11 @@ export const logging = {
   },
 
   added: {
-    toast: 'Added, {{kcal}} kcal',
+    toast: 'Added, {{kcal}} {{energyUnit}}',
+
+    /** The server refused the meal, said over the screen it left for. Offers Try again. */
+
+    failed: 'Could not add {{food}}',
     removedToast: 'Removed from today',
   },
 
@@ -327,7 +331,7 @@ export const logging = {
     servings: 'Servings',
     /** The number in the stepper doubles as a field for an exact amount. */
     typeServings: 'Type the exact amount',
-    total: 'KCAL TOTAL',
+    total: '{{energyUnitUpper}} TOTAL',
     /** The collapsed row that opens fibre, sugar and salt. */
     moreNutrients: 'More nutrients',
     fibre: 'Fibre',
@@ -398,7 +402,7 @@ export const logging = {
      */
     times: '× {{amount}}',
     /** What a part costs, on its row in the ingredients editor. */
-    partKcal: '{{kcal}} kcal',
+    partKcal: '{{kcal}} {{energyUnit}}',
     /**
      * The per-ingredient portion steppers, and the two buttons a row uncovers
      * when it is swiped.
@@ -568,7 +572,7 @@ export const logging = {
      * meal shared there is this sentence or nothing. iOS sends the picture
      * alone, since the card already says the dish and the calories.
      */
-    text: '{{food}}, {{kcal}} kcal. Logged with RiceCal',
+    text: '{{food}}, {{kcal}} {{energyUnit}}. Logged with RiceCal',
     /**
      * The capture came back with nothing. Not worth explaining: the only thing
      * to do about it is press the button again.

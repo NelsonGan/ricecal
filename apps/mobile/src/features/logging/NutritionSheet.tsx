@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { Macros } from '@/data'
+import { energyUnit, fromEnergy, toEnergy, useEnergyDraft } from '@/lib/energy'
 import { Button, Sheet, Tappable, Text, TextField } from '@/ui'
 
 /** Every figure, in the order the card reads them. */
@@ -91,6 +91,13 @@ export function NutritionSheet({
   )
 }
 
+/** What the energy box holds, in kilocalories. Nothing and nonsense stay as they are. */
+function typedKcal(text: string): string {
+  const typed = Number(text)
+  if (energyUnit() === 'kcal' || !text.trim() || !Number.isFinite(typed)) return text
+  return String(Math.round(fromEnergy(typed)))
+}
+
 function FiguresForm({
   value,
   computed,
@@ -103,18 +110,22 @@ function FiguresForm({
   /** Whatever the user typed over this figure, or the app's own answer for it. */
   const filled = (typed: string, own: number) => (typed.trim() ? typed : String(own))
   const appFigures: TypedFigures = {
-    kcal: String(computed.kcal),
+    kcal: String(toEnergy(computed.kcal)),
     carbs: String(computed.carbs),
     protein: String(computed.protein),
     fat: String(computed.fat),
   }
 
   const [draft, setDraft] = useState<TypedFigures>({
-    kcal: filled(value.kcal, computed.kcal),
+    // Shown and typed in the app's unit; the page behind holds kilocalories.
+    kcal: String(toEnergy(Number(filled(value.kcal, computed.kcal)))),
     carbs: filled(value.carbs, computed.carbs),
     protein: filled(value.protein, computed.protein),
     fat: filled(value.fat, computed.fat),
   })
+  useEnergyDraft((inNewUnit) =>
+    setDraft((current) => ({ ...current, kcal: inNewUnit(current.kcal) })),
+  )
   const [saving, setSaving] = useState(false)
 
   const set = (field: keyof TypedFigures) => (next: string) =>
@@ -132,7 +143,7 @@ function FiguresForm({
   const save = async () => {
     setSaving(true)
     try {
-      await onSave(draft)
+      await onSave({ ...draft, kcal: typedKcal(draft.kcal) })
     } catch {
       onError()
       setSaving(false)
@@ -150,7 +161,7 @@ function FiguresForm({
         /* Whole numbers only: this figure is a calorie count, and 220.5 kcal is
            a precision nobody has about a plate of food. */
         keyboardType="number-pad"
-        placeholder={String(computed.kcal)}
+        placeholder={String(toEnergy(computed.kcal))}
         selectTextOnFocus
         maxLength={5}
         rightSlot={

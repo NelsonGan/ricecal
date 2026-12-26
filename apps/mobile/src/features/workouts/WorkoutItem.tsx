@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
-
 import { useHealthConnection, type WorkoutSummary } from '@/data'
 import { formatTime, ItemRow } from '@/features/shared'
+import { toEnergy } from '@/lib/energy'
 import { exerciseIcon } from './ExerciseArt'
 import { durationText } from './format'
 
@@ -39,7 +39,7 @@ export function WorkoutItem({ workout }: { workout: WorkoutSummary }) {
         ...(workout.pending ? [t('workouts:history.pending')] : []),
       ]}
       tagTone="hibiscus"
-      value={counted ? counted : Math.max(1, Math.round(workout.durationS / 60))}
+      value={counted ? toEnergy(counted) : Math.max(1, Math.round(workout.durationS / 60))}
       unit={counted ? t('common:unit.kcal') : t('workouts:history.minutes')}
       valueTone={counted ? 'hibiscus' : 'ink'}
       compact

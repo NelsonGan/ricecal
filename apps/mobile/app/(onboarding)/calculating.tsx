@@ -18,7 +18,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
-
 import {
   planBudget,
   StepHeader,
@@ -26,6 +25,7 @@ import {
   TOTAL_STEPS,
   useOnboardingDraft,
 } from '@/features/onboarding'
+import { energyText, toEnergy } from '@/lib/energy'
 import { useThemeColors } from '@/theme/useTheme'
 import { cn, Icon, Screen, Text } from '@/ui'
 
@@ -256,9 +256,9 @@ export default function CalculatingStep() {
             <View
               className="absolute items-center"
               accessible
-              accessibilityLabel={`${budget.kcal.toLocaleString()} ${t('onboarding:target.perDay')}`}
+              accessibilityLabel={`${energyText(budget.kcal)} ${t('onboarding:target.perDay')}`}
             >
-              <CountUp to={budget.kcal} reduceMotion={reduceMotion} />
+              <CountUp to={toEnergy(budget.kcal)} reduceMotion={reduceMotion} />
               <Text variant="overlineSm" className="text-muted">
                 {t('onboarding:target.perDay')}
               </Text>

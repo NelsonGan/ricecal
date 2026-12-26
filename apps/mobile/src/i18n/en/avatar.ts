@@ -13,8 +13,8 @@
  */
 export const avatar = {
   title: 'Your avatar',
-  kcalLeft: 'kcal left',
-  kcalOver: 'kcal over',
+  kcalLeft: '{{energyUnit}} left',
+  kcalOver: '{{energyUnit}} over',
   openHint: 'Opens your avatar',
   biteHint: 'Takes a bite',
   toggle: {

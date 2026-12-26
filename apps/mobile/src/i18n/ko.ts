@@ -166,7 +166,7 @@ export const ko = {
     },
 
     unit: {
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'KCAL',
       grams: '{{value}}g',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -382,7 +382,7 @@ export const ko = {
       minutes: '분',
       hoursLabel: '시간',
       minutesLabel: '분',
-      estimate: '추정치 사용: {{kcal}} kcal',
+      estimate: '추정치 사용: {{kcal}} {{energyUnit}}',
       save: '추가',
       saveEdit: '저장',
       added: '활동을 추가했어요',
@@ -611,7 +611,7 @@ export const ko = {
     target: {
       title: '하루 예산',
       subtitle: '답변으로 계산했어요. 어떤 숫자든 바꿀 수 있어요.',
-      perDay: '하루 KCAL',
+      perDay: '하루 {{energyUnitUpper}}',
       goalWeight: '목표 몸무게',
       goalBy: '도달 예상',
       maintain: '유지',
@@ -685,7 +685,7 @@ export const ko = {
       day: {
         title: '하루가 채워지는 것을 보세요',
         subtitle: '링은 남은 양이에요. 막대는 탄수화물, 단백질, 지방이에요.',
-        ringCaption: '남은 KCAL',
+        ringCaption: '남은 {{energyUnitUpper}}',
         carbs: '탄수화물',
         protein: '단백질',
         fat: '지방',
@@ -736,9 +736,9 @@ export const ko = {
       startWorkout: '운동 시작',
       searchFood: '음식 검색',
       backToTodayA11y: '오늘로 돌아가기',
-      kcalLeft: '남은 KCAL',
-      kcalOver: '초과 KCAL',
-      kcalOfGoal: '/{{goal}} KCAL',
+      kcalLeft: '남은 {{energyUnitUpper}}',
+      kcalOver: '초과 {{energyUnitUpper}}',
+      kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
       grams: '{{value}}g',
       proteinLeft: '단백질 남음',
       proteinOver: '단백질 초과',
@@ -762,7 +762,7 @@ export const ko = {
       refiningCount: '칼로리를 다시 세는 중…',
       scanDoneTitle: '접시 계산이 끝났어요',
       describeDoneTitle: '식사 계산이 끝났어요',
-      scanDoneBody: '{{food}} · {{kcal}} kcal',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: '눌러서 무엇이 들었는지 보세요.',
       deleteEntry: '삭제',
       noFoodTitle: '이 사진에는 음식이 없어요',
@@ -812,7 +812,7 @@ export const ko = {
 
     selector: {
       title: '음식 기록하기',
-      remaining: '{{count}} kcal 남음',
+      remaining: '{{count}} {{energyUnit}} 남음',
       snap: '촬영',
       describe: '설명',
       search: '검색',
@@ -871,7 +871,9 @@ export const ko = {
     },
 
     added: {
-      toast: '추가했어요, {{kcal}} kcal',
+      toast: '추가했어요, {{kcal}} {{energyUnit}}',
+
+      failed: '{{food}}: 추가하지 못했어요',
       removedToast: '오늘 기록에서 지웠어요',
     },
 
@@ -903,7 +905,7 @@ export const ko = {
     detail: {
       servings: '인분',
       typeServings: '정확한 양 입력',
-      total: '총 KCAL',
+      total: '총 {{energyUnitUpper}}',
       moreNutrients: '다른 영양소',
       fibre: '식이섬유',
       sugar: '당류',
@@ -929,7 +931,7 @@ export const ko = {
       addPartTyped: '이 기록은 직접 입력한 칼로리를 쓰고 있어 나눌 수 없어요',
       plateEmptied: '접시에 남은 것이 없어요. 이 기록은 다시 1인분으로 계산돼요.',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} kcal',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: '{{name}} 줄이기',
       moreOf: '{{name}} 늘리기',
       removeOf: '{{name}} 빼기',
@@ -996,7 +998,7 @@ export const ko = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}, {{kcal}} kcal. RiceCal로 기록',
+      text: '{{food}}, {{kcal}} {{energyUnit}}. RiceCal로 기록',
       failed: '이미지를 만들지 못했어요',
     },
 
@@ -1045,8 +1047,8 @@ export const ko = {
       between: '{{from}}~{{to}}',
     },
     calories: {
-      unit: 'kcal/일',
-      value: '{{value}} kcal',
+      unit: '{{energyUnit}}/일',
+      value: '{{value}} {{energyUnit}}',
       under: '{{value}} 적음',
       over: '{{value}} 많음',
       chart: '{{span}} 하루 칼로리와 목표',
@@ -1108,7 +1110,7 @@ export const ko = {
       caloriesTitle: '칼로리 기록',
       waterTitle: '물 기록',
       weightTitle: '몸무게 기록',
-      dayTotal: '{{value}} kcal',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: '평균 {{amount}}',
       goalMet: '목표 달성',
       emptyTitle: '아직 기록이 없어요',
@@ -1143,7 +1145,7 @@ export const ko = {
       groupSupport: '도움말',
       personalisation: '개인화',
       goals: '목표와 수치',
-      goalsValue: '{{kcal}} kcal',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: '알림',
       remindersValue: '{{count}}개 켜짐',
       healthOff: '연결 안 됨',
@@ -1277,7 +1279,7 @@ export const ko = {
       dailyCalories: '하루 칼로리',
       recommended: '권장 {{value}}',
       macroTargets: '영양소 목표',
-      macrosAddUpTo: '영양소 합계는 {{value}} kcal',
+      macrosAddUpTo: '영양소 합계는 {{value}} {{energyUnit}}',
       useRecommended: '추천값 사용',
       goal: '목표',
       currentWeight: '현재 몸무게',
@@ -1793,7 +1795,7 @@ export const ko = {
       source: '출처',
       sourcePlaceholder: '릴스나 게시물 링크',
       sourceInvalid: '링크가 올바르지 않은 것 같아요',
-      perServing: '1인분 {{kcal}} kcal, {{count}}인분',
+      perServing: '1인분 {{kcal}} {{energyUnit}}, {{count}}인분',
       ingredients: '재료',
       addIngredient: '재료 추가',
       steps: '조리 순서',
@@ -1934,12 +1936,12 @@ export const ko = {
     },
     list: {
       weekMeta: '{{index}}주차',
-      weekSummary: '하루 {{kcal}} kcal, {{total}}일 중 {{done}}일 기록',
+      weekSummary: '하루 {{kcal}} {{energyUnit}}, {{total}}일 중 {{done}}일 기록',
       monthMeta: '{{weeks}}주, {{total}}일 중 {{done}}일 기록',
-      monthSummary: '하루 {{kcal}} kcal',
-      monthSummaryWeight: '하루 {{kcal}} kcal, {{weight}}',
+      monthSummary: '하루 {{kcal}} {{energyUnit}}',
+      monthSummaryWeight: '하루 {{kcal}} {{energyUnit}}, {{weight}}',
       summaryEmpty: '기록 없음',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       workouts_one: '회',
       workouts_other: '회',
       workoutCount_one: '운동 {{count}}회',
@@ -1965,7 +1967,7 @@ export const ko = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: '하루 kcal',
+      kcalADay: '하루 {{energyUnit}}',
       under: '목표보다 {{value}} 적음',
       over: '목표보다 {{value}} 많음',
       onBudget: '예산에 딱 맞음',
@@ -1977,7 +1979,8 @@ export const ko = {
       workouts: '운동',
       weightChange: '몸무게',
       noWeight: '—',
-      shareText: '{{period}}: 하루 {{kcal}} kcal, {{total}}일 중 {{done}}일 기록. RiceCal',
+      shareText:
+        '{{period}}: 하루 {{kcal}} {{energyUnit}}, {{total}}일 중 {{done}}일 기록. RiceCal',
     },
     training: {
       title: '운동',
@@ -1999,7 +2002,7 @@ export const ko = {
     },
     calories: {
       average: '하루 평균',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       under: '{{value}} 적음',
       over: '{{value}} 많음',
       goalNote: '목표 {{goal}}. {{total}}일 중 {{done}}일은 목표 이내.',
@@ -2030,7 +2033,7 @@ export const ko = {
       moveNote_other: '운동 {{count}}회',
       moveNoteNone: '기록된 운동 없음',
       burn: '하루 소모',
-      burnValue: '{{value}} kcal',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: '{{value}} km 이동',
     },
   },
@@ -2392,7 +2395,7 @@ export const ko = {
       deleteBody: '세트와 기록도 함께 사라져요.',
       deleteHealth: 'Apple 건강의 사본도 삭제돼요.',
       records: '개인 기록',
-      kcal: '{{value}} kcal',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: '소모',
     },
 
@@ -2730,7 +2733,7 @@ export const ko = {
     statActive: '활동',
     shareFoodEmpty: '게시한 음식이 여기에 표시돼요.',
     shareThis: '{{name}} 공유',
-    recipePerServing: '1인분 {{kcal}} kcal',
+    recipePerServing: '1인분 {{kcal}} {{energyUnit}}',
     eventJoined: '{{name}}님이 참여했어요',
     eventJoinedYou: '참여했어요',
     eventLiked: '{{name}}님이 {{owner}}님의 {{food}}에 좋아요를 눌렀어요',
@@ -2783,8 +2786,8 @@ export const ko = {
   },
   avatar: {
     title: '내 아바타',
-    kcalLeft: 'kcal 남음',
-    kcalOver: 'kcal 초과',
+    kcalLeft: '{{energyUnit}} 남음',
+    kcalOver: '{{energyUnit}} 초과',
     openHint: '아바타를 열어요',
     biteHint: '한 입 먹어요',
     toggle: {

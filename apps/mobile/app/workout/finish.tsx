@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import {
   useCurrentWeight,
   useExerciseBests,
@@ -48,6 +47,7 @@ import {
   weightText,
   workoutBurn,
 } from '@/features/workouts'
+import { energyText } from '@/lib/energy'
 import { UNIT_KEY, unitFor } from '@/lib/units'
 import {
   AppBar,
@@ -285,7 +285,7 @@ export default function FinishWorkoutScreen() {
           {burn.kcal !== null ? (
             <FigureTile
               label={t('workouts:detail.kcalLabel')}
-              value={t('workouts:detail.kcal', { value: burn.kcal.toLocaleString() })}
+              value={t('workouts:detail.kcal', { value: energyText(burn.kcal) })}
               info={burnNote(t, burn.source, body !== undefined)}
               burned
             />

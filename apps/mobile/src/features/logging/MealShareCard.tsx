@@ -2,9 +2,9 @@ import { Image } from 'expo-image'
 import { type Ref, type RefObject, useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, type ViewInstance } from 'react-native'
-
 import type { IconRef, Macros, StoredImageSource } from '@/data'
 import { MealPhoto } from '@/features/shared'
+import { energyText } from '@/lib/energy'
 import { captureView, sharePicture } from '@/lib/share'
 import { cn, Icon, Text } from '@/ui'
 
@@ -208,7 +208,7 @@ export function MealShareCard({ name, macros, photo, icon, ref }: MealShareCardP
         >
           <View className="flex-row items-baseline gap-1">
             <Text className={cn('font-display-bold text-[14px] leading-[18px]', ink.strong)}>
-              {Math.round(macros.kcal).toLocaleString()}
+              {energyText(Math.round(macros.kcal))}
             </Text>
             <Text className={cn('font-body text-[11px] leading-[15px]', ink.soft)}>
               {t('common:unit.kcal')}

@@ -1,7 +1,6 @@
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import {
   focusOf,
   type TrackFocus,
@@ -12,6 +11,7 @@ import {
   useTargets,
   useUpdateSettings,
 } from '@/data'
+import { energyText, toEnergy } from '@/lib/energy'
 import { energyShare } from '@/lib/nutrition'
 import { cn, SegmentedControl, Text } from '@/ui'
 import { pointNames, SPAN_KEY } from './axis'
@@ -62,7 +62,7 @@ export function IntakeCard({
   const delta = goal !== null && average !== null ? Math.round(average - goal) : null
   const empty = !summary || summary.daysLogged === 0
   /**
-   * Whether a value met its goal. A calorie column is judged against the
+   * Whether a value, in the unit it is shown in, met its goal. A calorie column is judged against the
    * budget in force in that column (`kcalGoal` per bucket), so a budget
    * tightened last week does not recolour the weeks before it; protein has one
    * target to judge by.
@@ -70,7 +70,7 @@ export function IntakeCard({
   const goalOn = new Map(buckets?.map((bucket) => [bucket.start, bucket.kcalGoal]) ?? [])
   const good = (value: number, key?: string) => {
     const against = !protein && key ? (goalOn.get(key) ?? goal) : goal
-    return against === null ? true : protein ? value >= against : value <= against
+    return against === null ? true : protein ? value >= against : value <= toEnergy(against)
   }
 
   const names = buckets
@@ -117,14 +117,16 @@ export function IntakeCard({
         empty || average === null
           ? undefined
           : {
-              value: Math.round(average).toLocaleString(),
+              value: protein
+                ? Math.round(average).toLocaleString()
+                : energyText(Math.round(average)),
               unit: t(protein ? 'progress:protein.unit' : 'progress:calories.unit'),
             }
       }
       chip={
         delta === null || empty ? null : (
           <TrendChip
-            tone={good(average ?? 0) ? 'pandan' : 'kaya'}
+            tone={good(protein ? (average ?? 0) : toEnergy(average ?? 0)) ? 'pandan' : 'kaya'}
             direction={delta >= 0 ? 'up' : 'down'}
             label={
               protein
@@ -132,8 +134,8 @@ export function IntakeCard({
                   ? t('progress:protein.above', { value: delta.toLocaleString() })
                   : t('progress:protein.short', { value: Math.abs(delta).toLocaleString() })
                 : delta <= 0
-                  ? t('progress:calories.under', { value: Math.abs(delta).toLocaleString() })
-                  : t('progress:calories.over', { value: delta.toLocaleString() })
+                  ? t('progress:calories.under', { value: energyText(Math.abs(delta)) })
+                  : t('progress:calories.over', { value: energyText(delta) })
             }
           />
         )
@@ -148,15 +150,17 @@ export function IntakeCard({
             // point does not sit over the protein line.
             key={focus}
             gaps="join"
-            goal={goal}
-            minPad={protein ? 5 : 50}
+            goal={protein || goal === null ? goal : toEnergy(goal)}
+            minPad={protein ? 5 : toEnergy(50)}
             dotTone={(value, point) => (good(value, point.key) ? 'pandan' : 'kaya')}
             points={buckets.map((bucket, index) => {
               const value = protein ? bucket.protein : bucket.kcal
               return {
                 key: bucket.start,
                 ...names[index],
-                value: value === null ? null : Math.round(value),
+                // In the unit the app shows, so the chart's ticks are round in it.
+                value:
+                  value === null ? null : protein ? Math.round(value) : toEnergy(Math.round(value)),
               }
             })}
             formatValue={(value) =>

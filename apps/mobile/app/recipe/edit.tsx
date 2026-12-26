@@ -11,7 +11,6 @@ import {
   type TextInputInstance,
   View,
 } from 'react-native'
-
 import type {
   IconRef,
   Recipe,
@@ -62,6 +61,7 @@ import {
   sameIngredients,
 } from '@/features/recipes/merge'
 import { MealPhoto } from '@/features/shared'
+import { energyText } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { useThemeColors } from '@/theme/useTheme'
 import {
@@ -660,7 +660,7 @@ export default function RecipeFormScreen() {
                 {/* With the servings beside it, so a pot for four left at the
                     default of one stands out here rather than in the diary. */}
                 {t('recipes:edit.perServing', {
-                  kcal: totals.perServing.kcal.toLocaleString(),
+                  kcal: energyText(totals.perServing.kcal),
                   count: servings,
                 })}
               </Text>
@@ -814,7 +814,7 @@ export default function RecipeFormScreen() {
               action={
                 items.length ? (
                   <Text variant="bodyStrong">
-                    {t('logging:detail.partKcal', { kcal: totals.total.kcal.toLocaleString() })}
+                    {t('logging:detail.partKcal', { kcal: energyText(totals.total.kcal) })}
                   </Text>
                 ) : undefined
               }

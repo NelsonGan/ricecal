@@ -154,7 +154,7 @@ export const onboarding = {
   target: {
     title: 'Your daily budget',
     subtitle: 'Worked out from your answers. Change any figure.',
-    perDay: 'KCAL A DAY',
+    perDay: '{{energyUnitUpper}} A DAY',
     /** The plan, as two tiles rather than a sentence. */
     goalWeight: 'GOAL WEIGHT',
     goalBy: 'ON TRACK FOR',
@@ -279,7 +279,7 @@ export const onboarding = {
       title: 'Watch the day fill up',
       /** Says what the card beside it actually draws: the ring, then the bars. */
       subtitle: 'The ring is what is left. The bars are carbs, protein and fat.',
-      ringCaption: 'KCAL LEFT',
+      ringCaption: '{{energyUnitUpper}} LEFT',
       carbs: 'Carbs',
       protein: 'Protein',
       fat: 'Fat',

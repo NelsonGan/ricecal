@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import { type Recipe, storedImageSource, useMealPhotoUrl } from '@/data'
 import { MealPhoto } from '@/features/shared'
+import { energyText } from '@/lib/energy'
 import { useThemeColors } from '@/theme/useTheme'
 import { Icon, IconButton, Skeleton, Tappable, Text } from '@/ui'
 import { totalMinutes } from './cooking'
@@ -40,7 +40,7 @@ export function RecipeCard({ recipe, onPress, onLog, width }: RecipeCardProps) {
   const name = (!language.english && language.translation?.name) || recipe.name
   const { data: photoUrl, isLoading: resolvingPhoto } = useMealPhotoUrl(recipe.photoPath)
   const photo = storedImageSource(recipe.photoPath, photoUrl)
-  const calories = recipe.perServing.kcal.toLocaleString()
+  const calories = energyText(recipe.perServing.kcal)
   const unit = t('common:unit.kcal')
   // A recipe with nothing in it yet has no price. "0 kcal" over its picture
   // reads as a fault, and a plus that logs it would put an empty row in the day.

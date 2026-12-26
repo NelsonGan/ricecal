@@ -28,7 +28,7 @@ import { LoginLinkHandler, SessionEndedNotice } from '@/features/auth'
 import { OnboardingDraftProvider } from '@/features/onboarding'
 import { EntitlementSync } from '@/features/paywall'
 import { RatePromptSheet } from '@/features/rating'
-import { LanguageSync } from '@/features/settings'
+import { EnergyUnitSync, LanguageSync } from '@/features/settings'
 import { WidgetSync } from '@/features/widgets'
 import { WatchSignOut } from '@/features/workouts'
 import { currentLanguage, scriptFor } from '@/i18n'
@@ -150,6 +150,7 @@ export default function RootLayout() {
                             setting. Inside `SessionProvider` because the row
                             belongs to whoever is signed in. */}
                               <LanguageSync />
+                              <EnergyUnitSync />
                               {/* And renders nothing either. Publishes today
                             into the App Group the home screen widgets read,
                             sends the drinks the water widget could not, and

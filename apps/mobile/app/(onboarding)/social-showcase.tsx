@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated'
-
 import { ONBOARDING_ART, OnboardingStep, ShowcaseFrame } from '@/features/onboarding'
+import { toEnergy } from '@/lib/energy'
 import { Avatar, AvatarGroup, Icon, Text } from '@/ui'
 
 /**
@@ -41,7 +41,7 @@ export default function SocialStep() {
       onPrimary={() => router.push('/(onboarding)/source')}
     >
       <ShowcaseFrame
-        accessibilityLabel={`${POST.author}, ${POST.dish}, ${POST.kcal} ${t('common:unit.kcal')}, ${t('social:likes', { count: likes })}. ${t('social.group')}, ${t('groups:members', { count: MEMBERS.length })}`}
+        accessibilityLabel={`${POST.author}, ${POST.dish}, ${toEnergy(POST.kcal)} ${t('common:unit.kcal')}, ${t('social:likes', { count: likes })}. ${t('social.group')}, ${t('groups:members', { count: MEMBERS.length })}`}
       >
         <View className="flex-row items-center gap-2.5">
           <Avatar name={POST.author} fallback="initial" size="xs" tone="pandan" />
@@ -60,7 +60,7 @@ export default function SocialStep() {
               {POST.dish}
             </Text>
             <Text variant="label" className="text-white">
-              {POST.kcal}
+              {toEnergy(POST.kcal)}
               <Text variant="caption" className="text-white/80">
                 {' '}
                 {t('common:unit.kcal')}

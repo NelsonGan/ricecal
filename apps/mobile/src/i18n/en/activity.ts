@@ -178,7 +178,7 @@ export const activity = {
     /** What a screen reader calls each duration wheel; the unit drawn in it is hidden. */
     hoursLabel: 'Hours',
     minutesLabel: 'Minutes',
-    estimate: 'Use estimate: {{kcal}} kcal',
+    estimate: 'Use estimate: {{kcal}} {{energyUnit}}',
     save: 'Add',
     saveEdit: 'Save',
     added: 'Activity added',

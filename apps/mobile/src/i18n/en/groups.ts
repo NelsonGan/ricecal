@@ -137,7 +137,7 @@ export const groups = {
   statActive: 'Active',
   shareThis: 'Share {{name}}',
   /** Under a shared food of someone's own: a serving's calories, and how many it feeds. */
-  recipePerServing: '{{kcal}} kcal a serving',
+  recipePerServing: '{{kcal}} {{energyUnit}} a serving',
   /** Quiet lines in the chat for what happened rather than what was said. */
   eventJoined: '{{name}} joined',
   eventJoinedYou: 'You joined',

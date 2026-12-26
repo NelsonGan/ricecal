@@ -173,7 +173,7 @@ export const id = {
     },
 
     unit: {
-      kcal: 'kkal',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'KKAL',
       grams: '{{value}}g',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -391,7 +391,7 @@ export const id = {
       minutes: 'mnt',
       hoursLabel: 'Jam',
       minutesLabel: 'Menit',
-      estimate: 'Pakai perkiraan: {{kcal}} kkal',
+      estimate: 'Pakai perkiraan: {{kcal}} {{energyUnit}}',
       save: 'Tambah',
       saveEdit: 'Simpan',
       added: 'Aktivitas ditambahkan',
@@ -621,7 +621,7 @@ export const id = {
     target: {
       title: 'Jatah harianmu',
       subtitle: 'Dihitung dari jawabanmu. Ubah angka mana saja.',
-      perDay: 'KKAL PER HARI',
+      perDay: '{{energyUnitUpper}} PER HARI',
       goalWeight: 'BERAT TARGET',
       goalBy: 'DIPERKIRAKAN',
       maintain: 'PERTAHANKAN',
@@ -696,7 +696,7 @@ export const id = {
       day: {
         title: 'Lihat harimu terisi',
         subtitle: 'Lingkaran menunjukkan sisanya. Batang menunjukkan karbo, protein dan lemak.',
-        ringCaption: 'SISA KKAL',
+        ringCaption: 'SISA {{energyUnitUpper}}',
         carbs: 'Karbo',
         protein: 'Protein',
         fat: 'Lemak',
@@ -747,9 +747,9 @@ export const id = {
       startWorkout: 'Mulai latihan',
       searchFood: 'Cari makanan',
       backToTodayA11y: 'Kembali ke hari ini',
-      kcalLeft: 'SISA KKAL',
-      kcalOver: 'KKAL LEBIH',
-      kcalOfGoal: '/{{goal}} KKAL',
+      kcalLeft: 'SISA {{energyUnitUpper}}',
+      kcalOver: '{{energyUnitUpper}} LEBIH',
+      kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
       grams: '{{value}}g',
       proteinLeft: 'SISA PROTEIN',
       proteinOver: 'PROTEIN LEBIH',
@@ -773,7 +773,7 @@ export const id = {
       refiningCount: 'Menghitung ulang kalorinya…',
       scanDoneTitle: 'Piringmu sudah dihitung',
       describeDoneTitle: 'Makananmu sudah dihitung',
-      scanDoneBody: '{{food}} · {{kcal}} kkal',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: 'Ketuk untuk melihat isinya.',
       deleteEntry: 'Hapus',
       noFoodTitle: 'Tidak ada makanan di foto ini',
@@ -823,7 +823,7 @@ export const id = {
 
     selector: {
       title: 'Catat hidangan',
-      remaining: 'sisa {{count}} kkal',
+      remaining: 'sisa {{count}} {{energyUnit}}',
       snap: 'Foto',
       describe: 'Ceritakan',
       search: 'Cari',
@@ -884,7 +884,9 @@ export const id = {
     },
 
     added: {
-      toast: 'Ditambahkan, {{kcal}} kkal',
+      toast: 'Ditambahkan, {{kcal}} {{energyUnit}}',
+
+      failed: 'Tidak bisa menambahkan {{food}}',
       removedToast: 'Dihapus dari hari ini',
     },
 
@@ -916,7 +918,7 @@ export const id = {
     detail: {
       servings: 'Porsi',
       typeServings: 'Ketik jumlah persisnya',
-      total: 'TOTAL KKAL',
+      total: 'TOTAL {{energyUnitUpper}}',
       moreNutrients: 'Nutrisi lainnya',
       fibre: 'Serat',
       sugar: 'Gula',
@@ -943,7 +945,7 @@ export const id = {
       plateEmptied:
         'Tidak ada yang tersisa di piring. Catatannya kembali dihitung sebagai satu porsi.',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} kkal',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: 'Kurangi {{name}}',
       moreOf: 'Tambah {{name}}',
       removeOf: 'Hapus {{name}}',
@@ -1010,7 +1012,7 @@ export const id = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}, {{kcal}} kkal. Dicatat dengan RiceCal',
+      text: '{{food}}, {{kcal}} {{energyUnit}}. Dicatat dengan RiceCal',
       failed: 'Tidak bisa membuat gambar itu',
     },
 
@@ -1059,8 +1061,8 @@ export const id = {
       between: '{{from}} sampai {{to}}',
     },
     calories: {
-      unit: 'kkal per hari',
-      value: '{{value}} kkal',
+      unit: '{{energyUnit}} per hari',
+      value: '{{value}} {{energyUnit}}',
       under: '{{value}} kurang',
       over: '{{value}} lebih',
       chart: 'Kalori per hari selama {{span}}, dibanding targetmu',
@@ -1123,7 +1125,7 @@ export const id = {
       caloriesTitle: 'Riwayat kalori',
       waterTitle: 'Riwayat air',
       weightTitle: 'Riwayat berat',
-      dayTotal: '{{value}} kkal',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: 'rata-rata {{amount}}',
       goalMet: 'Target tercapai',
       emptyTitle: 'Belum ada catatan',
@@ -1158,7 +1160,7 @@ export const id = {
       groupSupport: 'BANTUAN',
       personalisation: 'Personalisasi',
       goals: 'Target dan sasaran',
-      goalsValue: '{{kcal}} kkal',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: 'Pengingat',
       remindersValue: '{{count}} aktif',
       healthOff: 'Tidak terhubung',
@@ -1293,7 +1295,7 @@ export const id = {
       dailyCalories: 'KALORI HARIAN',
       recommended: 'Disarankan {{value}}',
       macroTargets: 'TARGET MAKRO',
-      macrosAddUpTo: 'Makro berjumlah {{value}} kkal',
+      macrosAddUpTo: 'Makro berjumlah {{value}} {{energyUnit}}',
       useRecommended: 'Pakai yang disarankan',
       goal: 'TARGET',
       currentWeight: 'Berat sekarang',
@@ -1811,7 +1813,7 @@ export const id = {
       source: 'Sumber',
       sourcePlaceholder: 'Tautan ke reel atau postingan',
       sourceInvalid: 'Tautan itu sepertinya tidak benar',
-      perServing: '{{kcal}} kkal per porsi, untuk {{count}} orang',
+      perServing: '{{kcal}} {{energyUnit}} per porsi, untuk {{count}} orang',
       ingredients: 'Bahan',
       addIngredient: 'Tambah bahan',
       steps: 'Langkah',
@@ -1953,12 +1955,12 @@ export const id = {
     },
     list: {
       weekMeta: 'Minggu {{index}}',
-      weekSummary: '{{kcal}} kkal per hari, {{done}} dari {{total}} dicatat',
+      weekSummary: '{{kcal}} {{energyUnit}} per hari, {{done}} dari {{total}} dicatat',
       monthMeta: '{{weeks}} minggu, {{done}} dari {{total}} hari dicatat',
-      monthSummary: '{{kcal}} kkal per hari',
-      monthSummaryWeight: '{{kcal}} kkal per hari, {{weight}}',
+      monthSummary: '{{kcal}} {{energyUnit}} per hari',
+      monthSummaryWeight: '{{kcal}} {{energyUnit}} per hari, {{weight}}',
       summaryEmpty: 'Tidak ada catatan',
-      kcal: 'kkal',
+      kcal: '{{energyUnit}}',
       workouts_one: 'latihan',
       workouts_other: 'latihan',
       workoutCount_one: '{{count}} latihan',
@@ -1986,7 +1988,7 @@ export const id = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: 'kkal per hari',
+      kcalADay: '{{energyUnit}} per hari',
       under: '{{value}} di bawah target',
       over: '{{value}} di atas target',
       onBudget: 'Sesuai jatah',
@@ -1999,7 +2001,7 @@ export const id = {
       weightChange: 'BERAT',
       noWeight: '—',
       shareText:
-        '{{period}}: {{kcal}} kkal per hari, {{done}} dari {{total}} hari dicatat. RiceCal',
+        '{{period}}: {{kcal}} {{energyUnit}} per hari, {{done}} dari {{total}} hari dicatat. RiceCal',
     },
     training: {
       title: 'LATIHAN',
@@ -2021,7 +2023,7 @@ export const id = {
     },
     calories: {
       average: 'RATA-RATA PER HARI',
-      kcal: 'kkal',
+      kcal: '{{energyUnit}}',
       under: '{{value}} kurang',
       over: '{{value}} lebih',
       goalNote: 'Target {{goal}}. Di bawahnya pada {{done}} dari {{total}} hari.',
@@ -2052,7 +2054,7 @@ export const id = {
       moveNote_other: '{{count}} latihan',
       moveNoteNone: 'Tidak ada latihan tercatat',
       burn: 'Dibakar per hari',
-      burnValue: '{{value}} kkal',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: '{{value}} km ditempuh',
     },
   },
@@ -2415,7 +2417,7 @@ export const id = {
       deleteBody: 'Set dan rekornya ikut terhapus.',
       deleteHealth: 'Salinannya di Apple Health juga dihapus.',
       records: 'Rekor',
-      kcal: '{{value}} kkal',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: 'Terbakar',
     },
 
@@ -2754,7 +2756,7 @@ export const id = {
     statActive: 'Aktif',
     shareFoodEmpty: 'Makanan yang kamu posting ada di sini.',
     shareThis: 'Bagikan {{name}}',
-    recipePerServing: '{{kcal}} kkal per porsi',
+    recipePerServing: '{{kcal}} {{energyUnit}} per porsi',
     eventJoined: '{{name}} bergabung',
     eventJoinedYou: 'Kamu bergabung',
     eventLiked: '{{name}} menyukai {{food}} milik {{owner}}',
@@ -2807,8 +2809,8 @@ export const id = {
   },
   avatar: {
     title: 'Avatarmu',
-    kcalLeft: 'kkal tersisa',
-    kcalOver: 'kkal lebih',
+    kcalLeft: '{{energyUnit}} tersisa',
+    kcalOver: '{{energyUnit}} lebih',
     openHint: 'Membuka avatarmu',
     biteHint: 'Makan sesuap',
     toggle: {

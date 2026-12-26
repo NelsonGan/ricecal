@@ -38,7 +38,7 @@ export const profile = {
     groupSupport: 'SUPPORT',
     personalisation: 'Personalisation',
     goals: 'Goals and targets',
-    goalsValue: '{{kcal}} kcal',
+    goalsValue: '{{kcal}} {{energyUnit}}',
     reminders: 'Reminders',
     remindersValue: '{{count}} on',
     /**
@@ -265,7 +265,7 @@ export const profile = {
      * edited independently, and this reports the difference rather than
      * silently correcting one of the numbers the user just typed.
      */
-    macrosAddUpTo: 'Macros add up to {{value}} kcal',
+    macrosAddUpTo: 'Macros add up to {{value}} {{energyUnit}}',
     /** Puts all four figures back under the formula. */
     useRecommended: 'Use recommended',
     goal: 'GOAL',

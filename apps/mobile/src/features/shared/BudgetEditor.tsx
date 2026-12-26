@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
+import { energyText, fromEnergy, toEnergy, useEnergyDraft } from '@/lib/energy'
 
 import { energyOf, KCAL_RANGE, MACRO_RANGE } from '@/lib/nutrition'
 import { Card, FormCard, FormRow, Tappable, Text, TextField } from '@/ui'
@@ -11,7 +12,8 @@ const FIELDS = ['kcal', 'carbs', 'protein', 'fat'] as const
 export type Budget = { kcal: number; carbs: number; protein: number; fat: number }
 
 /**
- * The four figures as strings, because they are being typed.
+ * The four figures as strings, because they are being typed. The energy is in
+ * the unit the app shows, and `readBudget` answers kilocalories.
  *
  * A number cannot hold a half-typed field: clearing the box to retype it is a
  * moment where the value is neither the old figure nor a new one, and storing
@@ -24,7 +26,7 @@ export type BudgetFields = Record<(typeof FIELDS)[number], string>
 /** The formula's answer, in the shape the fields hold. */
 export function budgetFields(budget: Budget): BudgetFields {
   return {
-    kcal: String(budget.kcal),
+    kcal: String(toEnergy(budget.kcal)),
     carbs: String(budget.carbs),
     protein: String(budget.protein),
     fat: String(budget.fat),
@@ -39,8 +41,13 @@ export function budgetFields(budget: Budget): BudgetFields {
  * express "the user was still typing".
  */
 export function readBudget(fields: BudgetFields, fallback: Budget): Budget {
-  const read = (text: string, own: number, within: { min: number; max: number }) => {
-    const value = Number(text.trim())
+  const read = (
+    text: string,
+    own: number,
+    within: { min: number; max: number },
+    stored = (typed: number) => typed,
+  ) => {
+    const value = stored(Number(text.trim()))
     const meant = !text.trim() || !Number.isFinite(value) || value < 0 ? own : Math.round(value)
     // Clamped whichever it came from. A fallback outside the range is reachable:
     // the goals screen holds a budget of zero until its queries answer, and
@@ -49,7 +56,7 @@ export function readBudget(fields: BudgetFields, fallback: Budget): Budget {
   }
 
   return {
-    kcal: read(fields.kcal, fallback.kcal, KCAL_RANGE),
+    kcal: read(fields.kcal, fallback.kcal, KCAL_RANGE, fromEnergy),
     carbs: read(fields.carbs, fallback.carbs, MACRO_RANGE),
     protein: read(fields.protein, fallback.protein, MACRO_RANGE),
     fat: read(fields.fat, fallback.fat, MACRO_RANGE),
@@ -135,6 +142,11 @@ export function BudgetEditor({
    * one of them can be focused at a time.
    */
   const before = useRef('')
+  /** Whether that box is the energy one, whose figure follows a change of unit. */
+  const inEnergy = useRef(false)
+  useEnergyDraft((inNewUnit) => {
+    if (inEnergy.current) before.current = inNewUnit(before.current)
+  })
 
   /**
    * Blur is where the clamp becomes visible: "show me what you understood". The
@@ -153,7 +165,7 @@ export function BudgetEditor({
    */
   const settle = (field: keyof BudgetFields) => () => {
     const settled = value[field].trim()
-      ? String(readBudget(value, recommended)[field])
+      ? budgetFields(readBudget(value, recommended))[field]
       : before.current
     if (settled === value[field]) return
     onChange({ ...value, [field]: settled })
@@ -172,6 +184,7 @@ export function BudgetEditor({
       onChangeText={set(field)}
       onFocus={() => {
         before.current = value[field]
+        inEnergy.current = false
       }}
       onBlur={settle(field)}
       keyboardType="number-pad"
@@ -193,6 +206,7 @@ export function BudgetEditor({
       onChangeText={set('kcal')}
       onFocus={() => {
         before.current = value.kcal
+        inEnergy.current = true
       }}
       onBlur={settle('kcal')}
       /* Whole calories. Nobody has half a kilocalorie of intent about a day. */
@@ -202,8 +216,8 @@ export function BudgetEditor({
       // already held on every budget nobody had touched.
       placeholder={
         compact
-          ? String(recommended.kcal)
-          : t('profile:goals.recommended', { value: recommended.kcal.toLocaleString() })
+          ? String(toEnergy(recommended.kcal))
+          : t('profile:goals.recommended', { value: energyText(recommended.kcal) })
       }
       selectTextOnFocus
       maxLength={5}
@@ -219,7 +233,7 @@ export function BudgetEditor({
           are the split of the figure above by construction, and a line
           restating that is a line saying nothing. */}
       <Text variant="caption" className="flex-1">
-        {drifted ? t('profile:goals.macrosAddUpTo', { value: fromMacros.toLocaleString() }) : ''}
+        {drifted ? t('profile:goals.macrosAddUpTo', { value: energyText(fromMacros) }) : ''}
       </Text>
 
       {/* Fills all four with the formula's answer rather than emptying them,

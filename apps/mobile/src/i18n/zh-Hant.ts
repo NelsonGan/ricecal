@@ -171,7 +171,7 @@ export const zhHant = {
     },
 
     unit: {
-      kcal: '大卡',
+      kcal: '{{energyUnit}}',
       kcalUpper: '大卡',
       grams: '{{value}}公克',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -385,7 +385,7 @@ export const zhHant = {
       minutes: '分鐘',
       hoursLabel: '小時',
       minutesLabel: '分鐘',
-      estimate: '使用估算值：{{kcal}} 大卡',
+      estimate: '使用估算值：{{kcal}} {{energyUnit}}',
       save: '新增',
       saveEdit: '儲存',
       added: '已新增活動',
@@ -614,7 +614,7 @@ export const zhHant = {
     target: {
       title: '你的每日額度',
       subtitle: '根據你的回答計算。任何數字都可以改。',
-      perDay: '大卡/天',
+      perDay: '{{energyUnit}}/天',
       goalWeight: '目標體重',
       goalBy: '預計達成',
       maintain: '維持',
@@ -688,7 +688,7 @@ export const zhHant = {
       day: {
         title: '看著這一天填滿',
         subtitle: '圓環是還剩多少，長條是碳水、蛋白質和脂肪。',
-        ringCaption: '剩餘大卡',
+        ringCaption: '剩餘{{energyUnit}}',
         carbs: '碳水',
         protein: '蛋白質',
         fat: '脂肪',
@@ -739,9 +739,9 @@ export const zhHant = {
       startWorkout: '開始訓練',
       searchFood: '搜尋食物',
       backToTodayA11y: '回到今天',
-      kcalLeft: '剩餘大卡',
-      kcalOver: '超出大卡',
-      kcalOfGoal: '/{{goal}} 大卡',
+      kcalLeft: '剩餘{{energyUnit}}',
+      kcalOver: '超出{{energyUnit}}',
+      kcalOfGoal: '/{{goal}} {{energyUnit}}',
       grams: '{{value}}g',
       proteinLeft: '蛋白質剩餘',
       proteinOver: '蛋白質超出',
@@ -765,7 +765,7 @@ export const zhHant = {
       refiningCount: '正在重新算熱量…',
       scanDoneTitle: '你這盤已經算好了',
       describeDoneTitle: '你這一餐已經算好了',
-      scanDoneBody: '{{food}} · {{kcal}} 大卡',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: '點一下看看裡面有什麼。',
       deleteEntry: '刪除',
       noFoodTitle: '這張照片裡沒有食物',
@@ -815,7 +815,7 @@ export const zhHant = {
 
     selector: {
       title: '記一道菜',
-      remaining: '還剩 {{count}} 大卡',
+      remaining: '還剩 {{count}} {{energyUnit}}',
       snap: '拍照',
       describe: '描述',
       search: '搜尋',
@@ -874,7 +874,9 @@ export const zhHant = {
     },
 
     added: {
-      toast: '已新增，{{kcal}} 大卡',
+      toast: '已新增，{{kcal}} {{energyUnit}}',
+
+      failed: '無法新增{{food}}',
       removedToast: '已從今天移除',
     },
 
@@ -905,7 +907,7 @@ export const zhHant = {
     detail: {
       servings: '份數',
       typeServings: '輸入準確的數量',
-      total: '總大卡',
+      total: '總{{energyUnit}}',
       moreNutrients: '更多營養素',
       fibre: '膳食纖維',
       sugar: '糖',
@@ -931,7 +933,7 @@ export const zhHant = {
       addPartTyped: '這筆紀錄用的是你自己填的熱量，所以拆不開',
       plateEmptied: '盤子裡什麼都不剩了。這筆紀錄會回到按一份計算。',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} 大卡',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: '少一點{{name}}',
       moreOf: '多一點{{name}}',
       removeOf: '拿掉{{name}}',
@@ -997,7 +999,7 @@ export const zhHant = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}，{{kcal}} 大卡。用 RiceCal 記錄',
+      text: '{{food}}，{{kcal}} {{energyUnit}}。用 RiceCal 記錄',
       failed: '這張圖沒能做出來',
     },
 
@@ -1046,8 +1048,8 @@ export const zhHant = {
       between: '{{from}} 至 {{to}}',
     },
     calories: {
-      unit: '大卡/天',
-      value: '{{value}} 大卡',
+      unit: '{{energyUnit}}/天',
+      value: '{{value}} {{energyUnit}}',
       under: '低 {{value}}',
       over: '高 {{value}}',
       chart: '{{span}}每日熱量與目標',
@@ -1109,7 +1111,7 @@ export const zhHant = {
       caloriesTitle: '熱量紀錄',
       waterTitle: '飲水紀錄',
       weightTitle: '體重紀錄',
-      dayTotal: '{{value}} 大卡',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: '平均 {{amount}}',
       goalMet: '達成目標',
       emptyTitle: '還沒有紀錄',
@@ -1144,7 +1146,7 @@ export const zhHant = {
       groupSupport: '說明',
       personalisation: '個人化',
       goals: '目標和指標',
-      goalsValue: '{{kcal}} 大卡',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: '提醒',
       remindersValue: '{{count}} 個已開啟',
       healthOff: '未連接',
@@ -1276,7 +1278,7 @@ export const zhHant = {
       dailyCalories: '每日熱量',
       recommended: '建議 {{value}}',
       macroTargets: '營養素指標',
-      macrosAddUpTo: '營養素合計 {{value}} 大卡',
+      macrosAddUpTo: '營養素合計 {{value}} {{energyUnit}}',
       useRecommended: '使用建議值',
       goal: '目標',
       currentWeight: '目前體重',
@@ -1791,7 +1793,7 @@ export const zhHant = {
       source: '來源',
       sourcePlaceholder: '短片或貼文的連結',
       sourceInvalid: '這個連結看起來不對',
-      perServing: '每份 {{kcal}} 大卡，共 {{count}} 份',
+      perServing: '每份 {{kcal}} {{energyUnit}}，共 {{count}} 份',
       ingredients: '食材',
       addIngredient: '新增一樣食材',
       steps: '步驟',
@@ -1932,12 +1934,12 @@ export const zhHant = {
     },
     list: {
       weekMeta: '第 {{index}} 週',
-      weekSummary: '每天 {{kcal}} 大卡，{{total}} 天裡記了 {{done}} 天',
+      weekSummary: '每天 {{kcal}} {{energyUnit}}，{{total}} 天裡記了 {{done}} 天',
       monthMeta: '{{weeks}} 週，{{total}} 天裡記了 {{done}} 天',
-      monthSummary: '每天 {{kcal}} 大卡',
-      monthSummaryWeight: '每天 {{kcal}} 大卡，{{weight}}',
+      monthSummary: '每天 {{kcal}} {{energyUnit}}',
+      monthSummaryWeight: '每天 {{kcal}} {{energyUnit}}，{{weight}}',
       summaryEmpty: '沒有紀錄',
-      kcal: '大卡',
+      kcal: '{{energyUnit}}',
       workouts_one: '次訓練',
       workouts_other: '次訓練',
       workoutCount_one: '訓練 {{count}} 次',
@@ -1963,7 +1965,7 @@ export const zhHant = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: '大卡/天',
+      kcalADay: '{{energyUnit}}/天',
       under: '低於目標 {{value}}',
       over: '高於目標 {{value}}',
       onBudget: '正好在額度內',
@@ -1975,7 +1977,8 @@ export const zhHant = {
       workouts: '訓練',
       weightChange: '體重',
       noWeight: '—',
-      shareText: '{{period}}：每天 {{kcal}} 大卡，{{total}} 天裡記了 {{done}} 天。RiceCal',
+      shareText:
+        '{{period}}：每天 {{kcal}} {{energyUnit}}，{{total}} 天裡記了 {{done}} 天。RiceCal',
     },
     training: {
       title: '訓練',
@@ -1997,7 +2000,7 @@ export const zhHant = {
     },
     calories: {
       average: '每日平均',
-      kcal: '大卡',
+      kcal: '{{energyUnit}}',
       under: '低 {{value}}',
       over: '高 {{value}}',
       goalNote: '目標 {{goal}}。{{total}} 天裡有 {{done}} 天在目標以內。',
@@ -2028,7 +2031,7 @@ export const zhHant = {
       moveNote_other: '{{count}} 次運動',
       moveNoteNone: '沒有運動紀錄',
       burn: '每日消耗',
-      burnValue: '{{value}} 大卡',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: '走了 {{value}} 公里',
     },
   },
@@ -2390,7 +2393,7 @@ export const zhHant = {
       deleteBody: '它的組和紀錄也會一起刪除。',
       deleteHealth: 'Apple 健康裡的副本也會刪除。',
       records: '紀錄',
-      kcal: '{{value}} 大卡',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: '消耗',
     },
 
@@ -2728,7 +2731,7 @@ export const zhHant = {
     statActive: '活動',
     shareFoodEmpty: '你發布的食物會顯示在這裡。',
     shareThis: '分享{{name}}',
-    recipePerServing: '每份 {{kcal}} 大卡',
+    recipePerServing: '每份 {{kcal}} {{energyUnit}}',
     eventJoined: '{{name}} 加入了',
     eventJoinedYou: '你加入了',
     eventLiked: '{{name}} 對 {{owner}} 的{{food}}按讚',
@@ -2781,8 +2784,8 @@ export const zhHant = {
   },
   avatar: {
     title: '你的形象',
-    kcalLeft: '大卡剩餘',
-    kcalOver: '大卡超出',
+    kcalLeft: '{{energyUnit}}剩餘',
+    kcalOver: '{{energyUnit}}超出',
     openHint: '打開你的形象',
     biteHint: '吃一口',
     toggle: {

@@ -15,6 +15,7 @@ import {
 } from '@/features/logging'
 import { formatTime, MacroFigures, useMeasureText, usePortionWords } from '@/features/shared'
 import { QueryNotice } from '@/features/social/components'
+import { energyText } from '@/lib/energy'
 import { convert, MEASURES, type MeasureUnit, roundedFor } from '@/lib/measures'
 import { useBack } from '@/lib/navigation'
 import { roundHalfUp } from '@/lib/nutrition'
@@ -220,7 +221,7 @@ export function FoodBody({ view, heroHeight }: { view: GroupFoodView; heroHeight
           }
         >
           <View className="flex-row items-baseline gap-1.5">
-            <Text variant="displayMd">{Math.round(entry.kcal).toLocaleString()}</Text>
+            <Text variant="displayMd">{energyText(Math.round(entry.kcal))}</Text>
             <Text variant="label" className="text-muted">
               {t('common:unit.kcal')}
             </Text>
@@ -299,7 +300,7 @@ export function FoodBody({ view, heroHeight }: { view: GroupFoodView; heroHeight
                     ) : null}
                   </View>
                   <View className="flex-row items-baseline gap-1">
-                    <Text variant="numeric">{part.kcal.toLocaleString()}</Text>
+                    <Text variant="numeric">{energyText(part.kcal)}</Text>
                     <Text variant="caption">{t('common:unit.kcal')}</Text>
                   </View>
                 </View>
@@ -309,7 +310,7 @@ export function FoodBody({ view, heroHeight }: { view: GroupFoodView; heroHeight
             <View className="flex-row items-baseline justify-between gap-3">
               <Text variant="bodyStrong">{t('logging:detail.plateTotal')}</Text>
               <View className="flex-row items-baseline gap-1">
-                <Text variant="numeric">{plateKcal.toLocaleString()}</Text>
+                <Text variant="numeric">{energyText(plateKcal)}</Text>
                 <Text variant="caption">{t('common:unit.kcal')}</Text>
               </View>
             </View>
@@ -320,7 +321,7 @@ export function FoodBody({ view, heroHeight }: { view: GroupFoodView; heroHeight
                   {t('logging:detail.times', { amount: formatPortion(plate) })}
                 </Text>
                 <View className="flex-row items-baseline gap-1">
-                  <Text variant="numeric">{eatenKcal.toLocaleString()}</Text>
+                  <Text variant="numeric">{energyText(eatenKcal)}</Text>
                   <Text variant="caption">{t('common:unit.kcal')}</Text>
                 </View>
               </View>

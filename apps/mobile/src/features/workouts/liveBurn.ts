@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { energyText } from '@/lib/energy'
 
 import { workoutBurn } from './burn'
 import { useEnergyBody } from './energyBody'
@@ -24,6 +25,6 @@ export function useLiveBurn(workout: LiveWorkout) {
   const watchKcal = useWatchEnergy(workout.id)
   const burn = workoutBurn(workout, (now - workout.startedAt) / 1000, body, watchKcal)
   const text =
-    burn.kcal === null ? null : t('workouts:detail.kcal', { value: burn.kcal.toLocaleString() })
+    burn.kcal === null ? null : t('workouts:detail.kcal', { value: energyText(burn.kcal) })
   return { burn, text, weighed: body !== undefined, fromWatch: burn.source === 'watch' }
 }

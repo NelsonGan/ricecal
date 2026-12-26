@@ -4,11 +4,10 @@ import {
   type Meal,
   snapshotFromEntry,
   snapshotFromRecipe,
-  useLogFood,
   useRecipeQuota,
   useSelectedDate,
 } from '@/data'
-import { FoodSearchPanel, type FoodSearchSource } from '@/features/logging'
+import { FoodSearchPanel, type FoodSearchSource, useLogMeal } from '@/features/logging'
 import { useRequirePro } from '@/features/paywall'
 import { useBack } from '@/lib/navigation'
 import { eatenQuantity } from '@/lib/portions'
@@ -60,7 +59,7 @@ function SearchScreen() {
   }>()
   const initialSource = asSource(params.source)
   const { selectedDate } = useSelectedDate()
-  const logFood = useLogFood()
+  const logMeal = useLogMeal()
   const requirePro = useRequirePro()
   // For the "New food" button at the head of the My foods tab. The database
   // enforces the same ceiling; this is the half that opens the paywall instead.
@@ -98,7 +97,7 @@ function SearchScreen() {
         // size they already accepted, so asking again is asking a question that
         // has an answer. It is editable on the row afterwards like any other.
         onPickHistory={(entry) => {
-          logFood.mutate({
+          logMeal({
             snapshot: snapshotFromEntry(entry),
             // What was eaten, so half a plate logged again is half a plate.
             quantity: eatenQuantity(entry),
@@ -113,7 +112,7 @@ function SearchScreen() {
            pot feeds, so there is nothing left to ask. Any other number of
            servings is a question the food's own screen asks. */
         onPickOwn={(recipe) => {
-          logFood.mutate({
+          logMeal({
             snapshot: snapshotFromRecipe(recipe),
             logDate: selectedDate,
             source: 'quickAdd',

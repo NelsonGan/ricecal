@@ -29,9 +29,9 @@ export const progress = {
 
   calories: {
     /** Beside the big figure, which averages the days that had food logged. */
-    unit: 'kcal a day',
+    unit: '{{energyUnit}} a day',
     /** The readout over a tapped point. */
-    value: '{{value}} kcal',
+    value: '{{value}} {{energyUnit}}',
     under: '{{value}} under',
     over: '{{value}} over',
     chart: 'Calories a day over {{span}}, against your goal',
@@ -127,7 +127,7 @@ export const progress = {
     waterTitle: 'Water history',
     weightTitle: 'Weight history',
     /** Beside a day's heading: everything eaten that day. */
-    dayTotal: '{{value}} kcal',
+    dayTotal: '{{value}} {{energyUnit}}',
     /** A water month's heading, beside the month: the average of days logged. */
     waterAverage: '{{amount}} avg',
     goalMet: 'Goal met',

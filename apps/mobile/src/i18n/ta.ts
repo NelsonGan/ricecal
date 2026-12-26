@@ -168,7 +168,7 @@ export const ta = {
     },
 
     unit: {
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'KCAL',
       grams: '{{value}}g',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -385,7 +385,7 @@ export const ta = {
       minutes: 'நிமி',
       hoursLabel: 'மணிநேரம்',
       minutesLabel: 'நிமிடங்கள்',
-      estimate: 'மதிப்பீட்டைப் பயன்படுத்து: {{kcal}} kcal',
+      estimate: 'மதிப்பீட்டைப் பயன்படுத்து: {{kcal}} {{energyUnit}}',
       save: 'சேர்',
       saveEdit: 'சேமி',
       added: 'செயல்பாடு சேர்க்கப்பட்டது',
@@ -617,7 +617,7 @@ export const ta = {
     target: {
       title: 'உங்கள் தினசரி வரவு',
       subtitle: 'உங்கள் பதில்களிலிருந்து கணக்கிடப்பட்டது. எந்த எண்ணையும் மாற்றலாம்.',
-      perDay: 'நாளுக்கு KCAL',
+      perDay: 'நாளுக்கு {{energyUnitUpper}}',
       goalWeight: 'இலக்கு எடை',
       goalBy: 'எதிர்பார்க்கும் நாள்',
       maintain: 'பராமரிப்பு',
@@ -692,7 +692,7 @@ export const ta = {
       day: {
         title: 'உங்கள் நாள் நிரம்புவதைப் பாருங்கள்',
         subtitle: 'வளையம் மீதி. பட்டைகள் கார்ப்ஸ், புரதம், கொழுப்பு.',
-        ringCaption: 'மீதி KCAL',
+        ringCaption: 'மீதி {{energyUnitUpper}}',
         carbs: 'கார்ப்ஸ்',
         protein: 'புரதம்',
         fat: 'கொழுப்பு',
@@ -743,9 +743,9 @@ export const ta = {
       startWorkout: 'வொர்க்அவுட்டைத் தொடங்கு',
       searchFood: 'உணவைத் தேடு',
       backToTodayA11y: 'இன்றைய நாளுக்குத் திரும்பு',
-      kcalLeft: 'மீதி KCAL',
-      kcalOver: 'அதிக KCAL',
-      kcalOfGoal: '/{{goal}} KCAL',
+      kcalLeft: 'மீதி {{energyUnitUpper}}',
+      kcalOver: 'அதிக {{energyUnitUpper}}',
+      kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
       grams: '{{value}}g',
       proteinLeft: 'மீதமுள்ள புரதம்',
       proteinOver: 'கூடுதல் புரதம்',
@@ -769,7 +769,7 @@ export const ta = {
       refiningCount: 'கலோரிகளை மீண்டும் எண்ணுகிறோம்…',
       scanDoneTitle: 'உங்கள் தட்டு எண்ணப்பட்டது',
       describeDoneTitle: 'உங்கள் உணவு எண்ணப்பட்டது',
-      scanDoneBody: '{{food}} · {{kcal}} kcal',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: 'அதில் என்ன இருந்தது எனப் பார்க்கத் தட்டுங்கள்.',
       deleteEntry: 'நீக்கு',
       noFoodTitle: 'இந்தப் படத்தில் உணவு இல்லை',
@@ -819,7 +819,7 @@ export const ta = {
 
     selector: {
       title: 'ஒரு உணவைப் பதிவு செய்',
-      remaining: '{{count}} kcal மீதி',
+      remaining: '{{count}} {{energyUnit}} மீதி',
       snap: 'படம்',
       describe: 'விவரி',
       search: 'தேடு',
@@ -878,7 +878,9 @@ export const ta = {
     },
 
     added: {
-      toast: 'சேர்க்கப்பட்டது, {{kcal}} kcal',
+      toast: 'சேர்க்கப்பட்டது, {{kcal}} {{energyUnit}}',
+
+      failed: '{{food}} சேர்க்க முடியவில்லை',
       removedToast: 'இன்றிலிருந்து நீக்கப்பட்டது',
     },
 
@@ -910,7 +912,7 @@ export const ta = {
     detail: {
       servings: 'பங்குகள்',
       typeServings: 'சரியான அளவை உள்ளிடு',
-      total: 'மொத்த KCAL',
+      total: 'மொத்த {{energyUnitUpper}}',
       moreNutrients: 'மேலும் ஊட்டச்சத்துகள்',
       fibre: 'நார்ச்சத்து',
       sugar: 'சர்க்கரை',
@@ -936,7 +938,7 @@ export const ta = {
       addPartTyped: 'இந்தப் பதிவு உங்கள் சொந்த கலோரி எண்ணைப் பயன்படுத்துகிறது, எனவே இதைப் பிரிக்க முடியாது',
       plateEmptied: 'தட்டில் எதுவும் மீதமில்லை. இந்தப் பதிவு மீண்டும் ஒரு பங்காக எண்ணப்படும்.',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} kcal',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: '{{name}} குறை',
       moreOf: '{{name}} கூட்டு',
       removeOf: '{{name}} நீக்கு',
@@ -1003,7 +1005,7 @@ export const ta = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}, {{kcal}} kcal. RiceCal இல் பதிவு',
+      text: '{{food}}, {{kcal}} {{energyUnit}}. RiceCal இல் பதிவு',
       failed: 'அந்தப் படத்தை உருவாக்க முடியவில்லை',
     },
 
@@ -1052,8 +1054,8 @@ export const ta = {
       between: '{{from}} முதல் {{to}} வரை',
     },
     calories: {
-      unit: 'kcal ஒரு நாளுக்கு',
-      value: '{{value}} kcal',
+      unit: '{{energyUnit}} ஒரு நாளுக்கு',
+      value: '{{value}} {{energyUnit}}',
       under: '{{value}} குறைவு',
       over: '{{value}} அதிகம்',
       chart: '{{span}}: தினசரி கலோரி, உங்கள் இலக்குடன் ஒப்பிட்டு',
@@ -1116,7 +1118,7 @@ export const ta = {
       caloriesTitle: 'கலோரி வரலாறு',
       waterTitle: 'தண்ணீர் வரலாறு',
       weightTitle: 'எடை வரலாறு',
-      dayTotal: '{{value}} kcal',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: 'சராசரி {{amount}}',
       goalMet: 'இலக்கு எட்டப்பட்டது',
       emptyTitle: 'இன்னும் எதுவும் பதிவு செய்யவில்லை',
@@ -1151,7 +1153,7 @@ export const ta = {
       groupSupport: 'உதவி',
       personalisation: 'தனிப்பயன்',
       goals: 'இலக்குகள்',
-      goalsValue: '{{kcal}} kcal',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: 'நினைவூட்டல்கள்',
       remindersValue: '{{count}} இயக்கத்தில்',
       healthOff: 'இணைக்கப்படவில்லை',
@@ -1285,7 +1287,7 @@ export const ta = {
       dailyCalories: 'தினசரி கலோரிகள்',
       recommended: 'பரிந்துரை {{value}}',
       macroTargets: 'மேக்ரோ இலக்குகள்',
-      macrosAddUpTo: 'மேக்ரோக்கள் மொத்தம் {{value}} kcal',
+      macrosAddUpTo: 'மேக்ரோக்கள் மொத்தம் {{value}} {{energyUnit}}',
       useRecommended: 'பரிந்துரையைப் பயன்படுத்து',
       goal: 'இலக்கு',
       currentWeight: 'தற்போதைய எடை',
@@ -1803,7 +1805,7 @@ export const ta = {
       source: 'மூலம்',
       sourcePlaceholder: 'ரீல் அல்லது பதிவின் இணைப்பு',
       sourceInvalid: 'அந்த இணைப்பு சரியாகத் தெரியவில்லை',
-      perServing: 'ஒரு பங்கிற்கு {{kcal}} kcal, {{count}} பேருக்கு',
+      perServing: 'ஒரு பங்கிற்கு {{kcal}} {{energyUnit}}, {{count}} பேருக்கு',
       ingredients: 'பொருட்கள்',
       addIngredient: 'ஒரு பொருளைச் சேர்',
       steps: 'படிகள்',
@@ -1945,12 +1947,12 @@ export const ta = {
     },
     list: {
       weekMeta: 'வாரம் {{index}}',
-      weekSummary: 'நாளுக்கு {{kcal}} kcal, {{total}} இல் {{done}} பதிவு',
+      weekSummary: 'நாளுக்கு {{kcal}} {{energyUnit}}, {{total}} இல் {{done}} பதிவு',
       monthMeta: '{{weeks}} வாரங்கள், {{total}} இல் {{done}} நாட்கள் பதிவு',
-      monthSummary: 'நாளுக்கு {{kcal}} kcal',
-      monthSummaryWeight: 'நாளுக்கு {{kcal}} kcal, {{weight}}',
+      monthSummary: 'நாளுக்கு {{kcal}} {{energyUnit}}',
+      monthSummaryWeight: 'நாளுக்கு {{kcal}} {{energyUnit}}, {{weight}}',
       summaryEmpty: 'பதிவு இல்லை',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       workouts_one: 'வொர்க்அவுட்',
       workouts_other: 'வொர்க்அவுட்கள்',
       workoutCount_one: '{{count}} வொர்க்அவுட்',
@@ -1977,7 +1979,7 @@ export const ta = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: 'நாளுக்கு kcal',
+      kcalADay: 'நாளுக்கு {{energyUnit}}',
       under: 'இலக்கை விட {{value}} குறைவு',
       over: 'இலக்கை விட {{value}} அதிகம்',
       onBudget: 'வரவுக்குள்',
@@ -1989,7 +1991,8 @@ export const ta = {
       workouts: 'வொர்க்அவுட்கள்',
       weightChange: 'எடை',
       noWeight: '—',
-      shareText: '{{period}}: நாளுக்கு {{kcal}} kcal, {{total}} இல் {{done}} நாட்கள் பதிவு. RiceCal',
+      shareText:
+        '{{period}}: நாளுக்கு {{kcal}} {{energyUnit}}, {{total}} இல் {{done}} நாட்கள் பதிவு. RiceCal',
     },
     training: {
       title: 'பயிற்சி',
@@ -2011,7 +2014,7 @@ export const ta = {
     },
     calories: {
       average: 'நாள் சராசரி',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       under: '{{value}} குறைவு',
       over: '{{value}} அதிகம்',
       goalNote: 'இலக்கு {{goal}}. {{total}} இல் {{done}} நாட்கள் அதற்குள்.',
@@ -2042,7 +2045,7 @@ export const ta = {
       moveNote_other: '{{count}} வொர்க்அவுட்கள்',
       moveNoteNone: 'வொர்க்அவுட் எதுவும் பதிவாகவில்லை',
       burn: 'நாளுக்கு எரிந்தது',
-      burnValue: '{{value}} kcal',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: '{{value}} km கடந்தது',
     },
   },
@@ -2417,7 +2420,7 @@ export const ta = {
       deleteBody: 'அதன் செட்களும் சாதனைகளும் சேர்ந்தே நீங்கும்.',
       deleteHealth: 'Apple Health இல் உள்ள நகலும் நீக்கப்படும்.',
       records: 'சாதனைகள்',
-      kcal: '{{value}} kcal',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: 'எரித்தது',
     },
 
@@ -2757,7 +2760,7 @@ export const ta = {
     statActive: 'செயல்பாடு',
     shareFoodEmpty: 'நீங்கள் பதிவிட்ட உணவுகள் இங்கே தோன்றும்.',
     shareThis: '{{name}} ஐப் பகிர்',
-    recipePerServing: 'ஒரு பங்கிற்கு {{kcal}} kcal',
+    recipePerServing: 'ஒரு பங்கிற்கு {{kcal}} {{energyUnit}}',
     eventJoined: '{{name}} இணைந்தார்',
     eventJoinedYou: 'நீங்கள் இணைந்தீர்கள்',
     eventLiked: '{{owner}} இன் {{food}} ஐ {{name}} விரும்பினார்',
@@ -2810,8 +2813,8 @@ export const ta = {
   },
   avatar: {
     title: 'உங்கள் அவதார்',
-    kcalLeft: 'kcal மீதம்',
-    kcalOver: 'kcal அதிகம்',
+    kcalLeft: '{{energyUnit}} மீதம்',
+    kcalOver: '{{energyUnit}} அதிகம்',
     openHint: 'உங்கள் அவதாரைத் திறக்கும்',
     biteHint: 'ஒரு வாய் சாப்பிடும்',
     toggle: {

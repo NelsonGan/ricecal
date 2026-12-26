@@ -2,10 +2,10 @@ import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { ActivitySession } from '@/data'
 import { formatTime } from '@/features/shared'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import { ZONE_ORDER } from '@/lib/health'
 import { ReplayMask } from '@/lib/replay-mask'
 import { Card, cn, Icon, type IconProps, Text, useFontScale } from '@/ui'
@@ -98,7 +98,11 @@ export function WorkoutDetails({ session }: { session: ActivitySession }) {
           <View className={cn('mt-3 border-t pt-3', wideText ? 'gap-3' : 'flex-row', tone.line)}>
             <Metric
               label={t(details.distance ? 'activity:workout.time' : 'activity:workout.energy')}
-              value={details.distance ? clock(session.durationS) : count(session.activeKcal)}
+              value={
+                details.distance
+                  ? clock(session.durationS)
+                  : energyText(Math.round(session.activeKcal))
+              }
               unit={details.distance ? undefined : t('common:unit.kcal')}
               icon={{ set: 'body', name: details.distance ? 'stopwatch' : 'flame-burn' }}
               className={wideText ? undefined : 'flex-1'}
@@ -106,7 +110,7 @@ export function WorkoutDetails({ session }: { session: ActivitySession }) {
             {details.distance ? (
               <Metric
                 label={t('activity:workout.energy')}
-                value={count(session.activeKcal)}
+                value={energyText(Math.round(session.activeKcal))}
                 unit={t('common:unit.kcal')}
                 icon={{ set: 'body', name: 'flame-burn' }}
                 className={cn(wideText ? 'border-t pt-3' : 'ml-4 flex-1 border-l pl-4', tone.line)}

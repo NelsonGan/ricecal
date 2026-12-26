@@ -2,9 +2,9 @@ import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { ReviewBucket, ReviewKind, ReviewSummary } from '@/data'
 import { TrendChip, TrendLine } from '@/features/progress'
+import { energyText } from '@/lib/energy'
 import { ReplayMask } from '@/lib/replay-mask'
 import { fromKg, showChange, showWeight, type WeightUnit } from '@/lib/units'
 import { volume } from '@/lib/water'
@@ -207,7 +207,7 @@ export function BodyStep({ kind, summary, buckets, unit }: BodyStepProps) {
                     : t('reviews:body.moveNote', { count: summary.sessions })
                 }
                 value={t('reviews:body.burnValue', {
-                  value: Math.round(summary.activeKcal ?? 0).toLocaleString(),
+                  value: energyText(Math.round(summary.activeKcal ?? 0)),
                 })}
               />
             </ReplayMask>

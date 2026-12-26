@@ -4,7 +4,6 @@ import { useLocalSearchParams } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import {
   type ActivitySession,
   dateKey,
@@ -28,6 +27,7 @@ import { UnitWheel } from '@/features/workouts/RestSheet'
 import { WhenSheet } from '@/features/workouts/WhenSheet'
 import { unavailableState, WorkoutUnavailable } from '@/features/workouts/WorkoutForm'
 import { datePattern } from '@/lib/dates'
+import { energyText, fromEnergy, toEnergy, useEnergyDraft } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { useOnline } from '@/lib/online'
 import {
@@ -119,7 +119,8 @@ function ActivityForm({
     session ? Date.parse(session.startedAt) : defaultStart(date ?? dateKey(new Date())),
   )
   const [durationS, setDurationS] = useState(session?.durationS ?? DEFAULT_DURATION_S)
-  const [kcal, setKcal] = useState(session ? String(session.activeKcal) : '')
+  const [kcal, setKcal] = useState(session ? String(toEnergy(session.activeKcal)) : '')
+  useEnergyDraft((inNewUnit) => setKcal(inNewUnit))
   const [picking, setPicking] = useState<'kind' | 'start' | 'duration' | null>(null)
   // Minted once for the page, not per tap: a save that landed but whose reply
   // was lost, tapped again, must land on the same row rather than add a second
@@ -130,7 +131,9 @@ function ActivityForm({
   const sending = useRef(false)
 
   const estimate = kind ? estimateActivityKcal(kind, durationS, body) : null
-  const figure = Number(kcal)
+  // Typed in the unit the app shows; kept in kilocalories.
+  const figure = Math.round(fromEnergy(Number(kcal)))
+  const most = toEnergy(MAX_MANUAL_KCAL)
   const valid = kind !== null && kcal !== '' && figure > 0 && figure <= MAX_MANUAL_KCAL
 
   const confirmDelete = useDeleteConfirm({
@@ -164,7 +167,7 @@ function ActivityForm({
         kind,
         startedAt: new Date(startedAt).toISOString(),
         durationS,
-        kcal: Math.round(figure),
+        kcal: figure,
         date: day,
         previousDate: session?.date,
       },
@@ -236,11 +239,11 @@ function ActivityForm({
           // Held to the ceiling as it is typed, as a set's weight is held to its
           // column: a fifth digit is a typo, not a marathon.
           onChangeText={(next) => {
-            const digits = next.replace(/[^0-9]/g, '').slice(0, 4)
-            setKcal(digits === '' ? '' : String(Math.min(MAX_MANUAL_KCAL, Number(digits))))
+            const digits = next.replace(/[^0-9]/g, '').slice(0, String(most).length)
+            setKcal(digits === '' ? '' : String(Math.min(most, Number(digits))))
           }}
           keyboardType="number-pad"
-          maxLength={4}
+          maxLength={String(most).length}
           placeholder="0"
           rightSlot={
             <Text variant="label" className="pr-3 text-muted">
@@ -251,15 +254,15 @@ function ActivityForm({
         />
         {/* Only once there is a kind and a weight to price it from, and only
             while the field does not already say it. */}
-        {estimate !== null && estimate > 0 && String(estimate) !== kcal ? (
+        {estimate !== null && estimate > 0 && String(toEnergy(estimate)) !== kcal ? (
           <Tappable
             accessibilityRole="button"
-            onPress={() => setKcal(String(estimate))}
+            onPress={() => setKcal(String(toEnergy(estimate)))}
             className="self-start py-1"
             hitSlop={8}
           >
             <Text variant="label" className="text-pandan-ink">
-              {t('activity:manual.estimate', { kcal: estimate.toLocaleString() })}
+              {t('activity:manual.estimate', { kcal: energyText(estimate) })}
             </Text>
           </Tappable>
         ) : null}

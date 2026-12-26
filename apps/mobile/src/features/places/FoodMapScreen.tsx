@@ -6,12 +6,11 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import type MapViewType from 'react-native-maps'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-
 import { ENTRY_FOOD_ID, type LocatedEntry, today, useLocatedEntries, useUserId } from '@/data'
-import { count } from '@/features/activity/format'
 import { formatTime } from '@/features/shared'
 import { track } from '@/lib/analytics'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { useOnline } from '@/lib/online'
 import { useLocationsPreference } from '@/lib/places'
@@ -301,7 +300,7 @@ export function FoodMapScreen() {
   const totals = [
     t('places:placesCount', { count: groups.length }),
     t('places:meals', { count: totalMeals }),
-    `${count(totalKcal)} ${t('common:unit.kcal')}`,
+    `${energyText(Math.round(totalKcal))} ${t('common:unit.kcal')}`,
   ].join(' · ')
 
   const locateMe = () => {
@@ -722,7 +721,7 @@ function PlaceCard({
             </Text>
           </ReplayMask>
           <Text variant="meta" numberOfLines={1}>
-            {`${t('places:meals', { count: group.entries.length })} · ${count(group.kcal)} ${t(
+            {`${t('places:meals', { count: group.entries.length })} · ${energyText(Math.round(group.kcal))} ${t(
               'common:unit.kcal',
             )}`}
           </Text>

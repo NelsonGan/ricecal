@@ -20,6 +20,7 @@ import {
 } from '@/features/shared'
 import { track } from '@/lib/analytics'
 import { datePattern } from '@/lib/dates'
+import { useEnergyDraft } from '@/lib/energy'
 import { computeTargets, goalDate } from '@/lib/nutrition'
 import { ReplayMask } from '@/lib/replay-mask'
 import { fromKg, UNIT_KEY, unitFor } from '@/lib/units'
@@ -73,6 +74,9 @@ export default function TargetStep() {
    */
   const [fields, setFields] = useState<BudgetFields | undefined>(() =>
     draft.targets ? budgetFields(draft.targets) : undefined,
+  )
+  useEnergyDraft((inNewUnit) =>
+    setFields((typed) => typed && { ...typed, kcal: inNewUnit(typed.kcal) }),
   )
   const shown = fields ?? budgetFields(recommended)
 

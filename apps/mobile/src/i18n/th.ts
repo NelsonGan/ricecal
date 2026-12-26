@@ -170,7 +170,7 @@ export const th = {
     },
 
     unit: {
-      kcal: 'แคล',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'แคล',
       grams: '{{value}} ก.',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -384,7 +384,7 @@ export const th = {
       minutes: 'นาที',
       hoursLabel: 'ชั่วโมง',
       minutesLabel: 'นาที',
-      estimate: 'ใช้ค่าประมาณ: {{kcal}} แคล',
+      estimate: 'ใช้ค่าประมาณ: {{kcal}} {{energyUnit}}',
       save: 'เพิ่ม',
       saveEdit: 'บันทึก',
       added: 'เพิ่มกิจกรรมแล้ว',
@@ -613,7 +613,7 @@ export const th = {
     target: {
       title: 'โควตาต่อวันของคุณ',
       subtitle: 'คำนวณจากคำตอบของคุณ แก้ตัวเลขไหนก็ได้',
-      perDay: 'แคลต่อวัน',
+      perDay: '{{energyUnit}}ต่อวัน',
       goalWeight: 'น้ำหนักเป้าหมาย',
       goalBy: 'คาดว่าถึงเมื่อ',
       maintain: 'คงไว้',
@@ -687,7 +687,7 @@ export const th = {
       day: {
         title: 'ดูวันของคุณค่อยๆ เต็ม',
         subtitle: 'วงแหวนคือส่วนที่เหลือ แถบคือคาร์บ โปรตีน และไขมัน',
-        ringCaption: 'แคลที่เหลือ',
+        ringCaption: '{{energyUnit}}ที่เหลือ',
         carbs: 'คาร์บ',
         protein: 'โปรตีน',
         fat: 'ไขมัน',
@@ -738,9 +738,9 @@ export const th = {
       startWorkout: 'เริ่มออกกำลังกาย',
       searchFood: 'ค้นหาอาหาร',
       backToTodayA11y: 'กลับไปที่วันนี้',
-      kcalLeft: 'แคลที่เหลือ',
-      kcalOver: 'แคลที่เกิน',
-      kcalOfGoal: '/{{goal}} แคล',
+      kcalLeft: '{{energyUnit}}ที่เหลือ',
+      kcalOver: '{{energyUnit}}ที่เกิน',
+      kcalOfGoal: '/{{goal}} {{energyUnit}}',
       grams: '{{value}}g',
       proteinLeft: 'โปรตีนที่เหลือ',
       proteinOver: 'โปรตีนเกิน',
@@ -764,7 +764,7 @@ export const th = {
       refiningCount: 'กำลังนับแคลอรีใหม่…',
       scanDoneTitle: 'จานของคุณนับเสร็จแล้ว',
       describeDoneTitle: 'มื้อของคุณนับเสร็จแล้ว',
-      scanDoneBody: '{{food}} · {{kcal}} แคล',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: 'แตะเพื่อดูว่ามีอะไรอยู่ในนั้น',
       deleteEntry: 'ลบ',
       noFoodTitle: 'ไม่มีอาหารในรูปนี้',
@@ -814,7 +814,7 @@ export const th = {
 
     selector: {
       title: 'บันทึกอาหาร',
-      remaining: 'เหลือ {{count}} แคล',
+      remaining: 'เหลือ {{count}} {{energyUnit}}',
       snap: 'ถ่ายรูป',
       describe: 'บรรยาย',
       search: 'ค้นหา',
@@ -873,7 +873,9 @@ export const th = {
     },
 
     added: {
-      toast: 'เพิ่มแล้ว {{kcal}} แคล',
+      toast: 'เพิ่มแล้ว {{kcal}} {{energyUnit}}',
+
+      failed: 'เพิ่ม {{food}} ไม่ได้',
       removedToast: 'เอาออกจากวันนี้แล้ว',
     },
 
@@ -904,7 +906,7 @@ export const th = {
     detail: {
       servings: 'จำนวนที่',
       typeServings: 'พิมพ์จำนวนที่แน่นอน',
-      total: 'แคลรวม',
+      total: '{{energyUnit}}รวม',
       moreNutrients: 'สารอาหารเพิ่มเติม',
       fibre: 'ใยอาหาร',
       sugar: 'น้ำตาล',
@@ -930,7 +932,7 @@ export const th = {
       addPartTyped: 'รายการนี้ใช้ตัวเลขแคลอรีของคุณเอง จึงแยกเป็นส่วนประกอบไม่ได้',
       plateEmptied: 'ไม่เหลืออะไรในจานแล้ว รายการนี้จะกลับไปนับเป็นหนึ่งที่',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} แคล',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: 'ลด {{name}}',
       moreOf: 'เพิ่ม {{name}}',
       removeOf: 'เอา {{name}} ออก',
@@ -996,7 +998,7 @@ export const th = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}} {{kcal}} แคล บันทึกด้วย RiceCal',
+      text: '{{food}} {{kcal}} {{energyUnit}} บันทึกด้วย RiceCal',
       failed: 'สร้างรูปนั้นไม่ได้',
     },
 
@@ -1045,8 +1047,8 @@ export const th = {
       between: '{{from}} ถึง {{to}}',
     },
     calories: {
-      unit: 'แคล/วัน',
-      value: '{{value}} แคล',
+      unit: '{{energyUnit}}/วัน',
+      value: '{{value}} {{energyUnit}}',
       under: 'ต่ำกว่า {{value}}',
       over: 'เกิน {{value}}',
       chart: 'แคลอรีต่อวันใน {{span}} เทียบกับเป้าหมาย',
@@ -1108,7 +1110,7 @@ export const th = {
       caloriesTitle: 'ประวัติแคลอรี',
       waterTitle: 'ประวัติการดื่มน้ำ',
       weightTitle: 'ประวัติน้ำหนัก',
-      dayTotal: '{{value}} แคล',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: 'เฉลี่ย {{amount}}',
       goalMet: 'ถึงเป้าหมาย',
       emptyTitle: 'ยังไม่มีบันทึก',
@@ -1143,7 +1145,7 @@ export const th = {
       groupSupport: 'ช่วยเหลือ',
       personalisation: 'ปรับให้เข้ากับคุณ',
       goals: 'เป้าหมายและตัวเลข',
-      goalsValue: '{{kcal}} แคล',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: 'การเตือน',
       remindersValue: 'เปิดอยู่ {{count}}',
       healthOff: 'ยังไม่ได้เชื่อมต่อ',
@@ -1275,7 +1277,7 @@ export const th = {
       dailyCalories: 'แคลอรีต่อวัน',
       recommended: 'แนะนำ {{value}}',
       macroTargets: 'เป้าสารอาหารหลัก',
-      macrosAddUpTo: 'สารอาหารหลักรวมได้ {{value}} แคล',
+      macrosAddUpTo: 'สารอาหารหลักรวมได้ {{value}} {{energyUnit}}',
       useRecommended: 'ใช้ค่าที่แนะนำ',
       goal: 'เป้าหมาย',
       currentWeight: 'น้ำหนักปัจจุบัน',
@@ -1790,7 +1792,7 @@ export const th = {
       source: 'ที่มา',
       sourcePlaceholder: 'ลิงก์ของคลิปหรือโพสต์',
       sourceInvalid: 'ลิงก์นั้นดูไม่ถูกต้อง',
-      perServing: '{{kcal}} แคลต่อที่ สำหรับ {{count}} ที่',
+      perServing: '{{kcal}} {{energyUnit}}ต่อที่ สำหรับ {{count}} ที่',
       ingredients: 'ส่วนประกอบ',
       addIngredient: 'เพิ่มส่วนประกอบ',
       steps: 'ขั้นตอน',
@@ -1931,12 +1933,12 @@ export const th = {
     },
     list: {
       weekMeta: 'สัปดาห์ที่ {{index}}',
-      weekSummary: '{{kcal}} แคลต่อวัน บันทึก {{done}} จาก {{total}}',
+      weekSummary: '{{kcal}} {{energyUnit}}ต่อวัน บันทึก {{done}} จาก {{total}}',
       monthMeta: '{{weeks}} สัปดาห์ บันทึก {{done}} จาก {{total}} วัน',
-      monthSummary: '{{kcal}} แคลต่อวัน',
-      monthSummaryWeight: '{{kcal}} แคลต่อวัน {{weight}}',
+      monthSummary: '{{kcal}} {{energyUnit}}ต่อวัน',
+      monthSummaryWeight: '{{kcal}} {{energyUnit}}ต่อวัน {{weight}}',
       summaryEmpty: 'ไม่มีบันทึก',
-      kcal: 'แคล',
+      kcal: '{{energyUnit}}',
       workouts_one: 'ครั้ง',
       workouts_other: 'ครั้ง',
       workoutCount_one: 'ออกกำลังกาย {{count}} ครั้ง',
@@ -1962,7 +1964,7 @@ export const th = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: 'แคลต่อวัน',
+      kcalADay: '{{energyUnit}}ต่อวัน',
       under: 'ต่ำกว่าเป้า {{value}}',
       over: 'เกินเป้า {{value}}',
       onBudget: 'พอดีโควตา',
@@ -1974,7 +1976,7 @@ export const th = {
       workouts: 'ออกกำลังกาย',
       weightChange: 'น้ำหนัก',
       noWeight: '—',
-      shareText: '{{period}}: {{kcal}} แคลต่อวัน บันทึก {{done}} จาก {{total}} วัน RiceCal',
+      shareText: '{{period}}: {{kcal}} {{energyUnit}}ต่อวัน บันทึก {{done}} จาก {{total}} วัน RiceCal',
     },
     training: {
       title: 'การฝึก',
@@ -1996,7 +1998,7 @@ export const th = {
     },
     calories: {
       average: 'เฉลี่ยต่อวัน',
-      kcal: 'แคล',
+      kcal: '{{energyUnit}}',
       under: 'ต่ำกว่า {{value}}',
       over: 'เกิน {{value}}',
       goalNote: 'เป้าหมาย {{goal}} ต่ำกว่าเป้า {{done}} จาก {{total}} วัน',
@@ -2027,7 +2029,7 @@ export const th = {
       moveNote_other: 'ออกกำลังกาย {{count}} ครั้ง',
       moveNoteNone: 'ไม่มีการออกกำลังกายที่บันทึกไว้',
       burn: 'เผาผลาญต่อวัน',
-      burnValue: '{{value}} แคล',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: 'ไปได้ {{value}} กม.',
     },
   },
@@ -2390,7 +2392,7 @@ export const th = {
       deleteBody: 'เซ็ตและสถิติของครั้งนี้จะถูกลบด้วย',
       deleteHealth: 'สำเนาใน Apple Health จะถูกลบด้วย',
       records: 'สถิติ',
-      kcal: '{{value}} แคล',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: 'เผาผลาญ',
     },
 
@@ -2728,7 +2730,7 @@ export const th = {
     statActive: 'เผาผลาญ',
     shareFoodEmpty: 'อาหารที่คุณโพสต์จะแสดงที่นี่',
     shareThis: 'แชร์ {{name}}',
-    recipePerServing: '{{kcal}} แคลต่อที่',
+    recipePerServing: '{{kcal}} {{energyUnit}}ต่อที่',
     eventJoined: '{{name}} เข้าร่วมแล้ว',
     eventJoinedYou: 'คุณเข้าร่วมแล้ว',
     eventLiked: '{{name}} ถูกใจ {{food}} ของ {{owner}}',
@@ -2781,8 +2783,8 @@ export const th = {
   },
   avatar: {
     title: 'อวาตาร์ของคุณ',
-    kcalLeft: 'kcal ที่เหลือ',
-    kcalOver: 'kcal ที่เกิน',
+    kcalLeft: '{{energyUnit}} ที่เหลือ',
+    kcalOver: '{{energyUnit}} ที่เกิน',
     openHint: 'เปิดอวาตาร์ของคุณ',
     biteHint: 'กินหนึ่งคำ',
     toggle: {

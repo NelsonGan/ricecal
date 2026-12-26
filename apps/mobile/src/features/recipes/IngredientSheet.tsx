@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, View } from 'react-native'
-
 import type { Food, Macros, RecipeIngredientInput } from '@/data'
 import {
   isStorableAmount,
@@ -19,6 +18,7 @@ import {
   UnitPill,
 } from '@/features/shared/MeasurePicker'
 import { useMeasureText } from '@/features/shared/useMeasureText'
+import { energyText, fromEnergy, toEnergy, useEnergyDraft } from '@/lib/energy'
 import { amountText, unitsFor } from '@/lib/measures'
 import { useDebouncedValue } from '@/lib/use-debounce'
 import { useThemeColors } from '@/theme/useTheme'
@@ -189,7 +189,7 @@ function SearchPanel({ onPick, onOwn }: { onPick: (foodId: string) => void; onOw
             // than picking the same food next door.
             icon={food.icon}
             detail={food.servingLabel}
-            value={food.macros.kcal}
+            value={toEnergy(food.macros.kcal)}
             unit={t('common:unit.kcal')}
             onPress={() => onPick(food.id)}
           />
@@ -294,10 +294,9 @@ function AmountForm({
           ? `${amountText(converted)} ${unitName('piece', converted)}`
           : measureText.amount(converted, target.key),
       detail: t('logging:detail.partKcal', {
-        kcal: ingredientTotal(
-          target.perUnit,
-          storedAmount(storedFrom(converted, target.key)),
-        ).kcal.toLocaleString(),
+        kcal: energyText(
+          ingredientTotal(target.perUnit, storedAmount(storedFrom(converted, target.key))).kcal,
+        ),
       }),
       selected: target.key === choice.key,
       onPress: () => {
@@ -357,7 +356,7 @@ function AmountForm({
           <Text variant="bodyStrong">{t('recipes:ingredient.calories')}</Text>
           <View className="flex-row items-baseline gap-1">
             <Text variant="numeric" className="text-[26px] leading-[32px] text-pandan-ink">
-              {line.kcal.toLocaleString()}
+              {energyText(line.kcal)}
             </Text>
             <Text variant="caption">{t('common:unit.kcal')}</Text>
           </View>
@@ -454,6 +453,7 @@ function CustomPanel({
   const [choosing, setChoosing] = useState(false)
   const unitName = useUnitName()
   const [kcal, setKcal] = useState('')
+  useEnergyDraft((inNewUnit) => setKcal(inNewUnit))
   const [carbs, setCarbs] = useState('')
   const [protein, setProtein] = useState('')
   const [fat, setFat] = useState('')
@@ -468,13 +468,13 @@ function CustomPanel({
   // and stored per unit, because that is what stays true when the amount is
   // corrected later. One division, here, where the two numbers are both on
   // screen.
-  const perUnit = (total: string): number =>
-    amountValue > 0 ? Math.round((typedNumber(total || '0') / amountValue) * 10000) / 10000 : 0
+  const perUnit = (total: number): number =>
+    amountValue > 0 ? Math.round((total / amountValue) * 10000) / 10000 : 0
   const figures = {
-    kcal: perUnit(kcal),
-    carbs: perUnit(carbs),
-    protein: perUnit(protein),
-    fat: perUnit(fat),
+    kcal: perUnit(fromEnergy(typedNumber(kcal || '0'))),
+    carbs: perUnit(typedNumber(carbs || '0')),
+    protein: perUnit(typedNumber(protein || '0')),
+    fat: perUnit(typedNumber(fat || '0')),
   }
 
   const ready =

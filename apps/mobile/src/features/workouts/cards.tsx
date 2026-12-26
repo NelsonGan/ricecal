@@ -3,9 +3,9 @@ import { parseISO } from 'date-fns/parseISO'
 import { Children, memo, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import type { IconRef, Routine, WorkoutOverview, WorkoutSummary } from '@/data'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import type { WeightUnit } from '@/lib/units'
 import { useThemeColors } from '@/theme/useTheme'
 import {
@@ -286,7 +286,7 @@ export const WorkoutCard = memo(function WorkoutCard({
         {workout.kcal ? (
           <Metric
             icon={<Icon set="body" name="flame-burn" size={16} />}
-            text={t('workouts:detail.kcal', { value: workout.kcal.toLocaleString() })}
+            text={t('workouts:detail.kcal', { value: energyText(workout.kcal) })}
           />
         ) : null}
         {workout.volumeKg > 0 ? (

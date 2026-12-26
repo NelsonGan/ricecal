@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextInput, View } from 'react-native'
-
 import type { EntryIngredient, Units } from '@/data'
 import { MacroFigures } from '@/features/shared/MacroFigures'
 import { MeasureList, UnitPill } from '@/features/shared/MeasurePicker'
 import { PartRow } from '@/features/shared/PartRow'
 import { measureFigure, useMeasureText } from '@/features/shared/useMeasureText'
+import { energyText } from '@/lib/energy'
 import type { PartUnit } from '@/lib/measures'
 import { roundHalfUp } from '@/lib/nutrition'
 import { formatPortion, titleCase } from '@/lib/portions'
@@ -483,7 +483,7 @@ export function PlateEditor({
         <View className="flex-row items-baseline justify-between gap-3">
           <Text variant="bodyStrong">{t('logging:detail.plateTotal')}</Text>
           <View className="flex-row items-baseline gap-1">
-            <Text variant="numeric">{plateKcal.toLocaleString()}</Text>
+            <Text variant="numeric">{energyText(plateKcal)}</Text>
             <Text variant="caption">{t('common:unit.kcal')}</Text>
           </View>
         </View>
@@ -507,7 +507,7 @@ export function PlateEditor({
             {t('logging:detail.times', { amount: formatPortion(plateQuantity) })}
           </Text>
           <View className="flex-row items-baseline gap-1">
-            <Text variant="numeric">{roundHalfUp(plateKcal * plateQuantity).toLocaleString()}</Text>
+            <Text variant="numeric">{energyText(roundHalfUp(plateKcal * plateQuantity))}</Text>
             <Text variant="caption">{t('common:unit.kcal')}</Text>
           </View>
         </View>

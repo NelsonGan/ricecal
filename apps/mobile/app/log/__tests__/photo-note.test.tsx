@@ -25,7 +25,6 @@ jest.mock('@/data', () => ({
   useSession: () => ({ session: {}, loading: false }),
   useIdentity: () => ({ userId: 'note-taker', loading: false }),
   useUserId: () => 'note-taker',
-  useLogFood: () => jest.fn(),
   useSnapFood: () => mockSnap,
   useDescribeFood: () => jest.fn(),
   useSelectedDate: () => ({ selectedDate: '2026-10-03', todayKey: '2026-10-03' }),
@@ -43,6 +42,7 @@ jest.mock('@/features/paywall', () => ({ useRequirePro: () => () => true }))
 jest.mock('@/features/logging', () => {
   const { Pressable, Text } = require('react-native')
   return {
+    useLogMeal: () => jest.fn(),
     QuickAction: ({ label, onPress }: { label: string; onPress: () => void }) => (
       <Pressable accessibilityRole="button" onPress={onPress}>
         <Text>{label}</Text>

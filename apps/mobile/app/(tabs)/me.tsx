@@ -27,6 +27,7 @@ import { ScreenTitle, SettingRow } from '@/features/shared'
 import { track } from '@/lib/analytics'
 import { appVersionLabel } from '@/lib/app-version'
 import { datePattern } from '@/lib/dates'
+import { energyText } from '@/lib/energy'
 import { useOtaStatus } from '@/lib/ota-status'
 import { askForRating } from '@/lib/rating'
 import { ReplayMask } from '@/lib/replay-mask'
@@ -212,7 +213,7 @@ export default function MeScreen() {
             className="flex-1"
             tone="track"
             label={t('profile:home.goal')}
-            value={targets ? targets.kcal.toLocaleString() : '—'}
+            value={targets ? energyText(targets.kcal) : '—'}
           />
         </View>
         {/* The account line closes the card, as in Money2Time: the profile on
@@ -330,7 +331,7 @@ export default function MeScreen() {
               targetsPending
                 ? undefined
                 : targets
-                  ? t('profile:home.goalsValue', { kcal: targets.kcal.toLocaleString() })
+                  ? t('profile:home.goalsValue', { kcal: energyText(targets.kcal) })
                   : '—'
             }
             divider={false}

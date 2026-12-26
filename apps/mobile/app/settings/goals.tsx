@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-
 import {
   bodyFrom,
   useCurrentWeight,
@@ -23,6 +22,7 @@ import {
   readBudget,
   sameBudget,
 } from '@/features/shared'
+import { useEnergyDraft } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { computeTargets, targetWeightRange, weeklyPace } from '@/lib/nutrition'
 import { ReplayMask } from '@/lib/replay-mask'
@@ -89,6 +89,9 @@ export default function GoalsScreen() {
   // what keeps a hand-set budget from being rewritten by somebody who came in to
   // change their water goal.
   const [budget, setBudget] = useState<BudgetFields | undefined>()
+  useEnergyDraft((inNewUnit) =>
+    setBudget((typed) => typed && { ...typed, kcal: inNewUnit(typed.kcal) }),
+  )
   const [targetWeight, setTargetWeight] = useState<number | undefined>()
   const [water, setWater] = useState<number | undefined>()
   const [steps, setSteps] = useState<number | undefined>()

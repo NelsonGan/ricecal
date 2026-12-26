@@ -1,10 +1,10 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-
 import type { ActivitySession } from '@/data'
 import { formatTime, ItemRow } from '@/features/shared'
+import { energyText } from '@/lib/energy'
 import { ReplayMask } from '@/lib/replay-mask'
-import { count, distance, duration } from './format'
+import { distance, duration } from './format'
 import { showsDistance, workoutIcon, workoutKindKey } from './workoutKind'
 
 export type SessionItemProps = {
@@ -20,7 +20,7 @@ function sessionRow(session: ActivitySession, t: TFunction<readonly ['activity',
     title: session.kindLabel?.trim() || t(workoutKindKey(session.kind)),
     time: formatTime(session.startedAt),
     tags,
-    kcal: count(session.activeKcal),
+    kcal: energyText(Math.round(session.activeKcal)),
     unit: t('common:unit.kcal'),
   }
 }

@@ -165,7 +165,7 @@ export const bn = {
     },
 
     unit: {
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       kcalUpper: 'KCAL',
       grams: '{{value}}g',
       /** The bare symbol, for a field whose value is typed beside it. */
@@ -379,7 +379,7 @@ export const bn = {
       minutes: 'মিনিট',
       hoursLabel: 'ঘণ্টা',
       minutesLabel: 'মিনিট',
-      estimate: 'আনুমানিক মান নিন: {{kcal}} kcal',
+      estimate: 'আনুমানিক মান নিন: {{kcal}} {{energyUnit}}',
       save: 'যোগ করুন',
       saveEdit: 'সংরক্ষণ',
       added: 'অ্যাক্টিভিটি যোগ হয়েছে',
@@ -608,7 +608,7 @@ export const bn = {
     target: {
       title: 'আপনার দৈনিক হিসাব',
       subtitle: 'আপনার উত্তর থেকে হিসাব করা। যেকোনো সংখ্যা বদলান।',
-      perDay: 'দিনে KCAL',
+      perDay: 'দিনে {{energyUnitUpper}}',
       goalWeight: 'লক্ষ্য ওজন',
       goalBy: 'পৌঁছানোর সম্ভাব্য দিন',
       maintain: 'ধরে রাখা',
@@ -682,7 +682,7 @@ export const bn = {
       day: {
         title: 'দেখুন আপনার দিন কীভাবে ভরে',
         subtitle: 'বলয়টি বাকিটা দেখায়। দণ্ডগুলো কার্বস, প্রোটিন আর চর্বি।',
-        ringCaption: 'বাকি KCAL',
+        ringCaption: 'বাকি {{energyUnitUpper}}',
         carbs: 'কার্বস',
         protein: 'প্রোটিন',
         fat: 'চর্বি',
@@ -733,9 +733,9 @@ export const bn = {
       startWorkout: 'ওয়ার্কআউট শুরু করুন',
       searchFood: 'খাবার খুঁজুন',
       backToTodayA11y: 'আজ পাতায় ফিরুন',
-      kcalLeft: 'বাকি KCAL',
-      kcalOver: 'বেশি KCAL',
-      kcalOfGoal: '/{{goal}} KCAL',
+      kcalLeft: 'বাকি {{energyUnitUpper}}',
+      kcalOver: 'বেশি {{energyUnitUpper}}',
+      kcalOfGoal: '/{{goal}} {{energyUnitUpper}}',
       grams: '{{value}}g',
       proteinLeft: 'প্রোটিন বাকি',
       proteinOver: 'প্রোটিন বেশি',
@@ -759,7 +759,7 @@ export const bn = {
       refiningCount: 'ক্যালরি আবার গোনা হচ্ছে…',
       scanDoneTitle: 'আপনার থালা গোনা হয়ে গেছে',
       describeDoneTitle: 'আপনার খাবার গোনা হয়ে গেছে',
-      scanDoneBody: '{{food}} · {{kcal}} kcal',
+      scanDoneBody: '{{food}} · {{kcal}} {{energyUnit}}',
       scanDoneBodyPlain: 'এতে কী ছিল দেখতে চাপ দিন।',
       deleteEntry: 'মুছুন',
       noFoodTitle: 'এই ছবিতে কোনো খাবার নেই',
@@ -809,7 +809,7 @@ export const bn = {
 
     selector: {
       title: 'একটি পদ লিখুন',
-      remaining: '{{count}} kcal বাকি',
+      remaining: '{{count}} {{energyUnit}} বাকি',
       snap: 'ছবি',
       describe: 'বর্ণনা',
       search: 'খুঁজুন',
@@ -868,7 +868,9 @@ export const bn = {
     },
 
     added: {
-      toast: 'যোগ হয়েছে, {{kcal}} kcal',
+      toast: 'যোগ হয়েছে, {{kcal}} {{energyUnit}}',
+
+      failed: '{{food}} যোগ করা যায়নি',
       removedToast: 'আজ থেকে সরানো হয়েছে',
     },
 
@@ -900,7 +902,7 @@ export const bn = {
     detail: {
       servings: 'পরিবেশন',
       typeServings: 'সঠিক পরিমাণ লিখুন',
-      total: 'মোট KCAL',
+      total: 'মোট {{energyUnitUpper}}',
       moreNutrients: 'আরও পুষ্টি উপাদান',
       fibre: 'আঁশ',
       sugar: 'চিনি',
@@ -926,7 +928,7 @@ export const bn = {
       addPartTyped: 'এই এন্ট্রিতে আপনার নিজের ক্যালরি সংখ্যা আছে, তাই এটি ভাঙা যাবে না',
       plateEmptied: 'থালায় কিছুই বাকি নেই। এই এন্ট্রি আবার এক পরিবেশন হিসেবে গোনা হবে।',
       times: '× {{amount}}',
-      partKcal: '{{kcal}} kcal',
+      partKcal: '{{kcal}} {{energyUnit}}',
       lessOf: '{{name}} কমান',
       moreOf: '{{name}} বাড়ান',
       removeOf: '{{name}} সরান',
@@ -993,7 +995,7 @@ export const bn = {
 
     share: {
       brand: 'RiceCal',
-      text: '{{food}}, {{kcal}} kcal. RiceCal দিয়ে লেখা',
+      text: '{{food}}, {{kcal}} {{energyUnit}}. RiceCal দিয়ে লেখা',
       failed: 'সেই ছবিটি তৈরি করা গেল না',
     },
 
@@ -1042,8 +1044,8 @@ export const bn = {
       between: '{{from}} থেকে {{to}}',
     },
     calories: {
-      unit: 'kcal প্রতিদিন',
-      value: '{{value}} kcal',
+      unit: '{{energyUnit}} প্রতিদিন',
+      value: '{{value}} {{energyUnit}}',
       under: '{{value}} কম',
       over: '{{value}} বেশি',
       chart: '{{span}}: প্রতিদিনের ক্যালরি, আপনার লক্ষ্যের সাপেক্ষে',
@@ -1105,7 +1107,7 @@ export const bn = {
       caloriesTitle: 'ক্যালরির ইতিহাস',
       waterTitle: 'পানির ইতিহাস',
       weightTitle: 'ওজনের ইতিহাস',
-      dayTotal: '{{value}} kcal',
+      dayTotal: '{{value}} {{energyUnit}}',
       waterAverage: 'গড় {{amount}}',
       goalMet: 'লক্ষ্যে পৌঁছেছে',
       emptyTitle: 'এখনো কিছু লেখা হয়নি',
@@ -1140,7 +1142,7 @@ export const bn = {
       groupSupport: 'সহায়তা',
       personalisation: 'নিজের মতো',
       goals: 'লক্ষ্য ও সংখ্যা',
-      goalsValue: '{{kcal}} kcal',
+      goalsValue: '{{kcal}} {{energyUnit}}',
       reminders: 'মনে করানো',
       remindersValue: '{{count}} চালু',
       healthOff: 'যুক্ত নয়',
@@ -1273,7 +1275,7 @@ export const bn = {
       dailyCalories: 'দৈনিক ক্যালরি',
       recommended: 'প্রস্তাবিত {{value}}',
       macroTargets: 'ম্যাক্রো লক্ষ্য',
-      macrosAddUpTo: 'ম্যাক্রো মিলে {{value}} kcal',
+      macrosAddUpTo: 'ম্যাক্রো মিলে {{value}} {{energyUnit}}',
       useRecommended: 'প্রস্তাবিত মান নিন',
       goal: 'লক্ষ্য',
       currentWeight: 'বর্তমান ওজন',
@@ -1790,7 +1792,7 @@ export const bn = {
       source: 'উৎস',
       sourcePlaceholder: 'রিল বা পোস্টের লিঙ্ক',
       sourceInvalid: 'লিঙ্কটি ঠিক মনে হচ্ছে না',
-      perServing: 'প্রতি পরিবেশনে {{kcal}} kcal, {{count}} জনের জন্য',
+      perServing: 'প্রতি পরিবেশনে {{kcal}} {{energyUnit}}, {{count}} জনের জন্য',
       ingredients: 'উপকরণ',
       addIngredient: 'একটি উপকরণ যোগ করুন',
       steps: 'ধাপ',
@@ -1932,12 +1934,12 @@ export const bn = {
     },
     list: {
       weekMeta: 'সপ্তাহ {{index}}',
-      weekSummary: 'দিনে {{kcal}} kcal, {{total}}-এর মধ্যে {{done}} দিন লেখা',
+      weekSummary: 'দিনে {{kcal}} {{energyUnit}}, {{total}}-এর মধ্যে {{done}} দিন লেখা',
       monthMeta: '{{weeks}} সপ্তাহ, {{total}}-এর মধ্যে {{done}} দিন লেখা',
-      monthSummary: 'দিনে {{kcal}} kcal',
-      monthSummaryWeight: 'দিনে {{kcal}} kcal, {{weight}}',
+      monthSummary: 'দিনে {{kcal}} {{energyUnit}}',
+      monthSummaryWeight: 'দিনে {{kcal}} {{energyUnit}}, {{weight}}',
       summaryEmpty: 'কিছুই লেখা হয়নি',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       workouts_one: 'ওয়ার্কআউট',
       workouts_other: 'ওয়ার্কআউট',
       workoutCount_one: '{{count}}টি ওয়ার্কআউট',
@@ -1963,7 +1965,7 @@ export const bn = {
     },
     card: {
       brand: 'RiceCal',
-      kcalADay: 'দিনে kcal',
+      kcalADay: 'দিনে {{energyUnit}}',
       under: 'লক্ষ্যের চেয়ে {{value}} কম',
       over: 'লক্ষ্যের চেয়ে {{value}} বেশি',
       onBudget: 'হিসাবের মধ্যে',
@@ -1975,7 +1977,8 @@ export const bn = {
       workouts: 'ওয়ার্কআউট',
       weightChange: 'ওজন',
       noWeight: '—',
-      shareText: '{{period}}: দিনে {{kcal}} kcal, {{total}}-এর মধ্যে {{done}} দিন লেখা। RiceCal',
+      shareText:
+        '{{period}}: দিনে {{kcal}} {{energyUnit}}, {{total}}-এর মধ্যে {{done}} দিন লেখা। RiceCal',
     },
     training: {
       title: 'অনুশীলন',
@@ -1997,7 +2000,7 @@ export const bn = {
     },
     calories: {
       average: 'দিনে গড়',
-      kcal: 'kcal',
+      kcal: '{{energyUnit}}',
       under: '{{value}} কম',
       over: '{{value}} বেশি',
       goalNote: 'লক্ষ্য {{goal}}। {{total}} দিনের মধ্যে {{done}} দিন লক্ষ্যের নিচে।',
@@ -2028,7 +2031,7 @@ export const bn = {
       moveNote_other: '{{count}}টি ওয়ার্কআউট',
       moveNoteNone: 'কোনো ওয়ার্কআউট রেকর্ড হয়নি',
       burn: 'দিনে পোড়ানো',
-      burnValue: '{{value}} kcal',
+      burnValue: '{{value}} {{energyUnit}}',
       distanceValue: '{{value}} km পেরোনো',
     },
   },
@@ -2399,7 +2402,7 @@ export const bn = {
       deleteBody: 'এর সেট আর রেকর্ডও মুছে যাবে।',
       deleteHealth: 'Apple Health-এ থাকা কপিটিও মুছে যাবে।',
       records: 'রেকর্ড',
-      kcal: '{{value}} kcal',
+      kcal: '{{value}} {{energyUnit}}',
       kcalLabel: 'পোড়ানো',
     },
 
@@ -2739,7 +2742,7 @@ export const bn = {
     statActive: 'সক্রিয়',
     shareFoodEmpty: 'আপনার পোস্ট করা খাবার এখানে দেখাবে।',
     shareThis: '{{name}} শেয়ার করুন',
-    recipePerServing: 'প্রতি পরিবেশনে {{kcal}} kcal',
+    recipePerServing: 'প্রতি পরিবেশনে {{kcal}} {{energyUnit}}',
     eventJoined: '{{name}} যোগ দিয়েছেন',
     eventJoinedYou: 'আপনি যোগ দিয়েছেন',
     eventLiked: '{{name}} {{owner}}-এর {{food}} পছন্দ করেছেন',
@@ -2792,8 +2795,8 @@ export const bn = {
   },
   avatar: {
     title: 'আপনার অবতার',
-    kcalLeft: 'kcal বাকি',
-    kcalOver: 'kcal বেশি',
+    kcalLeft: '{{energyUnit}} বাকি',
+    kcalOver: '{{energyUnit}} বেশি',
     openHint: 'আপনার অবতার খোলে',
     biteHint: 'এক কামড় খায়',
     toggle: {
