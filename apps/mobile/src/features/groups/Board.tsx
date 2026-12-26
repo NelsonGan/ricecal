@@ -36,7 +36,7 @@ import { workoutIcon, workoutKindKey } from '@/features/activity/workoutKind'
 import { QueryNotice } from '@/features/social/components'
 import { ActionSheet } from '@/features/workouts/ActionSheet'
 import { track } from '@/lib/analytics'
-import { toEnergy } from '@/lib/energy'
+import { energyText } from '@/lib/energy'
 import { showingGroupChat } from '@/lib/notifications'
 import { useThemeColors } from '@/theme/useTheme'
 import {
@@ -64,6 +64,7 @@ import {
   useGroupTask,
   useOpenGroupWorkout,
 } from './parts'
+import { shareText } from './shareText'
 import { takeOpenDay, useOpenDay } from './store'
 import { GroupWeekStrip } from './WeekStrip'
 
@@ -703,7 +704,7 @@ function MealTile({
   if (entries.length > 0) {
     const label = (entry: BoardEntry, index: number) =>
       [
-        `${entry.name}, ${toEnergy(entry.kcal)} ${t('common:unit.kcal')}`,
+        `${entry.name}, ${energyText(entry.kcal)} ${t('common:unit.kcal')}`,
         entries.length > 1 ? t('position', { index: index + 1, count: entries.length }) : null,
         entry.likes > 0 ? `${t('like')} ${entry.likes}` : null,
         entry.dislikes > 0 ? `${t('dislike')} ${entry.dislikes}` : null,
@@ -871,7 +872,7 @@ function EntryFace({
             style={photo ? TEXT_SHADOW : undefined}
             maxFontSizeMultiplier={TILE_TEXT}
           >
-            {toEnergy(entry.kcal)} {t('unit.kcal')}
+            {energyText(entry.kcal)} {t('unit.kcal')}
           </Text>
         )}
       </View>
@@ -1059,7 +1060,9 @@ export function ChatRow({
   const colors = useThemeColors()
   const last = summary?.last
   const unread = summary?.unread ?? 0
-  const preview = last ? `${last.author.name.split(' ')[0]}: ${last.body}` : t('chatEmpty')
+  const preview = last
+    ? `${last.author.name.split(' ')[0]}: ${shareText(last.body)}`
+    : t('chatEmpty')
   return (
     <Tappable
       className={cn(

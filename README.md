@@ -1439,7 +1439,9 @@ it says `{{energyUnit}}` (or `{{energyUnitUpper}}`), which `setEnergyUnit` in
 
 The home screen widgets and the watch app have "kcal" in their native code, so
 their figures stay in kilocalories. Converting only the numbers would label
-kilojoules as kcal on every installed build.
+kilojoules as kcal on every installed build. A shared meal's words in a group
+("Laksa (432 kcal)") are written by the server, once for every member: the app
+puts them in kilojoules as it draws them (`shareText`), and a push keeps kcal.
 
 ### What the language does NOT change, said where it is chosen
 

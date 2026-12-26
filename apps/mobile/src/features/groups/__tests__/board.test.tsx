@@ -1,9 +1,9 @@
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { act, fireEvent, render, screen } from '@/test-utils'
-import '@/i18n'
 import type { BoardEntry, BoardMember, GroupBoard } from '@/data/groups'
+import { setEnergyUnit } from '@/i18n'
+import { act, fireEvent, render, screen } from '@/test-utils'
 import { ToastProvider } from '@/ui'
-import { BoardPreview, GroupBoardScreen } from '../Board'
+import { BoardPreview, ChatRow, GroupBoardScreen } from '../Board'
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 393, height: 852 },
@@ -285,5 +285,24 @@ describe('the preview on Social', () => {
     mockBoard.members = mockBoard.members.slice(0, 1)
     await render(preview())
     expect(screen.getByText('Invite friends to fill the board.')).toBeOnTheScreen()
+  })
+})
+
+describe('the chat bar', () => {
+  afterEach(() => act(() => setEnergyUnit('kcal')))
+
+  const shared = {
+    unread: 0,
+    last: {
+      author: { id: 'u1', name: 'Aisha Rahman', handle: null, avatar_path: null },
+      body: 'Ayam masak merah (299 kcal)',
+    },
+  }
+
+  it('says a shared recipe in the unit the app shows', async () => {
+    await render(<ChatRow summary={shared as never} onPress={jest.fn()} />)
+    expect(screen.getByText('Aisha: Ayam masak merah (299 kcal)')).toBeOnTheScreen()
+    await act(() => setEnergyUnit('kj'))
+    expect(screen.getByText('Aisha: Ayam masak merah (1,251 kJ)')).toBeOnTheScreen()
   })
 })

@@ -1,5 +1,7 @@
 import { PHOTO_CAPTION_MAX, photoCaption } from '@/data/groups'
+import { setEnergyUnit } from '@/i18n'
 import { MENTION, MENTION_ALL, mentionChoices, mentionedHandle, mentionQuery } from '../mentions'
+import { shareText } from '../shareText'
 
 const person = (id: string, name: string, handle: string) => ({
   id,
@@ -21,6 +23,22 @@ describe('photoCaption', () => {
   it('leaves room for the camera and its space in a message of 500, as Postgres counts', () => {
     // char_length counts code points; the camera is two UTF-16 units.
     expect([...`📷 ${'a'.repeat(PHOTO_CAPTION_MAX)}`].length).toBe(500)
+  })
+})
+
+describe('shareText', () => {
+  afterEach(() => setEnergyUnit('kcal'))
+
+  it('says a shared meal in kilojoules when the app does', () => {
+    setEnergyUnit('kj')
+    expect(shareText('Ayam masak merah (299 kcal)')).toBe('Ayam masak merah (1,251 kJ)')
+  })
+
+  it('leaves everything else as the server wrote it', () => {
+    expect(shareText('Ayam masak merah (299 kcal)')).toBe('Ayam masak merah (299 kcal)')
+    setEnergyUnit('kj')
+    expect(shareText('Push day (45 min)')).toBe('Push day (45 min)')
+    expect(shareText('Only 299 kcal, wow')).toBe('Only 299 kcal, wow')
   })
 })
 
