@@ -12,9 +12,17 @@ import { useLogMeal } from '../useLogMeal'
 type Answer = { data: { id: string } | null; error: { code: string } | null }
 const mockAnswers: Answer[] = []
 const mockInserts: { id: string; log_date: string }[] = []
+let mockSignedIn: string | null = 'cook'
+let mockRowThere = false
 jest.mock('@/lib/supabase', () => ({
+  storedSession: () => (mockSignedIn ? { user: { id: mockSignedIn } } : null),
   supabase: {
     from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: mockRowThere ? { id: 'row' } : null, error: null }),
+        }),
+      }),
       insert: (row: { id: string; log_date: string }) => {
         mockInserts.push(row)
         return { select: () => ({ single: async () => mockAnswers.shift() }) }
@@ -25,7 +33,13 @@ jest.mock('@/lib/supabase', () => ({
 const mockShow = jest.fn<void, [ToastOptions]>()
 jest.mock('@/ui', () => ({ useToast: () => ({ show: mockShow }) }))
 jest.mock('@/data/session', () => ({ useUserId: () => 'cook' }))
-jest.mock('@/data', () => ({ useLogFood: jest.requireActual('@/data/entries').useLogFood }))
+const mockRemovePhoto = jest.fn<Promise<void>, [string]>(async () => {})
+jest.mock('@/data/photos', () => ({ removeMealPhoto: (path: string) => mockRemovePhoto(path) }))
+jest.mock('@/data', () => ({
+  useLogFood: jest.requireActual('@/data/entries').useLogFood,
+  forgetRefusedPhoto: jest.requireActual('@/data/entries').forgetRefusedPhoto,
+  useUserId: () => 'cook',
+}))
 const mockTrack = jest.fn()
 jest.mock('@/lib/analytics', () => ({
   track: (...args: unknown[]) => mockTrack(...args),
@@ -54,14 +68,17 @@ const settle = () => act(async () => void (await new Promise((done) => setTimeou
 
 beforeEach(() => {
   mockAnswers.length = 0
+  mockSignedIn = 'cook'
+  mockRowThere = false
+  mockRemovePhoto.mockClear()
   mockInserts.length = 0
   mockShow.mockClear()
   mockTrack.mockClear()
 })
 
-async function logAndLeave(onSaved?: () => void) {
+async function logAndLeave(onSaved?: () => void, input: LogInput = meal) {
   const { result, unmount } = await renderHook(() => useLogMeal(), { wrapper })
-  await act(async () => result.current(meal, onSaved))
+  await act(async () => result.current(input, onSaved))
   // The screen closes in the same tap.
   await unmount()
   await settle()
@@ -110,4 +127,61 @@ it('counts a meal once when the first save landed and only its reply was lost', 
   expect(onSaved).toHaveBeenCalledTimes(1)
   expect(mockShow).toHaveBeenCalledTimes(1)
   expect(mockTrack.mock.calls.filter(([name]) => name === 'Meal Logged')).toHaveLength(1)
+})
+
+it('keeps a refused meal from the next account on the phone', async () => {
+  const refused = { data: null, error: { code: '42501' } }
+  mockAnswers.push(refused, refused)
+  await logAndLeave()
+  mockSignedIn = 'guest'
+  mockShow.mock.calls[0][0].action?.onPress()
+  await settle()
+  expect(mockInserts).toHaveLength(1)
+
+  // And an answer that comes after the sign-out says nothing.
+  mockSignedIn = 'cook'
+  mockShow.mockClear()
+  const { result, unmount } = await renderHook(() => useLogMeal(), { wrapper })
+  await act(async () => {
+    result.current(meal)
+    mockSignedIn = null
+  })
+  await unmount()
+  await settle()
+  expect(mockShow).not.toHaveBeenCalled()
+})
+
+describe('the photo of a refused meal', () => {
+  const withPhoto = { ...meal, photoPath: 'meals/cook/laksa.jpg' }
+  const refused = { data: null, error: { code: '42501' } }
+  let timers: (() => void)[] = []
+  let real: jest.SpyInstance
+  beforeEach(() => {
+    timers = []
+    const setTimer = global.setTimeout
+    real = jest.spyOn(global, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => {
+      if (ms !== 11_000) return setTimer(run, ms)
+      timers.push(run)
+      return timers.length as never
+    }) as typeof setTimeout)
+  })
+  afterEach(() => real.mockRestore())
+
+  it('goes once the offer to try again has', async () => {
+    mockAnswers.push(refused)
+    await logAndLeave(undefined, withPhoto)
+    expect(mockRemovePhoto).not.toHaveBeenCalled()
+    timers[0]()
+    await settle()
+    expect(mockRemovePhoto).toHaveBeenCalledWith('meals/cook/laksa.jpg')
+  })
+
+  it('stays when the meal was saved after all', async () => {
+    mockAnswers.push(refused)
+    mockRowThere = true
+    await logAndLeave(undefined, withPhoto)
+    timers[0]()
+    await settle()
+    expect(mockRemovePhoto).not.toHaveBeenCalled()
+  })
 })

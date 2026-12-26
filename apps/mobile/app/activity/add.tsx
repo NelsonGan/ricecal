@@ -27,7 +27,7 @@ import { UnitWheel } from '@/features/workouts/RestSheet'
 import { WhenSheet } from '@/features/workouts/WhenSheet'
 import { unavailableState, WorkoutUnavailable } from '@/features/workouts/WorkoutForm'
 import { datePattern } from '@/lib/dates'
-import { energyText, fromEnergy, toEnergy } from '@/lib/energy'
+import { energyText, fromEnergy, toEnergy, useEnergyDraft } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { useOnline } from '@/lib/online'
 import {
@@ -120,6 +120,7 @@ function ActivityForm({
   )
   const [durationS, setDurationS] = useState(session?.durationS ?? DEFAULT_DURATION_S)
   const [kcal, setKcal] = useState(session ? String(toEnergy(session.activeKcal)) : '')
+  useEnergyDraft((inNewUnit) => setKcal(inNewUnit))
   const [picking, setPicking] = useState<'kind' | 'start' | 'duration' | null>(null)
   // Minted once for the page, not per tap: a save that landed but whose reply
   // was lost, tapped again, must land on the same row rather than add a second

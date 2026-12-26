@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Text } from 'react-native'
 
 import { budgetFields, isRecommended, readBudget } from '@/features/shared/BudgetEditor'
 import i18n, { SUPPORTED_LANGUAGES, setEnergyUnit, setLanguage } from '@/i18n'
 import { act, render, screen } from '@/test-utils'
-import { energyText, fromEnergy, toEnergy } from '../energy'
+import { Text as AppText } from '@/ui/Text'
+import { energyText, fromEnergy, toEnergy, useEnergyDraft } from '../energy'
 
 afterEach(() => {
   setEnergyUnit('kcal')
@@ -81,4 +83,30 @@ it('keeps the daily goal in kilocalories whatever it is typed in', () => {
   // The floor is 800 kcal, not 800 kJ, and an empty box keeps the goal.
   expect(readBudget({ ...fields, kcal: '800' }, goal).kcal).toBe(800)
   expect(readBudget({ ...fields, kcal: '' }, goal).kcal).toBe(2000)
+})
+
+it('converts what is typed in an open form when the unit changes under it', async () => {
+  function Form() {
+    useTranslation()
+    const [kcal, setKcal] = useState('500')
+    useEnergyDraft((inNewUnit) => setKcal(inNewUnit))
+    return <Text>{`box ${kcal}`}</Text>
+  }
+  await render(<Form />)
+  await act(async () => setEnergyUnit('kj'))
+  expect(screen.getByText('box 2092')).toBeOnTheScreen()
+  // The server refused the setting, so it is put back.
+  await act(async () => setEnergyUnit('kcal'))
+  expect(screen.getByText('box 500')).toBeOnTheScreen()
+})
+
+it('writes kJ as its symbol in a capitals heading', async () => {
+  await render(
+    <>
+      <AppText variant="overline">kJ left</AppText>
+      <AppText variant="overline">Burned</AppText>
+    </>,
+  )
+  expect(screen.getByText('kJ LEFT')).toHaveStyle({ textTransform: 'none' })
+  expect(screen.getByText('Burned')).not.toHaveStyle({ textTransform: 'none' })
 })

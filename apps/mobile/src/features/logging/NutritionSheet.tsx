@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import type { Macros } from '@/data'
-import { energyUnit, fromEnergy, toEnergy } from '@/lib/energy'
+import { energyUnit, fromEnergy, toEnergy, useEnergyDraft } from '@/lib/energy'
 import { Button, Sheet, Tappable, Text, TextField } from '@/ui'
 
 /** Every figure, in the order the card reads them. */
@@ -123,6 +123,9 @@ function FiguresForm({
     protein: filled(value.protein, computed.protein),
     fat: filled(value.fat, computed.fat),
   })
+  useEnergyDraft((inNewUnit) =>
+    setDraft((current) => ({ ...current, kcal: inNewUnit(current.kcal) })),
+  )
   const [saving, setSaving] = useState(false)
 
   const set = (field: keyof TypedFigures) => (next: string) =>

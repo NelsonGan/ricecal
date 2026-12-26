@@ -136,6 +136,16 @@ export function useLogFood() {
 }
 
 /**
+ * Deletes the photo of a meal that was refused and not sent again: nothing else
+ * points at it. Only once the row is known not to be there, since a save whose
+ * reply was lost needs its photo.
+ */
+export async function forgetRefusedPhoto(id: string, photoPath: string): Promise<void> {
+  const { data, error } = await supabase.from('food_logs').select('id').eq('id', id).maybeSingle()
+  if (!error && !data) await removeMealPhoto(photoPath)
+}
+
+/**
  * The automatic tag, onto a meal that has just been saved: where the phone is,
  * named by its own geocoder (README: Meal locations). The fix is usually
  * cached from a moment ago and lands at once; a slow one lands seconds later

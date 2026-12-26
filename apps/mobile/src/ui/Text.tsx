@@ -146,15 +146,25 @@ export type TextProps = RNTextProps & {
  */
 const androidTightening = Platform.OS === 'android' ? { includeFontPadding: false } : null
 
+const AS_WRITTEN = { textTransform: 'none' } as const
+
 export function Text({
   variant = 'body',
   className,
   style,
   adjustsFontSizeToFit,
+  children,
   ...rest
 }: TextProps) {
   const script = useTextScript()
   const resolvedClassName = cn(variants[variant].className, className)
+
+  // A capitals marker naming kilojoules: "KJ" is not the symbol, so its
+  // capitals are written here instead of by the style.
+  const namesKj =
+    typeof children === 'string' &&
+    children.includes('kJ') &&
+    resolvedClassName.includes('uppercase')
 
   /**
    * NOTHING for a shrinking label, and that is load-bearing.
@@ -171,11 +181,18 @@ export function Text({
       className={resolvedClassName}
       // Leading comes after `style` so an inline size participates in the same
       // floor and an inline line height cannot silently bypass it.
-      style={[androidTightening, style, leading]}
+      style={[androidTightening, style, leading, namesKj ? AS_WRITTEN : null]}
       adjustsFontSizeToFit={adjustsFontSizeToFit}
       {...rest}
       // After the spread, so no caller can opt back in. See `textScale.ts`.
       allowFontScaling={TEXT_SCALES}
-    />
+    >
+      {namesKj
+        ? children
+            .split('kJ')
+            .map((part) => part.toUpperCase())
+            .join('kJ')
+        : children}
+    </RNText>
   )
 }

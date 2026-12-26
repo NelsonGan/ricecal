@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
-import { type LogInput, useLogFood } from '@/data'
+import { forgetRefusedPhoto, type LogInput, useLogFood, useUserId } from '@/data'
 import { uuid } from '@/features/workouts/model'
+import { storedSession } from '@/lib/supabase'
 import { useToast } from '@/ui'
 
 /** Long enough to read, reach for the phone's other edge and tap Try again. */
@@ -19,21 +20,40 @@ const FAILED_MS = 10_000
 export function useLogMeal() {
   const { t } = useTranslation(['logging', 'common'])
   const toast = useToast()
+  const userId = useUserId()
   const { mutateAsync } = useLogFood()
 
   /** `onSaved` only once the meal is in the diary, whichever try got it there. */
   return (input: Omit<LogInput, 'id'>, onSaved?: () => void): void => {
-    const meal = { ...input, id: uuid() }
+    const id = uuid()
+    let { photoPath } = input
+    let abandoned: ReturnType<typeof setTimeout> | undefined
+    // An answer can outlast the account that asked. Its meal is nobody else's
+    // business, and sent again it would be refused.
+    const signedIn = () => storedSession()?.user.id === userId
+
     const send = () => {
-      mutateAsync(meal).then(
+      clearTimeout(abandoned)
+      if (!signedIn()) return
+      mutateAsync({ ...input, id, photoPath }).then(
         () => onSaved?.(),
-        () =>
+        () => {
+          if (!signedIn()) return
           toast.show({
             title: t('logging:added.failed', { food: input.snapshot.name }),
             tone: 'error',
             duration: FAILED_MS,
             action: { label: t('common:action.retry'), onPress: send },
-          }),
+          })
+          const photo = photoPath
+          if (!photo) return
+          // A moment after the offer has gone, the photo goes too.
+          abandoned = setTimeout(() => {
+            if (!signedIn()) return
+            photoPath = undefined
+            void forgetRefusedPhoto(id, photo).catch(() => {})
+          }, FAILED_MS + 1_000)
+        },
       )
     }
     send()

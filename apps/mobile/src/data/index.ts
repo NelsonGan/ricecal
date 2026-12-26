@@ -43,6 +43,7 @@ export {
 } from './day'
 export {
   type EntryPatch,
+  forgetRefusedPhoto,
   type LogInput,
   useLogFood,
   useRemoveEntry,

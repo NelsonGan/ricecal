@@ -18,7 +18,7 @@ import {
   UnitPill,
 } from '@/features/shared/MeasurePicker'
 import { useMeasureText } from '@/features/shared/useMeasureText'
-import { energyText, fromEnergy, toEnergy } from '@/lib/energy'
+import { energyText, fromEnergy, toEnergy, useEnergyDraft } from '@/lib/energy'
 import { amountText, unitsFor } from '@/lib/measures'
 import { useDebouncedValue } from '@/lib/use-debounce'
 import { useThemeColors } from '@/theme/useTheme'
@@ -453,6 +453,7 @@ function CustomPanel({
   const [choosing, setChoosing] = useState(false)
   const unitName = useUnitName()
   const [kcal, setKcal] = useState('')
+  useEnergyDraft((inNewUnit) => setKcal(inNewUnit))
   const [carbs, setCarbs] = useState('')
   const [protein, setProtein] = useState('')
   const [fat, setFat] = useState('')

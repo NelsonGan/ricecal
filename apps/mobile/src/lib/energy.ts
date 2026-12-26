@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react'
+
 /**
  * Kilocalories are what the database stores and every sum is done in.
  * Kilojoules are only a way to show and type them, for `user_settings.energy`.
@@ -33,3 +35,25 @@ export const energyText = (kcal: number): string => toEnergy(kcal).toLocaleStrin
  * a form opened and saved unchanged moves nothing.
  */
 export const fromEnergy = (shown: number): number => (unit === 'kj' ? shown / KJ_PER_KCAL : shown)
+
+/**
+ * Hands `rewrite` a converter when the unit changes under an open form, so what
+ * is in its energy box still means the same. The setting is applied before the
+ * server has it and put back when the server refuses, and 2,092 kJ left in the
+ * box would then be saved as 2,092 kcal.
+ */
+export function useEnergyDraft(rewrite: (inNewUnit: (text: string) => string) => void): void {
+  const written = useRef(unit)
+  const now = unit
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of unit rewrites
+  useLayoutEffect(() => {
+    const before = written.current
+    if (before === now) return
+    written.current = now
+    rewrite((text) => {
+      const typed = Number(text)
+      if (!text.trim() || !Number.isFinite(typed)) return text
+      return String(Math.round(before === 'kj' ? typed / KJ_PER_KCAL : typed * KJ_PER_KCAL))
+    })
+  }, [now])
+}
