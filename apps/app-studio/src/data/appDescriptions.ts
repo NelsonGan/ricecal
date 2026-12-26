@@ -53,6 +53,7 @@ Contact: https://ricecal.app/contact`,
 - Fixed recipes losing their ingredients
 - Fixed older weigh-ins opening with the wrong weight
 - Fixed foods missing from typed meals
+- Fixed calories from watch workouts showing up late
 
 Every day has room for a good meal.`,
   },
@@ -87,6 +88,7 @@ Hubungi kami: https://ricecal.app/contact`,
 - Membaiki resipi yang kehilangan bahan
 - Membaiki rekod berat lama yang dibuka dengan berat yang salah
 - Membaiki makanan yang tertinggal daripada hidangan yang ditaip
+- Membaiki kalori senaman daripada jam tangan yang lambat dipaparkan
 
 Setiap hari ada ruang untuk hidangan yang sedap.`,
   },
@@ -121,6 +123,7 @@ Setiap hari ada ruang untuk hidangan yang sedap.`,
 - 修复了食谱丢失食材的问题
 - 修复了打开较早的体重记录时显示错误体重的问题
 - 修复了输入文字记录餐食时遗漏食物的问题
+- 修复了手表训练的热量延迟显示的问题
 
 每一天都值得好好吃一顿。`,
   },
@@ -155,6 +158,7 @@ Kontak: https://ricecal.app/contact`,
 - Memperbaiki resep yang kehilangan bahan
 - Memperbaiki catatan berat lama yang terbuka dengan berat yang salah
 - Memperbaiki isi yang hilang dari makanan yang diketik
+- Memperbaiki kalori latihan dari jam tangan yang terlambat muncul
 
 Setiap hari ada tempat untuk makanan enak.`,
   },
@@ -189,6 +193,7 @@ Setiap hari ada tempat untuk makanan enak.`,
 - แก้ปัญหาส่วนประกอบหายไปจากสูตรอาหาร
 - แก้ปัญหาบันทึกน้ำหนักเก่าเปิดมาเป็นน้ำหนักที่ผิด
 - แก้ปัญหาอาหารหายไปจากมื้อที่พิมพ์
+- แก้ปัญหาแคลอรีจากการออกกำลังกายบนนาฬิกาแสดงช้า
 
 ทุกวันมีที่ว่างให้มื้ออร่อยเสมอ`,
   },
@@ -223,6 +228,7 @@ Liên hệ: https://ricecal.app/contact`,
 - Sửa lỗi công thức bị mất nguyên liệu
 - Sửa lỗi lần cân cũ mở ra với cân nặng sai
 - Sửa lỗi thiếu món trong bữa ăn được nhập bằng chữ
+- Sửa lỗi calo của buổi tập trên đồng hồ hiện chậm
 
 Ngày nào cũng có chỗ cho một bữa ngon.`,
   },
@@ -257,6 +263,7 @@ Apple Health または Health Connect をつなぐと、消費した分が食べ
 - レシピの材料が消える問題を修正しました
 - 以前の体重記録が違う体重で開く問題を修正しました
 - 文字で入力した食事から食べ物が抜ける問題を修正しました
+- ウォッチで記録したワークアウトのカロリーが遅れて表示される問題を修正しました
 
 どんな日にもおいしい食事を。`,
   },
@@ -291,6 +298,7 @@ Apple Health나 Health Connect를 연결하면 소모한 칼로리가 먹을 수
 - 레시피의 재료가 사라지던 문제를 수정했습니다
 - 이전 몸무게 기록이 잘못된 몸무게로 열리던 문제를 수정했습니다
 - 글로 입력한 식사에서 음식이 빠지던 문제를 수정했습니다
+- 워치로 기록한 운동의 칼로리가 늦게 표시되던 문제를 수정했습니다
 
 어떤 날에도 맛있는 한 끼의 자리는 있습니다.`,
   },
@@ -325,6 +333,7 @@ Apple Health या Health Connect जोड़िए और जो कैलो
 - रेसिपी से सामग्री गायब होने की समस्या ठीक की
 - पुराने वज़न रिकॉर्ड के गलत वज़न के साथ खुलने की समस्या ठीक की
 - लिखकर दर्ज किए भोजन से खाने की चीज़ें छूटने की समस्या ठीक की
+- घड़ी पर किए वर्कआउट की कैलोरी देर से दिखने की समस्या ठीक की
 
 हर दिन में अच्छे भोजन की जगह होती है।`,
   },
@@ -359,6 +368,7 @@ Apple Health அல்லது Health Connect உடன் இணைத்த�
 - செய்முறைகளில் பொருட்கள் காணாமல் போனது சரிசெய்யப்பட்டது
 - பழைய எடைப் பதிவுகள் தவறான எடையுடன் திறந்தது சரிசெய்யப்பட்டது
 - தட்டச்சு செய்த உணவுகளில் சில விடுபட்டது சரிசெய்யப்பட்டது
+- கடிகாரத்தில் பதிவான உடற்பயிற்சியின் கலோரிகள் தாமதமாகத் தோன்றியது சரிசெய்யப்பட்டது
 
 ஒவ்வொரு நாளிலும் நல்ல உணவுக்கு இடமுண்டு.`,
   },
@@ -393,6 +403,7 @@ Apple Health বা Health Connect যুক্ত করলে শরীরচ�
 - রেসিপি থেকে উপকরণ হারিয়ে যাওয়া ঠিক করা হয়েছে
 - পুরোনো ওজনের রেকর্ড ভুল ওজন নিয়ে খোলা ঠিক করা হয়েছে
 - লিখে যোগ করা খাবার থেকে কিছু বাদ পড়া ঠিক করা হয়েছে
+- ঘড়িতে করা ওয়ার্কআউটের ক্যালরি দেরিতে দেখানো ঠিক করা হয়েছে
 
 প্রতিটি দিনেই ভালো খাবারের জায়গা আছে।`,
   },
@@ -427,6 +438,7 @@ Kontak: https://ricecal.app/contact`,
 - Inayos ang mga recipe na nawawalan ng sangkap
 - Inayos ang mga lumang tala ng timbang na mali ang ipinapakitang timbang
 - Inayos ang mga pagkaing nakakaligtaan kapag tina-type ang kinain
+- Inayos ang calories ng workout sa relo na huli nang lumalabas
 
 May lugar ang masarap na kain sa bawat araw.`,
   },
@@ -461,6 +473,7 @@ Contacto: https://ricecal.app/contact`,
 - Se corrigieron las recetas que perdían sus ingredientes
 - Se corrigieron los pesos antiguos que se abrían con un valor incorrecto
 - Se corrigieron los alimentos que faltaban en las comidas escritas
+- Se corrigieron las calorías de los entrenamientos del reloj que aparecían tarde
 
 Cada día tiene sitio para una buena comida.`,
   },
@@ -495,6 +508,7 @@ Contact: https://ricecal.app/contact`,
 - Correction des recettes qui perdaient leurs ingrédients
 - Correction des anciennes pesées qui s'ouvraient avec un mauvais poids
 - Correction des aliments manquants dans les repas saisis au clavier
+- Correction des calories des entraînements sur montre qui s'affichaient en retard
 
 Chaque jour a de la place pour un bon repas.`,
   },
@@ -529,6 +543,7 @@ Kontakt: https://ricecal.app/contact`,
 - Verlorene Zutaten in Rezepten behoben
 - Falsches Gewicht beim Öffnen älterer Wiegungen behoben
 - Fehlende Lebensmittel in eingetippten Mahlzeiten behoben
+- Verspätet angezeigte Kalorien von Workouts auf der Uhr behoben
 
 Jeder Tag hat Platz für eine gute Mahlzeit.`,
   },
@@ -563,6 +578,7 @@ Contato: https://ricecal.app/contact`,
 - Corrigidas as receitas que perdiam os ingredientes
 - Corrigidas as pesagens antigas que abriam com o peso errado
 - Corrigidos os alimentos que faltavam nas refeições digitadas
+- Corrigidas as calorias dos treinos do relógio que apareciam com atraso
 
 Todo dia tem lugar para uma boa refeição.`,
   },
@@ -597,6 +613,7 @@ Contatti: https://ricecal.app/contact`,
 - Risolte le ricette che perdevano gli ingredienti
 - Risolte le vecchie pesate che si aprivano con il peso sbagliato
 - Risolti gli alimenti mancanti nei pasti scritti
+- Risolte le calorie degli allenamenti sull'orologio che apparivano in ritardo
 
 In ogni giorno c'è posto per un buon pasto.`,
   },
@@ -631,6 +648,7 @@ Contact: https://ricecal.app/contact`,
 - Recepten die hun ingrediënten verloren verholpen
 - Oudere wegingen die met het verkeerde gewicht openden verholpen
 - Ontbrekend eten in getypte maaltijden verholpen
+- Calorieën van workouts op je horloge die te laat verschenen verholpen
 
 Elke dag is er plek voor een goede maaltijd.`,
   },
@@ -665,6 +683,7 @@ Elke dag is er plek voor een goede maaltijd.`,
 - Исправлена пропажа ингредиентов в рецептах
 - Исправлено открытие старых взвешиваний с неверным весом
 - Исправлен пропуск продуктов при вводе еды текстом
+- Исправлено запоздалое отображение калорий за тренировки с часов
 
 В каждом дне есть место хорошей еде.`,
   },
@@ -699,6 +718,7 @@ Gizlilik Politikası: https://ricecal.app/privacy
 - Tariflerin malzemelerini kaybetmesi giderildi
 - Eski tartım kayıtlarının yanlış kiloyla açılması giderildi
 - Yazılan öğünlerde yiyeceklerin eksik kalması giderildi
+- Saatle yapılan antrenmanların kalorilerinin geç görünmesi giderildi
 
 Her gün güzel bir öğüne yer var.`,
   },
@@ -733,6 +753,7 @@ Kontakt: https://ricecal.app/contact`,
 - Naprawiono znikanie składników z przepisów
 - Naprawiono otwieranie starszych ważeń z błędną wagą
 - Naprawiono brakujące produkty we wpisywanych posiłkach
+- Naprawiono opóźnione wyświetlanie kalorii z treningów na zegarku
 
 Każdego dnia jest miejsce na dobry posiłek.`,
   },
@@ -767,6 +788,7 @@ Każdego dnia jest miejsce na dobry posiłek.`,
 - Виправлено зникнення інгредієнтів у рецептах
 - Виправлено відкриття старих зважувань із хибною вагою
 - Виправлено пропуск продуктів під час введення їжі текстом
+- Виправлено запізніле відображення калорій за тренування з годинника
 
 У кожному дні є місце для смачної їжі.`,
   },
@@ -801,6 +823,7 @@ Kontakt: https://ricecal.app/contact`,
 - Åtgärdade recept som tappade sina ingredienser
 - Åtgärdade äldre vägningar som öppnades med fel vikt
 - Åtgärdade mat som saknades i inskrivna måltider
+- Åtgärdade kalorier från träningspass på klockan som visades för sent
 
 Varje dag har plats för en god måltid.`,
   },
@@ -835,6 +858,7 @@ Kontakt: https://ricecal.app/contact`,
 - Fikset oppskrifter som mistet ingrediensene
 - Fikset eldre veiinger som åpnet med feil vekt
 - Fikset mat som manglet i innskrevne måltider
+- Fikset kalorier fra treningsøkter på klokken som ble vist for sent
 
 Hver dag har plass til et godt måltid.`,
   },
@@ -869,6 +893,7 @@ Kontakt: https://ricecal.app/contact`,
 - Rettede opskrifter der mistede deres ingredienser
 - Rettede ældre vejninger der åbnede med forkert vægt
 - Rettede mad der manglede i indtastede måltider
+- Rettede kalorier fra træning på uret der blev vist for sent
 
 Hver dag har plads til et godt måltid.`,
   },
