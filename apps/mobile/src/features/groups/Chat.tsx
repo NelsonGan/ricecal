@@ -131,6 +131,7 @@ import {
   useOpenGroupWorkout,
   useOpenProfile,
 } from './parts'
+import { quoteText, shareText } from './shareText'
 
 const ONLINE_PULSE = { from: { opacity: 1 }, to: { opacity: 0.45 } }
 
@@ -180,12 +181,17 @@ const REUSE_UPLOAD_MS = 20 * 60 * 60 * 1000
 const quotedBody = (message: GroupMessage): string =>
   message.photo ? ['📷', photoCaption(message.body)].filter(Boolean).join(' ') : message.body
 
+/** A message's own words. Only a shared thing's are ours to put in another unit. */
+const bodyText = (message: GroupMessage): string =>
+  shareText(message.body, Boolean(message.food || message.recipe))
+
 /** The quote a reply draws of the message it answers. */
 const quoteOf = (message: GroupMessage): ChatQuote => ({
   id: message.id,
   author: message.author,
   body: quotedBody(message),
   is_food: Boolean(message.food),
+  is_recipe: Boolean(message.recipe),
   is_photo: Boolean(message.photo),
   is_avatar: Boolean(message.avatar),
 })
@@ -1273,7 +1279,7 @@ const Composer = memo(function Composer({
                 : t('replyingTo', { name: replying.author.name })}
             </Text>
             <Text variant="caption" numberOfLines={1}>
-              {quotedBody(replying)}
+              {quoteText(quoteOf(replying))}
             </Text>
           </View>
           <IconButton
@@ -1611,7 +1617,7 @@ const MessageRow = memo(function MessageRow({
           ? t('tabAvatar')
           : photo
             ? [t('photo'), photoCaption(message.body)].filter(Boolean).join(', ')
-            : message.body,
+            : bodyText(message),
         time,
       ].join(', ')}
       onJump={message.reply_to ? () => onJump(message.reply_to?.id as string) : undefined}
@@ -2164,7 +2170,7 @@ function Quote({
         accessibilityHint={t('jumpToOriginal')}
         accessibilityActions={[{ name: 'activate' }]}
         onAccessibilityAction={() => onJump?.(quote.id)}
-        accessibilityLabel={t('quoting', { name: quote.author.name, body: quote.body })}
+        accessibilityLabel={t('quoting', { name: quote.author.name, body: quoteText(quote) })}
       >
         <View className={cn('w-[3px] rounded-full', mine ? 'bg-on-pandan' : 'bg-pandan')} />
         <View className="min-w-0 shrink">
@@ -2180,7 +2186,7 @@ function Quote({
             numberOfLines={2}
             className={mine ? 'text-on-pandan opacity-80' : undefined}
           >
-            {quote.body}
+            {quoteText(quote)}
           </Text>
         </View>
       </View>
@@ -3044,7 +3050,7 @@ function MessageMenu({
       onClose={onClose}
       closeLabel={t('common:action.close')}
       title={reporting ? t('social:reportTitle') : undefined}
-      description={reporting ? undefined : current?.body}
+      description={reporting || !current ? undefined : bodyText(current)}
       scrollResetKey={reporting ? 'report' : 'menu'}
     >
       {reporting ? (
