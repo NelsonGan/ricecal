@@ -1441,7 +1441,9 @@ The home screen widgets and the watch app have "kcal" in their native code, so
 their figures stay in kilocalories. Converting only the numbers would label
 kilojoules as kcal on every installed build. A shared meal's words in a group
 ("Laksa (432 kcal)") are written by the server, once for every member: the app
-puts them in kilojoules as it draws them (`shareText`), and a push keeps kcal.
+puts them in kilojoules in a quote (`shareText`), only when the server says the
+message was a share, never in words a member typed. The chat bar is not told
+which it has, so it keeps kcal, as a push does.
 
 ### What the language does NOT change, said where it is chosen
 

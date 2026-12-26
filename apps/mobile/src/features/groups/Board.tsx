@@ -64,7 +64,6 @@ import {
   useGroupTask,
   useOpenGroupWorkout,
 } from './parts'
-import { shareText } from './shareText'
 import { takeOpenDay, useOpenDay } from './store'
 import { GroupWeekStrip } from './WeekStrip'
 
@@ -1060,9 +1059,7 @@ export function ChatRow({
   const colors = useThemeColors()
   const last = summary?.last
   const unread = summary?.unread ?? 0
-  const preview = last
-    ? `${last.author.name.split(' ')[0]}: ${shareText(last.body)}`
-    : t('chatEmpty')
+  const preview = last ? `${last.author.name.split(' ')[0]}: ${last.body}` : t('chatEmpty')
   return (
     <Tappable
       className={cn(

@@ -1,7 +1,7 @@
 import { PHOTO_CAPTION_MAX, photoCaption } from '@/data/groups'
 import { setEnergyUnit } from '@/i18n'
 import { MENTION, MENTION_ALL, mentionChoices, mentionedHandle, mentionQuery } from '../mentions'
-import { shareText } from '../shareText'
+import { quoteText, shareText } from '../shareText'
 
 const person = (id: string, name: string, handle: string) => ({
   id,
@@ -31,14 +31,29 @@ describe('shareText', () => {
 
   it('says a shared meal in kilojoules when the app does', () => {
     setEnergyUnit('kj')
-    expect(shareText('Ayam masak merah (299 kcal)')).toBe('Ayam masak merah (1,251 kJ)')
+    expect(shareText('Ayam masak merah (299 kcal)', true)).toBe('Ayam masak merah (1,251 kJ)')
   })
 
-  it('leaves everything else as the server wrote it', () => {
-    expect(shareText('Ayam masak merah (299 kcal)')).toBe('Ayam masak merah (299 kcal)')
+  it('leaves a workout, and everything in kilocalories, as the server wrote it', () => {
+    expect(shareText('Ayam masak merah (299 kcal)', true)).toBe('Ayam masak merah (299 kcal)')
     setEnergyUnit('kj')
-    expect(shareText('Push day (45 min)')).toBe('Push day (45 min)')
-    expect(shareText('Only 299 kcal, wow')).toBe('Only 299 kcal, wow')
+    expect(shareText('Push day (45 min)', true)).toBe('Push day (45 min)')
+  })
+
+  it('quotes a shared meal or recipe as its card says it', () => {
+    setEnergyUnit('kj')
+    expect(quoteText({ body: 'Laksa (432 kcal)', is_food: true })).toBe('Laksa (1,807 kJ)')
+    expect(quoteText({ body: 'Rendang (299 kcal)', is_food: false, is_recipe: true })).toBe(
+      'Rendang (1,251 kJ)',
+    )
+  })
+
+  it('never rewrites what a member typed', () => {
+    setEnergyUnit('kj')
+    const typed = 'Had roti canai (300 kcal)'
+    expect(quoteText({ body: typed, is_food: false, is_recipe: false })).toBe(typed)
+    // From a server that does not say whether it was a recipe.
+    expect(quoteText({ body: typed, is_food: false })).toBe(typed)
   })
 })
 

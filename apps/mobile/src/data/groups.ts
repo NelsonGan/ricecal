@@ -248,6 +248,8 @@ export type ChatQuote = {
   author: GroupPerson
   body: string
   is_food: boolean
+  /** Missing from a server older than shared recipes. */
+  is_recipe?: boolean
   /** Missing from a server older than chat photos. */
   is_photo?: boolean
   /** Missing from a server older than chat avatars. */

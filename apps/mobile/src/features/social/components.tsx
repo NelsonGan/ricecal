@@ -40,7 +40,7 @@ import { type IconRef, REPORT_REASONS } from '@/data/types'
 import { WorkoutPreview } from '@/features/workouts/cards'
 import { ExerciseArt } from '@/features/workouts/ExerciseArt'
 import { durationText, volumeText } from '@/features/workouts/format'
-import { energyText, toEnergy } from '@/lib/energy'
+import { energyText } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { energyShare } from '@/lib/nutrition'
 import { unitFor } from '@/lib/units'
@@ -387,7 +387,7 @@ function usePostLabel() {
     if (!totals) return name
     return [
       name,
-      `${toEnergy(Math.round(totals.kcal))} ${t('common:unit.kcal')}`,
+      `${energyText(Math.round(totals.kcal))} ${t('common:unit.kcal')}`,
       ...MACROS.map(
         (macro) =>
           `${t(`common:${macro.label}`)} ${t('common:unit.gramsLong', { count: Math.round(totals[macro.key]) })}`,
