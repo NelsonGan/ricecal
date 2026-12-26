@@ -2436,10 +2436,14 @@ the one path where the app knows exactly what the person wrote.
 knew only English and Malay once, so "馒头和豆浆" and "白粥，咸蛋" counted as one
 food and the meal was priced without the parts the person typed. When in doubt a
 word counts as a join: that only leaves the model's breakdown in place, where a
-missed one throws food away. A new language needs its words there and in
-`describe-joins.test.ts`. A part whose name has no Latin letters cannot be
-searched in the catalogue, so the model's own figures price it; it is never
-skipped.
+missed one throws food away. Dish names that hold a joining word are listed in
+`NAMES_WITH_A_JOIN`. "和牛" is there only where a dish begins: it is wagyu in
+"一份和牛盖饭", but "and" plus a food in "咖啡和牛角包" (coffee and a croissant).
+With kana in the sentence, Japanese words that open with 和 ("和風", "和え") are
+names too, but any other 和 still joins: "おにぎり和牛奶" is a rice ball and milk. A
+new language needs its words there and in `describe-joins.test.ts`. A part whose
+name has no Latin letters cannot be searched in the catalogue, so the model's own
+figures price it; it is never skipped.
 
 The client mirrors that difference only where it has to: a typed row wears the
 sentence until the dish lands, because a snapped row has its photograph and a
@@ -12335,7 +12339,7 @@ update changes ([HotUpdater's notes](https://hot-updater.dev/docs/policy/app-rev
   checking, up to date, downloading with a percentage, ready, failed, or off in
   a development build. Two things on it are the person's own doing, outside
   the timing above: **Check now** (and **Try again**) checks at once, without
-  waiting for the interval, and **Restart now**, shown only once a newer bundle
+  waiting for the interval, and **Restart**, shown only once a newer bundle
   has been downloaded this session, runs it at once instead of at the next cold
   start. A step back and a newer Release of the bundle already running download
   nothing and stay off the page. A dot on the version line says an update is

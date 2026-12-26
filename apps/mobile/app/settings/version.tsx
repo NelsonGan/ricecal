@@ -129,9 +129,10 @@ function UpdateStatus({ status }: { status: OtaStatus }) {
           <Icon set="ui" name={STATUS_ICON[phase]} size={20} tintColor={tone.ink} />
         </View>
       )}
+      {/* Two lines: beside the button, one cuts Tamil, Japanese and Vietnamese. */}
       <Text
         variant={phase === 'unavailable' ? 'meta' : 'label'}
-        numberOfLines={1}
+        numberOfLines={2}
         className="min-w-0 flex-1 text-[17px]"
       >
         {title}
