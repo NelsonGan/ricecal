@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { setPersonProps, track } from '@/lib/analytics'
 import type { TablesUpdate } from '@/lib/database.types'
 import { supabase } from '@/lib/supabase'
-import { OWN_WRITES_STALE_MS, unwrap, unwrapMaybe, unwrapOne } from './client'
+import { OWN_WRITES_STALE_MS, replaceCached, unwrap, unwrapMaybe, unwrapOne } from './client'
 import { keys } from './keys'
 import { useUserId } from './session'
 import type { Meal, MealTime, Settings } from './types'
@@ -57,12 +57,12 @@ export function useUpdateSettings() {
       if (previous) {
         queryClient.setQueryData(keys.settings(userId), { ...previous, ...patch })
       }
-      return { previous }
+      return { previous, queryKey: keys.settings(userId) }
     },
     onError: (_error, _patch, context) => {
-      if (context?.previous) queryClient.setQueryData(keys.settings(userId), context.previous)
+      if (context?.previous) replaceCached(queryClient, keys.settings(userId), context.previous)
     },
-    onSuccess: (settings: Settings) => queryClient.setQueryData(keys.settings(userId), settings),
+    onSuccess: (settings: Settings) => replaceCached(queryClient, keys.settings(userId), settings),
   })
 }
 
@@ -111,10 +111,10 @@ export function useUpdateMealTime() {
           previous.map((row) => (row.meal === meal ? { ...row, ...patch } : row)),
         )
       }
-      return { previous }
+      return { previous, queryKey: keys.mealTimes(userId) }
     },
     onError: (_error, _patch, context) => {
-      if (context?.previous) queryClient.setQueryData(keys.mealTimes(userId), context.previous)
+      if (context?.previous) replaceCached(queryClient, keys.mealTimes(userId), context.previous)
     },
     onSuccess: (_row, { meal, reminder_enabled }) => {
       // Only the switch. Moving a reminder from 08:00 to 08:30 is somebody

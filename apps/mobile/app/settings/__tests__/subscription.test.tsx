@@ -30,7 +30,7 @@ const PAID_YEARLY: Summary = {
   plan: 'yearly',
   trialEndsAt: null,
   trialStartedAt: null,
-  renews: true,
+  mayCharge: true,
 }
 let mockSummary: Summary = PAID_YEARLY
 let mockEntitled = true
@@ -86,7 +86,7 @@ it('offers no plan switch during a trial, and cancelling instead', async () => {
     plan: 'yearly',
     trialEndsAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
     trialStartedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
-    renews: true,
+    mayCharge: true,
   }
   await mount()
 
@@ -117,7 +117,7 @@ it('has nothing to cancel or switch on a promotional grant', async () => {
     plan: null,
     trialEndsAt: null,
     trialStartedAt: null,
-    renews: false,
+    mayCharge: false,
   }
   await mount()
 
@@ -133,7 +133,7 @@ it('sells Pro rather than managing it when nothing is entitled', async () => {
     plan: null,
     trialEndsAt: null,
     trialStartedAt: null,
-    renews: false,
+    mayCharge: false,
   }
   await mount()
 

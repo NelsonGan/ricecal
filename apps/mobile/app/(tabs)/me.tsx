@@ -20,6 +20,7 @@ import {
   useUserId,
 } from '@/data'
 import { signOut } from '@/data/auth'
+import { useAuthMessage } from '@/features/auth'
 import { usePlanSummary } from '@/features/paywall'
 import { HelpSheet, MONEY2TIME_LOGO, Money2TimeSheet } from '@/features/settings'
 import { ScreenTitle, SettingRow } from '@/features/shared'
@@ -43,6 +44,7 @@ import {
   StatTile,
   Tappable,
   Text,
+  useToast,
 } from '@/ui'
 
 /** U1 PROFILE */
@@ -77,6 +79,8 @@ export default function MeScreen() {
   const userId = useUserId()
   const weightUnit = unitFor(settings?.units)
   const health = useHealthConnection()
+  const toast = useToast()
+  const authMessage = useAuthMessage()
   const [confirmSignOut, setConfirmSignOut] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [money2TimeOpen, setMoney2TimeOpen] = useState(false)
@@ -476,7 +480,7 @@ export default function MeScreen() {
         onClose={() => setConfirmSignOut(false)}
         onConfirm={() => {
           setConfirmSignOut(false)
-          signOut()
+          signOut().catch((error) => toast.show({ title: authMessage(error), tone: 'error' }))
         }}
         title={t('profile:home.signOutTitle')}
         description={t('profile:home.signOutBody')}

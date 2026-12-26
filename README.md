@@ -471,6 +471,11 @@ both ends. Left out:
   newest: the store's entitlement and the photos are answered with no
   connection, and a tap patches its query while the write waits for one, so
   counting those dropped the diary after a week offline.
+- A write waiting for a connection. It lives for this run only: saved, it came
+  back without the function that sends it and failed unseen. What the profile, a
+  setting, a meal time, a day, a meal's parts, the routines or a recipe's star
+  held before such a write is what goes to disk, so a restart shows the last
+  saved value and not one the server never got (`beforeWaitingWrites`).
 
 ---
 
@@ -1792,10 +1797,12 @@ asking somebody. This app was rejected for offering only the email route that
 
 The delete action opens a sheet that says it cannot be undone. The user types
 `delete` before the final button enables. Closing the sheet clears that text.
-Nothing bargains or asks for a reason. A subscription that renews gets one extra
-line,
-because billing lives with Apple or Google and deleting the account here stops
-none of it.
+Nothing bargains or asks for a reason. A subscription the store may still charge
+for gets one extra line and a link to the store, because billing lives with Apple
+or Google and deleting the account here stops none of it. That includes billing
+retry, when the account is no longer Pro, and leaves out a plan the store says was
+cancelled (`mayCharge` in `features/paywall/plan.ts`). When the store has not
+answered, the line stays.
 
 The server half is `functions/delete-account`, and it does two things in an
 order that is the whole design:
@@ -3337,13 +3344,34 @@ tiles under them for servings, prep and cook. The meal tags are one row that
 scrolls. Ingredients, Steps and Source each sit under a sentence-case heading,
 the ingredients with the pot's calories opposite. An ingredient is one line:
 its name over its calories, and the amount typed into a pill with its unit.
+A number counts as it is typed, since Save can be tapped without the tick.
 Recipe rows have no minus and plus, unlike a plate's parts (`PartRow` `inline`),
 because a recipe's amounts are measured, not nudged by eye. Replace and Delete
 are still behind the swipe. The steps show as a preview (the first three, one
 line each, then "2 more steps"), and tapping it opens the steps sheet. It was
 a grey picture box, all-caps labels, a 56pt stepper beside two text boxes, two
 rows of tags and two lines per ingredient, which put seven ingredients across
-three screens.
+three screens. An edit whose recipe or ingredients did not load shows the error
+and a retry, never the form: Save rewrites the whole ingredient list, so a form
+opened blank would wipe it.
+
+**Saving a recipe is one transaction**, `save_recipe` (`96_recipes.sql`): the
+recipe, its whole ingredient list and its private link land together or not at
+all. It runs with the caller's own rights, and released apps still write the
+tables themselves. Every save gives the ingredient rows new ids, so the ids the
+form started from say whether another phone saved since. If one did, the function
+refuses with `recipe_changed`, and the form brings that save in under whatever was
+changed here, up to that moment (`features/recipes/merge.ts`), says so and waits
+for another Save. A save that landed but reported a failure is recognised by what
+it sent, so an edit made after it counts from there. A recipe with no ingredients
+has no ids to compare, so another
+phone's change to its name or method is still overwritten.
+The form is filled once, from an answer fetched in the last thirty seconds: an
+older copy waits for its refetch, and shows the error or offline state when that
+fails. A server without the function
+answers `PGRST202` and the app saves in separate requests as it used to
+(`saveInSteps`). A photo the form drops is deleted only when no stored recipe has
+it, because a save that reported a failure may still have landed.
 
 **Cook mode**, `/recipe/cook?id=&servings=&date=`, pages the method one step at
 a time in large type with the screen kept awake (`useScreenAwake`, never the
@@ -6083,9 +6111,10 @@ diary's selected one. Moving the selected day to reach an old meal was tried
 and left the diary there, so the next meal logged from the nav bar's "+" was
 filed on that old day. A water row opens its day on Today, through `dismissTo`:
 from `/history`, `navigate` pushed a second copy of the tabs. A weigh-in opens
-the weigh-in sheet on its day; a new one is the Add pill in the weight history's
-bar, over the list where a missing reading is noticed. A water day draws its
-bar against the goal in force that day and no "Goal met" line: a full bar
+the weigh-in sheet on its day, with the row's own weight (`savedKg`), because
+`useWeighIns` holds only the newest 90 readings; a new one is the Add pill in the
+weight history's bar, over the list where a missing reading is noticed. A water
+day draws its bar against the goal in force that day and no "Goal met" line: a full bar
 already says it, and a screen reader still hears it.
 
 **It is not behind the paywall.** The free tier's seven days limit the charts, but
@@ -8370,7 +8399,10 @@ and a weigh-in first reaching the goal weight from the side the oldest reading
 started on. Both read queries Today and the widgets already hold, so it asks the
 server for nothing. Every paywall resets the clock, so the rule the user
 experiences is "at most one paywall every two days", and a milestone reached
-inside it is offered on a later launch if it still holds.
+inside it is offered on a later launch if it still holds. Both marks live in
+MMKV; on a full disk a failed write is kept for that run only (a throw there
+closed the app on the paywall after onboarding), so until there is room the
+clock and the milestones start again on each launch.
 
 The milestones ran alone for November 2026 (#257), on the argument that people
 who have just built the habit convert better. The standing offer was half the
@@ -12167,9 +12199,11 @@ re-run the failed job, or dispatch `production`.
    below).
 2. **Beta · Update** waits for Test, then for the backend
    (`.github/scripts/wait-for-backend.sh`: the **Supabase Preview** check on
-   this commit, and a successful `cloudflare.yml` run on `main` that includes
-   the newest change to `apps/cloudflare`), so the deploy order holds even
-   though an update is out in minutes; beta phones use the production backend.
+   this commit, or on a newer one on `main`, since Supabase never finishes the
+   check of a commit another merge overtook, and a successful `cloudflare.yml`
+   run on `main` that includes the newest change to `apps/cloudflare`), so the
+   deploy order holds even though an update is out in minutes; beta phones use
+   the production backend.
    It pulls the EAS `production` environment into `.env.local` before
    bundling, because Babel inlines every `EXPO_PUBLIC_` value and an update has
    to carry exactly the store build's, and checks it first
@@ -13309,7 +13343,8 @@ because nothing reads a preview. Start such a migration with
 takes the view and every table under it in the order a read does. The `DO` is
 needed: the CLI applies migrations outside a transaction, where a bare `LOCK` is
 an error. After a merge that touches the schema,
-check the **Supabase Preview** check on the `main` commit, not just the PR's.
+check the **Supabase Preview** check on the `main` commit, not just the PR's (or
+on a newer `main` commit, when another merge overtook it).
 
 **`supabase db diff` misses function grants.** Against the full local stack it
 reports no changes for `revoke`/`grant` deltas; the CI `migrations` job catches

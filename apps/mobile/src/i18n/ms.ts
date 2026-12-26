@@ -1848,6 +1848,7 @@ export const ms = {
       saved: 'Resipi disimpan',
       nameRequired: 'Beri ia nama dahulu',
       saveFailed: 'Tidak dapat menyimpannya. Cuba lagi.',
+      changedElsewhere: 'Diubah pada telefon lain. Semak, kemudian simpan.',
       limitReached: 'Akaun percuma menyimpan {{count}} resipi sendiri. Pro tiada had.',
       discardTitle: 'Keluar tanpa menyimpan?',
       discardBody: 'Perubahan yang anda buat di sini akan hilang.',

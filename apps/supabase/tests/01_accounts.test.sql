@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(22);
 
 -- Fixed ids so failures name the same user every run.
 \set user_a '11111111-1111-1111-1111-111111111111'
@@ -59,6 +59,27 @@ select is(
   (select count(*)::integer from public.daily_goals where user_id = :'user_a'),
   0,
   'no calorie goal exists before onboarding'
+);
+
+
+-- An identity provider's name has no limit and `display_name` stops at 60, so an
+-- uncut one failed the insert and the account with it.
+select lives_ok(
+  $$insert into auth.users (
+      id, instance_id, aud, role, email,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+    ) values (
+      '33333333-3333-3333-3333-333333333333', '00000000-0000-0000-0000-000000000000',
+      'authenticated', 'authenticated', 'long-name@example.test',
+      '{}'::jsonb, jsonb_build_object('full_name', repeat('Example ', 12)), now(), now()
+    )$$,
+  'a name longer than the column does not stop a sign-up'
+);
+
+select is(
+  (select display_name from public.profiles where id = '33333333-3333-3333-3333-333333333333'),
+  rtrim(repeat('Example ', 7)) || ' Exam',
+  'and is cut to the 60 characters it can hold'
 );
 
 

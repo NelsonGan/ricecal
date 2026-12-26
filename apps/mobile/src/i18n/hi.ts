@@ -1813,6 +1813,7 @@ export const hi = {
       saved: 'रेसिपी सहेज ली',
       nameRequired: 'पहले इसका नाम रखिए',
       saveFailed: 'यह सहेजा नहीं जा सका। फिर कोशिश करें।',
+      changedElsewhere: 'दूसरे फ़ोन पर बदला गया। देखकर सहेजें।',
       limitReached: 'मुफ़्त खाते में {{count}} रेसिपी रहती हैं। Pro में कोई सीमा नहीं।',
       discardTitle: 'बिना सहेजे बाहर जाएं?',
       discardBody: 'यहां किए गए बदलाव चले जाएंगे।',

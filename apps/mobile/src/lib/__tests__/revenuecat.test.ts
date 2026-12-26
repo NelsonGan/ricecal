@@ -71,6 +71,8 @@ type FakeEntitlement = {
   latestPurchaseDate?: string | null
   productIdentifier: string
   isSandbox: boolean
+  unsubscribeDetectedAt?: string | null
+  billingIssueDetectedAt?: string | null
 }
 let activeEntitlements: Record<string, FakeEntitlement> = {}
 let listeners: ((info: { entitlements: { active: typeof activeEntitlements } }) => void)[] = []
@@ -590,6 +592,7 @@ it('reads the pro entitlement out of the store', async () => {
     trialStartedAt: null,
     productId: 'com.nelsongan.ricecal.pro.yearly',
     willRenew: true,
+    billingIssue: false,
     sandbox: false,
   })
 })
@@ -599,6 +602,18 @@ it('says when a cancelled trial will not renew', () => {
     entitlements: { active: { pro: entitlement({ periodType: 'TRIAL', willRenew: false }) } },
   })
   expect(read).toMatchObject({ trial: true, willRenew: false })
+})
+
+it('tells a failing payment from a cancellation, which both stop `willRenew`', () => {
+  const read = (over: Partial<FakeEntitlement>) =>
+    proEntitlementOf({
+      entitlements: { active: { pro: entitlement({ willRenew: false, ...over }) } },
+    }).billingIssue
+  const at = '2026-12-20T00:00:00Z'
+
+  expect(read({ billingIssueDetectedAt: at })).toBe(true)
+  expect(read({ unsubscribeDetectedAt: at })).toBe(false)
+  expect(read({ billingIssueDetectedAt: at, unsubscribeDetectedAt: at })).toBe(false)
 })
 
 it('reads a free trial as entitled, and says it is a trial', () => {

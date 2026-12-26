@@ -160,7 +160,8 @@ export function OnboardingDraftProvider({ children, userId }: OnboardingDraftPro
   }, [])
 
   /**
-   * Signing out empties the draft.
+   * Signing out empties the draft, and so does another account taking over with
+   * no sign-out between, which a password reset link for a second account does.
    *
    * Two things go wrong without it, and the second is the serious one. A draft
    * outlives the account it was flushed for, so a relaunch after signing out
@@ -175,7 +176,7 @@ export function OnboardingDraftProvider({ children, userId }: OnboardingDraftPro
    */
   const lastUserId = useRef(userId)
   useEffect(() => {
-    if (lastUserId.current && !userId) clear()
+    if (lastUserId.current && lastUserId.current !== userId) clear()
     lastUserId.current = userId
   }, [userId, clear])
 

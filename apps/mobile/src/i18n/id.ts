@@ -1831,6 +1831,7 @@ export const id = {
       saved: 'Resep tersimpan',
       nameRequired: 'Beri nama dulu',
       saveFailed: 'Tidak bisa menyimpannya. Coba lagi.',
+      changedElsewhere: 'Diubah di ponsel lain. Periksa, lalu simpan.',
       limitReached: 'Akun gratis menyimpan {{count}} resep. Pro tanpa batas.',
       discardTitle: 'Keluar tanpa menyimpan?',
       discardBody: 'Perubahan yang kamu buat di sini akan hilang.',

@@ -207,6 +207,11 @@ export function HistoryScreen({ metric }: { metric: HistoryMetric }) {
 
       <WeighInSheet
         date={weighingIn}
+        savedKg={
+          metric === 'weight'
+            ? (history.items as WeightReading[]).find((reading) => reading.date === weighingIn)?.kg
+            : undefined
+        }
         onClose={() => setWeighingIn(null)}
         unit={unit}
         onUnitChange={(next) =>

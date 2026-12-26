@@ -20,7 +20,7 @@ import { endOf, providerFor, startOf } from '@/lib/health'
 import { ageFrom, basalRate } from '@/lib/nutrition'
 import { supabase } from '@/lib/supabase'
 import { daysAgo, type HealthConnection, toConnection } from './activity'
-import { dateKey } from './client'
+import { dateKey, replaceCached } from './client'
 import { invalidateGroupBoards, keys } from './keys'
 import { fetchProfile } from './profile'
 import { useUserId } from './session'
@@ -971,7 +971,7 @@ export function useSyncHealth() {
       // back with the write, so it goes into the cache as it is: invalidating
       // it instead was a request per foreground for a timestamp one settings
       // screen shows.
-      if (connection) queryClient.setQueryData(keys.healthConnection(userId), connection)
+      if (connection) replaceCached(queryClient, keys.healthConnection(userId), connection)
     },
   })
 }
