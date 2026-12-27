@@ -97,6 +97,7 @@ const KICAP: EditableRecipeIngredient = {
 it('shows a spoon row in spoons, and stores millilitres', async () => {
   const onAmountChange = jest.fn()
   const onUnitChange = jest.fn()
+  const onSheetChange = jest.fn()
 
   await render(
     <SafeAreaProvider
@@ -113,6 +114,7 @@ it('shows a spoon row in spoons, and stores millilitres', async () => {
         onAdd={jest.fn()}
         onRemove={jest.fn()}
         onReplace={jest.fn()}
+        onSheetChange={onSheetChange}
       />
     </SafeAreaProvider>,
   )
@@ -133,6 +135,11 @@ it('shows a spoon row in spoons, and stores millilitres', async () => {
   expect(onUnitChange).toHaveBeenCalledWith('kicap', 'tsp')
   // 29.57 ml already reads as 6 tsp, so the amount is left alone.
   expect(onAmountChange).not.toHaveBeenCalled()
+
+  // The page under it is told once the window is gone, not as it starts to go.
+  expect(onSheetChange.mock.calls).toEqual([[true]])
+  await fireEvent(screen.getByTestId('sheet-modal', { includeHiddenElements: true }), 'dismiss')
+  expect(onSheetChange).toHaveBeenLastCalledWith(false)
 })
 
 // A line that rounds ("6½ tbsp" for 97 ml) is what the row reads afterwards.

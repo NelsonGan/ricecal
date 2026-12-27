@@ -10,6 +10,11 @@ import { splitSteps } from './RecipeSteps'
 export type StepsFieldProps = {
   value: string
   onChange: (steps: string) => void
+  /**
+   * The sheet opened, or is fully gone. What is typed in it reaches `onChange`
+   * only as it closes.
+   */
+  onSheetChange?: (up: boolean) => void
 }
 
 type DraftStep = { key: string; text: string }
@@ -42,7 +47,7 @@ const PREVIEW_STEPS = 3
  * covering nothing but empty panel. It also buys the room the field wanted: six
  * steps in a 120pt box is a two-line window onto a method.
  */
-export function StepsField({ value, onChange }: StepsFieldProps) {
+export function StepsField({ value, onChange, onSheetChange }: StepsFieldProps) {
   const { t } = useTranslation(['recipes', 'common'])
   const colors = useThemeColors()
   const [editing, setEditing] = useState(false)
@@ -85,6 +90,7 @@ export function StepsField({ value, onChange }: StepsFieldProps) {
     setChanged(false)
     setFocusKey(rows[0].key)
     setEditing(true)
+    onSheetChange?.(true)
   }
 
   const close = () => {
@@ -221,7 +227,10 @@ export function StepsField({ value, onChange }: StepsFieldProps) {
       <Sheet
         visible={editing}
         onClose={close}
-        onDismiss={() => setReady(false)}
+        onDismiss={() => {
+          setReady(false)
+          if (!editing) onSheetChange?.(false)
+        }}
         title={t('recipes:edit.stepsSheetTitle')}
         closeLabel={t('common:action.close')}
         fullHeight

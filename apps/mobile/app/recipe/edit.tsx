@@ -125,6 +125,8 @@ type FormNow = {
   attaching: boolean
   /** Asking whether to leave without saving. */
   leaving: boolean
+  /** A sheet is over the form, and what is typed in it may not be in `fields` yet. */
+  sheetOpen: boolean
 }
 
 /**
@@ -212,6 +214,8 @@ export default function RecipeFormScreen() {
   /** A drawing waiting on the confirmation, because choosing it discards a photo. */
   const [pendingIcon, setPendingIcon] = useState<IconRef | undefined>(undefined)
   const [picking, setPicking] = useState(false)
+  /** From a sheet opening until its window is gone, which is when a page may change. */
+  const [sheetUp, setSheetUp] = useState(false)
   const afterPicker = useRef<(() => void) | null>(null)
   const discardingRef = useRef(false)
 
@@ -231,12 +235,15 @@ export default function RecipeFormScreen() {
   /** The last save from this form that landed, and what it carried. */
   const landed = useRef<{ id: string; form: FormNow } | null>(null)
   /**
-   * More to save, once an upload ends or the question about leaving is answered.
+   * More to save, or to finish, once an upload ends, a sheet closes or the
+   * question about leaving is answered.
    */
   const saveAgain = useRef(false)
   /** Discard was tapped, or Close with nothing to lose. The page takes a moment to go. */
   const leavingNow = useRef(false)
   const left = () => !mounted.current || leavingNow.current
+  /** The photo the save was waiting for failed to upload, so the form stays for another go. */
+  const photoFailed = useRef(false)
   const photoPathRef = useRef<string | null>(null)
   photoPathRef.current = photoPath
   useEffect(() => {
@@ -294,7 +301,11 @@ export default function RecipeFormScreen() {
     tags,
     source,
   }
-  now.current = { fields, items, attaching, leaving }
+  // The steps and the units keep their own sheets, and say so through `setSheetUp`.
+  const sheetShown = pickingIngredient !== null || picking || pendingIcon !== undefined
+  if (sheetShown && !sheetUp) setSheetUp(true)
+  const sheetOpen = sheetShown || sheetUp
+  now.current = { fields, items, attaching, leaving, sheetOpen }
 
   const startFrom = (recipe: Recipe, ingredients: RecipeIngredient[]) => {
     const from = {
@@ -392,6 +403,7 @@ export default function RecipeFormScreen() {
     try {
       key = await uploadMealPhoto(uri)
     } catch {
+      photoFailed.current = true
       if (mounted.current) setLocalPhoto(null)
       return null
     } finally {
@@ -595,7 +607,7 @@ export default function RecipeFormScreen() {
   /**
    * Saves until the form says what is stored: it stays open to typing while a save
    * is out, and what was typed since is saved as well. Answers false when the form
-   * stays open, for the cook to look or for an upload to end.
+   * stays open, for the cook to look, or for an upload or an open sheet to end.
    */
   const saveUntilSettled = async (first: NonNullable<ReturnType<typeof toSend>>) => {
     let next = first
@@ -612,7 +624,8 @@ export default function RecipeFormScreen() {
         result = await send(next)
       }
       landed.current = { id: result.id, form: next.form }
-      if (left() || (isLanded() && !now.current?.attaching)) return true
+      photoFailed.current = false
+      if (left() || (isLanded() && !unfinished())) return true
 
       setCatchingUp(true)
       // The save that just landed gave the ingredients new ids, so the next one
@@ -627,8 +640,10 @@ export default function RecipeFormScreen() {
       next = again
     }
   }
-  /** An upload or the question about leaving has to end before more is saved. */
-  const held = () => Boolean(now.current?.attaching || now.current?.leaving)
+  /** Something is still on its way into the form: a photo, or what a sheet holds. */
+  const unfinished = () => Boolean(now.current?.attaching || now.current?.sheetOpen)
+  /** That, or the question about leaving, has to end before more is saved. */
+  const held = () => unfinished() || Boolean(now.current?.leaving)
   /** Whether the last save that landed carried everything on the form. */
   const isLanded = () => {
     const form = now.current
@@ -682,7 +697,11 @@ export default function RecipeFormScreen() {
       savingRef.current = false
       if (mounted.current) setCatchingUp(false)
     }
+    finish()
+  }
 
+  /** Says it is saved and leaves the form, once everything on it has landed. */
+  const finish = () => {
     const result = landed.current
     if (!result) return
     savedRef.current = true
@@ -718,15 +737,17 @@ export default function RecipeFormScreen() {
     })
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when an upload or the question ends, with the form as it is then
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when an upload, a sheet or the question ends, with the form as it is then
   useEffect(() => {
-    if (attaching || leaving || left() || !saveAgain.current) return
+    if (attaching || sheetOpen || leaving || left() || !saveAgain.current) return
     saveAgain.current = false
+    if (!isLanded()) void commit()
     // An upload that failed left nothing more to save. The form stays, for
     // another go at the photo, with nothing in it to lose.
-    if (isLanded()) setDirty(false)
-    else void commit()
-  }, [attaching, leaving])
+    else if (photoFailed.current) setDirty(false)
+    // A sheet closed with nothing changed in it.
+    else finish()
+  }, [attaching, sheetOpen, leaving])
 
   const leave = () => {
     if (dirty) {
@@ -938,11 +959,13 @@ export default function RecipeFormScreen() {
                   touch()
                 }}
                 onReplace={(ingredient) => setPickingIngredient({ replacingKey: ingredient.key })}
+                onSheetChange={setSheetUp}
               />
             </FormSection>
 
             <StepsField
               value={steps}
+              onSheetChange={setSheetUp}
               onChange={(next) => {
                 setSteps(next)
                 touch()
@@ -978,6 +1001,7 @@ export default function RecipeFormScreen() {
               const next = afterPicker.current
               afterPicker.current = null
               next?.()
+              setSheetUp(false)
             }}
             selected={icon ?? undefined}
             // Held back for the confirmation below when there is a photo to lose,
@@ -1008,6 +1032,7 @@ export default function RecipeFormScreen() {
           <ConfirmSheet
             visible={pendingIcon !== undefined}
             onClose={() => setPendingIcon(undefined)}
+            onDismiss={() => setSheetUp(false)}
             onConfirm={() => {
               if (pendingIcon) applyIcon(pendingIcon)
               setPendingIcon(undefined)
@@ -1022,6 +1047,7 @@ export default function RecipeFormScreen() {
           <IngredientSheet
             visible={pickingIngredient !== null}
             onClose={() => setPickingIngredient(null)}
+            onDismiss={() => setSheetUp(false)}
             replacing={replacingIngredient?.name}
             onAdd={(input) => {
               setItems((current) =>
