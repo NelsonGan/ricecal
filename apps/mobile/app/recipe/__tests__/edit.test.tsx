@@ -868,6 +868,28 @@ describe('a form changed while its save is out', () => {
     expect(mockToast).toHaveBeenCalledTimes(1)
   })
 
+  it('does not take its own save for another phone, when the name ends in a space', async () => {
+    mockParams.current = { id: 'r1' }
+    mockRecipe.current = {
+      ...loaded(STORED),
+      refetch: answers({ ...STORED, name: 'Kari ikan' }).refetch,
+    }
+    mockIngredients.current = {
+      ...loaded([chicken]),
+      refetch: answers([{ ...chicken, id: 'i8' }]).refetch,
+    }
+    const land = heldSave('r1')
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan ')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByLabelText('Cook time'), '25')
+    await land()
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+    expect(mockSave.mock.calls[1][0]).toMatchObject({ cookMinutes: 25 })
+    expect(mockToast).toHaveBeenCalledTimes(1)
+  })
+
   it('writes a new recipe once, and what was typed since onto the same one', async () => {
     const land = heldSave('new-recipe')
     await render(<RecipeFormScreen />)
