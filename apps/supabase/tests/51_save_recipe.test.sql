@@ -140,7 +140,7 @@ select throws_ok($$ select * from public.save_recipe((select id from ctx where k
 select is(pg_temp.list((select id from ctx where key = 'pot')), 'Chicken 600', 'and keeps its ingredients');
 
 select throws_ok(format($$ select * from public.save_recipe(null, pg_temp.pot('Taken') || jsonb_build_object('id', %L::uuid), '[]'::jsonb) $$,
-  (select id from ctx where key = 'pot')), '23505', null, 'nor can its id be taken by a new one');
+  (select id from ctx where key = 'pot')), 'P0002', null, 'nor can its id be taken by a new one');
 
 -- The free limit still answers with the token the app matches on.
 insert into public.recipes (owner_id, name, servings) select :'other', 'Mine ' || n, 1 from generate_series(1, 3) n;

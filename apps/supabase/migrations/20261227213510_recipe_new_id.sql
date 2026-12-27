@@ -22,7 +22,7 @@ CREATE OR REPLACE FUNCTION public.save_recipe (
 declare
   v_user  uuid := (select auth.uid());
   v_id    uuid := p_recipe_id;
-  v_mine  boolean := false;
+  v_new   boolean := false;
   v_photo text;
   r       record;
 begin
@@ -44,9 +44,8 @@ begin
   -- answer was lost. Then this one goes on top of it. Asked before the insert,
   -- so the free limit does not count the recipe against itself.
   if v_id is null and r.id is not null then
-    select true into v_mine
+    select s.id into v_id
       from public.recipes s where s.id = r.id and s.owner_id = v_user;
-    if v_mine then v_id := r.id; end if;
   end if;
 
   if v_id is null then
@@ -58,8 +57,15 @@ begin
       v_user, r.name, r.servings, r.steps, r.icon_set, r.icon_name, r.photo_path,
       r.prep_minutes, r.cook_minutes, coalesce(r.tags, '{}')
     )
+    on conflict (id) do nothing
     returning recipes.id into v_id;
-  else
+    v_new := v_id is not null;
+    -- The first try was still being written when this one looked for it. The
+    -- insert waited for it, and it is there now.
+    v_id := coalesce(v_id, r.id);
+  end if;
+
+  if not v_new then
     -- Locked first, so of two saves at once the second sees the first one's list.
     select s.photo_path into v_photo
       from public.recipes s
@@ -104,7 +110,7 @@ begin
 
   -- An edit may be clearing the link; a new recipe with none needs no row. The
   -- star shares the row and is not touched.
-  if p_source_url is not null or p_recipe_id is not null or v_mine then
+  if p_source_url is not null or not v_new then
     insert into public.recipe_private as v (recipe_id, owner_id, source_url)
     values (v_id, v_user, p_source_url)
     on conflict (recipe_id) do update set source_url = excluded.source_url;
