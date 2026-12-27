@@ -1,6 +1,7 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { track } from '@/lib/analytics'
 import {
   ingredientName,
   isStorableAmount,
@@ -284,6 +285,15 @@ it('rounds an amount as the column does', () => {
   expect(storedAmount(250)).toBe(250)
 })
 
+it('counts one save, however many writes it took', async () => {
+  mockAnswers['rpc save_recipe'] = { data: { id: 'new', replaced_photo_path: null }, error: null }
+  jest.mocked(track).mockClear()
+  await save(recipe())
+  await save({ ...recipe('new'), followUp: true })
+  expect(track).toHaveBeenCalledTimes(1)
+  expect(track).toHaveBeenCalledWith('Recipe Saved', expect.objectContaining({ is_new: true }))
+})
+
 it('drops a save held for a connection, so nothing is sent when one returns', async () => {
   const { wrapper } = setup()
   const { result: hook } = await renderHook(useSaveRecipe, { wrapper })
@@ -299,6 +309,24 @@ it('drops a save held for a connection, so nothing is sent when one returns', as
 
   expect(dropped).toBe(true)
   expect(mockCalls).toEqual([])
+})
+
+it('leaves the save another form is holding alone', async () => {
+  mockAnswers['rpc save_recipe'] = {
+    data: { id: 'new', replaced_photo_path: null },
+    error: null,
+  }
+  const { wrapper } = setup()
+  const both = () => ({ first: useSaveRecipe(), second: useSaveRecipe() })
+  const { result: hook } = await renderHook(both, { wrapper })
+  await act(async () => onlineManager.setOnline(false))
+  await act(async () => {
+    void hook.current.first.mutateAsync(recipe())
+  })
+  expect(hook.current.second.forgetWaiting()).toBe(false)
+  await act(async () => onlineManager.setOnline(true))
+
+  expect(mockCalls).toContain('rpc save_recipe')
 })
 
 it('sends a held save when the connection returns and nobody discarded it', async () => {

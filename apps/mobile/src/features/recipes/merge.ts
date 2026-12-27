@@ -162,7 +162,8 @@ const asSaved = (fields: RecipeFields) => [
   parseMinutes(fields.prep),
   parseMinutes(fields.cook),
   fields.tags,
-  normaliseSourceUrl(fields.source),
+  // A link that cannot be saved is a change too, one the form has to speak up about.
+  normaliseSourceUrl(fields.source) ?? fields.source.trim(),
 ]
 
 /**
