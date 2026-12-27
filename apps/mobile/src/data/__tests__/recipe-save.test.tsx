@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import {
@@ -282,4 +282,39 @@ it('rounds an amount as the column does', () => {
   expect(storedAmount(0.006)).toBe(0.01)
   expect(storedAmount(2.345)).toBe(2.35)
   expect(storedAmount(250)).toBe(250)
+})
+
+it('drops a save held for a connection, so nothing is sent when one returns', async () => {
+  const { wrapper } = setup()
+  const { result: hook } = await renderHook(useSaveRecipe, { wrapper })
+  await act(async () => onlineManager.setOnline(false))
+  await act(async () => {
+    void hook.current.mutateAsync(recipe())
+  })
+  let dropped = false
+  await act(async () => {
+    dropped = hook.current.forgetWaiting()
+  })
+  await act(async () => onlineManager.setOnline(true))
+
+  expect(dropped).toBe(true)
+  expect(mockCalls).toEqual([])
+})
+
+it('sends a held save when the connection returns and nobody discarded it', async () => {
+  mockAnswers['rpc save_recipe'] = {
+    data: { id: 'new', replaced_photo_path: null },
+    error: null,
+  }
+  const { wrapper } = setup()
+  const { result: hook } = await renderHook(useSaveRecipe, { wrapper })
+  await act(async () => onlineManager.setOnline(false))
+  await act(async () => {
+    void hook.current.mutateAsync(recipe())
+  })
+  expect(mockCalls).toEqual([])
+  await act(async () => onlineManager.setOnline(true))
+
+  expect(mockCalls).toContain('rpc save_recipe')
+  expect(hook.current.forgetWaiting()).toBe(false)
 })

@@ -3381,7 +3381,11 @@ form started from say whether another phone saved since. If one did, the functio
 refuses with `recipe_changed`, and the form brings that save in under whatever was
 changed here, up to that moment (`features/recipes/merge.ts`), says so and waits
 for another Save. A save that landed but reported a failure is recognised by what
-it sent, so an edit made after it counts from there. A recipe with no ingredients
+it sent, so an edit made after it counts from there. The form stays open to typing
+while a save is out, so when one lands and the form no longer says what was sent, it
+saves again before it closes, onto the same row for a new recipe. Discard drops a
+save still held for a connection; one already sent lands, says so and navigates
+nowhere. A recipe with no ingredients
 has no ids to compare, so another
 phone's change to its name or method is still overwritten.
 The form is filled once, from an answer fetched in the last thirty seconds: an

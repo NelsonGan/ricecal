@@ -496,6 +496,8 @@ export async function removeUnsavedRecipePhoto(path: string): Promise<void> {
   await removeMealPhoto(path)
 }
 
+const SAVE_RECIPE_KEY = ['save-recipe'] as const
+
 /**
  * Create or replace a recipe, in one go. The form stages everything and Save
  * writes the lot, so this replaces the stored ingredient list rather than
@@ -505,7 +507,8 @@ export function useSaveRecipe() {
   const userId = useUserId()
   const queryClient = useQueryClient()
 
-  return useMutation({
+  const mutation = useMutation({
+    mutationKey: SAVE_RECIPE_KEY,
     mutationFn: async (input: RecipeInput): Promise<SaveResult> => {
       const { id, replacedPhoto } = (await saveAtOnce(input)) ?? (await saveInSteps(input, userId))
       // After the row, as everywhere else: an object deleted for a row that
@@ -529,6 +532,22 @@ export function useSaveRecipe() {
       if (input.id) invalidateGroupBoards(queryClient, userId)
     },
   })
+
+  /**
+   * Drops a save still held for a connection, which would otherwise be sent when
+   * one returns. One already on its way cannot be called back. Answers whether
+   * there was one to drop.
+   */
+  const forgetWaiting = (): boolean => {
+    const cache = queryClient.getMutationCache()
+    const waiting = cache
+      .findAll({ mutationKey: SAVE_RECIPE_KEY })
+      .filter(({ state }) => state.isPaused)
+    for (const held of waiting) cache.remove(held)
+    return waiting.length > 0
+  }
+
+  return { ...mutation, forgetWaiting }
 }
 
 /** Every single-recipe query, by row id or by share slug: `keys.recipe`'s prefix. */

@@ -218,6 +218,10 @@ export default function RecipeFormScreen() {
   const mounted = useRef(true)
   const savedRef = useRef(false)
   const savingRef = useRef(false)
+  /** The row a new recipe was given, for a form that is still open after its save. */
+  const savedId = useRef<string | undefined>(undefined)
+  /** Saved, but a photo picked meanwhile is still uploading. It is saved when it lands. */
+  const saveAgain = useRef(false)
   const photoPathRef = useRef<string | null>(null)
   photoPathRef.current = photoPath
   useEffect(() => {
@@ -545,7 +549,7 @@ export default function RecipeFormScreen() {
     return {
       form,
       input: {
-        id: recipeId,
+        id: recipeId ?? savedId.current,
         name: form.fields.name,
         servings: form.fields.servings,
         steps: form.fields.steps,
@@ -563,23 +567,48 @@ export default function RecipeFormScreen() {
 
   const commit = async () => {
     if (attaching || savingRef.current) return
-    const first = toSend()
-    if (!first) return
+    let next: ReturnType<typeof toSend> = toSend()
+    if (!next) return
 
     let result: Awaited<ReturnType<typeof save.mutateAsync>>
     savingRef.current = true
     try {
-      try {
-        result = await send(first)
-      } catch (error) {
-        if (!(error instanceof RecipeChangedError)) throw error
+      for (;;) {
+        try {
+          result = await send(next)
+        } catch (error) {
+          if (!(error instanceof RecipeChangedError)) throw error
+          setCatchingUp(true)
+          next = (await catchUp(next.form)) ? toSend() : null
+          if (!next) {
+            savingRef.current = false
+            return
+          }
+          result = await send(next)
+        }
+        // The form stays open to typing while a save is out, and what was typed
+        // since is saved as well before the page closes over it.
+        const form = now.current
+        if (!mounted.current || !form) break
+        const saved: NonNullable<typeof now.current> = next.form
+        const unchanged =
+          sameFields(form.fields, saved.fields) && sameIngredients(form.items, saved.items)
+        if (unchanged && !form.attaching) break
+        savedId.current = result.id
         setCatchingUp(true)
-        const again = (await catchUp(first.form)) ? toSend() : null
-        if (!again) {
+        // The save that just landed gave the ingredients new ids, so the next one
+        // starts from what is stored now. A new recipe has nothing to compare with.
+        attempts.current = [saved]
+        if (form.attaching) {
+          saveAgain.current = true
           savingRef.current = false
           return
         }
-        result = await send(again)
+        next = !recipeId || (await catchUp(saved)) ? toSend() : null
+        if (!next) {
+          savingRef.current = false
+          return
+        }
       }
     } catch (error) {
       savingRef.current = false
@@ -610,6 +639,9 @@ export default function RecipeFormScreen() {
     savingRef.current = false
     savedRef.current = true
     toast.show({ title: t('recipes:edit.saved'), tone: 'success' })
+    // Left while the save was out. It landed all the same, but wherever the cook
+    // went is not this form's to navigate.
+    if (!mounted.current) return
 
     // An edit goes back to the recipe page that opened it, which the save has
     // already refreshed (both row id and share slug caches). That page holds
@@ -633,6 +665,13 @@ export default function RecipeFormScreen() {
       params: { id: result.id, ...(params.date ? { date: params.date } : {}) },
     })
   }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when an upload ends, with the form as it is then
+  useEffect(() => {
+    if (attaching || !saveAgain.current) return
+    saveAgain.current = false
+    void commit()
+  }, [attaching])
 
   const leave = () => {
     if (dirty) setLeaving(true)
@@ -957,6 +996,8 @@ export default function RecipeFormScreen() {
         tone="danger"
         onConfirm={() => {
           discardingRef.current = true
+          // Otherwise a save held for a connection sends what was just discarded.
+          if (save.forgetWaiting()) savingRef.current = false
           setLeaving(false)
         }}
       />
