@@ -297,6 +297,11 @@ export type RecipeInput = {
   id?: string
   /** The rest of a save already counted: what was typed while that one was out. */
   followUp?: boolean
+  /**
+   * The id a new recipe will have, minted once by the form, so a save whose
+   * answer was lost lands on the same recipe when it is sent again.
+   */
+  newId?: string
   name: string
   servings: number
   steps?: string
@@ -380,7 +385,8 @@ async function saveAtOnce(input: RecipeInput): Promise<Written | null> {
     .rpc('save_recipe', {
       // Both are nullable in SQL, which the generated types cannot say.
       p_recipe_id: (input.id ?? null) as string,
-      p_recipe: toRecipeRow(input),
+      // A server that does not know the id yet leaves it out and mints its own.
+      p_recipe: { ...toRecipeRow(input), ...(input.id ? {} : { id: input.newId }) },
       p_ingredients: input.ingredients.map(toIngredientRow),
       p_source_url: input.sourceUrl?.trim() || undefined,
       p_known_ingredients: input.knownIngredients,

@@ -829,6 +829,21 @@ describe('a recipe another phone has changed', () => {
   })
 })
 
+it('sends a new recipe again under the same id when the answer was lost', async () => {
+  mockSave.mockRejectedValueOnce(new Error('connection lost'))
+  await render(<RecipeFormScreen />)
+  await fireEvent.changeText(screen.getByPlaceholderText('What do you call it?'), 'Laksa')
+  await fireEvent.press(screen.getByText('Save recipe'))
+  await waitFor(() => expect(mockToast).toHaveBeenCalled())
+  await fireEvent.press(screen.getByText('Save recipe'))
+  await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+
+  const [first, second] = mockSave.mock.calls.map(([input]) => input)
+  expect(first.newId).toMatch(/^[0-9a-f-]{36}$/)
+  expect(second.newId).toBe(first.newId)
+  expect(second.id).toBeUndefined()
+})
+
 describe('a form changed while its save is out', () => {
   const SAVED = expect.objectContaining({ title: 'Recipe saved' })
   const chicken = { id: 'i1', name: 'Chicken', amount: 600, unit: 'g', perUnit: {} }

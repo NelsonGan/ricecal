@@ -523,8 +523,11 @@ grant select, delete on public.recipes to authenticated;
 -- are absent for a quieter reason: they are derived, and a client that could
 -- write them could credit somebody else, collide two share links, vote for its
 -- own recipe, or point at a dish it did not cook.
+--
+-- `id` is insert only: a new recipe names itself, so a save sent twice is one
+-- recipe. One that is taken is refused by the primary key.
 grant insert (
-  owner_id, name, servings, steps, icon_set, icon_name, photo_path,
+  id, owner_id, name, servings, steps, icon_set, icon_name, photo_path,
   prep_minutes, cook_minutes, tags
 ) on public.recipes to authenticated;
 grant update (

@@ -64,6 +64,24 @@ select throws_ok($$ select * from public.save_recipe(null, pg_temp.pot('Half'),
 select is((select count(*)::integer from public.recipes where name = 'Half'), 0,
   'and leaves no empty recipe behind');
 
+-- A NEW RECIPE SENT TWICE -----------------------------------------------------
+
+create function pg_temp.named(p_id text, p_name text, p_photo text default null) returns jsonb language sql as $$
+  select pg_temp.pot(p_name, p_photo) || jsonb_build_object('id', p_id);
+$$;
+select is((select id from public.save_recipe(null, pg_temp.named('51000000-0000-4000-8000-00000000000a', 'Laksa', 'meals/l1.jpg'),
+  jsonb_build_array(pg_temp.item('Noodles', 200, 0)), 'https://example.test/laksa')),
+  '51000000-0000-4000-8000-00000000000a'::uuid, 'a new recipe takes the id it brings');
+select is((select replaced_photo_path from public.save_recipe(null, pg_temp.named('51000000-0000-4000-8000-00000000000a', 'Laksa lemak', 'meals/l2.jpg'),
+  jsonb_build_array(pg_temp.item('Noodles', 250, 0)))), 'meals/l1.jpg',
+  'sent again it saves over the first and answers the photo it replaced');
+select is((select count(*)::integer from public.recipes where owner_id = :'cook' and name like 'Laksa%'), 1,
+  'and there is one recipe, not two');
+select is(pg_temp.list('51000000-0000-4000-8000-00000000000a'), 'Noodles 250', 'with the last list sent');
+select is((select source_url from public.recipe_private where recipe_id = '51000000-0000-4000-8000-00000000000a'), null,
+  'and the link cleared since');
+delete from public.recipes where id = '51000000-0000-4000-8000-00000000000a';
+
 -- AN EDIT --------------------------------------------------------------------
 
 update public.recipe_private set is_favourite = true where recipe_id = (select id from ctx where key = 'pot');
@@ -121,10 +139,15 @@ select throws_ok($$ select * from public.save_recipe((select id from ctx where k
   'P0002', null, 'a public recipe of somebody else''s cannot be saved over');
 select is(pg_temp.list((select id from ctx where key = 'pot')), 'Chicken 600', 'and keeps its ingredients');
 
+select throws_ok(format($$ select * from public.save_recipe(null, pg_temp.pot('Taken') || jsonb_build_object('id', %L::uuid), '[]'::jsonb) $$,
+  (select id from ctx where key = 'pot')), '23505', null, 'nor can its id be taken by a new one');
+
 -- The free limit still answers with the token the app matches on.
 insert into public.recipes (owner_id, name, servings) select :'other', 'Mine ' || n, 1 from generate_series(1, 3) n;
 select throws_ok($$ select * from public.save_recipe(null, pg_temp.pot('Fourth'), '[]'::jsonb) $$,
   'P0001', 'recipe_limit_reached', 'the free recipe limit still applies');
+select lives_ok(format($$ select * from public.save_recipe(null, pg_temp.pot('Mine again') || jsonb_build_object('id', %L::uuid), '[]'::jsonb) $$,
+  (select id from public.recipes where owner_id = :'other' order by name limit 1)), 'but not to a last recipe sent again');
 
 reset role;
 select * from finish();

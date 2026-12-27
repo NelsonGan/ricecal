@@ -61,6 +61,7 @@ import {
   sameIngredients,
 } from '@/features/recipes/merge'
 import { MealPhoto } from '@/features/shared'
+import { uuid } from '@/features/workouts/model'
 import { energyText } from '@/lib/energy'
 import { useBack } from '@/lib/navigation'
 import { useThemeColors } from '@/theme/useTheme'
@@ -228,6 +229,8 @@ export default function RecipeFormScreen() {
   const mounted = useRef(true)
   const savedRef = useRef(false)
   const savingRef = useRef(false)
+  /** The id a new recipe asks for, the same on every try, so a lost answer adds no second one. */
+  const [newId] = useState(uuid)
   /** The last save from this form that landed, and what it carried. */
   const landed = useRef<{ id: string; form: FormNow } | null>(null)
   /**
@@ -577,6 +580,7 @@ export default function RecipeFormScreen() {
       input: {
         id: recipeId ?? landed.current?.id,
         followUp: landed.current !== null,
+        newId,
         name: form.fields.name,
         servings: form.fields.servings,
         steps: form.fields.steps,

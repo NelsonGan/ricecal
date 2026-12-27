@@ -3386,7 +3386,9 @@ while a save is out, so when one lands and the form no longer says what was sent
 saves again before it closes, onto the same row for a new recipe. That waits while a
 photo uploads or the form asks about leaving. Discard drops this form's save when it
 is still held for a connection; one already sent lands, says so and navigates
-nowhere. A recipe with no ingredients has no ids to compare, so another phone's
+nowhere. A new recipe is sent with an id the form minted, so a save whose answer was
+lost and is sent again lands on the same recipe, not on a second one sharing its photo.
+A recipe with no ingredients has no ids to compare, so another phone's
 change to its name or method is still overwritten.
 The form is filled once, from an answer fetched in the last thirty seconds: an
 older copy waits for its refetch, and shows the error or offline state when that
