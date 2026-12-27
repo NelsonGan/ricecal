@@ -65,3 +65,20 @@ it('opens existing instructions as one editable row per displayed step', async (
   expect(await screen.findByLabelText('Step 1')).toHaveDisplayValue('Boil the water.')
   expect(screen.getByLabelText('Step 2')).toHaveDisplayValue('Add the noodles.')
 })
+
+it('says when its sheet is open, and hands over the steps before saying it closed', async () => {
+  const said: string[] = []
+  await mount(
+    <StepsField
+      value=""
+      onChange={(steps) => said.push(steps)}
+      onEditingChange={(editing) => said.push(editing ? 'open' : 'closed')}
+    />,
+  )
+
+  await user.press(screen.getByRole('button', { name: 'Add cooking instructions' }))
+  await fireEvent.changeText(await screen.findByLabelText('Step 1'), 'Toast the spices.')
+  expect(said).toEqual(['open'])
+  await user.press(screen.getByRole('button', { name: 'Done' }))
+  expect(said).toEqual(['open', 'Toast the spices.', 'closed'])
+})
