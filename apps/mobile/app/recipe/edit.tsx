@@ -621,7 +621,7 @@ export default function RecipeFormScreen() {
       const settled = held() || !recipeId || (await catchUp(next.form, true))
       // Asked again after the wait: the cook may have left, or be asked about it.
       if (left()) return true
-      if (held()) saveAgain.current = true
+      if (settled && held()) saveAgain.current = true
       const again = settled && !saveAgain.current ? toSend() : null
       if (!again) return false
       next = again
@@ -647,18 +647,19 @@ export default function RecipeFormScreen() {
     if (!first) return
 
     savingRef.current = true
+    const before = landed.current
     try {
       if (!(await saveUntilSettled(first))) return
     } catch (error) {
       // Once somebody has left, what landed is the last word: there is no form to
       // try the rest from.
-      if (!landed.current || !left()) {
+      if (landed.current === before || !left()) {
         // The free tier's ceiling, met at the write rather than the button. The
         // plus button checks the count first, so what is left is a third recipe
         // saved on another phone, or a form opened before a subscription lapsed.
         // `recipes_enforce_free_limit` raises a token rather than a sentence, so
         // the words are ours and the answer is the paywall.
-        if (isRecipeLimit(error)) {
+        if (isRecipeLimit(error) && !left()) {
           // Through `openPaywall` rather than three lines here, so the toast comes
           // from the top like every other one that opens this screen — the
           // paywall's buy button is a footer, and a bottom toast lands on it.
@@ -671,7 +672,10 @@ export default function RecipeFormScreen() {
         // Stay on the form. Everything the user typed is still staged, so Save is
         // the retry — navigating away on a failed write would lose the lot and
         // leave them looking at the old recipe wondering what happened.
-        toast.show({ title: t('recipes:edit.saveFailed'), tone: 'error' })
+        // Nobody who tapped Discard is waiting to hear it.
+        if (!leavingNow.current) {
+          toast.show({ title: t('recipes:edit.saveFailed'), tone: 'error' })
+        }
         return
       }
     } finally {
@@ -719,8 +723,9 @@ export default function RecipeFormScreen() {
     if (attaching || leaving || left() || !saveAgain.current) return
     saveAgain.current = false
     // An upload that failed left nothing more to save. The form stays, for
-    // another go at the photo.
-    if (!isLanded()) void commit()
+    // another go at the photo, with nothing in it to lose.
+    if (isLanded()) setDirty(false)
+    else void commit()
   }, [attaching, leaving])
 
   const leave = () => {

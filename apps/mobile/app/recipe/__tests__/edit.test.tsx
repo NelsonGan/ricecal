@@ -1001,6 +1001,61 @@ describe('a form changed while its save is out', () => {
     expect(mockSave.mock.calls[1][0]).toMatchObject({ name: 'Laksa lemak', followUp: true })
   })
 
+  it('waits for another Save after another phone changed it, even when asked about leaving', async () => {
+    mockParams.current = { id: 'r1' }
+    let answer = () => {}
+    const newer = { ...STORED, name: 'Kari ikan', servings: 9 }
+    mockRecipe.current = {
+      ...loaded(STORED),
+      refetch: () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ isSuccess: true, data: newer })
+        }),
+    }
+    mockIngredients.current = {
+      ...loaded([chicken]),
+      refetch: answers([{ ...chicken, id: 'i9', amount: 50 }]).refetch,
+    }
+    const land = heldSave('r1')
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ayam'), 'Kari ikan')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByDisplayValue('Kari ikan'), 'Kari ikan pari')
+    await land()
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
+    await act(async () => answer())
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: expect.stringContaining('another phone') }),
+    )
+    expect(mockSave).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('does not call a later save that failed a saved one', async () => {
+    const land = heldSave('new-recipe')
+    const view = await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByPlaceholderText('What do you call it?'), 'Laksa')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.changeText(screen.getByDisplayValue('Laksa'), 'Laksa lemak')
+    mockSave.mockRejectedValueOnce(new Error('connection lost'))
+    await land()
+    let fail = () => {}
+    mockSave.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = () => reject(new Error('connection lost'))
+        }),
+    )
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await view.unmount()
+    await act(async () => fail())
+
+    expect(mockSave).toHaveBeenCalledTimes(3)
+    expect(mockToast).not.toHaveBeenCalledWith(SAVED)
+  })
+
   it('stops for a link typed during the save that cannot be saved', async () => {
     const land = heldSave('new-recipe')
     await render(<RecipeFormScreen />)
