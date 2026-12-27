@@ -66,19 +66,21 @@ it('opens existing instructions as one editable row per displayed step', async (
   expect(screen.getByLabelText('Step 2')).toHaveDisplayValue('Add the noodles.')
 })
 
-it('says when its sheet is open, and hands over the steps before saying it closed', async () => {
+it('says its sheet is up until the window is gone, after handing over the steps', async () => {
   const said: string[] = []
   await mount(
     <StepsField
       value=""
       onChange={(steps) => said.push(steps)}
-      onEditingChange={(editing) => said.push(editing ? 'open' : 'closed')}
+      onSheetChange={(up) => said.push(up ? 'up' : 'gone')}
     />,
   )
 
   await user.press(screen.getByRole('button', { name: 'Add cooking instructions' }))
   await fireEvent.changeText(await screen.findByLabelText('Step 1'), 'Toast the spices.')
-  expect(said).toEqual(['open'])
+  expect(said).toEqual(['up'])
   await user.press(screen.getByRole('button', { name: 'Done' }))
-  expect(said).toEqual(['open', 'Toast the spices.', 'closed'])
+  expect(said).toEqual(['up', 'Toast the spices.'])
+  await fireEvent(screen.getByTestId('sheet-modal', { includeHiddenElements: true }), 'dismiss')
+  expect(said).toEqual(['up', 'Toast the spices.', 'gone'])
 })

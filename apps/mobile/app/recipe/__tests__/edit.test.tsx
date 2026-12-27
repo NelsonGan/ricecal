@@ -98,16 +98,19 @@ jest.mock('@/features/recipes', () => {
       visible,
       onAdd,
       onClose,
+      onDismiss,
     }: {
       visible: boolean
       onAdd: (input: object) => void
       onClose: () => void
+      onDismiss: () => void
     }) =>
       visible ? (
         <Pressable
           onPress={() => {
             onAdd({ name: 'Lime', amount: 20, unit: 'g', perUnit: {} })
             onClose()
+            onDismiss()
           }}
         >
           <Text>Add lime</Text>
@@ -124,11 +127,19 @@ jest.mock('@/features/recipes', () => {
     RecipeIngredientEditor: ({
       ingredients,
       onAdd,
+      onSheetChange,
     }: {
       ingredients: Array<{ key: string; name: string }>
       onAdd: () => void
+      onSheetChange: (up: boolean) => void
     }) => (
       <View>
+        <Pressable onPress={() => onSheetChange(true)}>
+          <Text>Open units</Text>
+        </Pressable>
+        <Pressable onPress={() => onSheetChange(false)}>
+          <Text>Units gone</Text>
+        </Pressable>
         <Pressable onPress={onAdd}>
           <Text>Open ingredients</Text>
         </Pressable>
@@ -140,25 +151,25 @@ jest.mock('@/features/recipes', () => {
     StepsField: ({
       value,
       onChange,
-      onEditingChange,
+      onSheetChange,
     }: {
       value: string
       onChange: (steps: string) => void
-      onEditingChange: (editing: boolean) => void
+      onSheetChange: (up: boolean) => void
     }) => (
       <View>
-        <Pressable onPress={() => onEditingChange(true)}>
+        <Pressable onPress={() => onSheetChange(true)}>
           <Text>Open steps</Text>
         </Pressable>
         <Pressable
           onPress={() => {
             onChange('Boil the noodles.')
-            onEditingChange(false)
+            onSheetChange(false)
           }}
         >
           <Text>Finish steps</Text>
         </Pressable>
-        <Pressable onPress={() => onEditingChange(false)}>
+        <Pressable onPress={() => onSheetChange(false)}>
           <Text>Close steps</Text>
         </Pressable>
         {value.split('\n').map((step) => (
@@ -1030,18 +1041,40 @@ describe('a form changed while its save is out', () => {
     },
   )
 
-  it('finishes without another save when the sheet closes unchanged', async () => {
+  it.each([
+    ['steps', 'Open steps', 'Close steps'],
+    ['unit', 'Open units', 'Units gone'],
+  ])(
+    'finishes without another save when the %s sheet goes unchanged',
+    async (_what, open, gone) => {
+      const land = heldSave('new-recipe')
+      await render(<RecipeFormScreen />)
+      await fireEvent.changeText(screen.getByPlaceholderText('What do you call it?'), 'Laksa')
+      await fireEvent.press(screen.getByText('Save recipe'))
+      await fireEvent.press(screen.getByText(open))
+      await land()
+      expect(mockReplace).not.toHaveBeenCalled()
+      await fireEvent.press(screen.getByText(gone))
+
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1))
+      expect(mockSave).toHaveBeenCalledTimes(1)
+      expect(mockToast).toHaveBeenCalledWith(SAVED)
+    },
+  )
+
+  it('finishes when the photo that failed was not what the save waited for', async () => {
+    mockUpload.mockRejectedValueOnce(new Error('connection lost'))
     const land = heldSave('new-recipe')
     await render(<RecipeFormScreen />)
     await fireEvent.changeText(screen.getByPlaceholderText('What do you call it?'), 'Laksa')
     await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.press(screen.getByText('Pick a photo'))
     await fireEvent.press(screen.getByText('Open steps'))
     await land()
     await fireEvent.press(screen.getByText('Close steps'))
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1))
-    expect(mockSave).toHaveBeenCalledTimes(1)
-    expect(mockToast).toHaveBeenCalledWith(SAVED)
+    expect(mockToast).toHaveBeenLastCalledWith(SAVED)
   })
 
   it('says it saved, and goes nowhere, when the form was gone before the answer came', async () => {

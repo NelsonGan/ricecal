@@ -125,7 +125,7 @@ type FormNow = {
   attaching: boolean
   /** Asking whether to leave without saving. */
   leaving: boolean
-  /** A sheet is open over the form, and what is typed in it is not in `fields` yet. */
+  /** A sheet is over the form, and what is typed in it may not be in `fields` yet. */
   sheetOpen: boolean
 }
 
@@ -214,7 +214,8 @@ export default function RecipeFormScreen() {
   /** A drawing waiting on the confirmation, because choosing it discards a photo. */
   const [pendingIcon, setPendingIcon] = useState<IconRef | undefined>(undefined)
   const [picking, setPicking] = useState(false)
-  const [writingSteps, setWritingSteps] = useState(false)
+  /** From a sheet opening until its window is gone, which is when a page may change. */
+  const [sheetUp, setSheetUp] = useState(false)
   const afterPicker = useRef<(() => void) | null>(null)
   const discardingRef = useRef(false)
 
@@ -241,7 +242,7 @@ export default function RecipeFormScreen() {
   /** Discard was tapped, or Close with nothing to lose. The page takes a moment to go. */
   const leavingNow = useRef(false)
   const left = () => !mounted.current || leavingNow.current
-  /** The last photo failed to upload since Save, so the form stays for another go. */
+  /** The photo the save was waiting for failed to upload, so the form stays for another go. */
   const photoFailed = useRef(false)
   const photoPathRef = useRef<string | null>(null)
   photoPathRef.current = photoPath
@@ -300,13 +301,10 @@ export default function RecipeFormScreen() {
     tags,
     source,
   }
-  // The picker still counts while it slides away, before the question it hands on to.
-  const sheetOpen =
-    writingSteps ||
-    pickingIngredient !== null ||
-    picking ||
-    afterPicker.current !== null ||
-    pendingIcon !== undefined
+  // The steps and the units keep their own sheets, and say so through `setSheetUp`.
+  const sheetShown = pickingIngredient !== null || picking || pendingIcon !== undefined
+  if (sheetShown && !sheetUp) setSheetUp(true)
+  const sheetOpen = sheetShown || sheetUp
   now.current = { fields, items, attaching, leaving, sheetOpen }
 
   const startFrom = (recipe: Recipe, ingredients: RecipeIngredient[]) => {
@@ -401,7 +399,6 @@ export default function RecipeFormScreen() {
     setLocalPhoto(uri)
 
     setAttaching(true)
-    photoFailed.current = false
     let key: string
     try {
       key = await uploadMealPhoto(uri)
@@ -627,6 +624,7 @@ export default function RecipeFormScreen() {
         result = await send(next)
       }
       landed.current = { id: result.id, form: next.form }
+      photoFailed.current = false
       if (left() || (isLanded() && !unfinished())) return true
 
       setCatchingUp(true)
@@ -664,7 +662,6 @@ export default function RecipeFormScreen() {
     if (!first) return
 
     savingRef.current = true
-    photoFailed.current = false
     const before = landed.current
     try {
       if (!(await saveUntilSettled(first))) return
@@ -962,12 +959,13 @@ export default function RecipeFormScreen() {
                   touch()
                 }}
                 onReplace={(ingredient) => setPickingIngredient({ replacingKey: ingredient.key })}
+                onSheetChange={setSheetUp}
               />
             </FormSection>
 
             <StepsField
               value={steps}
-              onEditingChange={setWritingSteps}
+              onSheetChange={setSheetUp}
               onChange={(next) => {
                 setSteps(next)
                 touch()
@@ -1003,6 +1001,7 @@ export default function RecipeFormScreen() {
               const next = afterPicker.current
               afterPicker.current = null
               next?.()
+              setSheetUp(false)
             }}
             selected={icon ?? undefined}
             // Held back for the confirmation below when there is a photo to lose,
@@ -1033,6 +1032,7 @@ export default function RecipeFormScreen() {
           <ConfirmSheet
             visible={pendingIcon !== undefined}
             onClose={() => setPendingIcon(undefined)}
+            onDismiss={() => setSheetUp(false)}
             onConfirm={() => {
               if (pendingIcon) applyIcon(pendingIcon)
               setPendingIcon(undefined)
@@ -1047,6 +1047,7 @@ export default function RecipeFormScreen() {
           <IngredientSheet
             visible={pickingIngredient !== null}
             onClose={() => setPickingIngredient(null)}
+            onDismiss={() => setSheetUp(false)}
             replacing={replacingIngredient?.name}
             onAdd={(input) => {
               setItems((current) =>
