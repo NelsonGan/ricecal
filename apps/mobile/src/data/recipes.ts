@@ -6,6 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import { useId } from 'react'
 
 import { currentLanguage } from '@/i18n'
 import { track } from '@/lib/analytics'
@@ -294,6 +295,8 @@ export function isStorablePerUnit(value: number): boolean {
 export type RecipeInput = {
   /** Absent for a new recipe. */
   id?: string
+  /** The rest of a save already counted: what was typed while that one was out. */
+  followUp?: boolean
   name: string
   servings: number
   steps?: string
@@ -505,7 +508,11 @@ export function useSaveRecipe() {
   const userId = useUserId()
   const queryClient = useQueryClient()
 
-  return useMutation({
+  // Each form's own, so discarding one never drops another recipe's save.
+  const mutationKey = ['save-recipe', useId()]
+
+  const mutation = useMutation({
+    mutationKey,
     mutationFn: async (input: RecipeInput): Promise<SaveResult> => {
       const { id, replacedPhoto } = (await saveAtOnce(input)) ?? (await saveInSteps(input, userId))
       // After the row, as everywhere else: an object deleted for a row that
@@ -514,11 +521,13 @@ export function useSaveRecipe() {
       return { id }
     },
     onSuccess: ({ id: recipeId }, input) => {
-      track('Recipe Saved', {
-        is_new: !input.id,
-        ingredients: input.ingredients.length,
-        servings: input.servings,
-      })
+      if (!input.followUp) {
+        track('Recipe Saved', {
+          is_new: !input.id,
+          ingredients: input.ingredients.length,
+          servings: input.servings,
+        })
+      }
       queryClient.invalidateQueries({ queryKey: keys.recipesAll(userId) })
       queryClient.invalidateQueries({ queryKey: RECIPE_PREFIX })
       queryClient.invalidateQueries({ queryKey: RECIPE_INGREDIENTS_PREFIX })
@@ -529,6 +538,20 @@ export function useSaveRecipe() {
       if (input.id) invalidateGroupBoards(queryClient, userId)
     },
   })
+
+  /**
+   * Drops this form's save still held for a connection, which would otherwise be sent when
+   * one returns. One already on its way cannot be called back. Answers whether
+   * there was one to drop.
+   */
+  const forgetWaiting = (): boolean => {
+    const cache = queryClient.getMutationCache()
+    const waiting = cache.findAll({ mutationKey }).filter(({ state }) => state.isPaused)
+    for (const held of waiting) cache.remove(held)
+    return waiting.length > 0
+  }
+
+  return { ...mutation, forgetWaiting }
 }
 
 /** Every single-recipe query, by row id or by share slug: `keys.recipe`'s prefix. */

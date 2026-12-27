@@ -117,6 +117,16 @@ const stage = (input: RecipeIngredientInput): StagedIngredient => ({
  */
 const DEFAULT_RECIPE_ICON: IconRef = { set: 'food', name: 'cooking-pot' }
 
+/** The form as it is now, read by a save that is still going. */
+type FormNow = {
+  fields: RecipeFields
+  items: StagedIngredient[]
+  /** A photo is uploading, and is not in `fields` yet. */
+  attaching: boolean
+  /** Asking whether to leave without saving. */
+  leaving: boolean
+}
+
 /**
  * One form for a new recipe and for editing one.
  *
@@ -218,6 +228,15 @@ export default function RecipeFormScreen() {
   const mounted = useRef(true)
   const savedRef = useRef(false)
   const savingRef = useRef(false)
+  /** The last save from this form that landed, and what it carried. */
+  const landed = useRef<{ id: string; form: FormNow } | null>(null)
+  /**
+   * More to save, once an upload ends or the question about leaving is answered.
+   */
+  const saveAgain = useRef(false)
+  /** Discard was tapped, or Close with nothing to lose. The page takes a moment to go. */
+  const leavingNow = useRef(false)
+  const left = () => !mounted.current || leavingNow.current
   const photoPathRef = useRef<string | null>(null)
   photoPathRef.current = photoPath
   useEffect(() => {
@@ -231,8 +250,12 @@ export default function RecipeFormScreen() {
       if (!savedRef.current && !savingRef.current && staged) {
         removeUnsavedRecipePhoto(staged).catch(() => {})
       }
+      // What was sent landed, and only what came after it is given up.
+      if (saveAgain.current) saidSaved.current()
     }
   }, [])
+  const saidSaved = useRef(() => {})
+  saidSaved.current = () => toast.show({ title: t('recipes:edit.saved'), tone: 'success' })
 
   /** What the form was filled from, which a save is checked against. */
   const base = useRef<{
@@ -260,7 +283,7 @@ export default function RecipeFormScreen() {
    * values `commit` closed over are from when Save was tapped, and the form stays
    * open to typing after that.
    */
-  const now = useRef<{ fields: RecipeFields; items: StagedIngredient[]; attaching: boolean }>(null)
+  const now = useRef<FormNow>(null)
   const fields: RecipeFields = {
     name,
     servings,
@@ -271,7 +294,7 @@ export default function RecipeFormScreen() {
     tags,
     source,
   }
-  now.current = { fields, items, attaching }
+  now.current = { fields, items, attaching, leaving }
 
   const startFrom = (recipe: Recipe, ingredients: RecipeIngredient[]) => {
     const from = {
@@ -489,9 +512,13 @@ export default function RecipeFormScreen() {
    * save in under what was changed here, up to this moment and not only up to the
    * tap on Save. When that alters the form, it stops for the cook to look and
    * answers false; when it does not, which is also how our own save with a lost
-   * answer looks, it answers true and the save goes again.
+   * answer looks, it answers true and the save goes again. `own` says the save
+   * was this form's.
    */
-  const catchUp = async (sent: { fields: RecipeFields; items: StagedIngredient[] }) => {
+  const catchUp = async (
+    sent: { fields: RecipeFields; items: StagedIngredient[] },
+    own = false,
+  ) => {
     const [recipe, ingredients] = await unlessOffline(
       Promise.all([recipeQuery.refetch(), ingredientsQuery.refetch()]),
     )
@@ -500,7 +527,7 @@ export default function RecipeFormScreen() {
     if (!before || !mine || !recipe.isSuccess || !recipe.data || !ingredients.isSuccess) {
       throw new Error('could not read the newer recipe')
     }
-    if (!mounted.current) return false
+    if (left()) return false
     const stored = startFrom(recipe.data, ingredients.data)
     // The newer save may be this form's own, and then what was changed here since
     // is counted from that one and not from how the form was filled.
@@ -513,9 +540,12 @@ export default function RecipeFormScreen() {
     if (stored.items.length === 0) base.current = { ...stored, items: from.items }
     show(merged, list)
     // A photo still uploading is not in the form yet, so that waits for another
-    // tap too.
-    if (sameFields(merged, mine.fields) && sameIngredients(list, mine.items) && !mine.attaching) {
-      return true
+    // tap too, or for the upload when nobody else has saved.
+    const same = sameFields(merged, mine.fields) && sameIngredients(list, mine.items)
+    if (same && !mine.attaching) return true
+    if (same && own) {
+      saveAgain.current = true
+      return false
     }
     // The toast sits where the keyboard is, and it is the only word on why Save stopped.
     Keyboard.dismiss()
@@ -524,7 +554,7 @@ export default function RecipeFormScreen() {
   }
 
   /** What Save sends, from the form as it is now. Null, and said, when it cannot. */
-  const toSend = (): { input: RecipeInput; form: NonNullable<typeof now.current> } | null => {
+  const toSend = (): { input: RecipeInput; form: FormNow } | null => {
     const form = now.current
     if (!form) return null
     // Save stays live without a name and says why here: a dead button at the
@@ -545,7 +575,8 @@ export default function RecipeFormScreen() {
     return {
       form,
       input: {
-        id: recipeId,
+        id: recipeId ?? landed.current?.id,
+        followUp: landed.current !== null,
         name: form.fields.name,
         servings: form.fields.servings,
         steps: form.fields.steps,
@@ -561,55 +592,108 @@ export default function RecipeFormScreen() {
     }
   }
 
+  /**
+   * Saves until the form says what is stored: it stays open to typing while a save
+   * is out, and what was typed since is saved as well. Answers false when the form
+   * stays open, for the cook to look or for an upload to end.
+   */
+  const saveUntilSettled = async (first: NonNullable<ReturnType<typeof toSend>>) => {
+    let next = first
+    for (;;) {
+      let result: Awaited<ReturnType<typeof save.mutateAsync>>
+      try {
+        result = await send(next)
+      } catch (error) {
+        if (!(error instanceof RecipeChangedError)) throw error
+        setCatchingUp(true)
+        const again = (await catchUp(next.form)) ? toSend() : null
+        if (!again) return false
+        next = again
+        result = await send(next)
+      }
+      landed.current = { id: result.id, form: next.form }
+      if (left() || (isLanded() && !now.current?.attaching)) return true
+
+      setCatchingUp(true)
+      // The save that just landed gave the ingredients new ids, so the next one
+      // starts from what is stored now. A new recipe has nothing to compare with.
+      attempts.current = [next.form]
+      const settled = held() || !recipeId || (await catchUp(next.form, true))
+      // Asked again after the wait: the cook may have left, or be asked about it.
+      if (left()) return true
+      if (settled && held()) saveAgain.current = true
+      const again = settled && !saveAgain.current ? toSend() : null
+      if (!again) return false
+      next = again
+    }
+  }
+  /** An upload or the question about leaving has to end before more is saved. */
+  const held = () => Boolean(now.current?.attaching || now.current?.leaving)
+  /** Whether the last save that landed carried everything on the form. */
+  const isLanded = () => {
+    const form = now.current
+    const last = landed.current?.form
+    return Boolean(
+      form &&
+        last &&
+        sameFields(form.fields, last.fields) &&
+        sameIngredients(form.items, last.items),
+    )
+  }
+
   const commit = async () => {
     if (attaching || savingRef.current) return
     const first = toSend()
     if (!first) return
 
-    let result: Awaited<ReturnType<typeof save.mutateAsync>>
     savingRef.current = true
+    const before = landed.current
     try {
-      try {
-        result = await send(first)
-      } catch (error) {
-        if (!(error instanceof RecipeChangedError)) throw error
-        setCatchingUp(true)
-        const again = (await catchUp(first.form)) ? toSend() : null
-        if (!again) {
-          savingRef.current = false
+      if (!(await saveUntilSettled(first))) return
+    } catch (error) {
+      // Once somebody has left, what landed is the last word: there is no form to
+      // try the rest from.
+      if (landed.current === before || !left()) {
+        // The free tier's ceiling, met at the write rather than the button. The
+        // plus button checks the count first, so what is left is a third recipe
+        // saved on another phone, or a form opened before a subscription lapsed.
+        // `recipes_enforce_free_limit` raises a token rather than a sentence, so
+        // the words are ours and the answer is the paywall.
+        if (isRecipeLimit(error) && !left()) {
+          // Through `openPaywall` rather than three lines here, so the toast comes
+          // from the top like every other one that opens this screen — the
+          // paywall's buy button is a footer, and a bottom toast lands on it.
+          openPaywall(toast, {
+            title: t('recipes:edit.limitReached', { count: FREE_RECIPES }),
+            feature: 'new_recipe',
+          })
           return
         }
-        result = await send(again)
-      }
-    } catch (error) {
-      savingRef.current = false
-      // The free tier's ceiling, met at the write rather than the button. The
-      // plus button checks the count first, so what is left is a third recipe
-      // saved on another phone, or a form opened before a subscription lapsed.
-      // `recipes_enforce_free_limit` raises a token rather than a sentence, so
-      // the words are ours and the answer is the paywall.
-      if (isRecipeLimit(error)) {
-        // Through `openPaywall` rather than three lines here, so the toast comes
-        // from the top like every other one that opens this screen — the
-        // paywall's buy button is a footer, and a bottom toast lands on it.
-        openPaywall(toast, {
-          title: t('recipes:edit.limitReached', { count: FREE_RECIPES }),
-          feature: 'new_recipe',
-        })
+        // Stay on the form. Everything the user typed is still staged, so Save is
+        // the retry — navigating away on a failed write would lose the lot and
+        // leave them looking at the old recipe wondering what happened.
+        // Nobody who tapped Discard is waiting to hear it.
+        if (!leavingNow.current) {
+          toast.show({ title: t('recipes:edit.saveFailed'), tone: 'error' })
+        }
         return
       }
-      // Stay on the form. Everything the user typed is still staged, so Save is
-      // the retry — navigating away on a failed write would lose the lot and
-      // leave them looking at the old recipe wondering what happened.
-      toast.show({ title: t('recipes:edit.saveFailed'), tone: 'error' })
-      return
     } finally {
+      savingRef.current = false
       if (mounted.current) setCatchingUp(false)
     }
 
-    savingRef.current = false
+    const result = landed.current
+    if (!result) return
     savedRef.current = true
-    toast.show({ title: t('recipes:edit.saved'), tone: 'success' })
+    saidSaved.current()
+    // Left while the save was out. It landed all the same, but wherever the cook
+    // went is not this form's to navigate. A photo picked since is nobody's.
+    if (left()) {
+      const staged = photoPathRef.current
+      if (staged) removeUnsavedRecipePhoto(staged).catch(() => {})
+      return
+    }
 
     // An edit goes back to the recipe page that opened it, which the save has
     // already refreshed (both row id and share slug caches). That page holds
@@ -634,9 +718,23 @@ export default function RecipeFormScreen() {
     })
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when an upload or the question ends, with the form as it is then
+  useEffect(() => {
+    if (attaching || leaving || left() || !saveAgain.current) return
+    saveAgain.current = false
+    // An upload that failed left nothing more to save. The form stays, for
+    // another go at the photo, with nothing in it to lose.
+    if (isLanded()) setDirty(false)
+    else void commit()
+  }, [attaching, leaving])
+
   const leave = () => {
-    if (dirty) setLeaving(true)
-    else goBack()
+    if (dirty) {
+      setLeaving(true)
+      return
+    }
+    leavingNow.current = true
+    goBack()
   }
 
   return (
@@ -957,6 +1055,13 @@ export default function RecipeFormScreen() {
         tone="danger"
         onConfirm={() => {
           discardingRef.current = true
+          leavingNow.current = true
+          // Otherwise a save held for a connection sends what was just discarded.
+          // An earlier part of it may have landed, and that stays.
+          if (save.forgetWaiting()) {
+            savingRef.current = false
+            if (landed.current) saidSaved.current()
+          }
           setLeaving(false)
         }}
       />

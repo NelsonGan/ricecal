@@ -3381,9 +3381,13 @@ form started from say whether another phone saved since. If one did, the functio
 refuses with `recipe_changed`, and the form brings that save in under whatever was
 changed here, up to that moment (`features/recipes/merge.ts`), says so and waits
 for another Save. A save that landed but reported a failure is recognised by what
-it sent, so an edit made after it counts from there. A recipe with no ingredients
-has no ids to compare, so another
-phone's change to its name or method is still overwritten.
+it sent, so an edit made after it counts from there. The form stays open to typing
+while a save is out, so when one lands and the form no longer says what was sent, it
+saves again before it closes, onto the same row for a new recipe. That waits while a
+photo uploads or the form asks about leaving. Discard drops this form's save when it
+is still held for a connection; one already sent lands, says so and navigates
+nowhere. A recipe with no ingredients has no ids to compare, so another phone's
+change to its name or method is still overwritten.
 The form is filled once, from an answer fetched in the last thirty seconds: an
 older copy waits for its refetch, and shows the error or offline state when that
 fails. A server without the function
@@ -9234,7 +9238,7 @@ This table is the source of truth for the tracking contract. Update it in the sa
 | Reminder Toggled | ricecal_reminder_toggled | meal: string; enabled: boolean | `src/data/settings.ts` | Meal reminder setting mutation succeeds; each successful write. |
 | Notification Opened | ricecal_notification_opened | kind: 'weekly' &#124; 'monthly' &#124; 'group_nudge' &#124; 'group_invite' &#124; 'group_message' &#124; 'photo_removals' | `src/features/settings/useReportLinks.ts` | Recognized weekly/monthly report, group push or photo removal warning response is handled; each tap. A chat push (`data.chat`) is `group_message`, and so is a food and workout update digest, which carries the same payload; the jobs Worker's warning (`data.kind: 'photos'`) is `photo_removals`. Cold-launch response is cleared after reading; meal reminders are excluded. |
 | Weight Logged | ricecal_weight_logged | none | `src/data/weight.ts` | Manual weight-log write succeeds; each success, without its value. Health-imported readings are excluded. |
-| Recipe Saved | ricecal_recipe_saved | is_new: boolean; ingredients: number; servings: number | `src/data/recipes.ts` | Recipe save succeeds; each new/edit save, with ingredient/serving counts only. |
+| Recipe Saved | ricecal_recipe_saved | is_new: boolean; ingredients: number; servings: number | `src/data/recipes.ts` | Recipe save succeeds; once per form, with the ingredient/serving counts of its first write. What was typed while that one was out is saved but not counted. |
 | Recipe Drafted | ricecal_recipe_drafted | source: 'photo' &#124; 'text'; outcome: 'drafted' &#124; 'empty' &#124; 'failed' &#124; 'limit_reached' &#124; 'not_entitled' | `src/data/recipes.ts` | Photo/text drafting reaches its outcome; each attempt, including refusals, empty and failure. It does not prove a recipe was saved. |
 | Recipe Published | ricecal_recipe_published | outcome: 'approved' &#124; 'rejected' &#124; 'pending' | `src/data/recipes.ts` | Turning a recipe public; once per publish, with the status `set_recipe_public` returns, which is always `approved` since the publish review was removed. `rejected` and `pending`, and an event on saving an edit to a public recipe, come only from older builds. Unpublishing emits nothing. |
 | Recipe Imported | ricecal_recipe_imported | platform: string; outcome: ImportOutcome | `src/data/recipes.ts` | An import of a cooking video answers; each attempt, once, including refusals and failures. `imported` and `existing` mean a recipe is on the user's shelf (written by the server); the link itself is never sent. A request lost within five seconds is sent again inside the same attempt, so `offline` means two lost requests, or one slow one. |

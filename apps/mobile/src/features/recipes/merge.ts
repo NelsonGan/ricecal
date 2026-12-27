@@ -151,8 +151,6 @@ export const sameIngredients = (
   b: readonly RecipeIngredientInput[],
 ) => same(a.map(content), b.map(content))
 
-export const sameFields = (a: RecipeFields, b: RecipeFields) => same(a, b)
-
 /** The fields as a save leaves them on the server, so a form compares with a stored recipe. */
 const asSaved = (fields: RecipeFields) => [
   fields.name.trim(),
@@ -164,11 +162,18 @@ const asSaved = (fields: RecipeFields) => [
   parseMinutes(fields.prep),
   parseMinutes(fields.cook),
   fields.tags,
-  normaliseSourceUrl(fields.source),
+  // A link that cannot be saved is a change too, one the form has to speak up about.
+  normaliseSourceUrl(fields.source) ?? fields.source.trim(),
 ]
+
+/**
+ * Whether two sets of fields would be saved as the same thing. A name the
+ * keyboard left a space after is stored without it, and that is no change.
+ */
+export const sameFields = (a: RecipeFields, b: RecipeFields) => same(asSaved(a), asSaved(b))
 
 type Form = { fields: RecipeFields; items: StagedIngredient[] }
 
 /** Whether the stored recipe is what this form sent, so a save that reported a failure landed. */
 export const isStored = (sent: Form, stored: Form) =>
-  same(asSaved(sent.fields), asSaved(stored.fields)) && sameIngredients(sent.items, stored.items)
+  sameFields(sent.fields, stored.fields) && sameIngredients(sent.items, stored.items)
