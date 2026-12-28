@@ -314,9 +314,20 @@ function PublicGroups({ onJoined }: { onJoined: (groupId: string) => void }) {
   const task = useGroupTask()
   const toast = useToast()
   const [reporting, setReporting] = useState<{ id: string; name: string } | null>(null)
-  // One join per group. A second tap's answer opened the group again, closing
-  // whatever had been opened since the first. Kept once joined: this page is
-  // on its way out.
+  // Opening a joined group closes whatever is over Social, so only while this
+  // page is still the one in front: a join answered late closed the chat, or
+  // the page, somebody had moved on to.
+  const inFront = useRef(false)
+  useFocusEffect(
+    useCallback(() => {
+      inFront.current = true
+      return () => {
+        inFront.current = false
+      }
+    }, []),
+  )
+  // One join per group, however often Join is tapped. Kept once joined: this
+  // page is on its way out.
   const joining = useRef(new Set<string>())
   const join = async (groupId: string) => {
     if (joining.current.has(groupId)) return
@@ -325,7 +336,7 @@ function PublicGroups({ onJoined }: { onJoined: (groupId: string) => void }) {
       await task.run({ action: 'join', groupId })
       track('Group Joined', { via: 'public' })
       void askForPush(userId)
-      onJoined(groupId)
+      if (inFront.current) onJoined(groupId)
     } catch {
       // The task showed why.
       joining.current.delete(groupId)
