@@ -124,7 +124,9 @@ it('leaves the screen alone when a join is answered after the page was left', as
   expect(onOpen.mock.calls).toEqual([['g1']])
 
   // Opening the first group covers this page.
-  await act(async () => mockBlurs.forEach((blur) => blur()))
+  await act(async () => {
+    for (const blur of mockBlurs) blur()
+  })
   await act(async () => answers[1]?.resolve())
   expect(onOpen.mock.calls).toEqual([['g1']])
   // Joined all the same.
