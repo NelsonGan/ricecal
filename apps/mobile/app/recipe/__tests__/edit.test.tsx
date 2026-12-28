@@ -85,14 +85,37 @@ jest.mock('@/features/logging', () => {
 })
 
 jest.mock('@/features/recipes', () => {
-  const { Text, View } = jest.requireActual('react-native') as typeof import('react-native')
+  const { Pressable, Text, View } = jest.requireActual(
+    'react-native',
+  ) as typeof import('react-native')
   const pendingRead = jest.requireActual(
     '@/features/recipes/pendingRead',
   ) as typeof import('@/features/recipes/pendingRead')
 
   return {
     ...pendingRead,
-    IngredientSheet: () => null,
+    IngredientSheet: ({
+      visible,
+      onAdd,
+      onClose,
+      onDismiss,
+    }: {
+      visible: boolean
+      onAdd: (input: object) => void
+      onClose: () => void
+      onDismiss: () => void
+    }) =>
+      visible ? (
+        <Pressable
+          onPress={() => {
+            onAdd({ name: 'Lime', amount: 20, unit: 'g', perUnit: {} })
+            onClose()
+            onDismiss()
+          }}
+        >
+          <Text>Add lime</Text>
+        </Pressable>
+      ) : null,
     FormSection: jest.requireActual('@/features/recipes/FormSection').FormSection,
     normaliseSourceUrl: jest.requireActual('@/features/recipes/cooking').normaliseSourceUrl,
     parseMinutes: jest.requireActual('@/features/recipes/cooking').parseMinutes,
@@ -103,17 +126,52 @@ jest.mock('@/features/recipes', () => {
     ReadingRecipe: ({ source }: { source: string }) => <Text>Reading {source}</Text>,
     RecipeIngredientEditor: ({
       ingredients,
+      onAdd,
+      onSheetChange,
     }: {
       ingredients: Array<{ key: string; name: string }>
+      onAdd: () => void
+      onSheetChange: (up: boolean) => void
     }) => (
       <View>
+        <Pressable onPress={() => onSheetChange(true)}>
+          <Text>Open units</Text>
+        </Pressable>
+        <Pressable onPress={() => onSheetChange(false)}>
+          <Text>Units gone</Text>
+        </Pressable>
+        <Pressable onPress={onAdd}>
+          <Text>Open ingredients</Text>
+        </Pressable>
         {ingredients.map((ingredient) => (
           <Text key={ingredient.key}>{ingredient.name}</Text>
         ))}
       </View>
     ),
-    StepsField: ({ value }: { value: string }) => (
+    StepsField: ({
+      value,
+      onChange,
+      onSheetChange,
+    }: {
+      value: string
+      onChange: (steps: string) => void
+      onSheetChange: (up: boolean) => void
+    }) => (
       <View>
+        <Pressable onPress={() => onSheetChange(true)}>
+          <Text>Open steps</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            onChange('Boil the noodles.')
+            onSheetChange(false)
+          }}
+        >
+          <Text>Finish steps</Text>
+        </Pressable>
+        <Pressable onPress={() => onSheetChange(false)}>
+          <Text>Close steps</Text>
+        </Pressable>
         {value.split('\n').map((step) => (
           <Text key={step}>{step}</Text>
         ))}
@@ -968,6 +1026,70 @@ describe('a form changed while its save is out', () => {
       id: 'new-recipe',
       photoPath: 'meals/user-1/new.jpg',
     })
+  })
+
+  it.each([
+    ['the steps', 'Open steps', 'Finish steps', { steps: 'Boil the noodles.' }],
+    [
+      'an ingredient',
+      'Open ingredients',
+      'Add lime',
+      { ingredients: [expect.objectContaining({ name: 'Lime' })] },
+    ],
+  ])(
+    'stays open under a sheet with %s, then saves what it held',
+    async (_what, open, done, kept) => {
+      const land = heldSave('new-recipe')
+      await render(<RecipeFormScreen />)
+      await fireEvent.changeText(screen.getByPlaceholderText('What do you call it?'), 'Laksa')
+      await fireEvent.press(screen.getByText('Save recipe'))
+      await fireEvent.press(screen.getByText(open))
+      await land()
+      expect(mockReplace).not.toHaveBeenCalled()
+      expect(mockToast).not.toHaveBeenCalled()
+
+      await fireEvent.press(screen.getByText(done))
+      await waitFor(() => expect(mockReplace).toHaveBeenCalled())
+      expect(mockSave).toHaveBeenCalledTimes(2)
+      expect(mockSave.mock.calls[1][0]).toMatchObject({ id: 'new-recipe', ...kept })
+      expect(mockToast).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each([
+    ['steps', 'Open steps', 'Close steps'],
+    ['unit', 'Open units', 'Units gone'],
+  ])(
+    'finishes without another save when the %s sheet goes unchanged',
+    async (_what, open, gone) => {
+      const land = heldSave('new-recipe')
+      await render(<RecipeFormScreen />)
+      await fireEvent.changeText(screen.getByPlaceholderText('What do you call it?'), 'Laksa')
+      await fireEvent.press(screen.getByText('Save recipe'))
+      await fireEvent.press(screen.getByText(open))
+      await land()
+      expect(mockReplace).not.toHaveBeenCalled()
+      await fireEvent.press(screen.getByText(gone))
+
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1))
+      expect(mockSave).toHaveBeenCalledTimes(1)
+      expect(mockToast).toHaveBeenCalledWith(SAVED)
+    },
+  )
+
+  it('finishes when the photo that failed was not what the save waited for', async () => {
+    mockUpload.mockRejectedValueOnce(new Error('connection lost'))
+    const land = heldSave('new-recipe')
+    await render(<RecipeFormScreen />)
+    await fireEvent.changeText(screen.getByPlaceholderText('What do you call it?'), 'Laksa')
+    await fireEvent.press(screen.getByText('Save recipe'))
+    await fireEvent.press(screen.getByText('Pick a photo'))
+    await fireEvent.press(screen.getByText('Open steps'))
+    await land()
+    await fireEvent.press(screen.getByText('Close steps'))
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1))
+    expect(mockToast).toHaveBeenLastCalledWith(SAVED)
   })
 
   it('says it saved, and goes nowhere, when the form was gone before the answer came', async () => {

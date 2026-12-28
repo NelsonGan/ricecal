@@ -48,6 +48,8 @@ import { UnitGroups, useUnitName } from './UnitGroups'
 export type IngredientSheetProps = {
   visible: boolean
   onClose: () => void
+  /** The sheet's window is fully gone. */
+  onDismiss?: () => void
   /** The finished line, ready to be staged on the form. */
   onAdd: (ingredient: RecipeIngredientInput) => void
   /** The row being swapped, when this picker is replacing rather than adding. */
@@ -97,7 +99,13 @@ const AMOUNT_TYPE = 'font-display text-[22px]'
  * scroll view, so at full height it lands behind the keyboard — the button goes
  * in the body, after the field.
  */
-export function IngredientSheet({ visible, onClose, onAdd, replacing }: IngredientSheetProps) {
+export function IngredientSheet({
+  visible,
+  onClose,
+  onDismiss,
+  onAdd,
+  replacing,
+}: IngredientSheetProps) {
   const { t } = useTranslation(['recipes', 'logging', 'common'])
   const [panel, setPanel] = useState<Panel>('search')
 
@@ -125,6 +133,7 @@ export function IngredientSheet({ visible, onClose, onAdd, replacing }: Ingredie
     <Sheet
       visible={visible}
       onClose={close}
+      onDismiss={onDismiss}
       title={t(replacing ? 'logging:detail.replacePart' : 'recipes:ingredient.title')}
       closeLabel={t('common:action.close')}
       fullHeight

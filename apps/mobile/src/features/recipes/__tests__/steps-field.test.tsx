@@ -65,3 +65,22 @@ it('opens existing instructions as one editable row per displayed step', async (
   expect(await screen.findByLabelText('Step 1')).toHaveDisplayValue('Boil the water.')
   expect(screen.getByLabelText('Step 2')).toHaveDisplayValue('Add the noodles.')
 })
+
+it('says its sheet is up until the window is gone, after handing over the steps', async () => {
+  const said: string[] = []
+  await mount(
+    <StepsField
+      value=""
+      onChange={(steps) => said.push(steps)}
+      onSheetChange={(up) => said.push(up ? 'up' : 'gone')}
+    />,
+  )
+
+  await user.press(screen.getByRole('button', { name: 'Add cooking instructions' }))
+  await fireEvent.changeText(await screen.findByLabelText('Step 1'), 'Toast the spices.')
+  expect(said).toEqual(['up'])
+  await user.press(screen.getByRole('button', { name: 'Done' }))
+  expect(said).toEqual(['up', 'Toast the spices.'])
+  await fireEvent(screen.getByTestId('sheet-modal', { includeHiddenElements: true }), 'dismiss')
+  expect(said).toEqual(['up', 'Toast the spices.', 'gone'])
+})

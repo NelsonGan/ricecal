@@ -51,6 +51,10 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
   a value, an account address or a store identifier into the repo. Weights, amounts,
   names and business figures from the conversation stay out of code, tests, commits
   and PRs too: show the same case with made-up numbers.
+- **Never put our pricing or revenue on GitHub**, whatever the source: prices, price
+  tests, sales and who gets them, revenue, buyer, user or install counts, running
+  costs. That covers code comments, docs, commits, branch names, PR titles, text and
+  screenshots, and issues. Edits and renames stay in the history.
 
 ## Production, the stores and live accounts
 

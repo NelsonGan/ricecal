@@ -47,6 +47,8 @@ export type RecipeIngredientEditorProps = {
   onAdd: () => void
   onRemove: (ingredient: EditableRecipeIngredient) => void
   onReplace: (ingredient: EditableRecipeIngredient) => void
+  /** The unit sheet opened, or is fully gone. */
+  onSheetChange?: (up: boolean) => void
 }
 
 const MIN_AMOUNT = 0.01
@@ -150,6 +152,7 @@ export function RecipeIngredientEditor({
   onAdd,
   onRemove,
   onReplace,
+  onSheetChange,
 }: RecipeIngredientEditorProps) {
   const { t } = useTranslation(['recipes', 'logging', 'common'])
   const measureText = useMeasureText()
@@ -259,7 +262,10 @@ export function RecipeIngredientEditor({
                   <UnitPill
                     size="sm"
                     label={name}
-                    onPress={() => setChoosing(ingredient)}
+                    onPress={() => {
+                      setChoosing(ingredient)
+                      onSheetChange?.(true)
+                    }}
                     accessibilityLabel={t('recipes:ingredient.changeUnit', {
                       name: ingredient.name,
                       unit: name,
@@ -283,6 +289,9 @@ export function RecipeIngredientEditor({
       <Sheet
         visible={choosing !== null}
         onClose={() => setChoosing(null)}
+        onDismiss={() => {
+          if (!choosing) onSheetChange?.(false)
+        }}
         title={t('recipes:ingredient.unitTitle')}
         closeLabel={t('common:action.close')}
       >
@@ -302,7 +311,8 @@ export function RecipeIngredientEditor({
         <View className="h-[30px] w-[30px] items-center justify-center rounded-md bg-pandan-soft">
           <Icon set="ui" name="plus" size={16} />
         </View>
-        <Text variant="label" className="text-pandan-ink">
+        {/* The rest of the row, or Android can measure it short and draw "Add an". */}
+        <Text variant="label" className="min-w-0 flex-1 text-pandan-ink">
           {t('recipes:edit.addIngredient')}
         </Text>
       </Tappable>
