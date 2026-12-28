@@ -478,6 +478,8 @@ function Post({ id }: { id: string }) {
         <>
           <ScrollView
             showsVerticalScrollIndicator={false}
+            // The post's buttons take the first tap while a comment is being typed.
+            keyboardShouldPersistTaps="handled"
             // The composer is under the other pane, so nothing below this one
             // clears the home indicator for it.
             contentContainerStyle={{ paddingBottom: insets.bottom + spacing.gutter }}

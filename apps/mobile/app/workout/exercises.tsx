@@ -235,6 +235,8 @@ export default function ExercisesScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          // Without this the first tap after a search only closed the keyboard.
+          keyboardShouldPersistTaps="handled"
           contentContainerClassName="gap-2"
         >
           <Chip selected={category === null} onPress={() => setCategory(null)}>
