@@ -1,7 +1,7 @@
 import { FREE_GROUPS } from '@ricecal/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useFocusEffect } from 'expo-router'
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useEntitlement, useUserId } from '@/data'
@@ -314,7 +314,13 @@ function PublicGroups({ onJoined }: { onJoined: (groupId: string) => void }) {
   const task = useGroupTask()
   const toast = useToast()
   const [reporting, setReporting] = useState<{ id: string; name: string } | null>(null)
+  // One join per group. A second tap's answer opened the group again, closing
+  // whatever had been opened since the first. Kept once joined: this page is
+  // on its way out.
+  const joining = useRef(new Set<string>())
   const join = async (groupId: string) => {
+    if (joining.current.has(groupId)) return
+    joining.current.add(groupId)
     try {
       await task.run({ action: 'join', groupId })
       track('Group Joined', { via: 'public' })
@@ -322,6 +328,7 @@ function PublicGroups({ onJoined }: { onJoined: (groupId: string) => void }) {
       onJoined(groupId)
     } catch {
       // The task showed why.
+      joining.current.delete(groupId)
     }
   }
   const rows = groups.data ?? []
