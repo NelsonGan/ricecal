@@ -25,6 +25,6 @@ it('takes the first tap on a category while the search keyboard is up', async ()
   await fireEvent.changeText(screen.getByPlaceholderText('Search exercises'), 'press')
 
   let row = screen.getByText('Chest').parent
-  while (row && !row.props.horizontal) row = row.parent
+  while (row && row.type !== 'RCTScrollView') row = row.parent
   expect(row?.props.keyboardShouldPersistTaps).toBe('handled')
 })

@@ -235,7 +235,7 @@ export default function ExercisesScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          // The first tap after a search picks the category, not just closes the keyboard.
+          // Without this the first tap after a search only closed the keyboard.
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="gap-2"
         >

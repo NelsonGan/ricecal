@@ -5,6 +5,8 @@ import ComposeScreen from '../../../../app/social/compose'
 import PostScreen from '../../../../app/social/post/[id]'
 
 let mockParams: { entryId?: string; postId?: string; id?: string } = {}
+/** Whether the window has room for two panes, as an iPad's does. */
+let mockSplit = false
 const mockRun = jest.fn()
 const mockReplace = jest.fn()
 const mockMealPhotoUrl = jest.fn((_path?: string) => ({ data: undefined }))
@@ -79,13 +81,17 @@ jest.mock('@/features/social/components', () => {
     },
     QueryNotice: () => null,
     ReviewNotice: () => null,
-    PostCard: () => null,
+    PostCard: () => require('react').createElement(require('react-native').Text, {}, 'The post'),
     SocialList: ({ header }: { header?: React.ReactNode }) =>
       require('react').createElement(require('react-native').View, {}, header),
   }
 })
 jest.mock('@/ui', () => ({
   ...jest.requireActual('@/ui'),
+  useWindowLayout: () => ({
+    ...jest.requireActual('@/ui').useWindowLayout(),
+    split: mockSplit,
+  }),
   Screen: ({
     children,
     header,
@@ -99,6 +105,7 @@ jest.mock('@/ui', () => ({
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockSplit = false
   mockRun.mockResolvedValue({ id: 'saved' })
 })
 
@@ -255,4 +262,18 @@ it('refuses blank and oversized comment drafts while accepting the 500-character
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
   await fireEvent.changeText(input, 'a'.repeat(500))
   expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+})
+
+/**
+ * With the keyboard up, a scroll view takes the first tap for itself unless told
+ * otherwise. Jest has no keyboard, so what is pinned is the prop that says so.
+ */
+it('takes the first tap on the post beside a comment being typed', async () => {
+  mockSplit = true
+  mockParams = { id: 'post' }
+  await render(<PostScreen />)
+
+  let pane = screen.getByText('The post').parent
+  while (pane && pane.type !== 'RCTScrollView') pane = pane.parent
+  expect(pane?.props.keyboardShouldPersistTaps).toBe('handled')
 })

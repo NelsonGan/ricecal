@@ -123,6 +123,8 @@ export function GroupsHome({
   }
   const pane = (children: ReactNode, which: 'yours' | 'public' = 'yours') => (
     <ScrollView
+      // The first tap on Join after a search joins, rather than closing the keyboard.
+      keyboardShouldPersistTaps="handled"
       contentContainerClassName="gap-lg px-gutter pb-xl pt-1"
       refreshControl={
         which === 'public' ? (
