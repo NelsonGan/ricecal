@@ -896,6 +896,9 @@ export default function RecipeFormScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            // Its own setting: the page's does not reach a row inside it, and the
+            // first tap after typing the name only closed the keyboard.
+            keyboardShouldPersistTaps="handled"
             accessibilityLabel={t('recipes:edit.meal')}
             className="-mx-gutter grow-0"
             contentContainerClassName="flex-row gap-2 px-gutter"

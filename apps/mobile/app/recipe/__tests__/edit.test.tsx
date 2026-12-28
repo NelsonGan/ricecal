@@ -450,6 +450,16 @@ it('saves times, meals and source from the form', async () => {
   )
 })
 
+/**
+ * With the keyboard up, a scroll view takes the first tap for itself unless told
+ * otherwise. Jest has no keyboard, so what is pinned is the prop that says so.
+ */
+it('takes the first tap on a meal while the keyboard is up', async () => {
+  await render(<RecipeFormScreen />)
+
+  expect(screen.getByLabelText('Meal').props.keyboardShouldPersistTaps).toBe('handled')
+})
+
 it('sweeps the uploaded photo if the screen unmounts before the upload resolves', async () => {
   let resolveUpload: ((key: string) => void) | undefined
   mockUpload.mockReturnValue(
