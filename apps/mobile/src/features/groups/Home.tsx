@@ -1,7 +1,7 @@
 import { FREE_GROUPS } from '@ricecal/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useFocusEffect } from 'expo-router'
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useEntitlement, useUserId } from '@/data'
@@ -314,14 +314,32 @@ function PublicGroups({ onJoined }: { onJoined: (groupId: string) => void }) {
   const task = useGroupTask()
   const toast = useToast()
   const [reporting, setReporting] = useState<{ id: string; name: string } | null>(null)
+  // Opening a joined group closes whatever is over Social, so only while this
+  // page is still the one in front: a join answered late closed the chat, or
+  // the page, somebody had moved on to.
+  const inFront = useRef(false)
+  useFocusEffect(
+    useCallback(() => {
+      inFront.current = true
+      return () => {
+        inFront.current = false
+      }
+    }, []),
+  )
+  // One join per group, however often Join is tapped. Kept once joined: this
+  // page is on its way out.
+  const joining = useRef(new Set<string>())
   const join = async (groupId: string) => {
+    if (joining.current.has(groupId)) return
+    joining.current.add(groupId)
     try {
       await task.run({ action: 'join', groupId })
       track('Group Joined', { via: 'public' })
       void askForPush(userId)
-      onJoined(groupId)
+      if (inFront.current) onJoined(groupId)
     } catch {
       // The task showed why.
+      joining.current.delete(groupId)
     }
   }
   const rows = groups.data ?? []
