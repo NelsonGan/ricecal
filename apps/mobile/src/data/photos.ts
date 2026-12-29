@@ -286,8 +286,7 @@ async function uploadImage(kind: AssetKind, localUri: string): Promise<string> {
       (error) => (error as { name?: unknown } | null)?.name === 'FunctionsFetchError',
     )
   // A meal's or an avatar's URL is asked for while the photo encodes rather
-  // than after: the size the function checks is only declared, never signed,
-  // so the ceiling is declared and the real size is checked below. In turn,
+  // than after: the ceiling is declared, and the real size is checked below. In turn,
   // every scan waited on the encode and then on a function round trip (238 ms
   // median in production) before its PUT could start. A chat photo still
   // encodes first, since it may need a second, smaller encode to fit at all.

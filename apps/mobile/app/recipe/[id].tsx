@@ -1,5 +1,5 @@
 import * as Linking from 'expo-linking'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -83,6 +83,7 @@ const MAX_COOKING_FOR = 100
 export default function RecipeDetailScreen() {
   const { t } = useTranslation(['recipes', 'common'])
   const router = useRouter()
+  const navigation = useNavigation()
   const goBack = useBack('/recipes')
   // Away from a recipe that is gone or hidden, back to what opened it: the
   // Recipes tab, a group chat, the log search.
@@ -95,11 +96,12 @@ export default function RecipeDetailScreen() {
   const { data: storedIngredients = [], isPending: ingredientsPending } = useRecipeIngredients(id)
   // Your own recipe, opened by its link, is read by its id instead. Making it
   // private gives it a new link, and the page would then find nothing at the old
-  // one.
+  // one. Through `navigation`, which changes this screen even when another has
+  // opened over it; the router would change whichever is in front.
   const ownId = stored?.isMine && stored.id !== id ? stored.id : undefined
   useEffect(() => {
-    if (ownId) router.setParams({ id: ownId })
-  }, [ownId, router])
+    if (ownId) navigation.setParams({ id: ownId } as never)
+  }, [ownId, navigation])
   // An imported recipe in the reader's language when it has been translated
   // into it, and English otherwise or when they switch back. Everything below
   // reads these, so the sheets log and share what the page shows.
@@ -153,8 +155,9 @@ export default function RecipeDetailScreen() {
   const deletedRef = useRef(false)
 
   // Internal navigation carries the row id. A link carries the bearer slug,
-  // which the photo signer needs as well as the recipe queries.
-  const sharedSlug = recipe && recipe.id !== id ? id : undefined
+  // which the photo signer needs as well as the recipe queries, except for your
+  // own photo.
+  const sharedSlug = recipe && !recipe.isMine && recipe.id !== id ? id : undefined
   const { data: photoUrl, isLoading: resolvingPhoto } = useMealPhotoUrl(
     recipe?.photoPath,
     sharedSlug,

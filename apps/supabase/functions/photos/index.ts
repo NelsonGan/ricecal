@@ -149,10 +149,9 @@ Deno.serve(async (req: Request) => {
               let etag = claim.etags[key]
               if (!etag) {
                 const head = await headObject(key)
-                // A chat photo's upload only declared its size, so this is
-                // where the ceiling holds: one found larger is never signed,
-                // and goes. A recorded ETag was only ever recorded from here,
-                // after the same check, for bytes that can no longer change.
+                // A chat photo over the ceiling is never signed, and goes. A
+                // recorded ETag was only ever recorded from here, after the
+                // same check, for bytes that can no longer change.
                 const kind = claim.kinds[key]
                 if (head && kind === 'chat') {
                   // No length to check: not signed, and not deleted either,

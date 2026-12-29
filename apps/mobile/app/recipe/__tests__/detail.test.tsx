@@ -50,7 +50,8 @@ const METRICS = {
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
-  useRouter: () => ({ push: mockPush, replace: mockReplace, setParams: mockSetParams }),
+  useNavigation: () => ({ setParams: mockSetParams }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }))
 
 jest.mock('@/data', () => ({

@@ -35,7 +35,7 @@ const yearly = {
   packageType: 'ANNUAL',
   product: {
     identifier: 'ricecal_pro_yearly',
-    price: 119.9,
+    price: 60,
     currencyCode: 'MYR',
     productCategory: 'SUBSCRIPTION',
     introPrice: { price: 0 },
@@ -73,7 +73,7 @@ it('reports a completed purchase to TikTok once', async () => {
   expect(report).toHaveBeenCalledWith({
     kind: 'trial',
     productId: 'ricecal_pro_yearly',
-    price: 119.9,
+    price: 60,
     currency: 'MYR',
     transactionId: '2000000999',
     sandbox: false,

@@ -203,7 +203,7 @@ describe('getTikTokAttribution', () => {
 describe('tiktokEventsForPurchase', () => {
   const base = {
     productId: 'ricecal_pro_yearly',
-    price: 119.9,
+    price: 60,
     currency: 'myr',
     transactionId: 'GPA.1',
     sandbox: false,
@@ -229,8 +229,8 @@ describe('tiktokEventsForPurchase', () => {
       expect(event.properties).toEqual({
         content_type: 'product',
         content_id: 'ricecal_pro_yearly',
-        contents: [{ content_id: 'ricecal_pro_yearly', quantity: 1, price: 119.9 }],
-        value: 119.9,
+        contents: [{ content_id: 'ricecal_pro_yearly', quantity: 1, price: 60 }],
+        value: 60,
         currency: 'MYR',
       })
     }
@@ -249,7 +249,7 @@ describe('reportTikTokPurchase', () => {
   const purchase = {
     kind: 'subscription' as const,
     productId: 'ricecal_pro_yearly',
-    price: 119.9,
+    price: 60,
     currency: 'MYR',
     transactionId: 'GPA.1',
     sandbox: false,
@@ -262,7 +262,7 @@ describe('reportTikTokPurchase', () => {
     await expect(api.reportTikTokPurchase(purchase)).resolves.toEqual(['Subscribe', 'Purchase'])
     expect(native.trackEvent).toHaveBeenCalledWith(
       'Subscribe',
-      expect.objectContaining({ value: 119.9, currency: 'MYR' }),
+      expect.objectContaining({ value: 60, currency: 'MYR' }),
       'GPA.1',
     )
   })
