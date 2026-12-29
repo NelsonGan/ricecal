@@ -4,7 +4,7 @@ import { Platform, Share } from 'react-native'
 import type { Recipe } from '@/data'
 import { usePublishRecipe } from '@/data'
 import { ToggleRow } from '@/features/shared'
-import { Button, Card, Icon, Sheet, Text, useToast } from '@/ui'
+import { Button, Card, Icon, Sheet, Skeleton, Text, useToast } from '@/ui'
 import { recipeLink } from './share'
 
 export type ShareSheetProps = {
@@ -66,12 +66,23 @@ export function ShareSheet({ visible, onClose, recipe }: ShareSheetProps) {
     >
       <Card contentClassName="flex-row items-center gap-3 p-4">
         <Icon set="ui" name="link" size={20} />
-        <Text variant="bodyStrong" className="flex-1" numberOfLines={1}>
-          {link}
-        </Text>
+        {/* No link for a moment after the recipe is taken back: the old one is
+            dead, and the new one is being read. */}
+        {recipe.shareSlug ? (
+          <Text variant="bodyStrong" className="flex-1" numberOfLines={1}>
+            {link}
+          </Text>
+        ) : (
+          <Skeleton className="h-[24px] flex-1" />
+        )}
       </Card>
 
-      <Button fullWidth onPress={share} leftIcon={<Icon set="ui" name="share" size={20} />}>
+      <Button
+        fullWidth
+        disabled={!recipe.shareSlug || publish.isPending}
+        onPress={share}
+        leftIcon={<Icon set="ui" name="share" size={20} />}
+      >
         {t('recipes:share.action')}
       </Button>
 

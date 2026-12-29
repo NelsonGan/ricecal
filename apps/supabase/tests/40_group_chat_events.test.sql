@@ -257,8 +257,18 @@ select ok(exists (select 1 from public.get_shared_recipe((select s from slug))),
 -- A recipe taken back from the community has a new link, and the card already
 -- in the chat hands that one out.
 select set_config('request.jwt.claims', json_build_object('sub', :'ana', 'role', 'authenticated')::text, true);
+reset role;
+truncate broadcasts;
+set local role authenticated;
 select public.set_recipe_public(:'recipe', true);
+select is((select count(*)::int from broadcasts), 0, 'publishing keeps the link and says nothing to the chat');
 select public.set_recipe_public(:'recipe', false);
+reset role;
+select is((select jsonb_agg(jsonb_build_array(topic, event, ids)) from broadcasts),
+  (select jsonb_build_array(jsonb_build_array('group-chat:' || m.group_id, 'reacted', jsonb_build_array(m.id)))
+    from public.group_messages m where m.request_id = 'a4040000-0000-4000-8000-000000000004'),
+  'taking it back has an open chat read the card again');
+set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'ben', 'role', 'authenticated')::text, true);
 select is((select count(*)::int from public.get_shared_recipe((select s from slug))), 0, 'an old link is dead');
 select is((select x.id from jsonb_array_elements(public.group_messages((select id from g))) e

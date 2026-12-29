@@ -15,6 +15,20 @@ export const TOPICS = [
 
 export const LIMITS = { email: 160, message: 3000, name: 80 } as const;
 
+/**
+ * The field nobody sees. Browsers fill in a hidden field too, whatever its
+ * `autocomplete` says, when its name or label is one they know. It was
+ * "Company", and Chrome could put a visitor's company in it: their message was
+ * then dropped and they were told it was sent. So neither may name anything a
+ * person has.
+ */
+export const TRAP = { label: "Leave this empty", name: "leave_blank" } as const;
+
+/** Whether a program filled the form in. */
+export function trapped(body: unknown): boolean {
+  return Boolean((body as Record<string, unknown> | null)?.[TRAP.name]);
+}
+
 export type ContactMessage = {
   email: string;
   message: string;

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { EVENTS, track } from "@/lib/analytics";
-import { LIMITS, TOPICS } from "@/lib/contact";
+import { LIMITS, TOPICS, TRAP } from "@/lib/contact";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 const written = (form: HTMLFormElement) =>
@@ -132,8 +132,8 @@ export function ContactForm() {
 
       {/* Nobody sees this, so only a program fills it in. */}
       <label aria-hidden="true" className="absolute left-[-9999px]">
-        Company
-        <input autoComplete="off" name="company" tabIndex={-1} type="text" />
+        {TRAP.label}
+        <input autoComplete="off" name={TRAP.name} tabIndex={-1} type="text" />
       </label>
 
       <div>

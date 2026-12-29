@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 
 import { clientNetwork } from "@/lib/client-network";
-import { isJson, readBody, readMessage, supportEmail } from "@/lib/contact";
+import { isJson, readBody, readMessage, supportEmail, trapped } from "@/lib/contact";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -20,16 +20,15 @@ export async function POST(request: Request) {
   const raw = await readBody(request);
   if (raw === null) return answer(413);
 
-  let body: Record<string, unknown> | null;
+  let body: unknown;
   try {
     body = JSON.parse(raw);
   } catch {
     return answer(400);
   }
 
-  // Nobody sees this field, so only a program fills it in. It is told that it
-  // worked.
-  if (body?.company) return answer(204);
+  // A program is told that it worked.
+  if (trapped(body)) return answer(204);
 
   const message = readMessage(body);
   if (!message) return answer(400);

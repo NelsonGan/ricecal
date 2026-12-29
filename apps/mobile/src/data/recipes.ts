@@ -707,9 +707,17 @@ export function usePublishRecipe() {
       )
       return { status: status ?? 'pending' }
     },
-    onSuccess: (result, { isPublic }) => {
+    onSuccess: (result, { id, isPublic }) => {
       // Only the publishing direction; unpublishing is not counted.
       if (isPublic) track('Recipe Published', { outcome: result.status })
+      // Taken back, its link opens nothing any more (`recipes_rotate_share_slug`)
+      // and the new one is only known once the recipe is read again, so until
+      // then it has none to share.
+      queryClient.setQueriesData<Recipe | null>({ queryKey: RECIPE_PREFIX }, (recipe) =>
+        recipe?.id === id
+          ? { ...recipe, isPublic, shareSlug: isPublic ? recipe.shareSlug : '' }
+          : recipe,
+      )
       queryClient.invalidateQueries({ queryKey: keys.recipesAll(userId) })
       queryClient.invalidateQueries({ queryKey: RECIPE_PREFIX })
     },

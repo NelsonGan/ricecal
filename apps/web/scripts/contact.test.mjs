@@ -3,7 +3,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isJson, readBody, readMessage, supportEmail, TOPICS } from "../src/lib/contact.ts";
+import {
+  isJson,
+  readBody,
+  readMessage,
+  supportEmail,
+  TOPICS,
+  TRAP,
+  trapped,
+} from "../src/lib/contact.ts";
 
 const typed = {
   email: " mei+rice@example.test ",
@@ -53,4 +61,16 @@ test("only JSON is read, and only so much of it", async () => {
   assert.equal(isJson(post("{}", "application/jsonp")), false);
   assert.equal(await readBody(post("叉烧饭", "application/json")), "叉烧饭");
   assert.equal(await readBody(post("a".repeat(48_000), "application/json")), null);
+});
+
+test("the hidden field catches a program, and a browser has nothing to put in it", () => {
+  assert.equal(trapped({ ...typed, [TRAP.name]: "x" }), true);
+  assert.equal(trapped({ ...typed, [TRAP.name]: "" }), false);
+  assert.equal(trapped({ ...typed, company: "Acme" }), false);
+  assert.equal(trapped(null), false);
+  // What Chrome's autofill looks for in a text field's name and label
+  // (components/autofill, legacy_regex_patterns.json), in short.
+  const known =
+    /company|business|organi[sz]ation|name|mail|phone|mobile|address|street|city|town|state|region|zip|post|code|country|unit|apartment|user|birth|card|url|website/i;
+  for (const text of Object.values(TRAP)) assert.doesNotMatch(text, known);
 });

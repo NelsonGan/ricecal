@@ -3489,8 +3489,9 @@ preserving any working behaviour.
 **A recipe that stops being public gets a new link** (`recipes_rotate_share_slug`),
 whether its cook took it back or reports took it down. While it was public the
 shelf handed its slug to every reader, so the old one has to stop working. That
-includes a link the cook sent by hand; the share sheet shows the new one as soon
-as the switch lands, and a card in a group chat carries the slug as it is now.
+includes a link the cook sent by hand; the share sheet offers no link until the
+new one has been read, and a card in a group chat carries the slug as it is now.
+An open chat is told to read the card again (`group_recipe_link_changed`).
 
 ### Publishing a recipe
 
@@ -10926,8 +10927,9 @@ reads D1 through it and it is the simplest way to set a secret.
 - **The contact form.** `EMAIL` (Cloudflare Email Service) can only write to
   support@ricecal.app, from that same address, with the visitor as the one to
   reply to. `CONTACT_LIMITER` allows five messages a minute from one address on
-  the network, and a field nobody sees catches programs. `vite dev` writes the
-  email to a local file instead of sending it.
+  the network, and a field nobody sees catches programs. That field's name and
+  label (`TRAP`) must be nothing a browser's autofill knows, or it drops real
+  messages. `vite dev` writes the email to a local file instead of sending it.
 - **One secret, optional.** `WEB_CATALOGUE_TOKEN` exempts on-demand dish renders
   from the catalogue Worker's public rate limit; without it they share the
   anonymous limit, since they all leave from Cloudflare's network. It is not
