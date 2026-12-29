@@ -5,9 +5,8 @@
 -- The functions keep a copy in memory for thirty minutes, but Supabase recycles
 -- an isolate after a couple of minutes, so most model calls landed in one with
 -- nothing cached. Each then waited on PostHog, which is in the US: about a
--- second from here, mostly the connection, before the scan could even start
--- (4,323 fetches for 6,287 generations in the week to 2026-12-04). An isolate
--- with nothing in memory now reads this table once, a few milliseconds away,
+-- second from here, mostly the connection, before the scan could even start. An
+-- isolate with nothing in memory now reads this table once, a few milliseconds away,
 -- and asks PostHog only when the row it finds is more than thirty minutes old,
 -- behind the answer rather than in front of it.
 --

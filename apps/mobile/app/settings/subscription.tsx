@@ -24,7 +24,7 @@ export default function SubscriptionScreen() {
   // `usePlanSummary`, not the column. It reads the store's answer as well as
   // our own mirror of it, so this screen says the right thing in the seconds
   // after a purchase — and it never guesses a plan it cannot name, which is
-  // what put "Renews at $4.90" under a promotional grant.
+  // what put a renewal price under a promotional grant.
   const plan = usePlanSummary()
   const yearly = plan.plan === 'yearly'
   /**

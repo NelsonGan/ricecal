@@ -277,7 +277,8 @@ grant execute on function public.get_shared_recipe_ingredients to authenticated,
 -- apps still call `functions/recipes {action: 'review'}` afterwards, which now
 -- only reports the state this wrote.
 --
--- Unpublishing leaves `review_status` where it was. Republishing a recipe that
+-- Unpublishing gives the recipe a new share link (`recipes_rotate_share_slug`)
+-- and leaves `review_status` where it was. Republishing a recipe that
 -- three reports took down lists it again, as any publish does.
 -- ---------------------------------------------------------------------------
 create or replace function public.set_recipe_public(

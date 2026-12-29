@@ -19,31 +19,30 @@ import {
 
 describe('yearlySavingPercent', () => {
   it('compares the year against twelve months', () => {
-    // The shipped pair: 4.90 x 12 = 58.80 against 29.90.
-    expect(yearlySavingPercent(4.9, 29.9)).toBe(49)
+    // 10 x 12 = 120 against 60.
+    expect(yearlySavingPercent(10, 60)).toBe(50)
   })
 
-  it('gave 50% for the old pair, which is why it cannot be hardcoded', () => {
-    // The badge said "SAVE 50%" and was true of 4.99/29.99. Repricing to
-    // 4.90/29.90 made it false, and nothing would have caught that.
-    expect(yearlySavingPercent(4.99, 29.99)).toBe(50)
+  it('follows the prices rather than a constant', () => {
+    // 61/120 leaves 49.2%.
+    expect(yearlySavingPercent(10, 61)).toBe(49)
   })
 
   it('says nothing when either price is missing', () => {
-    expect(yearlySavingPercent(undefined, 29.9)).toBeUndefined()
-    expect(yearlySavingPercent(4.9, undefined)).toBeUndefined()
+    expect(yearlySavingPercent(undefined, 60)).toBeUndefined()
+    expect(yearlySavingPercent(10, undefined)).toBeUndefined()
     expect(yearlySavingPercent(undefined, undefined)).toBeUndefined()
   })
 
   it('says nothing rather than zero when a year saves nothing', () => {
     // Pricing a year at or above twelve months is a mistake somewhere, but the
     // paywall should show no badge rather than "SAVE 0%".
-    expect(yearlySavingPercent(4.9, 58.8)).toBeUndefined()
-    expect(yearlySavingPercent(4.9, 70)).toBeUndefined()
+    expect(yearlySavingPercent(10, 120)).toBeUndefined()
+    expect(yearlySavingPercent(10, 130)).toBeUndefined()
   })
 
   it('does not divide by a zero monthly price', () => {
-    expect(yearlySavingPercent(0, 29.9)).toBeUndefined()
+    expect(yearlySavingPercent(0, 60)).toBeUndefined()
   })
 })
 
@@ -52,7 +51,7 @@ describe('toTikTokPurchase', () => {
     packageType: 'ANNUAL',
     product: {
       identifier: 'ricecal_pro_yearly',
-      price: 119.9,
+      price: 60,
       currencyCode: 'MYR',
       productCategory: 'SUBSCRIPTION',
       introPrice: { price: 0 },
@@ -72,7 +71,7 @@ describe('toTikTokPurchase', () => {
     expect(toTikTokPurchase(yearly, info({ ricecal_pro_yearly: sub('TRIAL') }), 'GPA.1')).toEqual({
       kind: 'trial',
       productId: 'ricecal_pro_yearly',
-      price: 119.9,
+      price: 60,
       currency: 'MYR',
       transactionId: 'GPA.1',
       sandbox: false,
@@ -107,18 +106,18 @@ describe('toTikTokPurchase', () => {
   it('reads a paid plan as a subscription, at the price charged', () => {
     expect(
       toTikTokPurchase(yearly, info({ ricecal_pro_yearly: sub('NORMAL') }), '1'),
-    ).toMatchObject({ kind: 'subscription', price: 119.9 })
-    const intro = { ...yearly, product: { ...yearly.product, introPrice: { price: 59.9 } } }
+    ).toMatchObject({ kind: 'subscription', price: 60 })
+    const intro = { ...yearly, product: { ...yearly.product, introPrice: { price: 25 } } }
     expect(toTikTokPurchase(intro, info({ ricecal_pro_yearly: sub('INTRO') }), '2')).toMatchObject({
       kind: 'subscription',
-      price: 59.9,
+      price: 25,
     })
   })
 
   it('reads lifetime Pro by its package or its product, from its entitlement', () => {
     const lifetime = {
       packageType: 'LIFETIME',
-      product: { identifier: 'ricecal_pro_lifetime', price: 299, currencyCode: 'MYR' },
+      product: { identifier: 'ricecal_pro_lifetime', price: 200, currencyCode: 'MYR' },
     }
     const owned = info({}, { pro: { productIdentifier: 'ricecal_pro_lifetime', isSandbox: false } })
     expect(toTikTokPurchase(lifetime, owned, undefined)).toMatchObject({
@@ -136,7 +135,7 @@ describe('toTikTokPurchase', () => {
     expect(toTikTokPurchase(yearly, info({ ricecal_pro_monthly: sub('TRIAL') }), 'x')).toBeNull()
     const lifetime = {
       packageType: 'LIFETIME',
-      product: { identifier: 'ricecal_pro_lifetime', price: 299, currencyCode: 'MYR' },
+      product: { identifier: 'ricecal_pro_lifetime', price: 200, currencyCode: 'MYR' },
     }
     expect(toTikTokPurchase(lifetime, info({}), 'x')).toBeNull()
   })

@@ -1,11 +1,25 @@
 import { assertEquals } from 'jsr:@std/assert@^1'
 
-import { claimOwnedKeys, claimReadableKeys, claimSocialKeys, isRecipeShareSlug } from './access.ts'
+import {
+  claimOwnedKeys,
+  claimReadableKeys,
+  claimSocialKeys,
+  isRecipeShareSlug,
+  mayUpload,
+} from './access.ts'
 
 const READER = '11111111-1111-1111-1111-111111111111'
 const COOK = '22222222-2222-2222-2222-222222222222'
 const OWN = `meals/${READER}/own.jpg`
 const COMMUNITY = `meals/${COOK}/community.jpg`
+
+Deno.test('an upload is refused only by a definite no', async () => {
+  assertEquals(await mayUpload(async () => ({ data: true, error: null })), true)
+  assertEquals(await mayUpload(async () => ({ data: false, error: null })), false)
+  // A database that cannot answer, or has no such function yet, loses nobody's photo.
+  assertEquals(await mayUpload(async () => ({ data: null, error: { message: 'not found' } })), true)
+  assertEquals(await mayUpload(() => Promise.reject(new Error('offline'))), true)
+})
 
 Deno.test('social reads require a currently visible image, including for self', async () => {
   assertEquals(await claimSocialKeys([OWN], async () => []), {

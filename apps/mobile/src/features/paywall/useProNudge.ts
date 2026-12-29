@@ -29,11 +29,9 @@ const DELAY_MS = 1400
  * the standing offer a free account that never presses a gated button is never
  * told the app has a paid tier.
  *
- * For November 2026 the milestones ran alone, and the yearly plan fell with
- * the standing offer: in the last week of October it led to 15 yearly
- * checkouts, half the hard paywall's, while the milestones then led to one to
- * four a week. So it is back, and a milestone takes its place on the launch it
- * falls on.
+ * For a while the milestones ran alone, and they did not replace the standing
+ * offer. So it is back, and a milestone takes its place on the launch it falls
+ * on.
  *
  * A screen rather than a toast, because this one has a price on it and a toast
  * cannot be decided from. It is dismissible and lands back on the diary. At

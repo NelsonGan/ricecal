@@ -15,9 +15,8 @@ export const POSTHOG_HOST = 'https://us.i.posthog.com'
 /**
  * Session replay sampling, decided once per launch by the app (see
  * `startReplayForLaunch`). The free tier is 2,500 mobile recordings a month,
- * separate from the website's allowance. At ~1,500 installs and ~40,000 later
- * launches a month this is roughly 600 + 1,600 recordings: a fifth of first-day
- * launches, where onboarding and the first scans happen and replays teach the
+ * separate from the website's allowance, and these rates stay inside it: a fifth
+ * of first-day launches, where onboarding and the first scans happen and replays teach the
  * most, and one in twenty-five after that.
  */
 export const REPLAY_FIRST_DAY_RATE = 0.2

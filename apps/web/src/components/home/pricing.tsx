@@ -85,7 +85,7 @@ function proPlansFor(pricing: MarketPricing): ProPlan[] {
 }
 
 const CARD = "card @container flex flex-col p-6 md:p-9";
-/** From the width of its card, so "Rp1,249,000" fits the smallest phone. */
+/** From the width of its card, so the longest price, a rupiah one, fits the smallest phone. */
 const PRICE =
   "mt-7 text-[min(15cqi,66px)] leading-none font-[500] tracking-[-0.04em]";
 

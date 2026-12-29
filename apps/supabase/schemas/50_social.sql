@@ -311,20 +311,21 @@ where private.social_can_view_profile(p.id);
 revoke all on private.social_profiles from public, anon, authenticated;
 grant select on private.social_profiles to authenticated, service_role;
 
--- The API-facing name runs with the caller's rights, so the only bypass is the
--- private view above, which applies block, report and review visibility. It is
--- deliberately not a security_barrier: a barrier stops joins on user_id from
--- using the primary key, and checking visibility for every profile took 720 ms
--- on production. What a barrier guards against is a caller's own predicate
--- raising an error on a hidden row, and the only predicates a client can send
--- are PostgREST's fixed filters, which cannot.
+-- The same identities for the read functions in 97_social.sql. Clients have no
+-- grant on it: a private profile stays reachable by its id, a follow or a post,
+-- through a function that names what it is after, and is never part of a list
+-- a client can page through. The private view above is deliberately not a
+-- security_barrier: a barrier stops joins on user_id from using the primary
+-- key, and checking visibility for every profile took 720 ms on production.
+-- What a barrier guards against is a caller's own predicate raising an error on
+-- a hidden row, and no client can put a predicate on it.
 create or replace view public.social_profiles with (security_invoker = true) as
 select s.user_id, s.handle, s.display_name, s.bio, s.avatar_path, s.photo_etag,
   s.review_status, s.review_reason, s.revision, s.quarantined,
   s.created_at, s.updated_at, s.is_private
 from private.social_profiles s;
 revoke all on public.social_profiles from public, anon, authenticated;
-grant select on public.social_profiles to authenticated, service_role;
+grant select on public.social_profiles to service_role;
 
 create or replace function private.social_can_view_post(p_id uuid)
 returns boolean language plpgsql stable security definer set search_path = '' as $$
@@ -377,14 +378,19 @@ grant execute on function private.social_pair_blocked, private.social_can_view_p
   private.social_can_view_post, private.social_can_view_comment,
   private.social_can_view_notification to authenticated, service_role;
 
-create policy "social follows: visible endpoints" on public.social_follows for select
-  to authenticated using (private.social_can_view_profile(follower_id) and private.social_can_view_profile(followed_id));
-create policy "social posts: approved audience or own" on public.social_posts for select
-  to authenticated using (private.social_can_view_post(id));
-create policy "social likes: visible post and identity" on public.social_likes for select
-  to authenticated using (private.social_can_view_post(post_id) and private.social_can_view_profile(user_id));
-create policy "social comments: visible post and identity" on public.social_comments for select
-  to authenticated using (private.social_can_view_comment(id));
+-- A client reads only its own rows from these tables. Everybody else's posts,
+-- comments, likes and follows come from the read functions in 97_social.sql,
+-- which answer for one post, one profile or one page of a feed: a table that
+-- answered for every visible row would list accounts that chose to be private.
+create policy "social follows: own edges" on public.social_follows for select
+  to authenticated using ((select auth.uid()) in (follower_id, followed_id)
+    and private.social_can_view_profile(follower_id) and private.social_can_view_profile(followed_id));
+create policy "social posts: own" on public.social_posts for select
+  to authenticated using (author_id = (select auth.uid()));
+create policy "social likes: own" on public.social_likes for select
+  to authenticated using (user_id = (select auth.uid()) and private.social_can_view_post(post_id));
+create policy "social comments: own" on public.social_comments for select
+  to authenticated using (author_id = (select auth.uid()) and private.social_can_view_comment(id));
 create policy "social reports: own" on public.social_reports for select
   to authenticated using (reporter_id = (select auth.uid()));
 create policy "social notifications: recipient and visible content" on public.social_notifications for select
@@ -847,6 +853,15 @@ returns boolean language sql security definer set search_path = '' as $$
   select private.social_claim(p_user, 'review', 60);
 $$;
 
+-- One signed upload URL out of the account's hour, for the photos function to
+-- take before it signs. Every photo a person takes costs one, a queued day sent
+-- at once included, and 120 an hour is far past both. Counted by `social_claim`, which keeps one row per account rather than
+-- one per account and hour.
+create or replace function public.claim_photo_upload(p_user uuid)
+returns boolean language sql security definer set search_path = '' as $$
+  select private.social_claim(p_user, 'photo_upload', 120);
+$$;
+
 create or replace function public.review_social_content(
   p_kind public.social_content_kind, p_id uuid, p_revision integer,
   p_status public.recipe_review, p_reason text default null, p_photo_etag text default null
@@ -918,5 +933,5 @@ revoke execute on function public.set_social_profile, public.create_social_post,
 grant execute on function public.set_social_profile, public.create_social_post, public.update_social_post,
   public.delete_social_post, public.set_social_follow, public.remove_social_follower, public.set_social_like,
   public.create_social_comment, public.update_social_comment, public.delete_social_comment, public.report_social_content to authenticated, service_role;
-revoke execute on function public.claim_social_review, public.review_social_content, public.resolve_social_report from public, anon, authenticated;
-grant execute on function public.claim_social_review, public.review_social_content, public.resolve_social_report to service_role;
+revoke execute on function public.claim_social_review, public.claim_photo_upload, public.review_social_content, public.resolve_social_report from public, anon, authenticated;
+grant execute on function public.claim_social_review, public.claim_photo_upload, public.review_social_content, public.resolve_social_report to service_role;

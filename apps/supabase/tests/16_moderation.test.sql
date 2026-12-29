@@ -17,7 +17,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(8);
+select plan(10);
 
 \set reader '11111111-1111-1111-1111-111111111111'
 \set cook   '22222222-2222-2222-2222-222222222222'
@@ -110,6 +110,8 @@ reset role;
 -- been two people agreeing, and it stays up. Without it this pair of
 -- assertions would pass against a trigger that fired on the first report.
 
+create temp table links as select id, share_slug from public.recipes;
+
 insert into public.recipe_reports (recipe_id, reporter_id, reason)
 values
   ('aaaaaaaa-0000-4000-8000-000000000001', :'cook',  'spam'),
@@ -127,6 +129,18 @@ select is(
   (select is_public from public.recipes where id = 'aaaaaaaa-0000-4000-8000-000000000003'),
   true,
   'two do not, so one account cannot remove anybody it likes'
+);
+
+select isnt(
+  (select share_slug from public.recipes where id = 'aaaaaaaa-0000-4000-8000-000000000001'),
+  (select share_slug from links where id = 'aaaaaaaa-0000-4000-8000-000000000001'),
+  'a recipe taken off the shelf stops answering to the link the shelf showed'
+);
+
+select is(
+  (select share_slug from public.recipes where id = 'aaaaaaaa-0000-4000-8000-000000000003'),
+  (select share_slug from links where id = 'aaaaaaaa-0000-4000-8000-000000000003'),
+  'and one that stays up keeps its link'
 );
 
 

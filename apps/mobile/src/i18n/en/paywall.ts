@@ -1,7 +1,7 @@
 export const paywall = {
   /**
    * No prices live here. They used to, and it was wrong three ways: a Malaysian
-   * user read "$29.99" while being charged RM119.90, Apple and Play disagreed on
+   * user read dollars while being charged in ringgit, Apple and Play disagreed on
    * the lifetime figure, and every repricing needed an app release before the
    * paywall stopped lying. Prices come from `usePlanPrices` now, which reads the
    * store's own localised `priceString`.
@@ -18,8 +18,8 @@ export const paywall = {
     /**
      * The yearly price over twelve months, which is the comparison somebody
      * makes against the monthly plan. The store hands back a formatted figure
-     * and nothing else, so the unit is added here, or the card reads "$2.49"
-     * under "$29.90" with no clue that they are different kinds of number.
+     * and nothing else, so the unit is added here, or the card shows one
+     * figure under another with no clue that they are different kinds of number.
      */
     perMonth: '{{price}} a month',
     /** The percentage is computed from the two live prices, never assumed. */

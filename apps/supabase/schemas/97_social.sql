@@ -132,7 +132,7 @@ select p.id, p.author_id, a.handle, a.display_name, a.avatar_path,
   p.workout_records,
   private.social_is_pro(p.author_id) as author_is_pro
 from public.social_posts p
-join public.social_profiles a on a.user_id = p.author_id
+join private.social_profiles a on a.user_id = p.author_id
 left join lateral private.social_post_food(p.id) food on true
 left join lateral private.social_post_workout(p.id) workout on true
 -- A post whose source cannot be read is not a post, as the inner join to the
@@ -142,17 +142,21 @@ where food.food_name is not null or workout.workout_name is not null;
 create or replace view public.social_comment_details with (security_invoker = true) as
 select c.id, c.post_id, c.author_id, a.handle, a.display_name, a.avatar_path,
   c.body, c.review_status, c.review_reason, c.revision, c.quarantined, c.created_at
-from public.social_comments c join public.social_profiles a on a.user_id = c.author_id;
+from public.social_comments c join private.social_profiles a on a.user_id = c.author_id;
 
 create or replace view public.social_notification_details with (security_invoker = true) as
 select n.id, n.kind, n.actor_id, a.handle as actor_handle, a.display_name as actor_display_name,
   a.avatar_path as actor_avatar_path, n.post_id, n.comment_id, n.created_at, n.read_at
-from public.social_notifications n join public.social_profiles a on a.user_id = n.actor_id;
+from public.social_notifications n join private.social_profiles a on a.user_id = n.actor_id;
 
 revoke all on public.social_profile_details, public.social_post_details,
   public.social_comment_details, public.social_notification_details from anon, authenticated;
+-- Not `social_profile_details`: like `social_profiles`, it would list everybody.
+-- The other three hold the caller's own rows only, by their tables' policies.
+grant select on public.social_post_details, public.social_comment_details,
+  public.social_notification_details to authenticated;
 grant select on public.social_profile_details, public.social_post_details,
-  public.social_comment_details, public.social_notification_details to authenticated, service_role;
+  public.social_comment_details, public.social_notification_details to service_role;
 revoke all on public.social_profile_details, public.social_post_details,
   public.social_comment_details, public.social_notification_details from anon;
 
@@ -168,8 +172,13 @@ $$;
 revoke execute on function private.social_validate_page from public, anon;
 grant execute on function private.social_validate_page to authenticated, service_role;
 
+-- The read functions run with their owner's rights, since a client can read
+-- only its own social rows (50_social.sql). So each one states who may see what
+-- it returns: through `private.social_profiles`, `social_post_food` and
+-- `social_post_workout`, which check the viewer themselves, or with a
+-- `social_can_view_*` call where the rows come from anywhere else.
 create or replace function public.social_profile(p_user_id uuid)
-returns setof public.social_profile_details language sql stable security invoker set search_path = '' as $$
+returns setof public.social_profile_details language sql stable security definer set search_path = '' as $$
   select * from public.social_profile_details where user_id = p_user_id;
 $$;
 
@@ -178,8 +187,9 @@ $$;
 create or replace function public.social_post(
   p_id uuid, p_kinds public.social_post_kind[] default '{food}'
 )
-returns setof public.social_post_details language sql stable security invoker set search_path = '' as $$
-  select * from public.social_post_details where id = p_id and kind = any(p_kinds);
+returns setof public.social_post_details language sql stable security definer set search_path = '' as $$
+  select * from public.social_post_details where id = p_id and kind = any(p_kinds)
+    and private.social_can_view_post(p_id);
 $$;
 
 -- The workout's own post, for its page to offer Share or Edit post.
@@ -295,7 +305,7 @@ create or replace function public.social_feed(
   p_before_id uuid default null, p_limit integer default 20,
   p_kinds public.social_post_kind[] default '{food}'
 )
-returns setof public.social_post_details language plpgsql stable security invoker set search_path = '' as $$
+returns setof public.social_post_details language plpgsql stable security definer set search_path = '' as $$
 begin
   return query
     with page as materialized (
@@ -329,7 +339,7 @@ create or replace function public.social_profile_posts(
   p_before_id uuid default null, p_limit integer default 20,
   p_kinds public.social_post_kind[] default '{food}'
 )
-returns setof public.social_post_details language plpgsql stable security invoker set search_path = '' as $$
+returns setof public.social_post_details language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.social_validate_page(p_before_at, p_before_id, p_limit);
   return query
@@ -346,10 +356,11 @@ create or replace function public.social_comments(
   p_post_id uuid, p_before_at timestamptz default null,
   p_before_id uuid default null, p_limit integer default 20
 )
-returns setof public.social_comment_details language plpgsql stable security invoker set search_path = '' as $$
+returns setof public.social_comment_details language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.social_validate_page(p_before_at, p_before_id, p_limit);
   return query select d.* from public.social_comment_details d where d.post_id = p_post_id
+    and private.social_can_view_comment(d.id)
     and (p_before_at is null or (d.created_at, d.id) < (p_before_at, p_before_id))
     order by d.created_at desc, d.id desc limit p_limit + 1;
 end;
@@ -365,19 +376,22 @@ returns table (
   follower_count bigint, following_count bigint, post_count bigint,
   is_following boolean, is_followed_by boolean, created_at timestamptz, connection_created_at timestamptz
 )
-language plpgsql stable security invoker set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.social_validate_page(p_before_at, p_before_id, p_limit);
   if p_direction not in ('followers', 'following') or p_direction is null then raise exception 'Invalid connections' using errcode = '22023'; end if;
+  if not private.social_can_view_profile(p_user_id) then return; end if;
   return query
     with edges as materialized (
       (select f.follower_id as other_id, f.created_at from public.social_follows f
       where p_direction = 'followers' and f.followed_id = p_user_id
+        and private.social_can_view_profile(f.follower_id)
         and (p_before_at is null or (f.created_at, f.follower_id) < (p_before_at, p_before_id))
       order by f.created_at desc, f.follower_id desc limit p_limit + 1)
       union all
       (select f.followed_id as other_id, f.created_at from public.social_follows f
       where p_direction = 'following' and f.follower_id = p_user_id
+        and private.social_can_view_profile(f.followed_id)
         and (p_before_at is null or (f.created_at, f.followed_id) < (p_before_at, p_before_id))
       order by f.created_at desc, f.followed_id desc limit p_limit + 1)
     ), page as materialized (
@@ -395,7 +409,7 @@ end;
 $$;
 
 create or replace function public.social_search_profiles(p_query text, p_after_handle text default null, p_limit integer default 20)
-returns setof public.social_profile_details language plpgsql stable security invoker set search_path = '' as $$
+returns setof public.social_profile_details language plpgsql stable security definer set search_path = '' as $$
 declare v_query text := lower(btrim(p_query));
 begin
   perform private.social_validate_page(null, null, p_limit);
@@ -463,7 +477,7 @@ revoke execute on function private.social_suggestion_candidates from public, ano
 grant execute on function private.social_suggestion_candidates to authenticated, service_role;
 
 create or replace function public.social_suggestions(p_limit integer default 12)
-returns setof public.social_profile_details language plpgsql stable security invoker set search_path = '' as $$
+returns setof public.social_profile_details language plpgsql stable security definer set search_path = '' as $$
 begin
   return query
     with page as materialized (
@@ -554,7 +568,7 @@ create index social_profiles_avatar_idx on public.profiles
 
 create or replace function public.social_photo_claims(p_keys text[])
 returns table (owner_id uuid, photo_path text, photo_etag text, kind text)
-language plpgsql stable security invoker set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
 begin
   if p_keys is null or cardinality(p_keys) not between 1 and 100 or array_position(p_keys, null) is not null then
     raise exception 'Between 1 and 100 photo keys are required' using errcode = '22023';
@@ -563,7 +577,8 @@ begin
     with keys as materialized (select distinct unnest(p_keys) as key)
     select p.author_id, p.photo_path, p.photo_etag, 'meal'::text from keys k cross join lateral (
       select sp.author_id, sp.photo_path, sp.photo_etag from public.social_posts sp
-      where sp.photo_path = k.key and sp.review_status = 'approved' and not sp.quarantined limit 1
+      where sp.photo_path = k.key and sp.review_status = 'approved' and not sp.quarantined
+        and private.social_can_view_post(sp.id) limit 1
     ) p
     union all
     select p.user_id, p.avatar_path, p.photo_etag, 'avatar'::text from keys k cross join lateral (

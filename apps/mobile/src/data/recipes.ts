@@ -206,6 +206,7 @@ function isRecipeId(reference: string): boolean {
 }
 
 export function useRecipe(reference: string | undefined) {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: keys.recipe(reference ?? ''),
     enabled: Boolean(reference),
@@ -217,7 +218,11 @@ export function useRecipe(reference: string | undefined) {
             .rpc('get_shared_recipe', { p_share_slug: reference as string })
             .maybeSingle(),
         )
-        return row ? toRecipe(row) : null
+        const recipe = row ? toRecipe(row) : null
+        // Your own is read by its id from here on (`recipe/[id].tsx`), so the
+        // page has it already when it changes over.
+        if (recipe?.isMine) queryClient.setQueryData(keys.recipe(recipe.id), recipe)
+        return recipe
       }
 
       const row = unwrapMaybe(
@@ -233,17 +238,23 @@ export function useRecipe(reference: string | undefined) {
 }
 
 export function useRecipeIngredients(reference: string | undefined) {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: keys.recipeIngredients(reference ?? ''),
     enabled: Boolean(reference),
     queryFn: async (): Promise<RecipeIngredient[]> => {
       if (!isRecipeId(reference as string)) {
         if (!RECIPE_SHARE_SLUG.test(reference as string)) return []
-        return unwrap(
+        const rows = unwrap(
           await supabase.rpc('get_shared_recipe_ingredients', {
             p_share_slug: reference as string,
           }),
-        ).map(toRecipeIngredient)
+        )
+        const ingredients = rows.map(toRecipeIngredient)
+        // Under the row id too, for the page's move onto it (`useRecipe`).
+        const recipeId = rows[0]?.recipe_id
+        if (recipeId) queryClient.setQueryData(keys.recipeIngredients(recipeId), ingredients)
+        return ingredients
       }
 
       return unwrap(

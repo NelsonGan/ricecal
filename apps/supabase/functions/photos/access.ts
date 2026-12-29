@@ -82,6 +82,29 @@ function validKeys(raw: unknown): KeyClaim {
   return { keys: raw as string[] }
 }
 
+/**
+ * Whether this account may be handed another upload URL this hour.
+ *
+ * Only a definite no refuses. A claim that could not be made lets the upload
+ * through uncounted, as `claimScan` and the barcode throttle do: the cost of
+ * being wrong is one stored photo, against losing somebody's meal.
+ */
+export async function mayUpload(
+  claim: () => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<boolean> {
+  try {
+    const { data, error } = await claim()
+    if (error) {
+      console.error('[photos] upload claim failed, allowing uncounted:', error.message)
+      return true
+    }
+    return data !== false
+  } catch (error) {
+    console.error('[photos] upload claim failed, allowing uncounted:', error)
+    return true
+  }
+}
+
 /** Uploads and deletes stay owner-only. */
 export function claimOwnedKeys(raw: unknown, userId: string): KeyClaim {
   const claim = validKeys(raw)

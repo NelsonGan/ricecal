@@ -18,7 +18,7 @@ begin
   -- Lock the profile before the rate row, as manual sharing does. An account
   -- that has not joined the feed and has no name cannot join it
   -- (social_profiles_name_present), and joining here would fail the meal.
-  -- Apple sign-in that shares no name and no email leaves the name empty.
+  -- `handle_new_user` names every new account; some older ones have none.
   select p.is_private into v_private
   from public.profiles p
   where p.id = new.user_id and p.auto_post_foods and not p.quarantined

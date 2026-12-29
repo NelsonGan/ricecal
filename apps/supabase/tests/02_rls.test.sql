@@ -158,11 +158,10 @@ select is(
 
 reset role;
 
--- 'B' rather than '': with no name from the provider, handle_new_user falls
--- back to the local part of b@example.test, capitalised as a name.
-select is(
+-- With no name from the provider, handle_new_user gives a random one.
+select matches(
   (select display_name from public.profiles where id = :'user_b'),
-  'B',
+  '^user\.[0-9a-f]{12}$',
   'and the row it aimed at is genuinely unchanged'
 );
 

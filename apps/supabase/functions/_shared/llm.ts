@@ -775,9 +775,8 @@ function withInstruction(messages: unknown[], instruction: string): unknown[] {
  * typed meal, 2,500 for a correction. A hit is a tenth of the input price, but
  * the write costs twice it, so a cached call pays one extra input's worth up
  * front and earns 0.9 back per hit: a little over one hit an hour to come out
- * ahead. These three arrive within an hour of the last one of their kind 82 to
- * 100% of the time. The recipe calls and moderation come once a day or less, so
- * caching would only ever pay the write, and the catalogue pick and nutrition
+ * ahead. These three clear that. The recipe calls and moderation come too rarely,
+ * so caching would only ever pay the write, and the catalogue pick and nutrition
  * estimate are under Haiku's 512-token minimum.
  */
 const CACHED_SPANS = new Set<AiSpan>(['analyse_photo', 'describe_meal', 'interpret_instruction'])

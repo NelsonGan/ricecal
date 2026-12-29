@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 
+import { clientNetwork } from "@/lib/client-network";
 import { isJson, readBody, readMessage, supportEmail } from "@/lib/contact";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
   // yes to it.
   if (!isJson(request)) return answer(415);
 
-  const key = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const key = clientNetwork(request.headers.get("cf-connecting-ip") ?? "unknown");
   if (!(await env.CONTACT_LIMITER.limit({ key })).success) return answer(429);
   const raw = await readBody(request);
   if (raw === null) return answer(413);

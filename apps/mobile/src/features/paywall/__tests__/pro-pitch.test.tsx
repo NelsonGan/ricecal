@@ -14,10 +14,10 @@ function ProPitch({ plan, onPlanChange, onRestore, disabled }: ProPitchProps) {
 
 const mockOpenLegal = jest.fn()
 const mockPlanPrices = {
-  yearly: { priceString: 'RM99.90', perMonthString: 'RM8.33', freeTrialEligible: true },
-  monthly: { priceString: 'RM12.90', freeTrialEligible: false },
-  lifetime: { priceString: 'RM299.90', freeTrialEligible: false },
-  yearlySavingPercent: 35,
+  yearly: { priceString: 'RM60.00', perMonthString: 'RM5.00', freeTrialEligible: true },
+  monthly: { priceString: 'RM10.00', freeTrialEligible: false },
+  lifetime: { priceString: 'RM200.00', freeTrialEligible: false },
+  yearlySavingPercent: 50,
 }
 let mockPrices: typeof mockPlanPrices | undefined = mockPlanPrices
 let mockFreeScans: number | null = 3
@@ -67,7 +67,7 @@ it('shows one selected-plan offer with the comparison beneath it', async () => {
   expect(screen.getByText('See exactly what unlocks when you upgrade')).toBeOnTheScreen()
   expect(
     screen.getByRole('radio', {
-      name: 'Yearly, SAVE 35%, Billed every year, RM99.90, RM8.33 a month',
+      name: 'Yearly, SAVE 50%, Billed every year, RM60.00, RM5.00 a month',
     }),
   ).toBeSelected()
 })
@@ -85,7 +85,7 @@ it('hands a newly selected plan back to the shared purchase flow', async () => {
   const change = jest.fn()
   await render(<ProPitch plan="yearly" onPlanChange={change} onRestore={jest.fn()} />)
 
-  await user.press(screen.getByRole('radio', { name: 'Monthly, Billed every month, RM12.90' }))
+  await user.press(screen.getByRole('radio', { name: 'Monthly, Billed every month, RM10.00' }))
 
   expect(change).toHaveBeenCalledWith('monthly')
 })
@@ -94,7 +94,7 @@ it('uses lifetime copy for a one-off purchase', async () => {
   await render(<ProPitch plan="lifetime" onPlanChange={jest.fn()} onRestore={jest.fn()} />)
 
   expect(screen.getByText('One payment, refundable through the store')).toBeOnTheScreen()
-  expect(screen.queryByText('One payment of RM299.90. No subscription, no renewal.')).toBeNull()
+  expect(screen.queryByText('One payment of RM200.00. No subscription, no renewal.')).toBeNull()
 })
 
 it('keeps restore and legal links at the end of the offer', async () => {
@@ -126,7 +126,7 @@ it('blocks plan and restore actions while the store is opening', async () => {
   await render(<ProPitch disabled plan="yearly" onPlanChange={change} onRestore={restore} />)
 
   const monthly = screen.getByRole('radio', {
-    name: 'Monthly, Billed every month, RM12.90',
+    name: 'Monthly, Billed every month, RM10.00',
   })
   const restoreLink = screen.getByRole('button', { name: 'Restore Purchase' })
 

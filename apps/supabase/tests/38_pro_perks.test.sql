@@ -113,24 +113,24 @@ select is((select (i->'inviter'->>'is_pro')::boolean from jsonb_array_elements(p
   false, 'and is not told whether the inviter pays, sharing no group with them');
 select throws_ok($$select public.is_entitled(gen_random_uuid())$$, '42501', null,
   'is_entitled stays closed to clients');
-select is((select is_pro from public.social_profile_details where user_id = :'pro'), false,
+select is((select is_pro from public.social_profile(:'pro')), false,
   'the profile view does not say an account that never joined the feed is Pro');
 reset role;
 update public.profiles set social_joined_at = now(), display_name = 'Perks Pro' where id = :'pro';
 select set_config('request.jwt.claims', json_build_object('sub', :'peer', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select is_pro from public.social_profile_details where user_id = :'pro'), true,
+select is((select is_pro from public.social_profile(:'pro')), true,
   'it does for a public feed profile');
 reset role;
 update public.profiles set is_private = true where id = :'pro';
 select set_config('request.jwt.claims', json_build_object('sub', :'peer', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select is_pro from public.social_profile_details where user_id = :'pro'), false,
+select is((select is_pro from public.social_profile(:'pro')), false,
   'but not for a private one');
 reset role;
 select set_config('request.jwt.claims', json_build_object('sub', :'pro', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select is_pro from public.social_profile_details where user_id = :'pro'), true,
+select is((select is_pro from public.social_profile(:'pro')), true,
   'which still sees its own');
 reset role;
 

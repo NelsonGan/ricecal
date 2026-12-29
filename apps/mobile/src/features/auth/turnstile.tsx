@@ -78,10 +78,9 @@ const TOKEN_TIMEOUT_MS = 20_000
  * token: one, so the widget is reset and run a second time before giving up.
  *
  * With the gate on, a request sent without a token is refused, so the timeout
- * used to mean a refusal. Of 33 people it happened to over six weeks to
- * 2026-11-26, 24 never got in, and most of those tried once. The 9 who did get in mostly
- * tapped again within a minute, which runs this same reset-and-execute, so
- * the app now makes that second attempt for them. More than one retry holds
+ * used to mean a refusal. Most people it happened to tried once and never got
+ * in. Those who did mostly tapped again within a minute, which runs this same
+ * reset-and-execute, so the app now makes that second attempt for them. More than one retry holds
  * the button for another twenty seconds each, for a widget that is now
  * unlikely to answer.
  */

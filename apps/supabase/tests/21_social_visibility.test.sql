@@ -46,7 +46,7 @@ select is((select count(*)::int from public.social_post(:'post')), 1,
   'an account can browse before opting into a public identity');
 select is((select count(*)::int from public.social_suggestions() where user_id = :'alice'), 1,
   'suggestions work for a new account with no graph');
-select is((select count(*)::int from public.social_profiles where user_id = :'fresh'), 1,
+select is((select count(*)::int from public.social_profile(:'fresh')), 1,
   'a new account can view its own social identity without a handle');
 reset role;
 
@@ -163,7 +163,7 @@ reset role;
 select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, true);
 set local role authenticated;
 select public.report_social_content('comment', :'comment', 'spam');
-select is((select count(*)::int from public.social_comments where id = :'comment'), 0,
+select is((select count(*)::int from public.social_comments(:'post') where id = :'comment'), 0,
   'a reported comment disappears only for its reporter before threshold');
 reset role;
 select set_config('request.jwt.claims', json_build_object('sub', :'dan', 'role', 'authenticated')::text, true);

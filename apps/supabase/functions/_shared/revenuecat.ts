@@ -30,19 +30,14 @@ export type RevenueCatEvent = {
 export const ENTITLEMENT = 'pro'
 
 /**
- * Who a sandbox purchase may grant Pro to. A sandbox purchase costs nothing and
- * carries a genuine Supabase user id, so this is the one setting that can hand
- * the paid app out for free. `REVENUECAT_SANDBOX_SUBSCRIBERS` decides:
+ * Whose sandbox purchases count. `REVENUECAT_SANDBOX_SUBSCRIBERS` decides:
  *
- *   unset / empty   nobody. Every sandbox event is dropped.
- *   `*`             everybody. See the warning below.
- *   a list of uuids just those accounts.
+ *   unset / empty   nobody, which is the default. Every sandbox event is dropped.
+ *   a list of uuids just those accounts, separated by commas.
+ *   `*`             every account.
  *
- * `*` is the current setting, deliberately. Every purchase outside the App
- * Store's own checkout is a sandbox transaction, so an allow-list means the paid
- * app can only be exercised by ids somebody remembered to add. What it costs is
- * that TestFlight testers get Pro without paying: a known trade, to be narrowed
- * when the tester group stops being people you know.
+ * A purchase tested outside a store's own checkout is a sandbox transaction, so
+ * the account testing it has to be covered.
  *
  * Here rather than in the webhook, because two places apply it: the webhook when
  * an event arrives, and `reconcileEntitlement` when it asks RevenueCat directly.
