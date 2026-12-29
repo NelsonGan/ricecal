@@ -37,7 +37,7 @@ const GA_HOSTS = new Set(["ricecal.app", "www.ricecal.app"]);
 
 /** The whole event vocabulary, so no event has two spellings. */
 export const EVENTS = {
-  /** The support form was handed off to a mail client. Carries the topic only. */
+  /** A contact form message was sent to support. Carries the topic only. */
   contactSubmitted: "Contact Submitted",
   /** Every request for the app, with the button and store it resolved to. */
   download: "App Download Clicked",

@@ -74,6 +74,15 @@ export default defineConfig({
        */
       VINEXT_KV_CACHE: bindings.kv({ id: "45328c0270bd48ee9ee81287acb84d3f" }),
 
+      /* Cloudflare Email Service, for the contact form. It can only write to us. */
+      EMAIL: bindings.sendEmail({ allowedDestinationAddresses: ["support@ricecal.app"] }),
+
+      /* Contact form messages from one address on the network, per minute. */
+      CONTACT_LIMITER: bindings.rateLimit({
+        namespace: "1004",
+        simple: { limit: 5, period: 60 },
+      }),
+
       /*
        * Not declared here: `WEB_CATALOGUE_TOKEN`, the Worker secret that exempts
        * dish renders from the catalogue's per-IP rate limit. A declared secret

@@ -9429,7 +9429,7 @@ names require a platform or `$lib` filter in mobile reports.
 | Search answer/error settles, not each keystroke or aborted request | `Food Searched`: `query`, `results`, `failed`, `source` | `ricecal_food_searched`: `query_length` (Unicode code points), `results`, `search_failed` (`yes`/`no`), `source`; no query text | `src/lib/use-food-search.ts` |
 | Search/seeded result is chosen | `Search Result Clicked`: `query`, `rank`, `results`, `seeded`, `slug`, `source` | `ricecal_food_picked`: public `content_id`, `content_type: food`, `position`, `results`, `source`; no query text or separate seeded boolean | `src/lib/use-food-search.ts` |
 | Download/store call to action is pressed, before navigation | `App Download Clicked`: `placement`, `target`, `live`, optional `plan` | `ricecal_app_download_clicked`: `placement`, `target`, `link_live` (`yes`/`no`), optional `plan`; configured website key event | `src/components/download-link.tsx`, `src/components/store-buttons.tsx` |
-| Valid contact form requests a mail handoff | `Contact Submitted`: `topic` only | `ricecal_contact_submitted`: `topic` only; no name, address or message | `src/app/contact/contact-form.tsx` |
+| Contact form message is sent | `Contact Submitted`: `topic` only | `ricecal_contact_submitted`: `topic` only; no name, address or message | `src/app/contact/contact-form.tsx` |
 <!-- analytics-website-events:end -->
 
 | Website context / domain | Contract |
@@ -9532,7 +9532,7 @@ click reached no store, which today means a desktop or an iPad.
   Measurement are off. GA4 still produces its standard session lifecycle
   events, but clicks, searches, scrolls and forms only become product events
   when this code explicitly chooses them in `EVENTS`.
-- **Nothing typed into the contact form is sent.** Not the name, the address or
+- **Nothing typed into the contact form reaches analytics.** Not the name, the address or
   the message, only which of six fixed topics was chosen. The search box is the
   one free-text field PostHog receives, capped at 80 characters. GA4 receives
   its length, source and result count instead; a free-text box cannot
@@ -10777,7 +10777,7 @@ pages are a hybrid (about 3,100 built, the other ~49,000 rendered per request),
 and `/download` is a dynamic redirect. The site owns no database: the catalogue
 lives behind `catalogue.ricecal.app` (the catalogue Worker in
 `apps/cloudflare/workers/catalogue`) and is baked in at build time, and the
-contact form composes a `mailto:` rather than posting anywhere.
+contact form is emailed to support and not kept (`src/app/api/contact/route.ts`).
 
 Paths in this section are relative to `apps/web` unless they start with `apps/`
 or a dot folder. The site is linted with ESLint rather than Biome: the root
@@ -10902,6 +10902,11 @@ reads D1 through it and it is the simplest way to set a secret.
   `workersDev` and `previewUrls` are both off. `headers()` in `next.config.ts`
   also sends `X-Robots-Tag: noindex, nofollow` to every host but the apex, so a
   host turned on later stays out of the index.
+- **The contact form.** `EMAIL` (Cloudflare Email Service) can only write to
+  support@ricecal.app, from that same address, with the visitor as the one to
+  reply to. `CONTACT_LIMITER` allows five messages a minute from one address on
+  the network, and a field nobody sees catches programs. `vite dev` writes the
+  email to a local file instead of sending it.
 - **One secret, optional.** `WEB_CATALOGUE_TOKEN` exempts on-demand dish renders
   from the catalogue Worker's per-IP rate limit; without it they share the
   anonymous limit, since they all leave from Cloudflare's network. It is not
@@ -10931,8 +10936,8 @@ reads D1 through it and it is the simplest way to set a secret.
 The `typecheck` script runs `vinext typegen` and `cf workers types` first. The
 first writes the route types `next-env.d.ts` imports, which otherwise exist only
 after a dev or build run, so a clean checkout (CI) could not typecheck. The
-second writes the binding and runtime types to `.cloudflare/types`. Nothing in
-`src/` reads a binding directly; vinext's adapters do.
+second writes the binding and runtime types to `.cloudflare/types`. Only
+`src/app/api/contact/route.ts` reads bindings directly; vinext's adapters read the rest.
 
 #### The fonts
 
@@ -11032,7 +11037,7 @@ login`) or `CLOUDFLARE_API_TOKEN`.
 | `/privacy` | Privacy Policy |
 | `/terms` | Terms of Use |
 | `/data-deletion` | account and data deletion, the route Google Play asks for |
-| `/contact` | support routes, and a mailto composer |
+| `/contact` | support routes, and a form that `/api/contact` emails to support |
 
 `{code}` is the ISO 3166-1 alpha-2 code, lowercased. Dish pages are hybrid: the
 first ~3,100 are prerendered and the rest render per request — see
@@ -11370,8 +11375,8 @@ decides.
   the redirect, the badge, `operatingSystem` and the JSON-LD on together, so
   launching or pulling a store is a one-line change.
 
-`/download` is the site's one route handler, and it is not in the sitemap: it
-is a redirector, not a page.
+`/download` is a route handler, like `/api/contact`, and is not in the sitemap:
+it is a redirector, not a page.
 
 ### Analytics
 
