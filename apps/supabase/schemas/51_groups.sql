@@ -1391,8 +1391,27 @@ create trigger group_reactions_removed after delete on public.group_message_reac
   referencing old table as changed
   for each statement execute function private.group_reactions_changed();
 
+-- A shared recipe that got a new link (`recipes_rotate_share_slug`). Its card
+-- opens and copies it by that link, so an open chat reads the card again, or
+-- the old link would say the recipe is gone until the next slow poll. Sent as
+-- `reacted`, the event that has every app with a live chat read a message again.
+-- With no column list: a BEFORE trigger writes the slug, and `update of
+-- share_slug` looks only at what the statement set.
+create or replace function private.group_recipe_link_changed()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.group_chat_broadcast(m.group_id, 'reacted', jsonb_agg(m.id))
+  from public.group_messages m where m.recipe_id = new.id group by m.group_id;
+  return null;
+end;
+$$;
+create trigger group_recipe_link_changed after update on public.recipes
+  for each row when (new.share_slug is distinct from old.share_slug)
+  execute function private.group_recipe_link_changed();
+
 revoke execute on function private.group_chat_broadcast, private.group_message_sent,
   private.group_messages_removed, private.group_message_quarantined,
-  private.group_reactions_changed from public, anon, authenticated;
+  private.group_reactions_changed, private.group_recipe_link_changed
+  from public, anon, authenticated;
 revoke execute on function private.group_chat_listener from public, anon;
 grant execute on function private.group_chat_listener to authenticated, service_role;
