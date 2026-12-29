@@ -27,6 +27,8 @@ export function ContactForm() {
 
   async function send(from: HTMLFormElement) {
     const fields = Object.fromEntries(new FormData(from));
+    // The fields are read-only meanwhile: anything typed now would be cleared
+    // without being sent.
     setState("sending");
     try {
       const reply = await fetch("/api/contact", {
@@ -69,6 +71,7 @@ export function ContactForm() {
             className="field font-[450]"
             maxLength={LIMITS.name}
             name="name"
+            readOnly={state === "sending"}
             type="text"
           />
         </label>
@@ -80,7 +83,10 @@ export function ContactForm() {
             className="field font-[450]"
             maxLength={LIMITS.email}
             name="email"
+            pattern=".+@.+[.].+"
+            readOnly={state === "sending"}
             required
+            title="name@example.com"
             type="email"
           />
         </label>
@@ -113,6 +119,7 @@ export function ContactForm() {
           className="field min-h-[180px] resize-y font-[450]"
           maxLength={LIMITS.message}
           name="message"
+          readOnly={state === "sending"}
           placeholder="Tell us what happened, and what you expected instead."
         />
       </label>

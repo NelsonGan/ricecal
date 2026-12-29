@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { readMessage, supportEmail, TOPICS } from "../src/lib/contact.ts";
+import { isJson, readBody, readMessage, supportEmail, TOPICS } from "../src/lib/contact.ts";
 
 const typed = {
   email: " mei+rice@example.test ",
@@ -38,4 +38,19 @@ test("the name is optional, and nothing else is", () => {
   ]) {
     assert.equal(readMessage(wrong), null, JSON.stringify(wrong)?.slice(0, 80));
   }
+});
+
+test("only JSON is read, and only so much of it", async () => {
+  const post = (body, type) =>
+    new Request("https://ricecal.app/api/contact", {
+      // Streamed, so no header says how long it is.
+      body: new Blob([body]).stream(),
+      duplex: "half",
+      headers: { "content-type": type },
+      method: "POST",
+    });
+  assert.equal(isJson(post("{}", "application/json; charset=utf-8")), true);
+  assert.equal(isJson(post("{}", "application/jsonp")), false);
+  assert.equal(await readBody(post("叉烧饭", "application/json")), "叉烧饭");
+  assert.equal(await readBody(post("a".repeat(48_000), "application/json")), null);
 });

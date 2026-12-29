@@ -102,7 +102,7 @@ const SECTIONS: LegalSection[] = [
       {
         kind: "ul",
         items: [
-          "The name, email address, topic and message you send with the contact form on this site, which reach our support inbox as an email. The website keeps no copy.",
+          "The name, email address, topic and message you send with the contact form on this site, which reach our support inbox as an email. The website keeps no copy, and the email stays in that inbox until you ask us to delete it.",
         ],
       },
       { kind: "h3", text: "Diagnostics and product analytics" },
