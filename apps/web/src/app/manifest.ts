@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     icons: [
       { sizes: "512x512", src: "/icon.png", type: "image/png" },
-      { sizes: "any", src: "/favicon.png?v=20260823", type: "image/png" },
+      { sizes: "any", src: "/favicon.png?v=20261229", type: "image/png" },
     ],
     name: `${SITE_NAME}: ${SITE_TAGLINE}`,
     short_name: SITE_NAME,
