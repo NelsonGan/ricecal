@@ -238,7 +238,11 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
   const offenders = runnable.filter(
     (path) => !allowed.includes(path) && changing.test(normalizeCli(contents(path))),
   )
-  assert.deepEqual(offenders, [], "ship updates from deploy.yml's `beta` job and ota-promote.yml only")
+  assert.deepEqual(
+    offenders,
+    [],
+    "ship updates from deploy.yml's `beta` job and ota-promote.yml only",
+  )
 
   const workflow = read('.github/workflows/deploy.yml')
   const slice = (from, to) =>
