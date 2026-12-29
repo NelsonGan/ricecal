@@ -9,7 +9,7 @@
 #   version  the store version for update source maps
 #
 # A push to main, and an `ota` dispatch, is an update: to `beta` at once and
-# to `production` an hour later (deploy.yml's `beta`, `soak`, `promote`). Per
+# to `production` an hour later (deploy.yml's `beta`, then ota-promote.yml). Per
 # platform it asks HotUpdater whether a store build with this commit's native
 # fingerprint is registered on `production` (`native-build find`); CI
 # registers every store build it uploads (deploy.yml's `register`), so

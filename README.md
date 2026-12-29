@@ -12208,7 +12208,7 @@ Every push to `main` that changes the app builds both platforms and follows the 
 | When | What ships | Who it reaches |
 |---|---|---|
 | A merge to `main` that changes the app | An update on the `beta` channel, minutes after the merge (**Beta · Update**) | TestFlight installs |
-| An hour later | The same bundle, promoted to `production` at 100% (**Beta · Soak an hour**, then **Production · Promote**) | Every App Store and Play install |
+| An hour later | The same bundle, promoted to `production` at 100% (`ota-promote.yml`: **Beta · Soak an hour**, then **Production · Promote**) | Every App Store and Play install |
 | A push to `main` that changes the app | Upload iOS to TestFlight and Android to Google Play production review | TestFlight testers and Play reviewers |
 | `deploy.yml` with profile `production` | Build the selected platforms | Same |
 
@@ -12229,7 +12229,11 @@ anything `NON_APP_PATHS` lists. An app change that needs a migration still waits
 for it: **Beta · Update** and the store build both wait for the backend (below).
 
 If a store build fails, a later docs or database merge does not build it again:
-re-run the failed job, or dispatch `production`.
+re-run the failed job, or dispatch `production`. The exception is a build GitHub
+had no machine for within 15 minutes ("not acquired by Runner"):
+`retry-unstarted-builds.yml` starts that job again after the run ends, up to
+seven times, only while no later commit on `main` changes the app, since an older
+commit's build would take a higher build number than a newer one's.
 
 **A merge:**
 
@@ -12257,8 +12261,11 @@ re-run the failed job, or dispatch `production`.
    `hot-updater deploy` to `beta`, its source maps in PostHog. The bundle's
    message ends in its commit, `(<sha7>)`, which is how the scripts read it
    back.
-3. **Beta · Soak an hour** waits an hour: the wait timer (60 minutes) of the
-   GitHub environment `ota-soak`, so no runner is held.
+3. **Beta · Start the hour** starts `ota-promote.yml`, whose **Beta · Soak an
+   hour** waits: the wait timer (60 minutes) of the GitHub environment
+   `ota-soak`, so no runner is held. It is a run of its own because GitHub
+   cannot re-run a job of a run that is still going, and a dropped store build
+   (below) should not wait out the hour.
 4. **Production · Promote** copies the beta bundle to `production` at 100%
    (`hot-updater bundle promote`: the same files, no new build), through
    `.github/scripts/ota-promote.sh`. It skips, with a notice, when:
