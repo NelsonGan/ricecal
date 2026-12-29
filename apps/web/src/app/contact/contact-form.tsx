@@ -58,10 +58,9 @@ export function ContactForm() {
         const fields = new FormData(event.currentTarget);
 
         /*
-         * The topic and nothing else — one of six fixed strings. The paragraph
-         * under this button promises nothing typed here is submitted to a
-         * server, and an analytics call is a server, so the name, address and
-         * message stay in the `mailto:`.
+         * The topic and nothing else — one of six fixed strings. Nothing typed
+         * here goes to a server, and an analytics call is a server, so the name,
+         * address and message stay in the `mailto:`.
          *
          * `trackLeaving` because a `mailto:` hands off without unloading the
          * page, so the batch flush on `pagehide` may never come.
@@ -128,10 +127,6 @@ export function ContactForm() {
         <button className="btn" disabled={!ready} type="submit">
           Open in your mail app
         </button>
-        <p className="mt-4 max-w-[34em] text-[15px] text-soft">
-          This fills in an email for you to send. Nothing is submitted to a
-          server from this page, so nothing you type here is stored by us.
-        </p>
       </div>
     </form>
   );
