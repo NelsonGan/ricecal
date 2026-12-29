@@ -43,20 +43,26 @@ export function ContactForm() {
       return;
     }
 
-    /*
-     * The topic and nothing else, one of six fixed strings. The name, address
-     * and message go to support and to no analytics provider.
-     */
-    track(EVENTS.contactSubmitted, { topic: String(fields.topic) });
     from.reset();
     setReady(false);
     setState("sent");
+
+    /*
+     * The topic and nothing else, one of six fixed strings. The name, address
+     * and message go to support and to no analytics provider. Last, so nothing
+     * that goes wrong in it can leave the form saying it is still sending.
+     */
+    track(EVENTS.contactSubmitted, { topic: String(fields.topic) });
   }
 
   return (
     <form
       className="grid gap-7"
-      onInput={check}
+      onInput={() => {
+        check();
+        // Another message has been started, and that one is not sent.
+        if (state === "sent") setState("idle");
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         if (state !== "sending") void send(event.currentTarget);
@@ -92,7 +98,7 @@ export function ContactForm() {
         </label>
       </div>
 
-      <fieldset>
+      <fieldset disabled={state === "sending"}>
         <legend className="font-[550]">What is it about</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {TOPICS.map((option) => (

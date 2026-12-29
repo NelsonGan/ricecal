@@ -341,7 +341,7 @@ const SECTIONS: LegalSection[] = [
           ],
           [
             "Google Analytics, through Firebase in the app",
-            "App and website product analytics using pseudonymous device or browser identifiers; no name, email, search text or contact-form content from the website",
+            "App and website product analytics using pseudonymous device or browser identifiers; no name, email, search text or contact-form content from the website other than the topic chosen",
           ],
         ],
       },

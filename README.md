@@ -11375,8 +11375,8 @@ decides.
   the redirect, the badge, `operatingSystem` and the JSON-LD on together, so
   launching or pulling a store is a one-line change.
 
-`/download` is the site's one route handler, and it is not in the sitemap: it
-is a redirector, not a page.
+`/download` is a route handler, like `/api/contact`, and is not in the sitemap:
+it is a redirector, not a page.
 
 ### Analytics
 
