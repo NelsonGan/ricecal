@@ -92,6 +92,54 @@ it('drops the scans left from the refused barcode card too', async () => {
 })
 
 /**
+ * On Android a box that changes from the feed's to the card's right after it is
+ * drawn can lose its native view, and granting the camera then crashes the app.
+ * So neither box may ever become the other. See the keys in `InlineCamera`.
+ */
+it.each([
+  ['with the switch and the scans left', <Text key="header">Meal or barcode</Text>],
+  ['on its own', undefined],
+])('draws the refusal card and the feed in boxes of their own, %s', async (_, header) => {
+  type Answer = { granted: boolean; canAskAgain: boolean } | null
+  let answer: Answer = null
+  camera.useCameraPermissions = (() => [answer, jest.fn()]) as never
+  const panel = () => (
+    <View testID="host">
+      <InlineCamera fill onCapture={jest.fn()} header={header} />
+    </View>
+  )
+  const box = () => screen.getByTestId('host').children[0]
+
+  const { rerender } = await render(panel())
+  const unanswered = box()
+  answer = { granted: false, canAskAgain: true }
+  await rerender(panel())
+  expect(screen.getByText('Continue')).toBeOnTheScreen()
+  const refused = box()
+  answer = { granted: true, canAskAgain: true }
+  await rerender(panel())
+  expect(screen.getByLabelText('Take a photo')).toBeOnTheScreen()
+
+  // Compared here, since a failed `toBe` would print both trees.
+  expect(refused === unanswered).toBe(false)
+  expect(box() === refused).toBe(false)
+})
+
+it('gives the refusal card a new box when a header joins it', async () => {
+  camera.useCameraPermissions = () => [{ granted: false, canAskAgain: true }, jest.fn()]
+  const panel = (header?: ReactNode) => (
+    <View testID="host">
+      <InlineCamera fill onCapture={jest.fn()} header={header} />
+    </View>
+  )
+  const { rerender } = await render(panel())
+  const alone = screen.getByTestId('host').children[0]
+  await rerender(panel(<Text>Meal or barcode</Text>))
+  expect(screen.getByText('Meal or barcode')).toBeOnTheScreen()
+  expect(screen.getByTestId('host').children[0] === alone).toBe(false)
+})
+
+/**
  * A pinch asks for "this many times closer than 1x", and expo-camera's `zoom`
  * means a different curve on each platform. A wrong curve does not error: it
  * jumps to the device's maximum or barely moves.
