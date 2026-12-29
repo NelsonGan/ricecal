@@ -2058,6 +2058,15 @@ card with a third of the sheet empty below it, and a plate is only as legible as
 the frame it was taken in. The log sheet, the picture picker and the recipe
 reader all use it, so a fourth camera should too.
 
+**The feed and the refusal card never share a box.** The feed is drawn until the
+camera permission is known, then the card takes its place. In React Native 0.88
+on Android, a view that is drawn and in the next frame needs no native view of
+its own can be lost, and whatever is put in it later crashes the app ("Unable to
+find parentView for tag", react/react-native#60018, fixed in 0.89). It happened
+to new users moments after they allowed the camera. So each box has its own
+`key`. Any other two views that swap in the same place right after mounting need
+the same.
+
 **Pinch, tap and the 1x lens.** A pinch on the feed zooms the camera itself, up
 to `MAX_ZOOM` (8x), so the photo zooms with the preview; a chip shows the zoom
 while it is above 1x and a tap on it goes back. A tap anywhere else on the feed
