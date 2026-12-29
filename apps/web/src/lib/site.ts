@@ -75,7 +75,7 @@ export function operatingSystems(): string {
   return systems.join(", ");
 }
 
-export const DISCORD_URL = "https://discord.gg/DCtQ47tEMh";
+export const DISCORD_URL = "https://discord.gg/rFYCpcJhxd";
 
 /* Prices are per market, from App Store Connect — see `lib/pricing.ts`. */
 
