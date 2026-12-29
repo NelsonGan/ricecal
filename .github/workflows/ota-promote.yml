@@ -1,0 +1,87 @@
+name: Promote update
+
+# The second half of an over-the-air update: an hour on beta, then the same
+# bundle to production at 100% (README: Over-the-air updates). deploy.yml's `handoff`
+# starts this once the update is on beta.
+#
+# A workflow of its own because GitHub cannot re-run a job of a run that is
+# still going. While the hour was part of the CI / CD run, a store build that
+# got no machine waited it out before retry-unstarted-builds.yml could start
+# the build again.
+#
+# The hour is the `ota-soak` environment's wait timer (60 minutes), so no
+# runner is held. To send an update sooner, promote it with ota.yml; this then
+# finds production already has it. Cancelling this run, or disabling the update
+# on beta (ota.yml), keeps it from production.
+#
+# Both environments accept only main. Agents never dispatch this unasked, like
+# ota.yml (AGENTS.md).
+run-name: "Promote · ${{ inputs.platforms }} · ${{ inputs.commit }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full commit on main whose beta update to promote
+        required: true
+        type: string
+      platforms:
+        description: Platforms to promote
+        required: true
+        type: choice
+        options: [ios android, ios, android]
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    name: Beta · Soak an hour
+    environment: ota-soak
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Hour on beta done
+        run: echo "Promoting the beta update to production."
+
+  # ota-promote.sh decides whether the update still belongs on production.
+  promote:
+    name: Production · Promote (${{ inputs.platforms }})
+    needs: soak
+    environment: ota
+    # Shared with ota.yml's `promote`. Eligibility is checked after the queue.
+    concurrency:
+      group: ota-production
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The whole history, to compare the commit with main.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
+      - run: pnpm install --frozen-lockfile
+
+      - name: Promote to production
+        working-directory: apps/mobile
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+          COMMIT: ${{ inputs.commit }}
+          # Promotion only changes the database: the update's files are reused.
+          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
+        run: |
+          # The commit to promote, not the newer main this run may be on.
+          GITHUB_SHA=$COMMIT
+          NON_APP_PATHS=$(sed -n "s/^  NON_APP_PATHS: '\(.*\)'\$/\1/p" ../../.github/workflows/deploy.yml)
+          export GITHUB_SHA NON_APP_PATHS
+          ../../.github/scripts/ota-promote.sh "$PLATFORMS"

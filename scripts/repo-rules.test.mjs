@@ -238,7 +238,7 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
   const offenders = runnable.filter(
     (path) => !allowed.includes(path) && changing.test(normalizeCli(contents(path))),
   )
-  assert.deepEqual(offenders, [], "ship updates from deploy.yml's `beta` and `promote` jobs only")
+  assert.deepEqual(offenders, [], "ship updates from deploy.yml's `beta` job and ota-promote.yml only")
 
   const workflow = read('.github/workflows/deploy.yml')
   const slice = (from, to) =>
@@ -253,8 +253,8 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
   // The one deploy: in `beta`, from main, in the `ota` environment (the only
   // place the signing key is), to the `beta` channel, on a merge or an `ota`
   // dispatch.
-  const beta = slice('beta', 'soak')
-  assert.ok(beta.length > 0, 'deploy.yml has a `beta` job before `soak`')
+  const beta = slice('beta', 'handoff')
+  assert.ok(beta.length > 0, 'deploy.yml has a `beta` job before `handoff`')
   assert.match(
     beta,
     /^ {6}\(github\.event_name == 'push' \|\| \(github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.profile == 'ota'\)\)$/m,
@@ -274,12 +274,18 @@ test('only deploy.yml ships an over-the-air update, to beta first and production
     /hot-updater\s+bundle\s+(update|enable|promote)\b/,
   )
 
-  // Production only through `promote`, after `soak`'s hour (the `ota-soak`
-  // environment's wait timer), with ota-promote.sh's checks.
-  const soak = slice('soak', 'promote')
-  assert.match(soak, /^ {4}environment: ota-soak$/m)
-  const promote = slice('promote', 'dev-build')
-  assert.match(promote, /^ {4}needs: \[plan, soak\]$/m)
+  // Production only through ota-promote.yml, after `soak`'s hour (the `ota-soak`
+  // environment's wait timer), with ota-promote.sh's checks. The hour is not in
+  // deploy.yml: GitHub cannot re-run a dropped store build while its run is
+  // still going (retry-unstarted-builds.yml).
+  assert.match(slice('handoff', 'dev-build'), /gh workflow run ota-promote\.yml/)
+  assert.doesNotMatch(code(workflow), /ota-soak|ota-promote\.sh/)
+  const promotion = read('.github/workflows/ota-promote.yml')
+  assert.match(promotion, /^on:\n {2}workflow_dispatch:\n(?: {4}.*\n|\n)*(?! )/m)
+  const promoteAt = promotion.indexOf('\n  promote:\n')
+  assert.match(promotion.slice(0, promoteAt), /^ {4}environment: ota-soak$/m)
+  const promote = promotion.slice(promoteAt)
+  assert.match(promote, /^ {4}needs: soak$/m)
   assert.match(promote, /^ {4}environment: ota$/m)
   assert.match(promote, /ota-promote\.sh/)
   assert.ok(read('.github/scripts/ota-promote.sh').includes('ota-pending.sh'))

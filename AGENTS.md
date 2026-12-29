@@ -31,7 +31,7 @@ lint, the repo rules in `scripts/repo-rules.test.mjs` and the edge functions'
 - **Never push a hot update unasked.** Unless the user asks for it in this
   conversation, do not run `hot-updater deploy`, change a bundle's rollout,
   enable, promote or force-update a bundle, or dispatch `deploy.yml` with
-  `ota` or `production`, or `ota.yml` (README: Over-the-air updates). When
+  `ota` or `production`, `ota.yml` or `ota-promote.yml` (README: Over-the-air updates). When
   asked to try an update on a device, deploy to a channel no store build uses,
   such as `ota-test`, never to `production` or `beta`.
 - **The database is declarative.** Edit `apps/supabase/schemas/*.sql` and run

@@ -5,8 +5,8 @@ name: CI / CD
 #
 # - **push to main** → an update: `beta` sends main's JavaScript to the `beta`
 #   channel, which TestFlight installs follow, on every platform a registered
-#   store build has the commit's fingerprint for; `soak` waits an hour (the
-#   `ota-soak` environment's wait timer); `promote` copies the same bundle to
+#   store build has the commit's fingerprint for; `handoff` starts
+#   ota-promote.yml, which waits an hour and copies the same bundle to
 #   `production` at 100%, unless it was disabled on beta, a newer merge on the
 #   same fingerprint replaces it, or production already has it or something
 #   newer (ota-promote.sh). A native change ships in no update: it waits for
@@ -111,7 +111,8 @@ env:
   # the app bundles its ingredient icon matcher from there. Anything else, a
   # path nobody listed included, is an app change; `scripts/repo-rules.test.mjs`
   # fails when the app imports a path listed here. Read by push-changes-app.sh
-  # for the push's own diff, and by `promote` for a newer app change on main.
+  # for the push's own diff, and by ota-promote.yml and
+  # retry-unstarted-builds.sh for a newer app change on main.
   NON_APP_PATHS: '^(apps/cloudflare/|apps/web/|apps/app-studio/|apps/supabase/(migrations|schemas|tests|templates|scripts|data)/|apps/supabase/config\.toml$|apps/supabase/functions/[^_/][^/]*/|apps/supabase/functions/_shared/[^/]*\.test\.ts$|\.github/|\.githooks/|\.agents/|\.claude/|\.codex/|scripts/)|(^|/)[^/]*\.md$'
 
 jobs:
@@ -1440,69 +1441,37 @@ jobs:
           HOT_UPDATER_BUNDLE_SIGNING_KEY: ${{ secrets.HOT_UPDATER_BUNDLE_SIGNING_KEY }}
         run: npx --no-install hot-updater doctor --server-base-url https://ota.ricecal.app
 
-  # The hour a beta update runs on TestFlight before production gets it. The
-  # wait is the `ota-soak` environment's wait timer (60 minutes), so no runner
-  # is held. To send it sooner, promote it with ota.yml (`promote`); this
-  # run's `promote` then finds production already has it. Cancelling the run,
-  # or disabling the update on beta (ota.yml), keeps it from production.
+  # Starts ota-promote.yml, which waits the hour and promotes. In a run of its
+  # own, so that this one ends and a store build that got no machine can be
+  # started again (retry-unstarted-builds.yml).
   #
   # It follows `beta` when that sent the update, and also when `beta` had
   # nothing to send because beta already had it (a re-run), so a run whose
-  # deploy published and then failed still promotes once it is re-run.
-  soak:
-    name: Beta · Soak an hour
+  # deploy published and then failed still promotes once it is re-run. Starting
+  # it twice is safe: the second finds production already has the update.
+  handoff:
+    name: Beta · Start the hour (${{ needs.plan.outputs.updates }})
     needs: [plan, beta]
     if: >-
       !cancelled() && needs.plan.outputs.updates != ''
       && (needs.beta.result == 'success' || needs.beta.result == 'skipped')
-    environment: ota-soak
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Hour on beta done
-        run: echo "Promoting the beta update to production."
-
-  # Copies this commit's beta update to production at 100%, unless it was
-  # disabled on beta, a newer merge on the same fingerprint replaced it (that
-  # merge's own run promotes it, so a reverted merge never reaches
-  # production), production already has it or something newer, or production
-  # was rolled back (ota-promote.sh). Money2Time's `promote` is the same.
-  promote:
-    name: Production · Promote (${{ needs.plan.outputs.updates }})
-    needs: [plan, soak]
-    environment: ota
-    # Recheck eligibility after waiting for other promotions.
-    concurrency:
-      group: ota-production
-      queue: max
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
     permissions:
-      contents: read
+      actions: write
     steps:
-      # The whole history, to compare this commit with main.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            pnpm-workspace.yaml
-      - run: pnpm install --frozen-lockfile
-
-      - name: Promote to production
-        working-directory: apps/mobile
+      - name: Start the promotion
         env:
+          GH_TOKEN: ${{ github.token }}
           PLATFORMS: ${{ needs.plan.outputs.updates }}
-          # Promotion only changes the database: the update's files are reused.
-          HOT_UPDATER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          HOT_UPDATER_CLOUDFLARE_API_TOKEN: ${{ secrets.HOT_UPDATER_CLOUDFLARE_API_TOKEN }}
-        run: ../../.github/scripts/ota-promote.sh "$PLATFORMS"
+        run: |
+          for attempt in 1 2 3; do
+            if gh workflow run ota-promote.yml --repo "$GITHUB_REPOSITORY" --ref main \
+                -f commit="$GITHUB_SHA" -f platforms="$PLATFORMS"; then exit 0; fi
+            [ "$attempt" -eq 3 ] || sleep 10
+          done
+          echo "::error::Could not start ota-promote.yml, so this update stays on beta. Re-run this job."
+          exit 1
 
   dev-build:
     name: Dev · Build (${{ github.event.inputs.platform }})
