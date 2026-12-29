@@ -51,7 +51,7 @@ jobs:
     # the token. Pull requests from forks get no secrets, so they skip the upload.
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # Two deep so a pull request's merge commit has its base side
           # (HEAD^1), which `legal-date.test.mjs` compares the legal pages with.
@@ -67,7 +67,7 @@ jobs:
       # lockfile alone it shared one cache with the whole-workspace installs
       # (`deploy.yml`), and whichever saved first was what the rest restored.
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm

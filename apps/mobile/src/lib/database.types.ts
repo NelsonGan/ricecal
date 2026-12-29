@@ -136,6 +136,7 @@ export type Database = {
           external_id: string
           kind: string
           provider: Database['public']['Enums']['health_provider']
+          source_name: string | null
           started_at: string
           user_id: string
         }
@@ -144,6 +145,7 @@ export type Database = {
           external_id: string
           kind: string
           provider: Database['public']['Enums']['health_provider']
+          source_name?: string | null
           started_at: string
           user_id: string
         }
@@ -152,6 +154,7 @@ export type Database = {
           external_id?: string
           kind?: string
           provider?: Database['public']['Enums']['health_provider']
+          source_name?: string | null
           started_at?: string
           user_id?: string
         }
@@ -718,6 +721,30 @@ export type Database = {
         }
         Relationships: []
       }
+      free_scan_overrides: {
+        Row: {
+          created_at: string
+          daily_scans: number
+          reason: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_scans: number
+          reason?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          daily_scans?: number
+          reason?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       group_invites: {
         Row: {
           by_email: boolean
@@ -971,6 +998,7 @@ export type Database = {
           activity_id: string | null
           author_id: string
           automatic: boolean
+          avatar: Json | null
           body: string
           created_at: string
           entry_id: string | null
@@ -991,6 +1019,7 @@ export type Database = {
           activity_id?: string | null
           author_id: string
           automatic?: boolean
+          avatar?: Json | null
           body: string
           created_at?: string
           entry_id?: string | null
@@ -1011,6 +1040,7 @@ export type Database = {
           activity_id?: string | null
           author_id?: string
           automatic?: boolean
+          avatar?: Json | null
           body?: string
           created_at?: string
           entry_id?: string | null
@@ -1403,6 +1433,27 @@ export type Database = {
           provider?: Database['public']['Enums']['health_provider']
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      hosted_prompt_cache: {
+        Row: {
+          fetched_at: string
+          name: string
+          template: string
+          version: number
+        }
+        Insert: {
+          fetched_at?: string
+          name: string
+          template: string
+          version: number
+        }
+        Update: {
+          fetched_at?: string
+          name?: string
+          template?: string
+          version?: number
         }
         Relationships: []
       }
@@ -2041,6 +2092,33 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      scan_experiment_window: {
+        Row: {
+          created_at: string
+          ends_at: string
+          singleton: boolean
+          starts_at: string
+          stopped: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          ends_at: string
+          singleton?: boolean
+          starts_at: string
+          stopped?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          singleton?: boolean
+          starts_at?: string
+          stopped?: boolean
+          updated_at?: string
+        }
+        Relationships: []
       }
       scan_usage: {
         Row: {
@@ -3757,6 +3835,7 @@ export type Database = {
         Args: { p_job: string; p_lease_seconds?: number }
         Returns: number
       }
+      claim_photo_upload: { Args: { p_user: string }; Returns: boolean }
       claim_recipe_import_run: { Args: { p_user: string }; Returns: boolean }
       claim_scan: {
         Args: { p_user: string }
@@ -4525,6 +4604,7 @@ export type Database = {
       send_group_message: {
         Args: {
           p_activity_id?: string
+          p_avatar?: boolean
           p_body: string
           p_group_id: string
           p_photo_path?: string

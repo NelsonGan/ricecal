@@ -29,9 +29,9 @@ test('a trial converting to paid becomes Subscribe and Purchase, with what was p
   assert.deepEqual(subscribe.app, { app_id: 'com.nelsongan.ricecal', app_name: 'RiceCal' })
   assert.deepEqual(subscribe.properties, {
     currency: 'MYR',
-    value: 119.9,
+    value: 50,
     content_type: 'product',
-    contents: [{ content_id: 'ricecal_pro_yearly', price: 119.9, quantity: 1 }],
+    contents: [{ content_id: 'ricecal_pro_yearly', price: 50, quantity: 1 }],
     order_id: 'GPA.3300-0000-0000-00001',
   })
 })
@@ -101,7 +101,7 @@ test('skips other stores, a missing price and an unconfigured app', async () => 
 test('falls back to the US dollar price when the purchased currency is missing', async () => {
   const result = await plan({ price_in_purchased_currency: null })
   assert.equal(result.events[0].properties.currency, 'USD')
-  assert.equal(result.events[0].properties.value, 25.43)
+  assert.equal(result.events[0].properties.value, 10)
 })
 
 test('sends sandbox purchases only as test events, and only with a test code', async () => {

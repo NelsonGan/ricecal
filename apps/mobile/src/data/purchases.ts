@@ -204,8 +204,8 @@ export function toTikTokPurchase(
 
 /**
  * The three plans, priced by the store rather than by this repo. As a constant in
- * the copy bundle it was wrong three ways: a Malaysian user saw "$29.99" while
- * being charged RM119.90, Apple and Play disagreed on the lifetime price, and
+ * the copy bundle it was wrong three ways: a Malaysian user saw dollars while
+ * being charged in ringgit, Apple and Play disagreed on the lifetime price, and
  * every repricing needed a release. RevenueCat hands back `priceString` localised
  * to the user's own storefront.
  *
@@ -213,7 +213,7 @@ export function toTikTokPurchase(
  * moved, and it is the one figure on the paywall a user can check.
  */
 export type PlanPrice = {
-  /** Localised and currency-formatted by the store, e.g. "RM119.90". */
+  /** Localised and currency-formatted by the store, e.g. "RM10.00". */
   priceString: string
   /** The raw figure, for arithmetic that needs it. */
   price: number
@@ -353,8 +353,8 @@ export async function fetchPlanPrices(): Promise<PlanPrices> {
 
   /**
    * `pricePerMonthString` comes from the SDK rather than being computed here. As
-   * `Intl.NumberFormat` over price/12 it rendered "MYR 2.49" under a store string
-   * reading "RM119.90": two currencies for one product on one card. The SDK
+   * `Intl.NumberFormat` over price/12 it rendered "MYR" under a store string
+   * reading "RM": two currencies for one product on one card. The SDK
    * formats both with the same formatter, and it was also the only Intl call this
    * app had on a Hermes runtime with no polyfill.
    */

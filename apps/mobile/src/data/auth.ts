@@ -676,21 +676,34 @@ export async function signInWithApple(): Promise<void> {
     if (error) throw error
 
     // Apple sends the name on the first sign-in only. The signup trigger reads
-    // the token's metadata, which does not carry it, so not writing it here
-    // loses it for good; the onboarding name step is the only other chance.
-    const fullName = [credential.fullName?.givenName, credential.fullName?.familyName]
-      .filter(Boolean)
-      .join(' ')
+    // the token's metadata, which does not carry it, and names the account
+    // `user.` and random characters (16_new_user.sql), so not writing it here
+    // loses it until the person opens Edit profile. Only over that name, or an
+    // empty one: Apple can send the name again after access was revoked, and
+    // must not replace one somebody chose.
+    // Cut to the 60 characters `display_name` holds, counted as Postgres counts
+    // them, since a longer one is refused and lost.
+    const fullName = Array.from(
+      [credential.fullName?.givenName, credential.fullName?.familyName]
+        .map((part) => part?.trim())
+        .filter(Boolean)
+        .join(' '),
+    )
+      .slice(0, 60)
+      .join('')
       .trim()
 
     if (fullName) {
       const { data } = await supabase.auth.getUser()
       if (data.user) {
-        await supabase
+        const { error: nameError } = await supabase
           .from('profiles')
           .update({ display_name: fullName })
           .eq('id', data.user.id)
-          .is('display_name', null)
+          .or('display_name.eq."",display_name.like.user.*')
+        // The sign-in stands without it. The code only: a refused row's message
+        // can quote the name.
+        if (nameError) console.warn('[auth] could not save the name from Apple', nameError.code)
         // The profile is read the moment the session exists, which is before
         // this lands, and it is not read again for minutes.
         queryClient.invalidateQueries({ queryKey: keys.profile(data.user.id) })

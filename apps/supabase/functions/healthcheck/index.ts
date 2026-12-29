@@ -4,7 +4,8 @@
 //   1. Auth passthrough: the caller's JWT reaches the function and resolves to a
 //      user, with no custom authorizer in between.
 //   2. Secrets: a value set via `supabase secrets set` is readable at runtime.
-//   3. R2 presigning: a presigned PUT URL can be minted.
+//   3. R2 presigning: a presigned PUT URL can be minted. It says whether, and
+//      never hands the URL out: uploads are signed by `photos`, which limits them.
 //
 // When a deploy goes wrong this says which of the three broke, which the scan and
 // photo endpoints cannot answer about themselves.
@@ -22,7 +23,9 @@ interface HealthcheckResponse {
   userId: string | null
   authError: string | null
   secretPresent: boolean
-  uploadUrl: string | null
+  /** Always null. Kept so the answer keeps its shape. */
+  uploadUrl: null
+  uploadSigning: boolean
   uploadError: string | null
 }
 
@@ -34,20 +37,19 @@ function json(body: HealthcheckResponse, status = 200): Response {
 }
 
 /**
- * Mints a presigned PUT. Returns null with a reason when the R2 credentials are
- * not set, so the auth half of this endpoint still answers on a stack that has
- * no Cloudflare.
- *
- * Its own `healthcheck/` prefix, deliberately outside the two the app uses: a
- * smoke test must not be able to write where a meal photo or an avatar lives,
- * and anything left here is swept by the bucket's lifecycle rule.
+ * Why a presigned PUT cannot be minted, or null when it can. Not an error when
+ * the R2 credentials are not set, so the auth half of this endpoint still
+ * answers on a stack that has no Cloudflare.
  */
-async function presignUpload(
-  userId: string,
-): Promise<{ url: string | null; error: string | null }> {
-  if (!r2Configured()) return { url: null, error: 'R2 secrets not set' }
-  const key = `healthcheck/${userId}/${crypto.randomUUID()}.bin`
-  return { url: await signPut(key), error: null }
+async function signingProblem(): Promise<string | null> {
+  if (!r2Configured()) return 'R2 secrets not set'
+  try {
+    await signPut('healthcheck/probe.bin')
+    return null
+  } catch (error) {
+    console.error('[healthcheck] signing failed:', error)
+    return 'signing failed'
+  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -62,6 +64,7 @@ Deno.serve(async (req: Request) => {
         authError: 'missing Authorization header',
         secretPresent,
         uploadUrl: null,
+        uploadSigning: false,
         uploadError: null,
       },
       401,
@@ -87,20 +90,22 @@ Deno.serve(async (req: Request) => {
         authError: error?.message ?? 'no user for token',
         secretPresent,
         uploadUrl: null,
+        uploadSigning: false,
         uploadError: null,
       },
       401,
     )
   }
 
-  const upload = await presignUpload(userId)
+  const uploadError = await signingProblem()
 
   return json({
     ok: true,
     userId,
     authError: null,
     secretPresent,
-    uploadUrl: upload.url,
-    uploadError: upload.error,
+    uploadUrl: null,
+    uploadSigning: uploadError === null,
+    uploadError,
   })
 })

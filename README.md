@@ -176,7 +176,10 @@ It lives in Cloudflare D1, behind the Worker in
 packets, and `food`, `food_serving` and `food_alias` hold about 53,000
 searchable dishes. `site_search_count` is a separate one-row aggregate used by
 the marketing site; it records completed public searches without retaining
-queries or visitor data.
+queries or visitor data. A search answered from the cache is always answered, and
+counted only while its caller is within the public limit, since the count is a
+database write. The limit is per network (`clientNetwork`): an IPv4 address, or
+the /64 an IPv6 address is in.
 
 It left Postgres because the barcode layer made the catalogue's size the
 diary's problem. It crossed a plan ceiling once and took the whole database
@@ -281,17 +284,13 @@ A photo scan, a typed meal and a correction each send a fixed system prompt
 the Anthropic route sends it as one block marked `cache_control: { type:
 'ephemeral', ttl: '1h' }` (`CACHED_SPANS` and `cachedSystem` in `llm.ts`). A hit
 costs a tenth of the input price, but the one-hour write costs twice it, so a
-call comes out ahead only with a little over one hit an hour. When Haiku ran first, those three
-arrived within an hour of the last of their kind 82 to 100% of the time; the
-recipe calls and moderation come once a day or less, so they are left uncached
+call comes out ahead only with a little over one hit an hour. Those three clear
+that; the recipe calls and moderation come too rarely, so they are left uncached
 rather than pay a write nobody reads, and the catalogue pick and nutrition
-estimate are under Haiku's 512-token minimum. A photo scan's input cost halved
-in testing, and a typed meal fell from about $0.0007 to $0.0002. Over the 30
-days to 25 November 2026, 99.3% of photo calls, 83.5% of typed meals and 80% of
-corrections read the cache, and the whole model bill was $7.05 for 27,847 calls,
-about $0.0003 a photo. What is left of a photo's cost is its answer (56%, a
-dense JSON object of about 350 tokens) and the image (32%, about 1,050 tokens at
-the app's 1,024 px edge); the cached prompt is the other 12%. Two things keep
+estimate are under Haiku's 512-token minimum. With the prompt cached, most of
+what is left of a photo's cost is its answer (a dense JSON object of about 350
+tokens) and then the image (about 1,050 tokens at the app's 1,024 px edge), so
+those are where a saving is. Two things keep
 it working: a cached system prompt must stay byte-for-byte fixed (per-request
 text belongs in the user message, after the cached block), and the cache is per
 Anthropic workspace, so a provider switch can miss the cache. A photo
@@ -303,8 +302,7 @@ works things out in its answer: a paragraph before the JSON, or a nutrition
 estimate's arithmetic running out of tokens before any JSON arrives. Its route
 adds one line to every system prompt telling it to reply with the JSON object
 alone, and `parseAnswer` takes the JSON from after any paragraph that still
-comes. When Haiku ran first, about 3% of photos needed a fallback because
-the answer would not parse. Each one logs `answer did not parse (…)` with a shape built
+comes. An answer that still will not parse takes the fallback, and logs `answer did not parse (…)` with a shape built
 only from lengths, counts and fixed labels (`objects=2 error=after-json` is a
 second object after the first; `error=expected-comma at-char=letter` is a quote
 left unescaped; `error=unexpected-token at-char=]` is a trailing comma), since
@@ -377,7 +375,7 @@ A query is stale after thirty seconds, and a stale query refetches when the app
 comes back to the front and when a screen reading it mounts. That default is
 right for the diary and wrong in three places, each of which was most of the
 traffic it touched. Production's request log is the evidence: `day_marks` was
-the single most frequent request the app made, 29 a day per account, ahead of
+the single most frequent request the app made, ahead of
 the diary itself. One return to the app was 29 requests, and 16 after these:
 
 - **Rows only this app writes are fresh for five minutes**
@@ -921,8 +919,7 @@ count no screen showed.
 Before any of that, the query loses every U+2006 (`asTyped` in `text.ts`).
 iOS's Pinyin keyboard puts that space between the syllables of letters it is
 still composing, and the field reports them as its value, so "pineapple" came
-in as "pi ne a p p le" and found nothing. Hundreds of searches a week did, most
-of them from Malaysia. It is removed on the query side only, never in
+in as "pi ne a p p le" and found nothing. It is removed on the query side only, never in
 `normalize`, which the stored columns are written with. The app's search panel
 removes it too, for My recipes and Past foods, which never reach the Worker; the
 field itself keeps it, because the keyboard owns that text until it commits.
@@ -2030,13 +2027,11 @@ is what separates them.
 
 **A silent timeout gets one automatic retry.** With the gate on, a request sent
 without a token is refused, so giving up after the first twenty seconds meant a
-refused sign-up. Of 33 people who hit it in the six weeks to 2026-11-26, 24
-never got in and most of those tried once; the ones who recovered mostly tapped
-again within a minute. The provider now resets the widget and runs it once more
+refused sign-up. Most people who hit it tried once and never got in; the ones
+who recovered mostly tapped again within a minute. The provider now resets the widget and runs it once more
 before sending the request without a token, so the button can wait up to forty
-seconds. `timed out with no answer` is filed only after both attempts, so its
-rate against those six weeks (48 reports from 33 people) is what the retry
-saved; a success is not filed, since error tracking is for failures.
+seconds. `timed out with no answer` is filed only after both attempts, so the
+fall in its rate is what the retry saved; a success is not filed, since error tracking is for failures.
 
 **Nothing at all in error tracking, with sign-in still failing, is the sixth case: the
 secret.** It has to belong to the same widget as the site key. A mismatched pair
@@ -2316,7 +2311,7 @@ around that figure, so the catalogue's own 36 kcal a stick was excluded and four
 skewers were logged at 720. Weights only ever bound a figure downwards.
 
 **And then the scans ran low, which is what people reported.** On 2026-12-08, 80
-photographed meals from 80 accounts in the previous ten days (no note, one item)
+photographed meals, one an account (no note, one item)
 were priced by eye and set against what the diary logged: 38,000 kcal against
 44,300, 14% under, with 37% of meals logged more than a fifth low and 15% more
 than a fifth high. The catalogue tiers were not the cause: across 30 days of
@@ -3482,6 +3477,12 @@ old short, name-bearing values once: those links used the wrong domain and had
 no working read path, so preserving them would keep a weak credential without
 preserving any working behaviour.
 
+**A recipe that stops being public gets a new link** (`recipes_rotate_share_slug`),
+whether its cook took it back or reports took it down. While it was public the
+shelf handed its slug to every reader, so the old one has to stop working. That
+includes a link the cook sent by hand; the share sheet shows the new one as soon
+as the switch lands, and a card in a group chat carries the slug as it is now.
+
 ### Publishing a recipe
 
 Making a recipe public is one call, and it lists the recipe at once.
@@ -3543,7 +3544,8 @@ make the report button a weapon; ten would leave something genuinely offensive u
 until ten people had seen it, and the guideline asks for a timely response rather
 than a popular one. `report_threshold()` is the number, and the trigger
 unpublishes the row and parks it at `pending` rather than `rejected`, which was
-the old reviewer's word. With no review, its owner can publish it again, and it
+the old reviewer's word. Its link changes too (see
+[Sharing a food by link](#sharing-a-food-by-link)). With no review, its owner can publish it again, and it
 is listed again for everybody but the three who reported it.
 
 **Neither table is readable by anyone but the person who wrote the row, and the
@@ -3695,7 +3697,7 @@ same caption request starts on Ember and falls back to Haiku. Setting
 overrides cannot select an older model or send video to Haiku.
 
 **Gemini is never used.** `google/gemini-3.8-flash` watched YouTube links (it
-was the only model that fetches YouTube itself, 87% for $0.010 a video) until
+was the only model that fetches YouTube itself) until
 November 2026; it was removed, and no secret brings it back
 (`OPENROUTER_VIDEO_LINK_MODEL` is not read). A YouTube video is not watched at
 all now: it gets the caption route, from its title, description and cover, and
@@ -3941,18 +3943,20 @@ follows are accepted immediately, and the composer states who will see the post.
 Direct messages, video, stories, contact-book uploads and push delivery
 are separate products, not prerequisites for a food following system.
 
-### The privacy boundary is a public-only view
+### The privacy boundary is a read function
 
 `profiles` contains birth date, sex, height and weight goals and remains
 owner-only. Handle and bio live on that row beside the account name and avatar.
 The `social_profiles` view returns social identity and review state fields and applies
 report and block visibility. Every profile gets a handle from its name, with spaces
 changed to dots and a numeric suffix if the name is taken. An account that signs
-up with an email and no name from its provider is different: `handle_new_user`
-makes a name from the address's local part (`nelson.gan@…` becomes "Nelson Gan",
-anything after a `+` dropped) and gives the handle four random letters or digits
-after it (`nelson.gan.k3x9`), because a handle that was exactly the local part
-published the address to everyone who could see the profile. Existing profiles
+up with no name from its provider is different: `handle_new_user` makes both its
+handle and its name `user.` and twelve random characters. **Nothing public is made
+from an email address**, not even part of one. It gets a name rather than none
+because the app asks for one nowhere before the first post, comment or follow, and
+`social_profiles_name_present` refuses each of those without one; Edit profile
+changes both. Apple gives a name to the app rather than to the server, so
+`signInWithApple` writes it over that placeholder. Existing profiles
 without a handle are backfilled. A name without usable Latin letters gets a
 short account ID instead. Accounts are discoverable unless the owner turns on
 Private profile in Edit profile. The `social_joined_at` field still records a
@@ -3974,6 +3978,23 @@ profile on every feed read. Its selected columns exclude email, body
 measurements, goals and diary fields. `social_can_view_profile` enforces the
 viewer's block and report rules. The social RLS tests exercise those boundaries
 as client roles.
+
+**A client cannot list accounts.** A private profile can be opened by its id and
+appears where it acted (a follower list, a comment, an activity row), so there is
+no row a policy could hide and no table a client may page through either:
+
+- `social_profiles` and `social_profile_details` have no client grant.
+- `social_posts`, `social_comments`, `social_likes` and `social_follows` answer a
+  client with its own rows only. The `social` function reviews a post or a
+  comment through that, as its author.
+- Everybody else's come from the read functions in `97_social.sql`, which run
+  with their owner's rights. RLS does not filter what those read, so **a new one
+  has to say who may see each row**: through `private.social_profiles`,
+  `social_post_food` or `social_post_workout`, which check the viewer
+  themselves, or with a `social_can_view_*` call.
+
+`52_social_listing.test.sql` holds both halves: what the tables refuse, and that
+every read a released app makes still answers.
 Handles are normalized lowercase ASCII, 3 to 24 characters, unique
 under a database constraint. Names and bios accept the app's languages.
 
@@ -4034,8 +4055,8 @@ It never joins anyone to the feed itself. Auto post foods does, and is now on
 by default (see "News announcements"), so for most accounts the first logged
 meal joins them and their workouts follow; the announcement's feed page says so. A
 failed automatic post (budget spent, profile under review) never fails the save.
-An account with no name is skipped rather than joined: Sign in with Apple that
-shares neither a name nor an email leaves `display_name` empty, the feed refuses
+An account with no name is skipped rather than joined: some older accounts have an
+empty `display_name`, the feed refuses
 such a profile (`social_profiles_name_present`), and joining it from the
 `food_logs` trigger refused every meal it tried to save. A workout can also be shared by hand from its page, which opens the composer
 with the workout's preview, or edited there once posted.
@@ -4348,8 +4369,8 @@ that fixture. Deleting one post against a million unrelated activity rows took
 
 The original policy-per-candidate plan took 14.5 seconds for dense Following
 and 18.4 seconds for filtered Discover. Private candidate selectors now apply
-the same viewer-specific conditions using indexed joins, then public invoker
-functions hydrate only the resulting page through RLS. Relationship flags use
+the same viewer-specific conditions using indexed joins, then the public read
+functions hydrate only the resulting page. Relationship flags use
 single indexed lookups, so a card cannot make PostgreSQL read the entire graph.
 The same approach keeps suggestion traversal bounded before loading profile
 details and counts. Final local verification passed 511 SQL assertions,
@@ -4842,8 +4863,8 @@ board does not leave and rejoin. Everything else still polls.
   it reads the newest ten (`CATCH_UP`) and lays them over the thread
   (`mergeCatchUp`). Ten that do not reach anything held mean more arrived than
   a catch-up reads, and the whole newest page is read instead. Re-reading the
-  50-message page for every message heard was about a quarter of the project's
-  egress (measured 2026-10-28: ~1,700 reads a day at ~30 KB each).
+  50-message page for every message heard cost about 30 KB each time, a large
+  share of the project's egress.
 - **The viewer's own like** does not wait for its echo. When the vote lands,
   the chat on screen runs the same catch-up, and a like taken back or turned
   into a dislike drops the viewer's line at once; a chat not on screen reads it
@@ -7974,10 +7995,18 @@ than reading the rows, and why it runs before anything is deleted in Postgres.
 
 Two things the Supabase buckets used to enforce for free are worth knowing about.
 The mime allowlist survives as a **signed header**, so an upload sending a
-different content type fails R2's own signature check. The size limit does not: a
-presigned PUT has no length condition, so the ceiling is checked against what the
-client declares when it asks for the URL. That stops the oversized photo that
-skipped the resize, and would not stop a client that lied.
+different content type fails R2's own signature check. The size ceiling
+(`MAX_UPLOAD_BYTES`) is checked against the size the client declares when it asks
+for the URL, which stops a photo that skipped the resize. Released apps ask for a
+meal's URL while the photo is still encoding and declare the ceiling, so the
+declared size is a bound and not a byte count.
+
+**An account gets 120 upload URLs an hour**, all three kinds together. The photos
+function takes one with `claim_photo_upload` before it signs, and answers 429
+(`upload_limit`) past that. It is far above what a day of meals needs. A claim the database could not make lets
+the upload through uncounted, as a scan's and a barcode's do: the cost of that is
+a stored photo, against losing somebody's meal. `healthcheck` says whether an
+upload could be signed and never returns the URL.
 
 **A chat photo is held to its ceiling for real**, because it is the one upload
 anyone can make as often as they can send a message. The ceilings live in
@@ -8172,17 +8201,10 @@ of the endpoint, before the photo is read and before the first model call.
 counts: what it records is what a scan cost us.
 
 **The free-scan experiment: two scans a day against three. Over; two won.**
-Running out of scans is the paywall that sells best (8.8% of those who see it
-start a checkout, against 2.5% to 4.3% for the others, October and November
-2026), so the question was whether a smaller allowance sells more Pro than it
-costs in people who stop logging. From 27 November to 2 December 2026, accounts
-created inside the window were split in half by the parity of their id's last
-hex digit: `two` got two free scans a day, `control` kept three. After five days
-`two` had started store trials on 10 of 102 accounts against 1 of 95 (Fisher
-p ≈ 0.01; the four months before ran at 4.2% to 4.7% within five days of
-signing up), while 20% of `two` logged again a day or more after signing up
-against 40% of `control` (p ≈ 0.05). The owner made two the free tier for new
-accounts on 2 December, before any of those trials had reached a payment.
+Accounts created inside its window were split in half by the parity of their
+id's last hex digit: `two` got two free scans a day, `control` kept three. Two
+is now the free tier for new accounts. The results are kept outside this
+repository.
 
 - **Nobody's ceiling went down.** `free_daily_scans()` is two, the figure for an
   account made today. `free_daily_scans_for(user)` keeps three for accounts
@@ -8214,9 +8236,8 @@ accounts on 2 December, before any of those trials had reached a payment.
   website says two.
 - **The readout still splits by arm**: the `scan_experiment` person property in
   PostHog (set only for enrolled accounts) and, for money, `subscriptions`
-  joined to `scan_experiment_arm` in SQL. Read paid conversions once the trials
-  started in the window have ended (6 to 9 December 2026), and retention in
-  weeks 1 and 4.
+  joined to `scan_experiment_arm` in SQL. Read paid conversions only once the
+  trials started in the window have ended.
 - **One account's ceiling, for support**, is a row in `free_scan_overrides`
   (`user_id`, `daily_scans`, `reason`), server only and written through the
   Management API. `free_daily_scans_for` answers the row's figure first. The
@@ -8334,7 +8355,7 @@ user sees ringgit because that is what they will be charged.
 
 As strings in the copy bundle they were wrong three ways at once: dollars shown
 to somebody billed in ringgit, Apple and Play disagreeing on lifetime because
-Apple has no 119.90 price point for a one-time purchase, and every repricing
+Apple does not offer every price point for a one-time purchase, and every repricing
 needing an app release before the paywall stopped lying.
 
 Until the store answers, a price is a dash. A plausible wrong number is worse
@@ -8342,10 +8363,9 @@ than an obviously absent one. The saving on the yearly badge is computed from
 those two prices for the same reason: it is the one figure on that screen a user
 can check.
 
-**Lifetime is 2.5 times yearly, in every territory's own currency.** It is a
-manual price everywhere on both stores (175 App Store territories, 174 Play
-regions), picked as the price closest to 2.5 times that territory's yearly
-price in its local style (RM299.90, ₩122,000), so neither store converts it
+**Lifetime is a fixed multiple of yearly, in every territory's own currency.** It
+is a manual price everywhere on both stores, picked as the price in that
+territory's local style closest to the multiple, so neither store converts it
 from the US figure. Repricing yearly anywhere means repricing lifetime there
 too, and then the snapshot in `apps/web/src/lib/pricing.ts`.
 
@@ -8430,12 +8450,9 @@ MMKV; on a full disk a failed write is kept for that run only (a throw there
 closed the app on the paywall after onboarding), so until there is room the
 clock and the milestones start again on each launch.
 
-The milestones ran alone for November 2026 (#257), on the argument that people
-who have just built the habit convert better. The standing offer was half the
-yearly checkouts, though: 15 in the last week of October from the hard
-paywall's 30, against one to four a week from the milestones after it. Yearly
-trials fell from 14 to 17 a week to 4 to 8, so it came back beside them. Every
-other route waits to be refused, and without it a free account that never
+The milestones ran alone for a while (#257), on the argument that people who
+have just built the habit convert better. They did not replace the standing
+offer, so it came back beside them. Every other route waits to be refused, and without it a free account that never
 presses a gated button is never told the app has a paid tier.
 
 ### Photo retention
@@ -8755,8 +8772,8 @@ since iOS presents nothing over a modal on its way down. It is per phone, like
 the switch, so it is a tap and never part of `see_announcements`. With
 Locations already on, the page has no button.
 
-It folds the 1.1.0 card, not the Groups card. On 2026-11-22, 1,939 of the
-hosted project's 4,112 onboarded accounts had never been shown 1.1.0, so its
+It folds the 1.1.0 card, not the Groups card. Many onboarded accounts had never
+been shown 1.1.0 when this shipped, so its
 pages and its Auto post foods switch still need a way to reach them (see the
 fold under Groups below). Every one of them had also missed Groups, but Groups
 switches nothing and the Social page carries its news, so it stays in the list
@@ -8770,8 +8787,7 @@ reactions). The pictures carry no words in their bubbles, so they read the
 same in every language.
 
 It folds the 1.1.0 card (`folds` in `announcements.ts`, `withMissed`). When it
-shipped, about two thirds of onboarded accounts on the hosted project had never
-been shown 1.1.0, and only the newest card is put up, so without the fold they
+shipped, many onboarded accounts had never been shown 1.1.0, and only the newest card is put up, so without the fold they
 would never meet its pages or have Auto post foods switched on. An account that
 missed 1.1.0 gets the Groups pages and then the 1.1.0 pages in one card. The
 card claims each announcement in its own `see_announcements` call, in order,
@@ -8806,9 +8822,8 @@ anyone on the feed (see "Workouts on the feed"), so the card says workouts post
 too. It cannot tell an account that never touched the switch from one that
 turned it off in an earlier build: both are false, and both are switched on.
 
-It grows the database. Over the 30 days to 2026-10-16 the hosted project logged
-about 27,400 meals and held 361 posts in 400 kB, so a post for every meal is
-roughly 15 to 30 MB a month on a 115 MB database with a 500 MB ceiling (see
+It grows the database by one post for every meal, about a kilobyte each, against
+the plan's size ceiling (see
 "Running SQL against the hosted database" in `AGENTS.md`). Check
 `pg_database_size` after the release reaches most accounts.
 
@@ -9141,41 +9156,40 @@ of leaving stale state behind.
 | Test-account filter (default on) | Internal / Test users cohort (person `$internal_or_test_user`, or an `@ricecal.app` email), `app_variant` not `development`/`preview`, `$host` not localhost |
 
 The free tier is **1,000,000 product-analytics events a month**, with separate
-allowances for exceptions, recordings, AI events and flag requests. Estimates
-use the last Mixpanel week before the switch (2026-10-05 to 2026-10-11: 61,347
-events, 815 weekly users, 338 installs) ×4.3.
+allowances for exceptions, recordings, AI events and flag requests. The estimate
+for each source, and the traffic it is worked out from, are kept outside this
+repository. What decides each one:
 
-| Source | Estimated events / month | Basis |
-| --- | --- | --- |
-| The 48 decision events | 230,000 | Mixpanel's week minus its SDK events, ×4.3. `Log Sheet Opened`, `Food Searched`, `Meal Logged` and `Food Picked` are three quarters of it |
-| Workout events (`Workout Started`, `Finished`, `Discarded`, `Routine Saved`, `Workouts Imported`) | 4,000 | New with the Workouts tab, so no history: about 60 workouts a day at launch, each a start and an end, plus routine saves. An import is one event however many workouts it brings |
-| Groups (`Group Created`, `Joined`, `Invite Sent`, `Nudge Sent`, `Reaction Set`, `Message Sent`, and `Notification Opened` for a group push) | 15,000 | New with the Groups tab, so no history: assumes 300 people in groups, each reacting or chatting about once a day, plus rare creates, joins, invites and nudges (a nudge is capped by its hourly cooldown per meal). Chat messages push every other member with notifications on, so allow about one tapped chat push per member per day on top |
-| News (`Announcement Shown`, `CTA Tapped`, `Dismissed`, `Auto Post Toggled`) | 3,000 | One launch card per account per announcement (~1,500 monthly accounts, a shown and a close each), plus the News list and the rare switch on Edit profile |
-| Money2Time ad (`Money2Time Ad Opened`, `Store Opened`) | 500 | Free accounts tapping a card under Me; a few percent of ~1,500 monthly accounts, a handful of times each |
-| Photo removal warnings (`Notification Opened` with `photo_removals`, and the `Paywall Shown` its list opens) | 1,000 | At most one push and one Today notice per free account per six days, only while photos are due; a tap is a fraction of those. The standing two-day offer's own paywalls (about 2,300 people a month at its October peak) were live in the Mixpanel week the decision events are measured from |
-| `Daily App Open` | 12,000 | One per active install per day (~400 daily installs) |
-| `First App Open` | 1,500 | ~340 installs a week |
-| Prompt fetches (`$llm_prompt_fetched`) | 25,000 at most | Logged by PostHog for each read of a hosted prompt. Since December 2026 an isolate takes a prompt from `hosted_prompt_cache` and asks PostHog only once the stored copy is 30 minutes old, so a fetch is about one per prompt per half hour of traffic (twelve prompts, under 18,000 a month even with traffic every half hour), down from nearly one per model call (4,323 a week before) |
-| `$identify` and `$set` | 4,000 | One identify per sign-in; person properties only when a value changes (persisted diff in `posthog.ts`) |
-| RevenueCat server events | 300 | ~60 lifecycle events a week |
-| Website (`$pageview` and five decisions) | 1,000 | ~120 events a week |
-| Meal locations (`Locations Toggled`, `Meal Location Set`, `Food Map Opened`, `Locations Offer Shown`) | 4,500 | New, so no history: the offer once per account (~1,500), a toggle after it or from the 1.3.0 news card's Turn on Locations (once per phone, a few hundred), a map visit or two a week by those who turn Locations on, and hand-picked places. The automatic tag adds no event (`Meal Logged`'s `located`) |
-| Video imports (`Recipe Imported`) | 3,000 | New, so no history: one event per import attempt. Free accounts are capped at five recipes a month and failures are a fraction of that; assumes a few hundred importers a month, Pro ones importing a few times a week |
-| Photo saves (`Meal Photo Saved`) | 1,000 | New, so no history: one per Save tap on a meal photo. Assumes a few hundred people a month keeping a handful of plates each |
-| **Total** | **~311,000 (31%)** | Room for three times today's audience |
+| Source | What it scales with |
+| --- | --- |
+| The decision events | Use of the app. `Log Sheet Opened`, `Food Searched`, `Meal Logged` and `Food Picked` are most of it |
+| Workout events (`Workout Started`, `Finished`, `Discarded`, `Routine Saved`, `Workouts Imported`) | A start and an end for each workout, plus routine saves. An import is one event however many workouts it brings |
+| Groups (`Group Created`, `Joined`, `Invite Sent`, `Nudge Sent`, `Reaction Set`, `Message Sent`, and `Notification Opened` for a group push) | Reactions and messages, plus rare creates, joins, invites and nudges (a nudge is capped by its hourly cooldown per meal). Chat messages push every other member with notifications on, so allow about one tapped chat push per member per day on top |
+| News (`Announcement Shown`, `CTA Tapped`, `Dismissed`, `Auto Post Toggled`) | One launch card per account per announcement (a shown and a close each), plus the News list and the rare switch on Edit profile |
+| Money2Time ad (`Money2Time Ad Opened`, `Store Opened`) | Free accounts tapping a card under Me |
+| Photo removal warnings (`Notification Opened` with `photo_removals`, and the `Paywall Shown` its list opens) | At most one push and one Today notice per free account per six days, only while photos are due; a tap is a fraction of those |
+| `Daily App Open` | One per active install per day |
+| `First App Open` | One per install |
+| Prompt fetches (`$llm_prompt_fetched`) | Logged by PostHog for each read of a hosted prompt. An isolate takes a prompt from `hosted_prompt_cache` and asks PostHog only once the stored copy is 30 minutes old, so a fetch is about one per prompt per half hour of traffic (twelve prompts, under 18,000 a month even with traffic every half hour) rather than one per model call |
+| `$identify` and `$set` | One identify per sign-in; person properties only when a value changes (persisted diff in `posthog.ts`) |
+| RevenueCat server events | Subscription lifecycle events |
+| Website (`$pageview` and five decisions) | Visits |
+| Meal locations (`Locations Toggled`, `Meal Location Set`, `Food Map Opened`, `Locations Offer Shown`) | The offer once per account, a toggle after it or from the 1.3.0 news card's Turn on Locations (once per phone), a map visit or two a week by those who turn Locations on, and hand-picked places. The automatic tag adds no event (`Meal Logged`'s `located`) |
+| Video imports (`Recipe Imported`) | One event per import attempt. Free accounts are capped at five recipes a month and failures are a fraction of that |
+| Photo saves (`Meal Photo Saved`) | One per Save tap on a meal photo |
 
 | Other PostHog product | Free allowance / month | Expected use |
 | --- | --- | --- |
 | Error tracking (`$exception`) | 100,000 exceptions | Autocaptured crashes and errors, plus the app's caught `reportError` calls |
-| Session replay | 2,500 mobile + 5,000 web recordings | App ~2,200 (20% of first-day launches, 4% of later ones); website all sessions while it gets a few hundred visits a week |
-| AI observability (`$ai_generation`) | 100,000 events | One per OpenRouter request: a scan makes 1 to 4, a correction 1, a recipe 1 to 2, and a failed Ember call adds one for Haiku and at most one transient retry. Roughly 15,000 to 25,000 |
+| Session replay | 2,500 mobile + 5,000 web recordings | App: 20% of first-day launches, 4% of later ones. Website: every session, while that fits |
+| AI observability (`$ai_generation`) | 100,000 events | One per OpenRouter request: a scan makes 1 to 4, a correction 1, a recipe 1 to 2, and a failed Ember call adds one for Haiku and at most one transient retry |
 | Feature flags | 1,000,000 requests | Zero while no flag is active; then about one request per launch |
 
 Rules that keep it there: no `$screen` events, lifecycle events, autocapture or
 rage taps; a `before_send` backstop drops any `$` event other than `$identify`,
 `$set`, `$exception` and `$feature_flag_called`; person properties are written
-only when they change. A new PostHog event needs an estimate here before it
-ships. Never sample custom events; a frequent per-use event that answers nothing
+only when they change. A new PostHog event needs a row here, and an estimate
+against the allowance, before it ships. Never sample custom events; a frequent per-use event that answers nothing
 belongs in GA4 only, and RiceCal has none yet.
 
 ### Product analytics coverage
@@ -9464,8 +9478,8 @@ PostHog, beyond the six events:
 - **Error tracking.** `capture_exceptions` sends uncaught errors and unhandled
   rejections as `$exception`, against the free tier's separate exception
   allowance.
-- **Session replay.** Recorded at the project's sample rate (100% while traffic
-  is a few hundred visits a week, inside the free 5,000 web recordings a month),
+- **Session replay.** Recorded at the project's sample rate (100% while that
+  stays inside the free 5,000 web recordings a month),
   with every input masked and no network headers or bodies. A client navigation
   into a private recipe link stops the recording.
 - **No feature flags here.** `advanced_disable_feature_flags` keeps page loads
@@ -9652,8 +9666,8 @@ Recordings come from `@posthog/react-native-plugin` (native screenshots, not a
 DOM), so they need a native build. The app decides once per launch, after the
 engagement check, whether to record: **20%** of launches on an install's first
 day (the local day `First App Open` was sent, kept in the engagement store) (onboarding and the first scans, where replays teach the most) and **4%** of
-later launches, about 2,200 recordings a month against the free tier's 2,500
-mobile recordings (`posthog-config.ts`). Recordings under 5 seconds are dropped.
+later launches, chosen to stay inside the free tier's 2,500 mobile recordings a
+month (`posthog-config.ts`). Recordings under 5 seconds are dropped.
 
 Replays are not masked, except for health data: the diary and food photos are
 what a replay is for. **Anything read from Apple Health or Health Connect, and
@@ -9753,8 +9767,7 @@ without a deploy.
   ([Function secrets](#function-secrets)) and keeps it in the isolate's memory
   and in `public.hosted_prompt_cache` (`schemas/99_hosted_prompt_cache.sql`),
   which every isolate shares. Supabase recycles an isolate within minutes, so
-  memory alone was empty for about two calls in three (4,323 fetches for 6,287
-  generations in the week to 4 December 2026), and each of those first waited
+  memory alone was empty for most calls, and each of those first waited
   on PostHog in the US: 0.8 to 1 s from Malaysia on a new connection, 2.5 s for
   a scan's three prompts. A new isolate now reads the table once (a few
   milliseconds, started by `scan-meal` and `scan-refine` before their own
@@ -9783,10 +9796,9 @@ without a deploy.
 
 **Checking it is live.** Hosted prompts only take effect with the key set as a
 function secret and a `production` label on every prompt, and neither failure
-breaks anything, so both are easy to miss: from the feature's launch on 27
-October 2026 to 25 November, every one of 27,201 calls in production sent the
-code's copy, because the secret was never set and only `translate-recipe` had a
-label (both fixed that day). Filter `$ai_generation` to events where
+breaks anything, so both are easy to miss: for the feature's first weeks every
+call in production sent the code's copy, because the secret was never set and
+only `translate-recipe` had a label. Filter `$ai_generation` to events where
 `prompt_fallback` is set, which covers `bundled` and `mixed` (a photo whose note
 part fell back), and break it down by `prompt_fallback`: `no_key` is the secret,
 `not_found` is a missing label or a prompt never uploaded, `refused` is a bad
@@ -10380,9 +10392,8 @@ Releases up to 1.0.13 keep sending to Mixpanel and Sentry until users update;
 deleting the EAS variables does not change a shipped binary. Mixpanel's automatic
 `$ae_first_open` / `$ae_session` / `$ae_updated` are replaced by `First App Open`
 and `Daily App Open`; `$ae_iap` (an SDK purchase diagnostic) has no successor.
-The last Mixpanel revenue reconciliation (closed 2026-09-26 to 2026-10-01 UTC:
-RevenueCat gross USD 200.71 against Mixpanel's USD 200.70) is the baseline for
-comparing PostHog's revenue analytics. RevenueCat's Mixpanel delayed-event
+RevenueCat's and Mixpanel's gross revenue agreed in the last reconciliation before
+the move, which is the baseline for comparing PostHog's revenue analytics. RevenueCat's Mixpanel delayed-event
 secret is no longer needed. Earlier report names: `Suggestions Shown` and the
 `suggest` trigger come from versions before "what to eat next" was removed;
 paywall screens `reminder` and `ended` never shipped a navigation.
@@ -10453,7 +10464,8 @@ free.
 3. Prefer a property on an existing event to a new event. `Meal Logged` with a
    `method` is one thing to reason about; separate method events multiply the inventory.
 4. If the property is a number off somebody's diary, send its shape instead.
-5. Add its expected monthly volume to the PostHog event budget.
+5. Add what it scales with to the PostHog event budget, and check its expected
+   volume against the allowance. The volume itself stays out of this repository.
 6. Update every affected canonical table in the same change, including properties,
    vocabulary, sources, triggers/frequency, funnel interpretation, provider settings,
    dashboards and verification evidence. Apply the `maintain-analytics-tracking`
@@ -10908,7 +10920,7 @@ reads D1 through it and it is the simplest way to set a secret.
   the network, and a field nobody sees catches programs. `vite dev` writes the
   email to a local file instead of sending it.
 - **One secret, optional.** `WEB_CATALOGUE_TOKEN` exempts on-demand dish renders
-  from the catalogue Worker's per-IP rate limit; without it they share the
+  from the catalogue Worker's public rate limit; without it they share the
   anonymous limit, since they all leave from Cloudflare's network. It is not
   declared in `cloudflare.config.ts`, because `cf` refuses to upload a version
   while a declared secret has no value. The same value must be set on both
@@ -11236,7 +11248,7 @@ The rules that shaped it:
   set has no country for; there is no country-less dish table, so the food
   cluster nominates nothing.
 - **Prices are the store's own, per market.** `src/lib/pricing.ts` holds App
-  Store Connect's territory prices, so `/jp` quotes ¥800 and `/my` RM19.90 — a
+  Store Connect's territory prices, so `/jp` quotes yen and `/my` ringgit: a
   page targeting Indonesia showing ringgit is worse than showing nothing. It
   is a snapshot: the app reads the store's live `priceString` through
   RevenueCat and is always right, this file goes stale the moment prices
@@ -12606,16 +12618,11 @@ Measured from Kuala Lumpur on 2026-12-17:
 Next to the APAC bucket the two download paths are about equal; the edge cache
 is for everyone farther from Singapore, and halves the time to first byte here.
 
-**Cost.** In the 30 days to 2026-12-17 the store app had about 420 people a day
-(330 to 500), 2,121 in the month (1,366 iOS, 749 Android) and 31,000 sessions
-(PostHog, `app_variant: production`). That is roughly 60,000 to 90,000 Worker
-requests a month (a check per launch and per return after 30 minutes, cached
-ones included, a launch report a day, a few per update downloaded) and about
-36 D1 rows written per active device a day by Insights, about 450,000 a month,
-plus about 40 per device per update. The account's Workers Paid plan includes
-10 million requests and 50 million D1 rows written a month, and R2's free tier
-10 GB and a million writes; R2 egress is free. The update server costs nothing
-on top of the $5 a month already paid.
+**What it scales with.** Worker requests: a check per launch and per return after
+30 minutes, cached ones included, a launch report a day, and a few per update
+downloaded. D1 rows written: about 36 per active device a day by Insights, plus
+about 40 per device per update. R2 egress is free. Compare those with the
+account's Workers and R2 allowances before making checks more frequent.
 
 ### Upgrading HotUpdater
 
@@ -13241,15 +13248,14 @@ trial ends the trial and bills the new plan on the spot, so a switch offered to 
 trial is a purchase wearing the clothes of plan admin. That is the store's rule
 rather than this app's, and it is the store's page the switch opens. On
 `settings/subscription` the switch was also the full-width footer button, one tap
-from the same page as Cancel: two accounts on a Pro Yearly trial switched to
-monthly, 37 seconds and 11 hours in, were charged RM19.90 and cancelled 99 and 43
-seconds later, one of them asking Apple for the money back. Cancelling is the
+from the same page as Cancel, so somebody meaning to cancel could be charged for
+a switch instead. Cancelling is the
 footer now; switching is a ghost button under the plan card, and `canSwitch`
 hides it while `plan.state === 'trial'`. Lifetime and a promotional grant keep
 "Manage in the store" and are offered no cancellation, having nothing to cancel.
 
-Both incidents were App Store, which is all the evidence there is: nothing here
-was measured against Play, and Play's own answer depends on a replacement mode
+That is the App Store's behaviour. Nothing here was measured against Play, and
+Play's own answer depends on a replacement mode
 nobody chooses from its subscriptions page. The rule does not need the
 difference settled, since the app declines to offer the switch either way.
 
@@ -13857,17 +13863,11 @@ five minutes), which is a gift for testing expiry and a surprise otherwise; and
 the products carry no introductory offer, so the purchase comes back `active`
 rather than `trial`.
 
-**`REVENUECAT_SANDBOX_SUBSCRIBERS` decides who a sandbox purchase may grant to,
-and it is currently `*`.** A sandbox purchase costs nothing and carries a genuine
-Supabase user id, so this is the one setting that can hand the paid app out for
-free. Unset is nobody, a list of uuids is just those, and `*` is everybody.
-
-`*` is deliberate: every purchase made outside the App Store's own checkout is a
-sandbox transaction, so an allow-list meant the paid path could only be exercised
-by whoever somebody remembered to add, which is how a real purchase sat in
-RevenueCat for hours while the app went on refusing it. **What it costs is that
-TestFlight testers get Pro without paying**, because TestFlight always transacts
-against the sandbox. Narrow it when the tester group stops being people you know.
+**`REVENUECAT_SANDBOX_SUBSCRIBERS` decides whose sandbox purchases count.** Unset
+or empty is nobody, which is the default and refuses every one. A
+comma-separated list of account ids is those accounts, and `*` is every account.
+A purchase tested outside a store's own checkout is a sandbox transaction, so
+the account testing it has to be covered.
 
 Both the webhook and `reconcileEntitlement` read the same policy, from
 `sandboxPolicy`. Either way the decision is logged: a dropped sandbox event and a

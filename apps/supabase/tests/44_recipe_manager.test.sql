@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(30);
 
 \set cook   'c0c0c0c0-0000-4000-8000-000000000001'
 \set reader 'c0c0c0c0-0000-4000-8000-000000000002'
@@ -134,6 +134,27 @@ select is(
   now() - interval '30 days',
   'taking it back leaves the date alone'
 );
+select ok(
+  (select share_slug <> :'slug' and share_slug ~ '^[0-9a-f]{32}$'
+     from public.recipes where id = :'recipe_id'),
+  'and gives the recipe a new link'
+);
+select is(
+  (select count(*)::int from public.get_shared_recipe(:'slug'))
+    + (select count(*)::int from public.get_shared_recipe_ingredients(:'slug')),
+  0,
+  'the link it had while public opens nothing'
+);
+select is(
+  (select id from public.get_shared_recipe((select share_slug from public.recipes where id = :'recipe_id'))),
+  :'recipe_id'::uuid,
+  'the new one opens it'
+);
+select share_slug as slug from public.recipes where id = :'recipe_id' \gset
+-- Taking back what is already private is not a change.
+select public.set_recipe_public(:'recipe_id'::uuid, false);
+select is((select share_slug from public.recipes where id = :'recipe_id'), :'slug',
+  'taking back a private recipe keeps its link');
 
 select public.set_recipe_public(:'recipe_id'::uuid, true);
 select is(
@@ -141,6 +162,8 @@ select is(
   now() - interval '30 days',
   'and publishing it again does not move it back to the top'
 );
+select is((select share_slug from public.recipes where id = :'recipe_id'), :'slug',
+  'publishing keeps the link');
 reset role;
 
 

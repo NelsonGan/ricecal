@@ -16,14 +16,14 @@ const mockTrackPurchaseAbandoned = jest.fn()
 
 const mockPlanPrices = {
   yearly: {
-    priceString: 'RM99.90',
-    perMonthString: 'RM8.33',
+    priceString: 'RM60.00',
+    perMonthString: 'RM5.00',
     freeTrialEligible: true,
     trialDuration: { unit: 'day', count: 3 },
   },
-  monthly: { priceString: 'RM12.90', freeTrialEligible: false },
-  lifetime: { priceString: 'RM299.90', freeTrialEligible: false },
-  yearlySavingPercent: 35,
+  monthly: { priceString: 'RM10.00', freeTrialEligible: false },
+  lifetime: { priceString: 'RM200.00', freeTrialEligible: false },
+  yearlySavingPercent: 50,
 }
 let mockPrices: typeof mockPlanPrices | undefined = mockPlanPrices
 
@@ -94,7 +94,7 @@ it('uses the same selected-plan offer on the standing paywall', async () => {
   expect(screen.getByRole('header', { name: 'RiceCal Pro' })).toBeOnTheScreen()
   expect(screen.getAllByRole('radio')).toHaveLength(3)
   expect(screen.getByRole('button', { name: 'Start free trial' })).toBeOnTheScreen()
-  expect(screen.getByText('Free for 3 days, then RM99.90 a year.')).toBeOnTheScreen()
+  expect(screen.getByText('Free for 3 days, then RM60.00 a year.')).toBeOnTheScreen()
   await user.press(screen.getByRole('button', { name: 'Close' }))
   expect(later).toHaveBeenCalledTimes(1)
   await user.press(screen.getByRole('button', { name: 'Maybe later' }))
@@ -104,8 +104,8 @@ it('uses the same selected-plan offer on the standing paywall', async () => {
 it('purchases the selected plan from the one shared button', async () => {
   await renderOffer({ screen: 'hard', onLater: jest.fn() })
 
-  await user.press(screen.getByRole('radio', { name: 'Monthly, Billed every month, RM12.90' }))
-  expect(screen.getByText('RM12.90 a month.')).toBeOnTheScreen()
+  await user.press(screen.getByRole('radio', { name: 'Monthly, Billed every month, RM10.00' }))
+  expect(screen.getByText('RM10.00 a month.')).toBeOnTheScreen()
   expect(screen.queryByText(/Free for 3 days/)).toBeNull()
   await user.press(screen.getByRole('button', { name: 'Subscribe' }))
 
@@ -129,10 +129,10 @@ it('carries the selected store period into the purchase receipt', async () => {
 it('keeps the selected lifetime terms above its purchase action', async () => {
   await renderOffer({ screen: 'hard', onLater: jest.fn() })
   await user.press(
-    screen.getByRole('radio', { name: 'Lifetime, One payment, yours for good, RM299.90' }),
+    screen.getByRole('radio', { name: 'Lifetime, One payment, yours for good, RM200.00' }),
   )
   expect(
-    screen.getByText('One payment of RM299.90. No subscription, no renewal.'),
+    screen.getByText('One payment of RM200.00. No subscription, no renewal.'),
   ).toBeOnTheScreen()
   expect(screen.getByRole('button', { name: 'Buy lifetime access' })).toBeOnTheScreen()
 })
@@ -188,7 +188,7 @@ it('shows when the trial ends, when it reminds, and what it then charges', async
     expect(screen.getByText('Sat 28 Nov')).toBeTruthy()
     expect(screen.getByText('We remind you 2 days before it ends')).toBeTruthy()
     expect(screen.getByText('Mon 30 Nov')).toBeTruthy()
-    expect(screen.getByText('You pay RM99.90. Cancel before then to pay nothing.')).toBeTruthy()
+    expect(screen.getByText('You pay RM60.00. Cancel before then to pay nothing.')).toBeTruthy()
 
     // Monthly has no trial for this account, so there is no timeline to show.
     await user.press(screen.getByText('Monthly'))

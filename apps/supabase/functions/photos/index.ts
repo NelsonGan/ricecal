@@ -27,6 +27,7 @@ import {
   claimReadableKeys,
   claimSocialKeys,
   isRecipeShareSlug,
+  mayUpload,
   SOCIAL_READ_TTL_SECONDS,
   type VisibleRecipePhoto,
 } from './access.ts'
@@ -94,16 +95,27 @@ Deno.serve(async (req: Request) => {
           return json({ ok: false, error: `${contentType} is not an accepted image` }, 400)
         }
 
-        // The size the client says it is about to send. Declared rather than
-        // enforced — see `MAX_UPLOAD_BYTES` — which makes this the guard
-        // against a photo that skipped the resize, not against a hostile
-        // client.
+        // The size the client says it is about to send, which stops a photo that
+        // skipped the resize. See `MAX_UPLOAD_BYTES`.
         const size = body.size
         if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) {
           return json({ ok: false, error: 'size must be a positive integer' }, 400)
         }
         if (size > MAX_UPLOAD_BYTES[kind]) {
           return json({ ok: false, error: 'that image is too large' }, 413)
+        }
+
+        // The hour's allowance, taken before anything is signed and after the
+        // checks above, so a request that was never going to be signed costs
+        // nothing.
+        const allowed = await mayUpload(() =>
+          serviceClient().rpc('claim_photo_upload', { p_user: userId }),
+        )
+        if (!allowed) {
+          return json(
+            { ok: false, code: 'upload_limit', error: 'too many uploads, try again later' },
+            429,
+          )
         }
 
         // The extension follows the type rather than the caller's filename:

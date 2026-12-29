@@ -495,3 +495,13 @@ test('CI runs all of `pnpm check`, and nothing ships before it passed', () => {
   for (const wait of waits) assert.equal(wait, `wait-for-jobs.sh ${names.join(' ')}`)
   assert.ok(appTests.includes(`name: App tests (\${{ matrix.shard }}/${shards.length})\n`))
 })
+
+test('every GitHub Action is pinned to a commit', () => {
+  const workflows = tracked.filter((path) => /^\.github\/workflows\/.*\.ya?ml$/.test(path))
+  for (const file of workflows) {
+    for (const [, ref] of read(file).matchAll(/^\s*(?:- )?uses:\s+(\S+)/gm)) {
+      if (ref.startsWith('./')) continue
+      assert.match(ref, /@[a-f0-9]{40}$/, `${file}: pin ${ref} to a full commit hash`)
+    }
+  }
+})

@@ -173,3 +173,69 @@ test('/search answers a repeat from the edge cache, and asks D1 when told no-cac
     globalThis.caches = realCaches
   }
 })
+
+/** A D1 stand-in that holds the search counter and finds no dishes. */
+function countingDb() {
+  const db = {
+    count: 0,
+    prepare: (sql) => ({
+      sql,
+      bind: () => ({ all: async () => ({ results: [] }) }),
+    }),
+    batch: async () => [{ results: [] }, { results: [{ total: ++db.count }] }],
+  }
+  return db
+}
+
+/** Cloudflare's limiter: so many a key. */
+function limiter(limit) {
+  const used = new Map()
+  return {
+    used,
+    limit: async ({ key }) => {
+      used.set(key, (used.get(key) ?? 0) + 1)
+      return { success: used.get(key) <= limit }
+    },
+  }
+}
+
+test('a repeated public search is always answered, and counted only within the limit', async () => {
+  const before = globalThis.caches
+  globalThis.caches = { default: fakeEdgeCache() }
+  try {
+    const env = { DB: countingDb(), PUBLIC_RL: limiter(3) }
+    const waits = []
+    const ask = async (ip, q = 'nasi') => {
+      const res = await worker.fetch(
+        new Request(`https://catalogue.test/public/search?q=${q}`, {
+          headers: { 'cf-connecting-ip': ip },
+        }),
+        env,
+        { waitUntil: (work) => waits.push(work) },
+      )
+      await Promise.all(waits)
+      return { status: res.status, body: await res.json() }
+    }
+
+    // The first is a new query, and fills the cache. The rest are cached, from
+    // different addresses in one /64.
+    const answers = []
+    for (let i = 1; i <= 7; i++) answers.push(await ask(`2001:db8:0:1::${i}`))
+    assert.deepEqual(
+      answers.map((a) => a.status),
+      [200, 200, 200, 200, 200, 200, 200],
+    )
+    assert.equal(env.DB.count, 4)
+    assert.equal(answers[3].body.search_count, 4)
+    assert.equal('search_count' in answers[4].body, false)
+    assert.deepEqual(answers[6].body.foods, [])
+
+    // Repeats took nothing from the allowance for new queries, which still ends.
+    assert.equal((await ask('2001:db8:0:1::8', 'laksa')).status, 200)
+    assert.equal((await ask('2001:db8:0:1::9', 'satay')).status, 200)
+    assert.equal((await ask('2001:db8:0:1::a', 'rendang')).status, 429)
+    assert.equal((await ask('2001:db8:0:2::1', 'rendang')).status, 200)
+  } finally {
+    globalThis.caches = before
+  }
+})

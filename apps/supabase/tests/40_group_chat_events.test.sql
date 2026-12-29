@@ -254,6 +254,16 @@ select is((select r->>'share_slug' from card), (select s from slug),
   'and the link that opens it and keeps a copy');
 select ok(exists (select 1 from public.get_shared_recipe((select s from slug))),
   'which reads the private recipe through the link path');
+-- A recipe taken back from the community has a new link, and the card already
+-- in the chat hands that one out.
+select set_config('request.jwt.claims', json_build_object('sub', :'ana', 'role', 'authenticated')::text, true);
+select public.set_recipe_public(:'recipe', true);
+select public.set_recipe_public(:'recipe', false);
+select set_config('request.jwt.claims', json_build_object('sub', :'ben', 'role', 'authenticated')::text, true);
+select is((select count(*)::int from public.get_shared_recipe((select s from slug))), 0, 'an old link is dead');
+select is((select x.id from jsonb_array_elements(public.group_messages((select id from g))) e
+    cross join lateral public.get_shared_recipe(e->'recipe'->>'share_slug') x where e->'recipe' <> 'null'),
+  :'recipe'::uuid, 'and the card in the chat still opens');
 reset role;
 insert into public.recipe_reports(recipe_id, reporter_id, reason) values (:'recipe', :'ben', 'spam');
 set local role authenticated;

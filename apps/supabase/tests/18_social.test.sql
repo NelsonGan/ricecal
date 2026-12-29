@@ -51,12 +51,12 @@ select ok(not exists (
 
 select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_profiles where user_id = :'alice'), 1,
+select is((select count(*)::int from public.social_profile(:'alice')), 1,
   'an account can see its own social profile before choosing a handle');
 select public.set_social_profile('Social_ALICE', 'Alice fixture', '爱吃饭', null);
-select is((select handle from public.social_profiles where user_id = :'alice'), 'social_alice',
+select is((select handle from public.social_profile(:'alice')), 'social_alice',
   'handles normalize to lowercase while profile text accepts other languages');
-select is((select avatar_path from public.social_profiles where user_id = :'alice'), null,
+select is((select avatar_path from public.social_profile(:'alice')), null,
   'a private avatar is never copied implicitly');
 select throws_ok($q$select public.set_social_profile('x', 'Alice', '', null)$q$,
   '23514', null, 'a handle shorter than three characters is rejected');
@@ -129,7 +129,7 @@ reset role;
 
 select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_posts where id = :'post'), 1,
+select is((select count(*)::int from public.social_post(:'post')), 1,
   'a new post is visible immediately without review');
 select is((select food_name from public.social_post(:'post')), 'Changed private food',
   'a reader sees the edited food name without diary access');
@@ -143,7 +143,7 @@ select is(public.review_social_content('post', :'post', 1, 'approved', null, '"f
 
 select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_posts where id = :'post'), 1,
+select is((select count(*)::int from public.social_post(:'post')), 1,
   'an approved public post is readable directly');
 select throws_ok(format('select public.set_social_follow(%L, true)', :'bob'), '22023', null, 'self-follow is rejected');
 select public.set_social_follow(:'alice', true);
@@ -227,7 +227,7 @@ reset role;
 
 select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_comments where id = :'comment'), 0,
+select is((select count(*)::int from public.social_comments(:'post') where id = :'comment'), 0,
   'even a post author cannot read another account''s unreviewed comment');
 select public.update_social_post(:'post', 'Edited lunch', 'followers');
 reset role;
@@ -258,9 +258,9 @@ select ok((select read_at is not null from public.social_notifications where id 
 
 select set_config('request.jwt.claims', json_build_object('sub', :'carol', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_posts where id = :'post'), 0,
+select is((select count(*)::int from public.social_post(:'post')), 0,
   'a non-follower cannot directly read a followers-only post');
-select is((select count(*)::int from public.social_comments where id = :'comment'), 0,
+select is((select count(*)::int from public.social_comments(:'post') where id = :'comment'), 0,
   'comments inherit the followers-only post boundary');
 select is((select count(*)::int from public.social_likes where post_id = :'post'), 0,
   'likes inherit the followers-only post boundary');
@@ -274,11 +274,11 @@ select is((select count(*)::int from public.social_comments where id = :'comment
 
 select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_posts where id = :'post'), 1,
+select is((select count(*)::int from public.social_post(:'post')), 1,
   'a follower can read followers-only posts');
 select public.set_social_follow(:'alice', false);
 select public.set_social_follow(:'alice', false);
-select is((select count(*)::int from public.social_posts where id = :'post'), 0,
+select is((select count(*)::int from public.social_post(:'post')), 0,
   'unfollowing immediately revokes followers-only visibility');
 select public.set_social_follow(:'alice', true);
 reset role;
@@ -297,9 +297,9 @@ set local role authenticated;
 select public.set_social_follow(:'alice', true);
 -- This is the old released-client block write, intentionally not a new RPC.
 insert into public.blocked_authors (user_id, author_id) values (:'bob', :'alice');
-select is((select count(*)::int from public.social_posts where id = :'post'), 0,
+select is((select count(*)::int from public.social_post(:'post')), 0,
   'an old client block write hides social posts immediately');
-select is((select count(*)::int from public.social_profiles where user_id = :'alice'), 0,
+select is((select count(*)::int from public.social_profile(:'alice')), 0,
   'a block hides the other public profile');
 select throws_ok(format('select public.set_social_follow(%L, true)', :'alice'), '42501', null,
   'a blocked pair cannot recreate a follow');
@@ -312,11 +312,11 @@ select is((select coalesce(sum(value), 0)::bigint from public.social_counters wh
 
 select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_profiles where user_id = :'bob'), 0,
+select is((select count(*)::int from public.social_profile(:'bob')), 0,
   'the blocked account cannot read the blocker''s identity');
 select is((select count(*)::int from public.blocked_authors where user_id = :'bob'), 0,
   'symmetric block checks never reveal another account''s private block row');
-select is((select count(*)::int from public.social_comments where id = :'comment'), 0,
+select is((select count(*)::int from public.social_comments(:'post') where id = :'comment'), 0,
   'a comment by an account that blocked the reader is hidden');
 select is((select count(*)::int from public.social_notifications where actor_id = :'bob'), 0,
   'activity from either direction of a block is hidden');
@@ -334,7 +334,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role',
 set local role authenticated;
 select public.report_social_content('post', :'post', 'spam');
 select public.report_social_content('post', :'post', 'spam');
-select is((select count(*)::int from public.social_posts where id = :'post'), 0,
+select is((select count(*)::int from public.social_post(:'post')), 0,
   'reporting hides the target immediately for its reporter');
 reset role;
 select is((select count(*)::int from public.social_reports where kind = 'post' and content_id = :'post'), 1,
@@ -344,7 +344,7 @@ select is((select quarantined from public.social_posts where id = :'post'), fals
 
 select set_config('request.jwt.claims', json_build_object('sub', :'carol', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_posts where id = :'post'), 1,
+select is((select count(*)::int from public.social_post(:'post')), 1,
   'one report does not hide the post from unrelated readers');
 select is((select count(*)::int from public.social_reports where content_id = :'post'), 0,
   'another reader cannot inspect someone else''s report');
@@ -383,14 +383,14 @@ select is((select count(*)::int from public.social_reports
 
 select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_posts where id = :'post'), 0,
+select is((select count(*)::int from public.social_post(:'post')), 0,
   'a resolved report continues to hide its target from that reporter');
 reset role;
 
 select revision as reopened_revision from public.social_posts where id = :'post' \gset
 select set_config('request.jwt.claims', json_build_object('sub', :'eve', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_posts where id = :'post'), 1,
+select is((select count(*)::int from public.social_post(:'post')), 1,
   'resolving reports restores the target for an unrelated reader');
 select public.report_social_content('post', :'post', 'spam');
 reset role;
@@ -442,7 +442,7 @@ select is((select icon_name from public.social_posts where id = :'post'), 'nasi-
 select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, true);
 set local role authenticated;
 select public.delete_social_comment(:'comment');
-select is((select count(*)::int from public.social_comments where id = :'comment'), 0,
+select is((select count(*)::int from public.social_comments(:'post') where id = :'comment'), 0,
   'the post author can remove a reviewed comment on their post');
 select public.create_social_post(:'second_entry', '', 'public') as second_post \gset
 select public.delete_social_post(:'second_post');

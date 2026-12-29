@@ -446,14 +446,5 @@ select is((select (e->>'member_count')::int || '/' || (e->>'member_total')::int
   'the public list keeps an older app''s Join live and gives the true size beside it');
 reset role;
 
--- A new email account does not publish its address as its handle.
-insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
-values ('a3700000-0000-4000-8000-000000000009', '00000000-0000-0000-0000-000000000000', 'authenticated',
-  'authenticated', 'nelson.gan+ricecal@extras.example.test', '{}', '{}');
-select is((select display_name from public.profiles where id = 'a3700000-0000-4000-8000-000000000009'),
-  'Nelson Gan', 'an email account is named from its address, without its +tag');
-select matches((select handle from public.profiles where id = 'a3700000-0000-4000-8000-000000000009'),
-  '^nelson\.gan\.[a-z0-9]{4}$', 'and its handle ends in four random characters');
-
 select * from finish();
 rollback;

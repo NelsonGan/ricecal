@@ -43,7 +43,7 @@ jest.mock('@/data', () => ({
   useEntitlement: () => ({ entitled: mockEntitled }),
   useFreeDailyScans: () => 3,
   usePlanPrices: () => ({
-    data: { yearly: { priceString: 'RM99.90' }, monthly: { priceString: 'RM19.90' } },
+    data: { yearly: { priceString: 'RM60.00' }, monthly: { priceString: 'RM10.00' } },
   }),
 }))
 

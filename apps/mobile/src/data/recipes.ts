@@ -206,6 +206,7 @@ function isRecipeId(reference: string): boolean {
 }
 
 export function useRecipe(reference: string | undefined) {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: keys.recipe(reference ?? ''),
     enabled: Boolean(reference),
@@ -217,7 +218,11 @@ export function useRecipe(reference: string | undefined) {
             .rpc('get_shared_recipe', { p_share_slug: reference as string })
             .maybeSingle(),
         )
-        return row ? toRecipe(row) : null
+        const recipe = row ? toRecipe(row) : null
+        // Your own is read by its id from here on (`recipe/[id].tsx`), so the
+        // page has it already when it changes over.
+        if (recipe?.isMine) queryClient.setQueryData(keys.recipe(recipe.id), recipe)
+        return recipe
       }
 
       const row = unwrapMaybe(

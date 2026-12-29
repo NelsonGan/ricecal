@@ -192,8 +192,7 @@ Deno.test('at() survives a missing expiry', () => {
 })
 
 Deno.test('the sandbox policy reads its three shapes', () => {
-  // A sandbox purchase costs nothing, so this setting is the one here that can
-  // hand the paid app out for free. All three spellings are worth pinning.
+  // All three spellings of the setting are worth pinning.
   const withPolicy = (value: string | null, id: string) => {
     if (value === null) Deno.env.delete('REVENUECAT_SANDBOX_SUBSCRIBERS')
     else Deno.env.set('REVENUECAT_SANDBOX_SUBSCRIBERS', value)
@@ -209,7 +208,7 @@ Deno.test('the sandbox policy reads its three shapes', () => {
   // Unset is nobody, which is the safe default a fresh project starts on.
   assertEquals(withPolicy(null, id), false)
   assertEquals(withPolicy('', id), false)
-  // `*` is everybody. See the warning on `sandboxPolicy`.
+  // `*` is everybody.
   assertEquals(withPolicy('*', id), true)
   // A list is just those, and the comparison is case-insensitive because a uuid
   // copied out of a dashboard and one out of Postgres differ in case and in

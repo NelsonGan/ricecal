@@ -27,10 +27,10 @@ select is((select review_status::text from public.social_posts where id = :'post
   'posting publishes immediately');
 select ok((select published_at is not null from public.social_posts where id = :'post'),
   'an immediate post has a publication time');
-select ok((select handle <> '' from public.social_profiles where user_id = :'writer'),
+select ok((select handle <> '' from public.social_profile(:'writer')),
   'posting uses the assigned handle');
 select public.set_social_profile('', 'Dinner cook', 'Likes rice', null);
-select is((select revision from public.social_profiles where user_id = :'writer'), 2,
+select is((select revision from public.social_profile(:'writer')), 2,
   'editing a public profile advances its moderation revision');
 select public.update_social_post(:'post', 'Later dinner', 'public');
 select is((select review_status::text from public.social_posts where id = :'post'), 'approved',
@@ -40,7 +40,7 @@ select handle as writer_handle from public.profiles where id = :'writer' \gset
 
 select set_config('request.jwt.claims', json_build_object('sub', :'reader', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is((select count(*)::int from public.social_profiles where user_id = :'writer'), 1,
+select is((select count(*)::int from public.social_profile(:'writer')), 1,
   'an author is visible after choosing to post');
 select is((select count(*)::int from public.social_post(:'post')), 1,
   'another account can read the post without a review step');

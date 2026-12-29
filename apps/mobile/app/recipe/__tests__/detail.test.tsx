@@ -8,6 +8,8 @@ import RecipeDetailScreen from '../[id]'
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
 const mockLeave = jest.fn()
+const mockSetParams = jest.fn()
+const mockParams = { id: 'recipe-1' }
 const mockRemove = jest.fn(() => Promise.resolve())
 const mockFavourite = jest.fn()
 const mockIngredients = [
@@ -47,8 +49,8 @@ const METRICS = {
 }
 
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ id: 'recipe-1' }),
-  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useLocalSearchParams: () => mockParams,
+  useRouter: () => ({ push: mockPush, replace: mockReplace, setParams: mockSetParams }),
 }))
 
 jest.mock('@/data', () => ({
@@ -228,5 +230,28 @@ describe('a recipe imported in another language', () => {
 
     expect(screen.getByText('Family Mart Egg Mayo Sandwich')).toBeOnTheScreen()
     expect(screen.queryByText('English')).toBeNull()
+  })
+})
+
+describe('opened by a share link', () => {
+  const slug = '0123456789abcdef0123456789abcdef'
+  afterEach(() => {
+    mockParams.id = 'recipe-1'
+    mockRecipe.current = {}
+  })
+
+  it('moves your own recipe onto its id, which outlives the link', async () => {
+    mockSetParams.mockClear()
+    mockParams.id = slug
+    await renderScreen()
+    expect(mockSetParams).toHaveBeenCalledWith({ id: 'recipe-1' })
+  })
+
+  it("keeps somebody else's on the link, which is what opens it", async () => {
+    mockSetParams.mockClear()
+    mockParams.id = slug
+    mockRecipe.current = { isMine: false, ownerId: 'cook' }
+    await renderScreen()
+    expect(mockSetParams).not.toHaveBeenCalled()
   })
 })

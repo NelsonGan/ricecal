@@ -93,6 +93,13 @@ export default function RecipeDetailScreen() {
   const { id, date } = useLocalSearchParams<{ id: string; date?: string }>()
   const { data: stored, isPending } = useRecipe(id)
   const { data: storedIngredients = [], isPending: ingredientsPending } = useRecipeIngredients(id)
+  // Your own recipe, opened by its link, is read by its id instead. Making it
+  // private gives it a new link, and the page would then find nothing at the old
+  // one.
+  const ownId = stored?.isMine && stored.id !== id ? stored.id : undefined
+  useEffect(() => {
+    if (ownId) router.setParams({ id: ownId })
+  }, [ownId, router])
   // An imported recipe in the reader's language when it has been translated
   // into it, and English otherwise or when they switch back. Everything below
   // reads these, so the sheets log and share what the page shows.

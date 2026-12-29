@@ -35,10 +35,8 @@ const KINDS = Object.keys(PREFIX) as AssetKind[]
  * one fails R2's own check. An upload 403-ing with a URL that looks fine is
  * usually a header that does not match exactly.
  *
- * `file_size_limit` cannot be: a presigned PUT has no length condition, so
- * `MAX_UPLOAD_BYTES` (upload-limits.ts) is checked against what the client
- * declares. It stops the honest oversized upload, which is the one that happens,
- * and not a client that lied. A chat photo goes further, because its size is
+ * `file_size_limit` becomes `MAX_UPLOAD_BYTES` (upload-limits.ts), checked against
+ * the size the client declares. A chat photo goes further, because its size is
  * read back from R2 before it is ever signed for a reader (`headObject`), and
  * the jobs Worker deletes one over the line.
  */

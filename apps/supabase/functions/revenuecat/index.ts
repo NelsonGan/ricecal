@@ -157,20 +157,10 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, ignored: 'app_user_id is not a uuid' })
   }
 
-  // A sandbox purchase is free and must not grant the real thing. RevenueCat
-  // forwards sandbox events to the production webhook by default, and a sandbox
-  // buy carries a genuine Supabase user id, so without this an INITIAL_PURCHASE
-  // writes `status = 'active'` and unlocks every metered model path for nothing.
-  // Guarded on a defined non-production value rather than `!== 'PRODUCTION'`, so
-  // a payload omitting the field is still processed.
-  //
-  // The rule alone made the paid path untestable: every way of buying this app
-  // outside the App Store's own checkout is a sandbox transaction, so the
-  // pipeline could never be exercised end to end, and the symptom is
-  // indistinguishable from the webhook being broken.
-  //
-  // `sandboxPolicy` decides now, and is currently `*`. Read the warning on it
-  // before narrowing or widening that.
+  // A sandbox purchase counts only for an account `sandboxPolicy` covers.
+  // RevenueCat forwards sandbox events to the production webhook by default, so
+  // the rule is applied here. Guarded on a defined non-production value rather
+  // than `!== 'PRODUCTION'`, so a payload omitting the field is still processed.
   //
   // Either way it says so in the log. The drop used to be silent, and a dropped
   // sandbox event and a delivery that never arrived leave the same trace.

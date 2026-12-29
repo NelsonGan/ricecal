@@ -450,6 +450,34 @@ create trigger recipes_stamp_published
   before insert or update of is_public on public.recipes
   for each row execute function public.recipes_stamp_published();
 
+-- A recipe that stops being public gets a new link. Everybody who saw it on the
+-- shelf was handed its slug, and the slug is all `get_shared_recipe` asks for,
+-- so private again has to mean the old one opens nothing. A trigger, because
+-- the cook takes a recipe back in one place (`set_recipe_public`) and reports
+-- take it down in another (`recipe_reports_after_insert`). A link the cook sent
+-- by hand while it was public stops too; the share sheet shows the new one, and
+-- a group chat's card reads the slug as it is now.
+create or replace function public.recipes_rotate_share_slug()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.share_slug := pg_catalog.replace(
+    pg_catalog.gen_random_uuid()::text, '-', ''
+  );
+  return new;
+end;
+$$;
+
+revoke execute on function public.recipes_rotate_share_slug from public, anon, authenticated;
+
+create trigger recipes_rotate_share_slug
+  before update of is_public on public.recipes
+  for each row
+  when (old.is_public and not new.is_public)
+  execute function public.recipes_rotate_share_slug();
+
 -- A translation is of the text it was made from. When the owner rewrites the
 -- name or the method, that half of every translation is dropped, so the reader
 -- sees the owner's new words in English rather than a translation of the old

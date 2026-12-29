@@ -24,6 +24,7 @@
  */
 
 import { verifyUser } from './auth.ts'
+import { clientNetwork } from './client-network.ts'
 import { errorText } from './log.ts'
 import { asTyped, ftsQuery, gtin14, normalize, productBarcode, quote, trigrams } from './text.ts'
 
@@ -633,9 +634,15 @@ function withSearchCount<T extends Record<string, unknown>>(
 /**
  * Whether this caller may have another one, and who is charged for it. Our own
  * server is not charged; see `WEB_CATALOGUE_TOKEN` for why. Everybody else is
- * charged by IP.
+ * charged by network (`clientNetwork`). `purpose` keeps the search counter's
+ * allowance apart from the one for queries, so repeating a cached search never
+ * uses up somebody's next new one.
  */
-async function withinLimit(request: Request, env: Env): Promise<boolean> {
+async function withinLimit(
+  request: Request,
+  env: Env,
+  purpose: 'query' | 'count' = 'query',
+): Promise<boolean> {
   const presented = request.headers.get('x-ricecal-web') ?? ''
   if (env.WEB_CATALOGUE_TOKEN && tokenMatches(presented, env.WEB_CATALOGUE_TOKEN)) return true
 
@@ -647,8 +654,10 @@ async function withinLimit(request: Request, env: Env): Promise<boolean> {
    * The fallback shares one bucket among every request arriving without it,
    * which is the safe direction to fail.
    */
-  const ip = request.headers.get('cf-connecting-ip') ?? ''
-  const { success } = await env.PUBLIC_RL.limit({ key: ip || 'no-ip' })
+  const network = clientNetwork(request.headers.get('cf-connecting-ip') ?? '') || 'no-ip'
+  const { success } = await env.PUBLIC_RL.limit({
+    key: purpose === 'query' ? network : `${purpose}:${network}`,
+  })
   return success
 }
 
@@ -688,7 +697,11 @@ async function publicSearch(
   const cached = await cache.match(cacheKey)
   if (cached) {
     const body = (await cached.json()) as { ok: true; foods: Record<string, unknown>[] }
-    const searchCount = await tryIncrementSearchCount(env)
+    // The answer is free, so it is always given. The count is a database write,
+    // so it is not: past the limit the search is answered and not counted.
+    const searchCount = (await withinLimit(request, env, 'count'))
+      ? await tryIncrementSearchCount(env)
+      : null
     return new Response(JSON.stringify(withSearchCount(body, searchCount)), {
       status: 200,
       headers: {
