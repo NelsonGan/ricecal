@@ -4,7 +4,7 @@ import type { Recipe } from '@/data'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { ShareSheet } from '../ShareSheet'
 
-const mockPublish = { mutateAsync: jest.fn(), isPending: false }
+const mockPublish = { mutateAsync: jest.fn(), isPending: false, variables: { isPublic: false } }
 jest.mock('@/data', () => ({ usePublishRecipe: () => mockPublish }))
 jest.mock('@/features/shared', () => ({ ToggleRow: () => null }))
 jest.mock('@/ui', () => ({ ...jest.requireActual('@/ui'), useToast: () => ({ show: jest.fn() }) }))
@@ -49,6 +49,14 @@ it('offers nothing to share while the recipe has no link', async () => {
 
 it('offers nothing to share while the recipe is being taken back', async () => {
   mockPublish.isPending = true
+  mockPublish.variables = { isPublic: false }
   await show('abc')
   expect(shareButton()).toBeDisabled()
+})
+
+it('still shares while the recipe is being published, which keeps its link', async () => {
+  mockPublish.isPending = true
+  mockPublish.variables = { isPublic: true }
+  await show('abc')
+  expect(shareButton()).toBeEnabled()
 })

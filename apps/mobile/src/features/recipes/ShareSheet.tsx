@@ -28,6 +28,8 @@ export function ShareSheet({ visible, onClose, recipe }: ShareSheetProps) {
   const publish = usePublishRecipe()
 
   const link = recipeLink(recipe.shareSlug)
+  // Publishing keeps the link, so only the other direction holds Share.
+  const takingBack = publish.isPending && publish.variables?.isPublic === false
 
   const share = () => {
     // The platform's own sheet, which is copy, message and everything else in
@@ -73,13 +75,13 @@ export function ShareSheet({ visible, onClose, recipe }: ShareSheetProps) {
             {link}
           </Text>
         ) : (
-          <Skeleton className="h-[24px] flex-1" />
+          <Skeleton height={24} className="flex-1" />
         )}
       </Card>
 
       <Button
         fullWidth
-        disabled={!recipe.shareSlug || publish.isPending}
+        disabled={!recipe.shareSlug || takingBack}
         onPress={share}
         leftIcon={<Icon set="ui" name="share" size={20} />}
       >

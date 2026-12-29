@@ -210,6 +210,8 @@ export function useRecipe(reference: string | undefined) {
   return useQuery({
     queryKey: keys.recipe(reference ?? ''),
     enabled: Boolean(reference),
+    // Taken back, and the read that brings its new link failed (`usePublishRecipe`).
+    refetchInterval: ({ state }) => (state.data?.isMine && !state.data.shareSlug ? 5_000 : false),
     queryFn: async (): Promise<Recipe | null> => {
       if (!isRecipeId(reference as string)) {
         if (!RECIPE_SHARE_SLUG.test(reference as string)) return null
@@ -707,15 +709,22 @@ export function usePublishRecipe() {
       )
       return { status: status ?? 'pending' }
     },
-    onSuccess: (result, { id, isPublic }) => {
+    onSuccess: (result, { isPublic }) => {
       // Only the publishing direction; unpublishing is not counted.
       if (isPublic) track('Recipe Published', { outcome: result.status })
+    },
+    onSettled: (result, _error, { id, isPublic }) => {
       // Taken back, its link opens nothing any more (`recipes_rotate_share_slug`)
       // and the new one is only known once the recipe is read again, so until
-      // then it has none to share.
+      // then it has none to share. After an error too: the server may have done
+      // it and only the answer been lost.
       queryClient.setQueriesData<Recipe | null>({ queryKey: RECIPE_PREFIX }, (recipe) =>
         recipe?.id === id
-          ? { ...recipe, isPublic, shareSlug: isPublic ? recipe.shareSlug : '' }
+          ? {
+              ...recipe,
+              isPublic: result ? isPublic : recipe.isPublic,
+              shareSlug: isPublic ? recipe.shareSlug : '',
+            }
           : recipe,
       )
       queryClient.invalidateQueries({ queryKey: keys.recipesAll(userId) })
