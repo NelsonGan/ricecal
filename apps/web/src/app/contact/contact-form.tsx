@@ -2,34 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { EVENTS, trackLeaving } from "@/lib/analytics";
+import { EVENTS, track } from "@/lib/analytics";
+import { LIMITS, TOPICS } from "@/lib/contact";
 import { CONTACT_EMAIL } from "@/lib/site";
-
-const TOPICS = [
-  "Something is broken",
-  "Trouble logging a meal",
-  "A calorie figure looks wrong",
-  "Billing or subscription",
-  "Delete my account",
-  "Something else",
-] as const;
-
-/** The email the form writes, for the reader's own mail app to send. */
-function mailtoFor(form: FormData): string {
-  const value = (field: string) => String(form.get(field) ?? "").trim();
-  const topic = value("topic");
-  const body = [
-    `Name: ${value("name") || "not given"}`,
-    `Reply to: ${value("email") || "not given"}`,
-    `Topic: ${topic}`,
-    "",
-    value("message"),
-  ].join("\n");
-
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-    `RiceCal: ${topic}`,
-  )}&body=${encodeURIComponent(body)}`;
-}
 
 const written = (form: HTMLFormElement) =>
   Boolean(String(new FormData(form).get("message") ?? "").trim());
@@ -44,10 +19,37 @@ export function ContactForm() {
    */
   const form = useRef<HTMLFormElement>(null);
   const [ready, setReady] = useState(false);
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const check = useCallback(() => {
     if (form.current) setReady(written(form.current));
   }, []);
   useEffect(check, [check]);
+
+  async function send(from: HTMLFormElement) {
+    const fields = Object.fromEntries(new FormData(from));
+    setState("sending");
+    try {
+      const reply = await fetch("/api/contact", {
+        body: JSON.stringify(fields),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      });
+      if (!reply.ok) throw new Error(String(reply.status));
+    } catch {
+      // What was typed stays, to send again.
+      setState("failed");
+      return;
+    }
+
+    /*
+     * The topic and nothing else, one of six fixed strings. The name, address
+     * and message go to support and to no analytics provider.
+     */
+    track(EVENTS.contactSubmitted, { topic: String(fields.topic) });
+    from.reset();
+    setReady(false);
+    setState("sent");
+  }
 
   return (
     <form
@@ -55,19 +57,7 @@ export function ContactForm() {
       onInput={check}
       onSubmit={(event) => {
         event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-
-        /*
-         * The topic and nothing else — one of six fixed strings. Nothing typed
-         * here goes to a server, and an analytics call is a server, so the name,
-         * address and message stay in the `mailto:`.
-         *
-         * `trackLeaving` because a `mailto:` hands off without unloading the
-         * page, so the batch flush on `pagehide` may never come.
-         */
-        trackLeaving(EVENTS.contactSubmitted, { topic: String(fields.get("topic")) });
-
-        window.location.href = mailtoFor(fields);
+        if (state !== "sending") void send(event.currentTarget);
       }}
       ref={form}
     >
@@ -77,6 +67,7 @@ export function ContactForm() {
           <input
             autoComplete="name"
             className="field font-[450]"
+            maxLength={LIMITS.name}
             name="name"
             type="text"
           />
@@ -87,7 +78,9 @@ export function ContactForm() {
           <input
             autoComplete="email"
             className="field font-[450]"
+            maxLength={LIMITS.email}
             name="email"
+            required
             type="email"
           />
         </label>
@@ -118,15 +111,35 @@ export function ContactForm() {
         Your message
         <textarea
           className="field min-h-[180px] resize-y font-[450]"
+          maxLength={LIMITS.message}
           name="message"
           placeholder="Tell us what happened, and what you expected instead."
         />
       </label>
 
+      {/* Nobody sees this, so only a program fills it in. */}
+      <label aria-hidden="true" className="absolute left-[-9999px]">
+        Company
+        <input autoComplete="off" name="company" tabIndex={-1} type="text" />
+      </label>
+
       <div>
-        <button className="btn" disabled={!ready} type="submit">
-          Open in your mail app
+        <button className="btn" disabled={!ready || state === "sending"} type="submit">
+          Send message
         </button>
+        <p className="mt-4" role="status">
+          {state === "sending" && "Sending"}
+          {state === "sent" && "Sent. We will answer by email."}
+          {state === "failed" && (
+            <>
+              It did not send. Try again in a minute, or write to{" "}
+              <a className="link" href={`mailto:${CONTACT_EMAIL}`}>
+                {CONTACT_EMAIL}
+              </a>
+              .
+            </>
+          )}
+        </p>
       </div>
     </form>
   );

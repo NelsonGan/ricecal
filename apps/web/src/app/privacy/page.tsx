@@ -98,6 +98,13 @@ const SECTIONS: LegalSection[] = [
           "We never see or store your card, bank details or billing address. Payment is taken by Apple or Google, not by us.",
         ],
       },
+      { kind: "h3", text: "What you write to us" },
+      {
+        kind: "ul",
+        items: [
+          "The name, email address, topic and message you send with the contact form on this site, which reach our support inbox as an email. The website keeps no copy.",
+        ],
+      },
       { kind: "h3", text: "Diagnostics and product analytics" },
       {
         kind: "ul",
@@ -106,7 +113,7 @@ const SECTIONS: LegalSection[] = [
           "Product analytics events, such as which features are used and which actions are completed, with a device identifier, app version, and coarse locale and timezone. When you are signed in, these events use your RiceCal account identifier. PostHog also receives your account email so support can find the same profile; Google Analytics does not receive your name or email.",
           "Recordings of a small sample of app and website sessions (session replay), showing the screens as they were used, so we can see where something is confusing or broken. Passwords are always hidden, and on this website so is anything typed into a form. In the app a recording can show what is on screen, such as your foods, the day's totals and the email you sign in with; it is linked to your RiceCal account identifier.",
           "For each AI request (identifying a meal from a photo or a description, reading a recipe, correcting an entry), a record of which model answered, how long it took, what it cost and whether it failed, linked to your account identifier. The photo, the text you wrote and the model's answer are not part of that record.",
-          "On this website, we record the page type and path, campaign tags on the link, the region shown, completed food searches and result clicks, app-download clicks, and the fixed topic chosen when a support email is opened. The providers also receive browser and device details. Both may derive an approximate location from your IP address; PostHog then discards the address. PostHog receives the food search text; Google Analytics receives its length and result count, but never the text. Neither provider receives a name, email address, or message typed into the contact form.",
+          "On this website, we record the page type and path, campaign tags on the link, the region shown, completed food searches and result clicks, app-download clicks, and the fixed topic chosen when the contact form is sent. The providers also receive browser and device details. Both may derive an approximate location from your IP address; PostHog then discards the address. PostHog receives the food search text; Google Analytics receives its length and result count, but never the text. Neither provider receives a name, email address, or message typed into the contact form.",
           "The website providers use pseudonymous browser identifiers to distinguish visits. The website does not send a RiceCal account identifier to either provider.",
           "If your browser sends a Do Not Track request, this website loads neither analytics provider and sends no analytics events.",
           "Counts of how many AI requests your account has made in the current month, which is how the fair-use ceiling is enforced.",
@@ -306,7 +313,7 @@ const SECTIONS: LegalSection[] = [
           ],
           [
             "Cloudflare",
-            "Meal photos in private object storage, the food catalogue, place search, and the network in front of them",
+            "Meal photos in private object storage, the food catalogue, place search, delivering what you send with the contact form, and the network in front of them",
           ],
           [
             "OpenRouter and its model providers",
