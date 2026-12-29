@@ -322,11 +322,12 @@ export function InlineCamera({
    */
   const canAskForCamera = permission?.canAskAgain !== false
 
-  // The card and the feed have a key each, so React never turns one's box into
-  // the other's. The feed is drawn until the permission is known, and a refusal
-  // that arrives within a frame lost that box on Android: granting the camera
-  // then drew into nothing, and the next change crashed the app ("Unable to
-  // find parentView for tag", react/react-native#60018, fixed in 0.89).
+  // The feed, the card and the wrapper around the card have a key each, so React
+  // never turns one's box into another's. The feed is drawn until the permission
+  // is known, and a refusal that arrives within a frame lost that box on Android:
+  // granting the camera then drew into nothing, and the next change crashed the
+  // app ("Unable to find parentView for tag", react/react-native#60018, fixed in
+  // 0.89).
   if (permission && !permission.granted) {
     const card = (
       <View key="permission" className="gap-3 rounded-tile bg-track p-4">
@@ -377,7 +378,7 @@ export function InlineCamera({
     // the barcode side has a refusal card of its own, and "Choose from photos"
     // still spends a scan.
     return header || footnote ? (
-      <View key="permission" className="gap-3">
+      <View key="permission-panel" className="gap-3">
         {header ? <View className="items-center gap-2">{header}</View> : null}
         {card}
         {footnote && !scanning ? <View className="items-center">{footnote}</View> : null}

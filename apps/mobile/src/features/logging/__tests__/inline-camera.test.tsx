@@ -125,6 +125,20 @@ it.each([
   expect(box() === refused).toBe(false)
 })
 
+it('gives the refusal card a new box when a header joins it', async () => {
+  camera.useCameraPermissions = () => [{ granted: false, canAskAgain: true }, jest.fn()]
+  const panel = (header?: ReactNode) => (
+    <View testID="host">
+      <InlineCamera fill onCapture={jest.fn()} header={header} />
+    </View>
+  )
+  const { rerender } = await render(panel())
+  const alone = screen.getByTestId('host').children[0]
+  await rerender(panel(<Text>Meal or barcode</Text>))
+  expect(screen.getByText('Meal or barcode')).toBeOnTheScreen()
+  expect(screen.getByTestId('host').children[0] === alone).toBe(false)
+})
+
 /**
  * A pinch asks for "this many times closer than 1x", and expo-camera's `zoom`
  * means a different curve on each platform. A wrong curve does not error: it
