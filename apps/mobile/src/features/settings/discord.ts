@@ -1,5 +1,6 @@
 /**
- * The server, and the logo that stands for it.
+ * The server, and the logo that stands for it. RiceCal shares it with
+ * Money2Time and has its own section there.
  *
  * ONE COPY, because two screens hand over to it now: the help sheet, where it
  * is the whole of support, and Share & Earn, where it is where a reward is
@@ -7,7 +8,7 @@
  * on exactly one of them, and the one that dies is the one nobody opens often
  * enough to notice.
  */
-export const DISCORD_INVITE = 'https://discord.gg/DCtQ47tEMh'
+export const DISCORD_INVITE = 'https://discord.gg/rFYCpcJhxd'
 
 /**
  * `require`d from `assets/brand` rather than added to the icon set.
