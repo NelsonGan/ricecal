@@ -17,7 +17,7 @@ const FOOTER_LINKS = [
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
   { href: "/data-deletion", label: "Data deletion" },
-  { href: "/contact", label: "Support" },
+  { href: "/contact", label: "Contact" },
 ];
 
 /**
