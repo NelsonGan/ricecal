@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { LegalPage, type LegalSection } from "@/components/legal";
 import { pageMetadata } from "@/lib/seo";
-import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
+import { COMPANY, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   description:
@@ -16,7 +16,7 @@ const SECTIONS: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: `${SITE_NAME} is a calorie and nutrition diary for iPhone and Android, operated by Nelson Gan (“RiceCal”, “we”, “us”, “our”). We are the data controller for the personal data described in this policy.`,
+        text: `${SITE_NAME} is a calorie and nutrition diary for iPhone and Android, operated by ${COMPANY}, a limited liability partnership registered in Malaysia (“RiceCal”, “we”, “us”, “our”). We are the data controller for the personal data described in this policy.`,
       },
       {
         kind: "p",
