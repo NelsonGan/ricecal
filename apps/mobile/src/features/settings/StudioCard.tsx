@@ -31,7 +31,7 @@ export function StudioCard() {
       <Tappable
         onPress={() => void open(STUDIO_URL, t('studio.failed'))}
         accessibilityRole="link"
-        accessibilityLabel={`${t('studio.madeBy')} Hello Tinkers. ${t('studio.about')}`}
+        accessibilityLabel={`${t('studio.madeBy')} Hello Tinkers. ${t('studio.about')}. hellotinkers.com`}
         className="active:opacity-90"
         style={{ backgroundColor: colors.pandanSoft, overflow: 'hidden' }}
       >
@@ -50,6 +50,9 @@ export function StudioCard() {
           />
           <Text variant="meta" style={{ color: colors.body }}>
             {t('studio.about')}
+          </Text>
+          <Text variant="meta" className="underline" style={{ color: colors.heading }}>
+            hellotinkers.com
           </Text>
         </View>
         <Image
