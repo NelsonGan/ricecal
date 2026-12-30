@@ -73,8 +73,8 @@ function morning(yesterday = mark(YESTERDAY)) {
   return client
 }
 
-const open = (client: QueryClient) =>
-  renderHook(() => useWidgetSnapshot({ marksOnScreen: true, platesOnScreen: true }), {
+const open = (client: QueryClient, onScreen = true) =>
+  renderHook(() => useWidgetSnapshot({ marksOnScreen: onScreen, platesOnScreen: onScreen }), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
@@ -233,4 +233,32 @@ it('lends no answer older than yesterday, whose missing days would read as misse
 
   expect(result.current.snapshot?.streak).toBeUndefined()
   expect(result.current.snapshot?.rhythm).toBeNull()
+})
+
+it('has a meal today in it before a widget that draws the history is placed', async () => {
+  // With none on the home screen the history is read once a day and left to go stale, so
+  // this is what a Pro widget placed after lunch draws until the app is next opened.
+  const client = morning()
+  client.setQueryData(keys.dayMarks(USER, '2026-03-23', TODAY), { [YESTERDAY]: mark(YESTERDAY) })
+  client.setQueryData(keys.dayPlates(USER, '2026-08-05', TODAY), { [YESTERDAY]: plate(YESTERDAY) })
+  mockEntries = [MEAL]
+  const { result } = await open(client, false)
+  const { snapshot } = result.current
+
+  expect(snapshot?.streak?.week[2]?.state).toBe('hit')
+  expect(snapshot?.calendar?.cells.find((cell) => cell.day === '16')?.art).toBe('food__kaya-toast')
+})
+
+it('drops a meal deleted since the history was read', async () => {
+  const client = morning()
+  client.setQueryData(keys.dayMarks(USER, '2026-03-23', TODAY), {
+    [YESTERDAY]: mark(YESTERDAY),
+    [TODAY]: mark(TODAY),
+  })
+  client.setQueryData(keys.dayPlates(USER, '2026-08-05', TODAY), { [TODAY]: plate(TODAY) })
+  const { result } = await open(client, false)
+  const { snapshot } = result.current
+
+  expect(snapshot?.streak?.week[2]?.state).toBe('today')
+  expect(snapshot?.calendar?.cells.find((cell) => cell.day === '16')?.art).toBe('')
 })
