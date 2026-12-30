@@ -5933,10 +5933,14 @@ Anything else here that waits for the network has to do the same.
 months of history, asked for by range, and the range ends today. So a new day starts
 with no answer, and one opened offline never gets it: the first open of the morning
 wrote a document without the history over one that had it. `useCachedHistory` lends
-the range that ended yesterday until today's comes, and the day's own meals are added
-to it. Never an older range, whose missing days would be drawn as missed, and never
-marks that have yesterday empty: they were read before it was over. The plate needs no
-marks, so it is lent either way.
+the range that ended yesterday until today's comes. Never an older range, whose
+missing days would be drawn as missed, and never marks that have yesterday empty: they
+were read before it was over. The plate needs no marks, so it is lent either way.
+
+**Today is drawn from the day itself, not from the history.** With no widget placed
+that draws it, the history is read once a day, so one placed after lunch showed today as
+a day with nothing logged, and tomorrow's card had it as missed. Only a day this phone
+has not read is left as the history has it.
 
 ### Free, Pro, and what a locked widget does
 

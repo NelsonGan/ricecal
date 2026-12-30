@@ -25,6 +25,10 @@ jest.mock('@/theme/useTheme', () => ({ useTheme: () => ({ preference: 'system' }
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
 
 let mockEntries: unknown[] = []
+const read = { isPending: false, isPaused: false, isError: false, data: {} as unknown }
+let mockDay = read
+let mockTargets: { data: unknown } = { data: null }
+let mockActivity: { data: unknown } = { data: null }
 jest.mock('@/data', () => {
   const day = jest.requireActual('@/data/day')
   const settled = { isPending: false, isPaused: false }
@@ -34,11 +38,11 @@ jest.mock('@/data', () => {
     useUserId: () => 'eater',
     useEntitlement: () => ({ entitled: true, loading: false, unknown: false }),
     useSelectedDate: () => ({ todayKey: '2026-09-16' }),
-    useDay: () => settled,
+    useDay: () => mockDay,
     useDayLog: () => ({ entries: mockEntries, waterMl: 0 }),
-    useActivityDay: () => ({ ...settled, data: null }),
+    useActivityDay: () => ({ ...settled, ...mockActivity }),
     useSettings: () => ({ ...settled, data: null }),
-    useTargets: () => ({ ...settled, data: null }),
+    useTargets: () => ({ ...settled, ...mockTargets }),
     useWeighIns: () => ({ ...settled, data: [] }),
   }
 })
@@ -73,8 +77,8 @@ function morning(yesterday = mark(YESTERDAY)) {
   return client
 }
 
-const open = (client: QueryClient) =>
-  renderHook(() => useWidgetSnapshot({ marksOnScreen: true, platesOnScreen: true }), {
+const open = (client: QueryClient, onScreen = true) =>
+  renderHook(() => useWidgetSnapshot({ marksOnScreen: onScreen, platesOnScreen: onScreen }), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
@@ -82,6 +86,9 @@ const open = (client: QueryClient) =>
 
 beforeEach(() => {
   mockEntries = []
+  mockDay = read
+  mockTargets = { data: null }
+  mockActivity = { data: null }
   mockRpc.mockReset()
   onlineManager.setOnline(false)
 })
@@ -233,4 +240,67 @@ it('lends no answer older than yesterday, whose missing days would read as misse
 
   expect(result.current.snapshot?.streak).toBeUndefined()
   expect(result.current.snapshot?.rhythm).toBeNull()
+})
+
+it('has a meal today in it before a widget that draws the history is placed', async () => {
+  // With none on the home screen the history is read once a day and left to go stale, so
+  // this is what a Pro widget placed after lunch draws until the app is next opened.
+  const client = morning()
+  client.setQueryData(keys.dayMarks(USER, '2026-03-23', TODAY), { [YESTERDAY]: mark(YESTERDAY) })
+  client.setQueryData(keys.dayPlates(USER, '2026-08-05', TODAY), { [YESTERDAY]: plate(YESTERDAY) })
+  mockEntries = [MEAL]
+  const { result } = await open(client, false)
+  const { snapshot } = result.current
+
+  expect(snapshot?.streak?.week[2]?.state).toBe('hit')
+  expect(snapshot?.calendar?.cells.find((cell) => cell.day === '16')?.art).toBe('food__kaya-toast')
+})
+
+it('drops a meal deleted since the history was read', async () => {
+  const client = morning()
+  client.setQueryData(keys.dayMarks(USER, '2026-03-23', TODAY), {
+    [YESTERDAY]: mark(YESTERDAY),
+    [TODAY]: mark(TODAY),
+  })
+  client.setQueryData(keys.dayPlates(USER, '2026-08-05', TODAY), { [TODAY]: plate(TODAY) })
+  const { result } = await open(client, false)
+  const { snapshot } = result.current
+
+  expect(snapshot?.streak?.week[2]?.state).toBe('today')
+  expect(snapshot?.calendar?.cells.find((cell) => cell.day === '16')?.art).toBe('')
+})
+
+describe('with today in the history', () => {
+  const answered = (today: Partial<ReturnType<typeof mark>> = {}) => {
+    const client = morning()
+    client.setQueryData(keys.dayMarks(USER, '2026-03-23', TODAY), {
+      [YESTERDAY]: mark(YESTERDAY),
+      [TODAY]: { ...mark(TODAY), ...today },
+    })
+    client.setQueryData(keys.dayPlates(USER, '2026-08-05', TODAY), { [TODAY]: plate(TODAY) })
+    return client
+  }
+
+  it('keeps it while the day has not been read, offline', async () => {
+    mockDay = { isPending: true, isPaused: true, isError: false, data: undefined }
+    const { result } = await open(answered(), false)
+    const { snapshot } = result.current
+    expect(snapshot?.streak?.week[2]?.state).toBe('hit')
+    expect(snapshot?.calendar?.cells.find((cell) => cell.day === '16')?.art).toBe('food__laksa')
+  })
+
+  it('writes nothing over the widgets when the day could not be read', async () => {
+    mockDay = { isPending: false, isPaused: false, isError: true, data: undefined }
+    const { result } = await open(answered(), false)
+    expect(result.current.snapshot).toBeNull()
+  })
+
+  it('judges today by the goal and activity it has when theirs are not read', async () => {
+    mockTargets = { data: undefined }
+    mockActivity = { data: undefined }
+    mockEntries = [{ ...MEAL, macros: { ...MEAL.macros, kcal: 2200 } }]
+    const { result } = await open(answered({ kcal: 2200, activeKcal: 400 }), false)
+    // Inside 2,000 and the 400 moved. Without them it would be over, or not judged.
+    expect(result.current.snapshot?.rhythm?.weeks.at(-1)?.[2]).toBe(3)
+  })
 })

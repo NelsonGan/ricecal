@@ -77,6 +77,8 @@ export function useWidgetSnapshot({
    * react-query keys on the query key.
    */
   const dayQuery = useDay(todayKey)
+  /** Never read here, offline, so an empty day says nothing about what was eaten. */
+  const dayUnread = dayQuery.data === undefined
   const targets = useTargets()
   const activity = useActivityDay(todayKey)
   const settings = useSettings()
@@ -97,8 +99,6 @@ export function useWidgetSnapshot({
   })
   const pastMarks = marks.data ?? cached.marks
   const pastPlates = plates.data ?? cached.plates
-  const lent = !marks.data
-  const platesLent = !plates.data
 
   /**
    * The same rule Today draws by, so the two cannot disagree: movement extends
@@ -123,6 +123,8 @@ export function useWidgetSnapshot({
    */
   const ready =
     settled(dayQuery.isPending, dayQuery.isPaused) &&
+    // Failed with nothing cached is no answer either, and would say nobody ate today.
+    !(dayQuery.isError && dayUnread) &&
     settled(targets.isPending, targets.isPaused) &&
     settled(settings.isPending, settings.isPaused) &&
     settled(activity.isPending, activity.isPaused) &&
@@ -149,6 +151,22 @@ export function useWidgetSnapshot({
       (best, entry) => (best && best.macros.kcal > entry.macros.kcal ? best : entry),
       undefined,
     )
+
+    // Today comes from the day itself. Yesterday's answers cannot have its meals in them,
+    // and nor can this morning's: with no history widget placed they are not asked for
+    // again, and one placed after lunch drew today as a day with nothing logged.
+    const { [todayKey]: readPlate, ...platesBefore } = pastPlates ?? {}
+    const readMark = pastMarks?.[todayKey]
+    const todayPlate = biggest
+      ? {
+          date: todayKey,
+          name: biggest.foodName,
+          icon: biggest.icon,
+          photoPath: biggest.photoPath,
+        }
+      : dayUnread
+        ? readPlate
+        : undefined
 
     return buildWidgetSnapshot({
       date: todayKey,
@@ -178,32 +196,24 @@ export function useWidgetSnapshot({
         enabled && pastPlates && !streak.isPending && !streak.isError
           ? {
               streak: { current, best: Math.max(current, streak.best) },
-              // Yesterday's answers cannot have today's meals in them, and the day has.
               marks:
-                lent && logged && pastMarks
+                pastMarks && !dayUnread
                   ? {
                       ...pastMarks,
                       [todayKey]: {
                         date: todayKey,
                         entryCount: eaten.length,
                         kcal: total.kcal,
-                        goalKcal: targets.data?.kcal ?? null,
-                        activeKcal: burned,
+                        // The history's own, where the read behind either has not come.
+                        goalKcal:
+                          (targets.data === undefined ? readMark?.goalKcal : targets.data?.kcal) ??
+                          null,
+                        activeKcal:
+                          activity.data === undefined ? (readMark?.activeKcal ?? 0) : burned,
                       },
                     }
                   : pastMarks,
-              plates:
-                platesLent && biggest
-                  ? {
-                      ...pastPlates,
-                      [todayKey]: {
-                        date: todayKey,
-                        name: biggest.foodName,
-                        icon: biggest.icon,
-                        photoPath: biggest.photoPath,
-                      },
-                    }
-                  : pastPlates,
+              plates: todayPlate ? { ...platesBefore, [todayKey]: todayPlate } : platesBefore,
               extendsBudget,
             }
           : undefined,
@@ -213,6 +223,7 @@ export function useWidgetSnapshot({
     todayKey,
     preference,
     targets.data,
+    activity.data,
     day,
     burned,
     extendsBudget,
@@ -225,8 +236,7 @@ export function useWidgetSnapshot({
     looks,
     pastMarks,
     pastPlates,
-    lent,
-    platesLent,
+    dayUnread,
     yesterday,
     streak.answeredAt,
     streak.current,
