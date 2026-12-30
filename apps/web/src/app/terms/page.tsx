@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { LegalPage, type LegalSection } from "@/components/legal";
 import { pageMetadata } from "@/lib/seo";
-import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
+import { COMPANY, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   description:
@@ -16,7 +16,7 @@ const SECTIONS: LegalSection[] = [
     blocks: [
       {
         kind: "p",
-        text: `These terms are the agreement between you and Nelson Gan, who operates ${SITE_NAME} (“RiceCal”, “we”, “us”). They cover the RiceCal mobile app, this website, and everything either of them gives you access to.`,
+        text: `These terms are the agreement between you and ${COMPANY}, a limited liability partnership registered in Malaysia, which operates ${SITE_NAME} (“RiceCal”, “we”, “us”). They cover the RiceCal mobile app, this website, and everything either of them gives you access to.`,
       },
       {
         kind: "p",

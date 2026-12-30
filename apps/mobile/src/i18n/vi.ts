@@ -1239,6 +1239,12 @@ export const vi = {
       failed: 'Chúng tôi không mở được Discord',
     },
 
+    studio: {
+      madeBy: 'Phát triển bởi',
+      about: 'Studio ứng dụng nhỏ ở Kuala Lumpur',
+      kete: 'Theo dõi chi phí xe',
+      failed: 'Không thể mở trang',
+    },
     money2time: {
       name: 'Money2Time',
       card: 'Theo dõi chi tiêu',

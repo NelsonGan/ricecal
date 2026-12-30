@@ -1237,6 +1237,12 @@ export const ja = {
       failed: 'Discord を開けませんでした',
     },
 
+    studio: {
+      madeBy: '開発',
+      about: 'クアラルンプールの小さなアプリスタジオ',
+      kete: '車の費用を記録',
+      failed: 'ページを開けませんでした',
+    },
     money2time: {
       name: 'Money2Time',
       card: '支出を記録',

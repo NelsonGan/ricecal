@@ -1230,6 +1230,12 @@ export const zhHant = {
       failed: '我們開不了 Discord',
     },
 
+    studio: {
+      madeBy: '製作團隊',
+      about: '吉隆坡的小型 App 工作室',
+      kete: '記錄養車開支',
+      failed: '無法開啟頁面',
+    },
     money2time: {
       name: 'Money2Time',
       card: '記錄你的開銷',

@@ -1,5 +1,7 @@
 import type { StoreTarget } from "@/lib/platform";
 
+/** The LLP Act 2012, s.20(3), wants SSM's number beside the company's name on a website. */
+export const COMPANY = "HelloTinkers PLT 202604003425 (LLP0048678-LGN)";
 export const SITE_NAME = "RiceCal";
 /* "Asian", not "Asia" — it has to match the wordmark's own subtitle. */
 export const SITE_TAGLINE = "Asian Calorie Tracker";
@@ -83,6 +85,6 @@ export const IOS_BUNDLE_ID = "com.nelsongan.ricecal";
 export const ANDROID_PACKAGE = "com.nelsongan.ricecal";
 
 /** The date the legal pages last changed. Bump when you edit one. */
-export const LEGAL_LAST_UPDATED = "29 December 2026";
+export const LEGAL_LAST_UPDATED = "30 December 2026";
 
 export const COMPANY_NAME = "RiceCal";

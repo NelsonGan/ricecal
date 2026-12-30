@@ -1229,6 +1229,12 @@ export const ko = {
       failed: 'Discord를 열지 못했어요',
     },
 
+    studio: {
+      madeBy: '만든 곳',
+      about: '쿠알라룸푸르의 작은 앱 스튜디오',
+      kete: '차량 비용 기록하기',
+      failed: '페이지를 열 수 없어요',
+    },
     money2time: {
       name: 'Money2Time',
       card: '지출 기록하기',

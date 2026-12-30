@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DownloadLink } from "@/components/download-link";
 import { RegionPicker } from "@/components/region-picker";
 import { COUNTRIES, countryCode, label } from "@/lib/countries";
-import { SITE_NAME } from "@/lib/site";
+import { COMPANY, SITE_NAME } from "@/lib/site";
 
 const NAV_LINKS = [
   { href: "/#features", label: "Features" },
@@ -104,6 +104,33 @@ function CountryNav() {
   );
 }
 
+/** Kete is not in the stores yet; its site says when it is. */
+const STUDIO_APPS = [
+  { name: "Money2Time", href: "https://money2time.com", icon: "/money2time-128.png" },
+  { name: "Kete", href: "https://kete.my", icon: "/kete-128.png" },
+];
+
+/** Who makes RiceCal, and their other apps. Money2Time's and Kete's footers end the same way. */
+function Studio() {
+  return (
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-rule pt-7 text-soft">
+      <a className="flex items-center gap-3" href="https://hellotinkers.com">
+        Made by
+        <Image alt="Hello Tinkers" height={30} src="/hellotinkers.svg" unoptimized width={145} />
+      </a>
+      <div className="studio-apps">
+        <span>Also by us</span>
+        {STUDIO_APPS.map(({ name, href, icon }) => (
+          <a className="font-[600] text-fore hover:underline" href={href} key={name}>
+            <Image alt="" className="rounded-[22.5%]" height={28} src={icon} width={28} />
+            <b>{name}</b>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Footer() {
   return (
     <footer className="bg-floor text-[16px]">
@@ -112,7 +139,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col gap-6 text-soft lg:flex-row lg:items-center lg:justify-between">
           <p>
-            {SITE_NAME}, made in Kuala Lumpur, {new Date().getFullYear()}
+            © {new Date().getFullYear()} {COMPANY}
           </p>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -124,6 +151,8 @@ export function Footer() {
             <RegionPicker />
           </div>
         </div>
+
+        <Studio />
       </div>
     </footer>
   );

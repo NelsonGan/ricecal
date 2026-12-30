@@ -1259,6 +1259,12 @@ export const ms = {
       failed: 'Kami tidak dapat membuka Discord',
     },
 
+    studio: {
+      madeBy: 'Dibuat oleh',
+      about: 'Studio apl kecil di Kuala Lumpur',
+      kete: 'Jejak kos kenderaan',
+      failed: 'Kami tidak dapat membuka halaman ini',
+    },
     money2time: {
       name: 'Money2Time',
       card: 'Jejak perbelanjaan',

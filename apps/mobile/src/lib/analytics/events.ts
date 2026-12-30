@@ -635,7 +635,7 @@ export type Events = {
   // ── Money2Time ad ────────────────────────────────────────────────────────
   /** The Money2Time card under Me was tapped and its sheet opened. Free accounts only. */
   'Money2Time Ad Opened': NoProps
-  /** The sheet's button handed over to the store. Not proof of an install. */
+  /** The sheet's button, or Money2Time on the Version page, handed over to the store. Not proof of an install. */
   'Money2Time Store Opened': NoProps
 }
 

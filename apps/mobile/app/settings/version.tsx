@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, View } from 'react-native'
 
+import { StudioCard } from '@/features/settings/StudioCard'
 import { appVersionLabel } from '@/lib/app-version'
 import { useBack } from '@/lib/navigation'
 import { checkForUpdate, restartToApplyUpdate } from '@/lib/ota'
@@ -19,7 +20,7 @@ const ICON_SIZE = 84
  * the version line at the foot of the Me tab. Updates still check and download
  * by themselves (`lib/ota.ts`); this page only shows them, and lets somebody
  * restart into one that is ready instead of waiting for the next cold start.
- * Money2Time has the same page.
+ * Money2Time has the same page. The studio that makes both signs it at the end.
  */
 export default function VersionScreen() {
   const { t } = useTranslation(['profile', 'common'])
@@ -57,6 +58,8 @@ export default function VersionScreen() {
       <Card>
         <UpdateStatus status={status} />
       </Card>
+
+      <StudioCard />
     </Screen>
   )
 }

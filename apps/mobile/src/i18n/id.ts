@@ -1245,6 +1245,12 @@ export const id = {
       failed: 'Kami tidak bisa membuka Discord',
     },
 
+    studio: {
+      madeBy: 'Dibuat oleh',
+      about: 'Studio aplikasi kecil di Kuala Lumpur',
+      kete: 'Catat biaya kendaraanmu',
+      failed: 'Kami tidak dapat membuka halaman ini',
+    },
     money2time: {
       name: 'Money2Time',
       card: 'Catat pengeluaranmu',
