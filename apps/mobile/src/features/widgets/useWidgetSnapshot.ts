@@ -77,8 +77,8 @@ export function useWidgetSnapshot({
    * react-query keys on the query key.
    */
   const dayQuery = useDay(todayKey)
-  /** Offline and never read here, so an empty day says nothing about what was eaten. */
-  const dayUnread = dayQuery.isPending
+  /** Never read here, offline, so an empty day says nothing about what was eaten. */
+  const dayUnread = dayQuery.data === undefined
   const targets = useTargets()
   const activity = useActivityDay(todayKey)
   const settings = useSettings()
@@ -123,6 +123,8 @@ export function useWidgetSnapshot({
    */
   const ready =
     settled(dayQuery.isPending, dayQuery.isPaused) &&
+    // Failed with nothing cached is no answer either, and would say nobody ate today.
+    !(dayQuery.isError && dayUnread) &&
     settled(targets.isPending, targets.isPaused) &&
     settled(settings.isPending, settings.isPaused) &&
     settled(activity.isPending, activity.isPaused) &&
@@ -154,6 +156,7 @@ export function useWidgetSnapshot({
     // and nor can this morning's: with no history widget placed they are not asked for
     // again, and one placed after lunch drew today as a day with nothing logged.
     const { [todayKey]: readPlate, ...platesBefore } = pastPlates ?? {}
+    const readMark = pastMarks?.[todayKey]
     const todayPlate = biggest
       ? {
           date: todayKey,
@@ -201,8 +204,12 @@ export function useWidgetSnapshot({
                         date: todayKey,
                         entryCount: eaten.length,
                         kcal: total.kcal,
-                        goalKcal: targets.data?.kcal ?? null,
-                        activeKcal: burned,
+                        // The history's own, where the read behind either has not come.
+                        goalKcal:
+                          (targets.data === undefined ? readMark?.goalKcal : targets.data?.kcal) ??
+                          null,
+                        activeKcal:
+                          activity.data === undefined ? (readMark?.activeKcal ?? 0) : burned,
                       },
                     }
                   : pastMarks,
@@ -216,6 +223,7 @@ export function useWidgetSnapshot({
     todayKey,
     preference,
     targets.data,
+    activity.data,
     day,
     burned,
     extendsBudget,
