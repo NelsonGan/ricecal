@@ -88,7 +88,8 @@ export type WidgetMeal = {
 
 export type WidgetHistory = {
   streak: { current: number; best: number }
-  marks: Readonly<Record<string, DayMark>>
+  /** Absent while nobody can say, which the last plate does not need. */
+  marks?: Readonly<Record<string, DayMark>>
   plates: Readonly<Record<string, DayPlate>>
   /** Whether movement adds to a day's budget, as it does on Today. */
   extendsBudget: boolean
@@ -266,7 +267,8 @@ function dayState(mark: DayMark | undefined, extendsBudget: boolean): number {
 
 function streak(input: SnapshotInput): WidgetStreak | undefined {
   const { history, t } = input
-  if (!history) return undefined
+  const marks = history?.marks
+  if (!marks) return undefined
   const mark = (input.looks?.streak ?? defaultLook('streak')).options.mark as keyof typeof MARK_ART
   const monday = startOfWeek(parseISO(input.date), { weekStartsOn: WEEK_STARTS_ON })
 
@@ -277,7 +279,7 @@ function streak(input: SnapshotInput): WidgetStreak | undefined {
     art: MARK_ART[mark],
     week: weekdayColumns((date) => format(date, 'EEEEE')).map(({ label }, index) => {
       const day = dateKey(addDays(monday, index))
-      const logged = (history.marks[day]?.entryCount ?? 0) > 0
+      const logged = (marks[day]?.entryCount ?? 0) > 0
       const state = logged
         ? 'hit'
         : day === input.date
@@ -292,7 +294,8 @@ function streak(input: SnapshotInput): WidgetStreak | undefined {
 
 function rhythm(input: SnapshotInput): WidgetRhythm | null {
   const { history, t } = input
-  if (!history) return null
+  const marks = history?.marks
+  if (!marks) return null
   const first = addDays(
     startOfWeek(parseISO(input.date), { weekStartsOn: WEEK_STARTS_ON }),
     -7 * (RHYTHM_WEEKS - 1),
@@ -303,7 +306,7 @@ function rhythm(input: SnapshotInput): WidgetRhythm | null {
     Array.from({ length: 7 }, (_, weekday) => {
       const day = dateKey(addDays(first, week * 7 + weekday))
       if (day > input.date) return -1
-      const mark = history.marks[day]
+      const mark = marks[day]
       const state = dayState(mark, history.extendsBudget)
       // Only a day with a budget can have kept to one.
       if (state > 0 && mark?.goalKcal) {
@@ -365,7 +368,8 @@ function pictureOf(meal: Pick<WidgetMeal, 'photoPath' | 'icon'>) {
 /** The month, a drawing on every day that had a meal. Drawings, not photographs: a cell is 30pt. */
 function calendar(input: SnapshotInput): WidgetCalendar | undefined {
   const { history } = input
-  if (!history) return undefined
+  const marks = history?.marks
+  if (!marks) return undefined
   const start = monthStart(input.date)
   return {
     title: format(parseISO(start), 'LLLL'),
@@ -378,7 +382,7 @@ function calendar(input: SnapshotInput): WidgetCalendar | undefined {
         return {
           day: String(parseISO(day).getDate()),
           art: eaten ? (eaten.icon ? iconKey(eaten.icon) : FALLBACK_ART) : '',
-          state: day > input.date ? -1 : dayState(history.marks[day], history.extendsBudget),
+          state: day > input.date ? -1 : dayState(marks[day], history.extendsBudget),
           today: day === input.date,
         }
       }),

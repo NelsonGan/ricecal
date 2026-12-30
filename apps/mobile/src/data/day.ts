@@ -604,10 +604,12 @@ export function useStreak(): {
   isPaused: boolean
   /** The read failed, so `current` is a zero that means nothing. */
   isError: boolean
+  /** When it was answered. A cached run may have ended since. */
+  answeredAt: number
 } {
   const userId = useUserId()
 
-  const { data, isPending, isPaused, isError } = useQuery({
+  const { data, dataUpdatedAt, isPending, isPaused, isError } = useQuery({
     queryKey: keys.streak(userId),
     // Every meal logged, deleted or moved here invalidates it.
     staleTime: OWN_WRITES_STALE_MS,
@@ -630,5 +632,32 @@ export function useStreak(): {
     isPending,
     isPaused,
     isError: isError && !data,
+    answeredAt: dataUpdatedAt,
+  }
+}
+
+/**
+ * The days behind today as this phone last had them, for the widgets on a morning the
+ * new answer has not come. Every day asks for a range of its own, so a new one starts
+ * with nothing, and offline it stays that way.
+ *
+ * Given yesterday's ranges and no older ones: a day in between is one this phone knows
+ * nothing about, and would be drawn as a day nobody logged. Yesterday itself is one too
+ * when the marks have it empty, since they were read before it was over. Then there are
+ * none, and the plates stand alone.
+ */
+export function useCachedHistory(ranges: {
+  marks: readonly [from: string, yesterday: string]
+  plates: readonly [from: string, yesterday: string]
+}): { marks?: Record<string, DayMark>; plates?: Record<string, DayPlate> } {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  const marks = queryClient.getQueryData<Record<string, DayMark>>(
+    keys.dayMarks(userId, ...ranges.marks),
+  )
+
+  return {
+    marks: marks?.[ranges.marks[1]]?.entryCount ? marks : undefined,
+    plates: queryClient.getQueryData(keys.dayPlates(userId, ...ranges.plates)),
   }
 }

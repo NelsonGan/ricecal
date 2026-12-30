@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import {
   burnedKcal,
   useActivityDay,
+  useCachedHistory,
   useDay,
   useDayLog,
   useDayMarks,
@@ -81,22 +82,23 @@ export function useWidgetSnapshot({
   const settings = useSettings()
   const weighIns = useWeighIns()
 
-  // From a Monday, so the range is one cache entry a day rather than one per caller.
-  const from = dateKey(
-    addDays(
-      startOfWeek(parseISO(todayKey), { weekStartsOn: WEEK_STARTS_ON }),
-      -7 * (RHYTHM_WEEKS - 1),
-    ),
-  )
   // Offline with nobody to ask, the widgets are not locked, so what is cached is drawn.
   const enabled = entitled || entitlement.unknown
   const streak = useStreak()
-  const marks = useDayMarks(from, todayKey, { onScreen: marksOnScreen, enabled })
-  // Six weeks back reaches the first of any month and the last plate before a quiet week.
-  const plates = useDayPlates(dateKey(addDays(parseISO(todayKey), -42)), todayKey, {
-    onScreen: platesOnScreen,
-    enabled,
+  const marks = useDayMarks(...marksRange(todayKey), { onScreen: marksOnScreen, enabled })
+  const plates = useDayPlates(...platesRange(todayKey), { onScreen: platesOnScreen, enabled })
+
+  // Until today's answer comes, and offline it does not, yesterday's stands in. Without
+  // it the first open of a day blanked four widgets that had been right until then.
+  const yesterday = dateKey(addDays(parseISO(todayKey), -1))
+  const cached = useCachedHistory({
+    marks: marksRange(yesterday),
+    plates: platesRange(yesterday),
   })
+  const pastMarks = marks.data ?? cached.marks
+  const pastPlates = plates.data ?? cached.plates
+  const lent = !marks.data
+  const platesLent = !plates.data
 
   /**
    * The same rule Today draws by, so the two cannot disagree: movement extends
@@ -134,26 +136,38 @@ export function useWidgetSnapshot({
   const snapshot = useMemo(() => {
     if (!ready) return null
 
+    const eaten = day.entries.filter((entry) => !entry.status)
+    const logged = eaten.length > 0
+    // The server keeps a run alive all day for whoever has not logged yet, so an answer
+    // from an earlier day still counts one that yesterday ended, and not today's meal.
+    const answered = dateKey(new Date(streak.answeredAt)) === todayKey
+    const run = pastMarks?.[yesterday]?.entryCount ? streak.current : 0
+    const current = answered ? streak.current : run + (logged ? 1 : 0)
+    const total = sumMacros(eaten)
+    // The dish `day_plates` would draw for today.
+    const biggest = eaten.reduce<(typeof eaten)[number] | undefined>(
+      (best, entry) => (best && best.macros.kcal > entry.macros.kcal ? best : entry),
+      undefined,
+    )
+
     return buildWidgetSnapshot({
       date: todayKey,
       theme: preference,
       targets: targets.data ?? null,
-      eaten: sumMacros(day.entries.filter((entry) => !entry.status)),
+      eaten: total,
       burned,
       waterMl: day.waterMl,
       waterGoalMl: targets.data?.waterMl ?? DEFAULT_WATER_ML,
       // A snap still being recognised has no calories yet, so it is left off
       // rather than drawn as a meal worth nothing. It arrives as itself the
       // moment the cascade answers, and the widget redraws then.
-      entries: day.entries
-        .filter((entry) => !entry.status)
-        .map((entry) => ({
-          name: entry.foodName,
-          kcal: entry.macros.kcal,
-          at: entry.loggedAt,
-          photoPath: entry.photoPath,
-          icon: entry.icon,
-        })),
+      entries: eaten.map((entry) => ({
+        name: entry.foodName,
+        kcal: entry.macros.kcal,
+        at: entry.loggedAt,
+        photoPath: entry.photoPath,
+        icon: entry.icon,
+      })),
       weighIns: weighIns.data ?? [],
       unit: unitFor(settings.data?.units),
       now: Date.now(),
@@ -161,8 +175,37 @@ export function useWidgetSnapshot({
       pro,
       looks,
       history:
-        enabled && marks.data && plates.data && !streak.isPending && !streak.isError
-          ? { streak, marks: marks.data, plates: plates.data, extendsBudget }
+        enabled && pastPlates && !streak.isPending && !streak.isError
+          ? {
+              streak: { current, best: Math.max(current, streak.best) },
+              // Yesterday's answers cannot have today's meals in them, and the day has.
+              marks:
+                lent && logged && pastMarks
+                  ? {
+                      ...pastMarks,
+                      [todayKey]: {
+                        date: todayKey,
+                        entryCount: eaten.length,
+                        kcal: total.kcal,
+                        goalKcal: targets.data?.kcal ?? null,
+                        activeKcal: burned,
+                      },
+                    }
+                  : pastMarks,
+              plates:
+                platesLent && biggest
+                  ? {
+                      ...pastPlates,
+                      [todayKey]: {
+                        date: todayKey,
+                        name: biggest.foodName,
+                        icon: biggest.icon,
+                        photoPath: biggest.photoPath,
+                      },
+                    }
+                  : pastPlates,
+              extendsBudget,
+            }
           : undefined,
     })
   }, [
@@ -180,8 +223,12 @@ export function useWidgetSnapshot({
     pro,
     enabled,
     looks,
-    marks.data,
-    plates.data,
+    pastMarks,
+    pastPlates,
+    lent,
+    platesLent,
+    yesterday,
+    streak.answeredAt,
     streak.current,
     streak.best,
     streak.isPending,
@@ -190,7 +237,7 @@ export function useWidgetSnapshot({
 
   const photo = snapshot?.plate?.photo
   const photoPath = photo
-    ? [...day.entries, ...Object.values(plates.data ?? {})].find(
+    ? [...day.entries, ...Object.values(pastPlates ?? {})].find(
         (meal) => meal.photoPath && photoKey(meal.photoPath) === photo,
       )?.photoPath
     : undefined
@@ -200,3 +247,18 @@ export function useWidgetSnapshot({
 
 /** A query with an answer, or one that will not get one until the phone is back. */
 const settled = (isPending: boolean, isPaused: boolean) => !isPending || isPaused
+
+/** What the widgets ask of the marks, on a day. From a Monday, as Rhythm is drawn. */
+const marksRange = (day: string) =>
+  [
+    dateKey(
+      addDays(
+        startOfWeek(parseISO(day), { weekStartsOn: WEEK_STARTS_ON }),
+        -7 * (RHYTHM_WEEKS - 1),
+      ),
+    ),
+    day,
+  ] as const
+
+/** And of the plates. Six weeks reach the first of any month and the last plate before a quiet week. */
+const platesRange = (day: string) => [dateKey(addDays(parseISO(day), -42)), day] as const

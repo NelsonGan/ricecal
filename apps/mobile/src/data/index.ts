@@ -34,6 +34,7 @@ export {
   type DayView,
   useAddQueuedWater,
   useAddWater,
+  useCachedHistory,
   useDay,
   useDayLog,
   useDayMarks,
