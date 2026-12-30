@@ -5925,8 +5925,10 @@ had queued would go to the second one's diary.
 **The days behind today outlive the day.** Streak, Rhythm, Calendar and Plate draw
 months of history, asked for by range, and the range ends today. So a new day starts
 with no answer, and one opened offline never gets it: the first open of the morning
-wrote a document without the history over one that had it. `useLastHistory` lends the
-newest answer from the last week until today's comes.
+wrote a document without the history over one that had it. `useCachedHistory` lends
+the range that ended yesterday until today's comes. Never an older one, whose missing
+days would be drawn as missed, and the streak is worked out again from it, since a
+run answered yesterday may have ended or have today's meal to add.
 
 ### Free, Pro, and what a locked widget does
 

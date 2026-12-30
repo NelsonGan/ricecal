@@ -1,12 +1,9 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addDays } from 'date-fns/addDays'
-import { parseISO } from 'date-fns/parseISO'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 
 import { supabase } from '@/lib/supabase'
 import { WATER_MAX_ML } from '@/lib/water'
 import {
-  dateKey,
   datesBetween,
   OWN_WRITES_STALE_MS,
   replaceCached,
@@ -607,10 +604,12 @@ export function useStreak(): {
   isPaused: boolean
   /** The read failed, so `current` is a zero that means nothing. */
   isError: boolean
+  /** When it was answered. A cached run may have ended since. */
+  answeredAt: number
 } {
   const userId = useUserId()
 
-  const { data, isPending, isPaused, isError } = useQuery({
+  const { data, dataUpdatedAt, isPending, isPaused, isError } = useQuery({
     queryKey: keys.streak(userId),
     // Every meal logged, deleted or moved here invalidates it.
     staleTime: OWN_WRITES_STALE_MS,
@@ -633,59 +632,32 @@ export function useStreak(): {
     isPending,
     isPaused,
     isError: isError && !data,
+    answeredAt: dataUpdatedAt,
   }
 }
-
-/** As long as an answer is kept on the phone. */
-const LAST_HISTORY_DAYS = 7
 
 /**
  * The days behind today as this phone last had them, for the widgets on a morning the
  * new answer has not come. Every day asks for a range of its own, so a new one starts
  * with nothing, and offline it stays that way.
  *
- * `streakOn` is the day the streak was last answered. The run it counts may be over.
+ * Given yesterday's ranges and no older ones: a day in between is one this phone knows
+ * nothing about, and would be drawn as a day nobody logged. For the same reason there
+ * are no marks when they have yesterday empty and a meal was logged after they came.
  */
-export function useLastHistory({
-  marksFrom,
-  platesFrom,
-  today,
-}: {
-  marksFrom: string
-  platesFrom: string
-  today: string
-}): {
-  marks?: Record<string, DayMark>
-  plates?: Record<string, DayPlate>
-  streakOn?: string
-} {
+export function useCachedHistory(ranges: {
+  marks: readonly [from: string, yesterday: string]
+  plates: readonly [from: string, yesterday: string]
+}): { marks?: Record<string, DayMark>; plates?: Record<string, DayPlate> } {
   const userId = useUserId()
   const queryClient = useQueryClient()
-  const answered = queryClient.getQueryState(keys.streak(userId))?.dataUpdatedAt
+  const marks = queryClient.getQueryState<Record<string, DayMark>>(
+    keys.dayMarks(userId, ...ranges.marks),
+  )
+  const sure = !marks?.isInvalidated || Boolean(marks.data?.[ranges.marks[1]]?.entryCount)
 
   return {
-    marks: newestRange(queryClient, keys.dayMarks(userId, marksFrom, today)),
-    plates: newestRange(queryClient, keys.dayPlates(userId, platesFrom, today)),
-    streakOn: answered ? dateKey(new Date(answered)) : undefined,
+    marks: sure ? marks?.data : undefined,
+    plates: queryClient.getQueryData(keys.dayPlates(userId, ...ranges.plates)),
   }
-}
-
-/**
- * The newest cached answer to the question `key` asks, whose last two parts are the
- * range. The week strip and the calendar cache ranges under the same key: a week starts
- * too late to be one, and another month's page ends too early.
- */
-function newestRange<T>(queryClient: QueryClient, key: readonly string[]): T | undefined {
-  const [from, to] = key.slice(-2) as [string, string]
-  const oldest = dateKey(addDays(parseISO(to), -LAST_HISTORY_DAYS))
-  let end = ''
-  let newest: T | undefined
-  for (const [cached, data] of queryClient.getQueriesData<T>({ queryKey: key.slice(0, -2) })) {
-    if (cached.length !== key.length || data === undefined) continue
-    const [start, last] = cached.slice(-2) as [string, string]
-    if (start > from || last > to || last < oldest || last <= end) continue
-    end = last
-    newest = data
-  }
-  return newest
 }

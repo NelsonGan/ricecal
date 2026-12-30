@@ -34,11 +34,11 @@ export {
   type DayView,
   useAddQueuedWater,
   useAddWater,
+  useCachedHistory,
   useDay,
   useDayLog,
   useDayMarks,
   useDayPlates,
-  useLastHistory,
   usePrefetchDays,
   useStreak,
 } from './day'

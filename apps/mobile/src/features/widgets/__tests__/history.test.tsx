@@ -87,6 +87,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  jest.restoreAllMocks()
   for (const client of clients.splice(0)) client.clear()
   onlineManager.setOnline(true)
 })
@@ -152,21 +153,54 @@ it('ends a run that yesterday did not carry on, which the last answer still coun
   expect(result.current.snapshot?.streak?.days).toBe('0')
 })
 
+const MEAL = { foodName: 'Kaya toast', macros: { kcal: 300, carbs: 0, protein: 0, fat: 0 } }
+
 it('starts a run again with a meal today', async () => {
-  mockEntries = [{ foodName: 'Kaya toast', macros: { kcal: 300, carbs: 0, protein: 0, fat: 0 } }]
+  mockEntries = [MEAL]
   const { result } = await open(morning(mark(YESTERDAY, 0)))
   expect(result.current.snapshot?.streak?.days).toBe('1')
 })
 
-it('takes no page of the calendar for the days behind today', async () => {
+it('adds a meal today to a run the last answer had without it', async () => {
+  mockEntries = [MEAL]
+  const { result } = await open(morning())
+  expect(result.current.snapshot?.streak?.days).toBe('6')
+  expect(result.current.snapshot?.streak?.week[2]?.state).toBe('hit')
+})
+
+it('takes the run as it is once it is answered today, though the number is the same', async () => {
+  const client = morning(mark(YESTERDAY, 0))
+  const { result } = await open(client)
+  expect(result.current.snapshot?.streak?.days).toBe('0')
+
+  // Logged on another phone last night. The marks still cannot be had.
+  mockRpc.mockImplementation(async (name: string) =>
+    name === 'logging_streak'
+      ? { error: null, data: [{ current_days: 5, best_days: 9 }] }
+      : { data: null, error: { message: 'timeout', code: '57014' } },
+  )
+  jest.spyOn(Date, 'now').mockReturnValue(new Date(`${TODAY}T08:00:00`).getTime())
+  await act(async () => onlineManager.setOnline(true))
+  await waitFor(() => expect(result.current.snapshot?.streak?.days).toBe('5'))
+})
+
+it('says nothing when yesterday was empty and a meal has been logged since', async () => {
+  // Dinner was saved and the marks were not read again, so empty may be wrong.
+  const client = morning(mark(YESTERDAY, 0))
+  await client.invalidateQueries({ queryKey: keys.dayMarksAll(USER), refetchType: 'none' })
+  const { result } = await open(client)
+  expect(result.current.snapshot?.streak).toBeUndefined()
+  expect(result.current.snapshot?.rhythm).toBeNull()
+})
+
+it('lends no answer older than yesterday, whose missing days would read as missed', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   clients.push(client)
-  // Half a year back, so it starts before the widgets' own range does.
-  client.setQueryData(keys.dayMarks(USER, '2026-03-01', '2026-03-31'), {
-    '2026-03-30': mark('2026-03-30'),
+  client.setQueryData(keys.dayMarks(USER, '2026-03-23', '2026-09-14'), {
+    '2026-09-14': mark('2026-09-14'),
   })
-  client.setQueryData(keys.dayPlates(USER, '2026-07-01', '2026-07-31'), {
-    '2026-07-30': plate('2026-07-30'),
+  client.setQueryData(keys.dayPlates(USER, '2026-08-03', '2026-09-14'), {
+    '2026-09-14': plate('2026-09-14'),
   })
   client.setQueryData(keys.streak(USER), { current: 5, best: 9 })
   const { result } = await open(client)
