@@ -960,10 +960,6 @@
   text-underline-offset: 3px;
 }
 
-/*
- * High contrast mode throws backgrounds away, and a background is all that shows
- * which option is chosen. Unlayered, to outrank the option's own colours.
- */
 /* The studio's other apps, in the footer: a stack of icons, each ringed in the page's
    colour, that a pointer or the keyboard spreads to show the names. The names stay in the
    page for a screen reader. Only where the spread row still fits on one line, at any text
@@ -1038,6 +1034,10 @@
   }
 }
 
+/*
+ * High contrast mode throws backgrounds away, and a background is all that shows
+ * which option is chosen. Unlayered, to outrank the option's own colours.
+ */
 @media (forced-colors: active) {
   label:has(> input[type="radio"]:checked) {
     forced-color-adjust: none;
