@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  * WidgetKit answers on a completion handler where `AppWidgetManager` answers
  * straight away.
  *
- * Every body goes through `withContext`, which is `?.let` rather than an early
+ * Every body goes through `ifContext`, which is `?.let` rather than an early
  * `return@Function`: these lambdas are typed as returning a value, so a bare
  * return is a compile error rather than a no-op.
  */
@@ -27,7 +27,7 @@ class RiceCalWidgetsModule : Module() {
     Name("RiceCalWidgets")
 
     Function("setSnapshot") { json: String ->
-      withContext {
+      ifContext {
         WidgetStore.writeSnapshot(it, json)
         WidgetStore.reloadSoon(it)
       }
@@ -57,7 +57,7 @@ class RiceCalWidgetsModule : Module() {
     }
 
     Function("clearSnapshot") {
-      withContext {
+      ifContext {
         WidgetStore.clear(it)
         WidgetStore.reloadSoon(it)
       }
@@ -75,7 +75,7 @@ class RiceCalWidgetsModule : Module() {
      * still has to be able to open the app and JS may never have run.
      */
     Function("setScheme") { scheme: String ->
-      withContext { WidgetStore.writeScheme(it, scheme) }
+      ifContext { WidgetStore.writeScheme(it, scheme) }
     }
 
     Function("takePendingActions") { ->
@@ -99,7 +99,7 @@ class RiceCalWidgetsModule : Module() {
    */
   private fun context(): Context? = appContext.reactContext
 
-  private inline fun withContext(body: (Context) -> Unit) {
+  private inline fun ifContext(body: (Context) -> Unit) {
     context()?.let(body)
   }
 }
