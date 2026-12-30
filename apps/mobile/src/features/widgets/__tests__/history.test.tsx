@@ -148,32 +148,67 @@ it('gives way to the answer for today once it comes', async () => {
   expect(result.current.snapshot?.rhythm?.weeks.at(-1)?.slice(0, 3)).toEqual([0, 4, 0])
 })
 
-it('ends a run that yesterday did not carry on, which the last answer still counted', async () => {
-  const { result } = await open(morning(mark(YESTERDAY, 0)))
-  expect(result.current.snapshot?.streak?.days).toBe('0')
-})
+const MEAL = {
+  foodName: 'Kaya toast',
+  icon: { set: 'food', name: 'kaya-toast' },
+  macros: { kcal: 300, carbs: 0, protein: 0, fat: 0 },
+}
 
-const MEAL = { foodName: 'Kaya toast', macros: { kcal: 300, carbs: 0, protein: 0, fat: 0 } }
-
-it('starts a run again with a meal today', async () => {
-  mockEntries = [MEAL]
-  const { result } = await open(morning(mark(YESTERDAY, 0)))
-  expect(result.current.snapshot?.streak?.days).toBe('1')
-})
-
-it('adds a meal today to a run the last answer had without it', async () => {
-  mockEntries = [MEAL]
+it('adds a meal today to what the last answers had without it', async () => {
+  mockEntries = [MEAL, { ...MEAL, foodName: 'Kopi', macros: { ...MEAL.macros, kcal: 90 } }]
   const { result } = await open(morning())
-  expect(result.current.snapshot?.streak?.days).toBe('6')
-  expect(result.current.snapshot?.streak?.week[2]?.state).toBe('hit')
+  const { snapshot } = result.current
+  expect(snapshot?.streak?.days).toBe('6')
+  expect(snapshot?.streak?.week[2]?.state).toBe('hit')
+  // The bigger of the two, as the server picks it.
+  expect(snapshot?.calendar?.cells.find((cell) => cell.day === '16')?.art).toBe('food__kaya-toast')
+})
+
+it('keeps the last plate alone when yesterday was empty as far as this phone knew', async () => {
+  // Read before yesterday was over, so dinner may have come after it.
+  const { result } = await open(morning(mark(YESTERDAY, 0)))
+  const { snapshot } = result.current
+  expect(snapshot?.plate?.name).toBe('Laksa')
+  expect(snapshot?.streak).toBeUndefined()
+  expect(snapshot?.rhythm).toBeNull()
+  expect(snapshot?.calendar).toBeUndefined()
+})
+
+describe('with today read and the streak not', () => {
+  const answerMarks = (yesterday: number) => {
+    onlineManager.setOnline(true)
+    mockRpc.mockImplementation(async (name: string) =>
+      name === 'day_marks'
+        ? {
+            error: null,
+            data: [
+              { at: YESTERDAY, entry_count: yesterday, kcal: 0, goal_kcal: 2000, active_kcal: 0 },
+            ],
+          }
+        : { data: null, error: { message: 'timeout', code: '57014' } },
+    )
+  }
+
+  it('ends a run that yesterday did not carry on, which the last answer still counted', async () => {
+    answerMarks(0)
+    const { result } = await open(morning())
+    await waitFor(() => expect(result.current.snapshot?.streak?.days).toBe('0'))
+  })
+
+  it('starts it again with a meal today', async () => {
+    mockEntries = [MEAL]
+    answerMarks(0)
+    const { result } = await open(morning())
+    await waitFor(() => expect(result.current.snapshot?.streak?.days).toBe('1'))
+  })
 })
 
 it('takes the run as it is once it is answered today, though the number is the same', async () => {
-  const client = morning(mark(YESTERDAY, 0))
-  const { result } = await open(client)
-  expect(result.current.snapshot?.streak?.days).toBe('0')
+  mockEntries = [MEAL]
+  const { result } = await open(morning())
+  expect(result.current.snapshot?.streak?.days).toBe('6')
 
-  // Logged on another phone last night. The marks still cannot be had.
+  // The server had today's meal in it already. The marks still cannot be had.
   mockRpc.mockImplementation(async (name: string) =>
     name === 'logging_streak'
       ? { error: null, data: [{ current_days: 5, best_days: 9 }] }
@@ -182,15 +217,6 @@ it('takes the run as it is once it is answered today, though the number is the s
   jest.spyOn(Date, 'now').mockReturnValue(new Date(`${TODAY}T08:00:00`).getTime())
   await act(async () => onlineManager.setOnline(true))
   await waitFor(() => expect(result.current.snapshot?.streak?.days).toBe('5'))
-})
-
-it('says nothing when yesterday was empty and a meal has been logged since', async () => {
-  // Dinner was saved and the marks were not read again, so empty may be wrong.
-  const client = morning(mark(YESTERDAY, 0))
-  await client.invalidateQueries({ queryKey: keys.dayMarksAll(USER), refetchType: 'none' })
-  const { result } = await open(client)
-  expect(result.current.snapshot?.streak).toBeUndefined()
-  expect(result.current.snapshot?.rhythm).toBeNull()
 })
 
 it('lends no answer older than yesterday, whose missing days would read as missed', async () => {

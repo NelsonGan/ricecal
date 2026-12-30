@@ -98,6 +98,7 @@ export function useWidgetSnapshot({
   const pastMarks = marks.data ?? cached.marks
   const pastPlates = plates.data ?? cached.plates
   const lent = !marks.data
+  const platesLent = !plates.data
 
   /**
    * The same rule Today draws by, so the two cannot disagree: movement extends
@@ -139,10 +140,15 @@ export function useWidgetSnapshot({
     const logged = eaten.length > 0
     // The server keeps a run alive all day for whoever has not logged yet, so an answer
     // from an earlier day still counts one that yesterday ended, and not today's meal.
-    const alive = dateKey(new Date(streak.answeredAt)) === todayKey
+    const answered = dateKey(new Date(streak.answeredAt)) === todayKey
     const run = pastMarks?.[yesterday]?.entryCount ? streak.current : 0
-    const current = alive || !lent ? streak.current : run + (logged ? 1 : 0)
+    const current = answered ? streak.current : run + (logged ? 1 : 0)
     const total = sumMacros(eaten)
+    // The dish `day_plates` would draw for today.
+    const biggest = eaten.reduce<(typeof eaten)[number] | undefined>(
+      (best, entry) => (best && best.macros.kcal > entry.macros.kcal ? best : entry),
+      undefined,
+    )
 
     return buildWidgetSnapshot({
       date: todayKey,
@@ -169,12 +175,12 @@ export function useWidgetSnapshot({
       pro,
       looks,
       history:
-        enabled && pastMarks && pastPlates && !streak.isPending && !streak.isError
+        enabled && pastPlates && !streak.isPending && !streak.isError
           ? {
               streak: { current, best: Math.max(current, streak.best) },
-              // Yesterday's answer cannot have today's meals in it, and the day has.
+              // Yesterday's answers cannot have today's meals in them, and the day has.
               marks:
-                lent && logged
+                lent && logged && pastMarks
                   ? {
                       ...pastMarks,
                       [todayKey]: {
@@ -186,7 +192,18 @@ export function useWidgetSnapshot({
                       },
                     }
                   : pastMarks,
-              plates: pastPlates,
+              plates:
+                platesLent && biggest
+                  ? {
+                      ...pastPlates,
+                      [todayKey]: {
+                        date: todayKey,
+                        name: biggest.foodName,
+                        icon: biggest.icon,
+                        photoPath: biggest.photoPath,
+                      },
+                    }
+                  : pastPlates,
               extendsBudget,
             }
           : undefined,
@@ -209,6 +226,7 @@ export function useWidgetSnapshot({
     pastMarks,
     pastPlates,
     lent,
+    platesLent,
     yesterday,
     streak.answeredAt,
     streak.current,

@@ -642,8 +642,9 @@ export function useStreak(): {
  * with nothing, and offline it stays that way.
  *
  * Given yesterday's ranges and no older ones: a day in between is one this phone knows
- * nothing about, and would be drawn as a day nobody logged. For the same reason there
- * are no marks when they have yesterday empty and a meal was logged after they came.
+ * nothing about, and would be drawn as a day nobody logged. Yesterday itself is one too
+ * when the marks have it empty, since they were read before it was over. Then there are
+ * none, and the plates stand alone.
  */
 export function useCachedHistory(ranges: {
   marks: readonly [from: string, yesterday: string]
@@ -651,13 +652,12 @@ export function useCachedHistory(ranges: {
 }): { marks?: Record<string, DayMark>; plates?: Record<string, DayPlate> } {
   const userId = useUserId()
   const queryClient = useQueryClient()
-  const marks = queryClient.getQueryState<Record<string, DayMark>>(
+  const marks = queryClient.getQueryData<Record<string, DayMark>>(
     keys.dayMarks(userId, ...ranges.marks),
   )
-  const sure = !marks?.isInvalidated || Boolean(marks.data?.[ranges.marks[1]]?.entryCount)
 
   return {
-    marks: sure ? marks?.data : undefined,
+    marks: marks?.[ranges.marks[1]]?.entryCount ? marks : undefined,
     plates: queryClient.getQueryData(keys.dayPlates(userId, ...ranges.plates)),
   }
 }

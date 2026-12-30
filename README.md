@@ -5926,9 +5926,10 @@ had queued would go to the second one's diary.
 months of history, asked for by range, and the range ends today. So a new day starts
 with no answer, and one opened offline never gets it: the first open of the morning
 wrote a document without the history over one that had it. `useCachedHistory` lends
-the range that ended yesterday until today's comes. Never an older one, whose missing
-days would be drawn as missed, and the streak is worked out again from it, since a
-run answered yesterday may have ended or have today's meal to add.
+the range that ended yesterday until today's comes, and the day's own meals are added
+to it. Never an older range, whose missing days would be drawn as missed, and never
+marks that have yesterday empty: they were read before it was over. The plate needs no
+marks, so it is lent either way.
 
 ### Free, Pro, and what a locked widget does
 
