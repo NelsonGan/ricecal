@@ -14,6 +14,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * The one thing the app and the widgets both touch.
@@ -21,7 +22,7 @@ import java.util.Locale
  * The Android twin of `RiceCalWidgetStore.swift`, and it holds the same three
  * things for the same reasons: the snapshot the app publishes, the drinks a
  * widget logged and the app still owes the server, and the scheme a tap needs
- * to address the app with.
+ * to address the app with. The pictures are in `ArtStore`.
  *
  * SharedPreferences rather than an App Group, because Android has no such
  * concept — a widget provider runs in this app's own process and reads this
@@ -34,9 +35,6 @@ object WidgetStore {
   private const val KEY_PENDING = "pendingActions"
   private const val KEY_SCHEME = "scheme"
 
-  /** The only version this build understands. See `version` in `types.ts`. */
-  const val SUPPORTED_VERSION = 1
-
   private fun prefs(context: Context) =
     context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -48,22 +46,36 @@ object WidgetStore {
 
   fun clear(context: Context) {
     prefs(context).edit().remove(KEY_SNAPSHOT).remove(KEY_PENDING).apply()
+    ArtStore.clear(context)
   }
 
   /**
-   * What the app published, or null.
-   *
-   * Three ways to get null and they are deliberately one answer, the same as on
-   * iOS: nothing published yet, a document this build is too old to read, and a
-   * document describing a day that has ended. The third is the one worth
-   * naming — a phone left alone overnight would otherwise present yesterday's
-   * total as this morning's, and a widget cannot recompute anything.
+   * What the app published for today, or null: nothing published yet, a document
+   * this build cannot read, or one more than a day old.
    */
-  fun snapshot(context: Context): WidgetSnapshot? {
+  fun snapshot(context: Context): WidgetSnapshot? = document(context)?.let(WidgetSnapshot::parse)
+
+  /**
+   * The stored document, brought up to today.
+   *
+   * It describes one day. The one before that is still worth something: the app
+   * wrote the next morning into it (`fresh`), which is laid over the top here, so a
+   * phone nobody has opened yet shows a full budget rather than last night's
+   * figures. It has no morning after that one, so a second day unopened is null and
+   * the widget asks for the app.
+   */
+  private fun document(context: Context): JSONObject? {
     val json = prefs(context).getString(KEY_SNAPSHOT, null) ?: return null
-    val parsed = WidgetSnapshot.parse(json) ?: return null
-    if (parsed.version != SUPPORTED_VERSION) return null
-    return if (parsed.date == todayKey()) parsed else null
+    val document = runCatching { JSONObject(json) }.getOrNull() ?: return null
+    val today = todayKey()
+    val date = document.optString("date")
+    if (date == today) return document
+
+    val fresh = document.optJSONObject("fresh") ?: return null
+    if (dayAfter(date) != today) return null
+    for (key in fresh.keys()) document.put(key, fresh.get(key))
+    document.remove("fresh")
+    return document.put("date", today)
   }
 
   // MARK: how a tap addresses the app
@@ -145,9 +157,9 @@ object WidgetStore {
    * there is nobody else to ask.
    */
   private fun bumpWater(context: Context, ml: Int) {
-    val store = prefs(context)
-    val json = store.getString(KEY_SNAPSHOT, null) ?: return
-    val document = runCatching { JSONObject(json) }.getOrNull() ?: return
+    // Through `document`, so the first drink of a morning nobody has opened the app
+    // in lands on the new day rather than on last night's total.
+    val document = document(context) ?: return
     val water = document.optJSONObject("water") ?: return
 
     val next = (water.optInt("ml") + ml).coerceAtLeast(0)
@@ -157,7 +169,7 @@ object WidgetStore {
     water.put("fraction", if (goal > 0) (next.toDouble() / goal).coerceAtMost(1.0) else 0.0)
     document.put("water", water)
 
-    store.edit().putString(KEY_SNAPSHOT, document.toString()).apply()
+    writeSnapshot(context, document.toString())
   }
 
   // MARK: redrawing
@@ -170,9 +182,8 @@ object WidgetStore {
    * `SecurityException` and the widgets never move, which reads as the snapshot
    * not being written.
    *
-   * `updateAppWidget(ComponentName, RemoteViews)` needs no broadcast and no
-   * permission, at the cost of having to know how to draw, which is why it goes
-   * through `WidgetRenderer`.
+   * `updateAppWidget` needs no broadcast and no permission, at the cost of having
+   * to know how to draw, which is why it goes through `WidgetRenderer`.
    *
    * One call per provider, because there is no "everything this package
    * publishes" form.
@@ -180,18 +191,45 @@ object WidgetStore {
   fun reloadAll(context: Context) {
     val manager = AppWidgetManager.getInstance(context)
     val snapshot = snapshot(context)
-
     for (kind in WidgetKind.values()) {
-      val component = ComponentName(context, kind.provider)
-      // Nothing placed, nothing to draw. Skipped rather than rendered into the
-      // void: the ring and the weight chart are bitmaps, and drawing six of
-      // them for an empty home screen on every write is not free.
-      if (manager.getAppWidgetIds(component).isEmpty()) continue
-      manager.updateAppWidget(component, WidgetRenderer.render(context, kind, snapshot))
+      draw(context, manager, kind, ids(context, manager, kind), snapshot)
     }
-
     scheduleRollover(context)
   }
+
+  /** One thread, so two redraws asked for together land in the order they were asked. */
+  private val drawing = Executors.newSingleThreadExecutor()
+
+  /**
+   * The same, off the thread that asked. The app publishes from JS, which would
+   * otherwise wait while a home screen of cards was painted.
+   */
+  fun reloadSoon(context: Context) {
+    val app = context.applicationContext
+    drawing.execute { reloadAll(app) }
+  }
+
+  /**
+   * One at a time rather than by component: each is a picture at its own size, and
+   * two copies of one widget can be on two screens with two grids.
+   */
+  fun draw(
+    context: Context,
+    manager: AppWidgetManager,
+    kind: WidgetKind,
+    ids: IntArray,
+    // Read ONCE for the whole batch: a phone that had just crossed midnight could
+    // otherwise draw one copy against yesterday and the other against today.
+    snapshot: WidgetSnapshot? = snapshot(context),
+  ) {
+    for (id in ids) {
+      val options = manager.getAppWidgetOptions(id)
+      manager.updateAppWidget(id, WidgetRenderer.render(context, kind, snapshot, options))
+    }
+  }
+
+  fun ids(context: Context, manager: AppWidgetManager, kind: WidgetKind): IntArray =
+    manager.getAppWidgetIds(ComponentName(context, kind.provider))
 
   /**
    * Book the next midnight, or cancel one that is no longer worth waking for.
@@ -245,27 +283,55 @@ object WidgetStore {
   fun installed(context: Context): List<String> {
     val manager = AppWidgetManager.getInstance(context)
     return WidgetKind.values()
-      .filter { manager.getAppWidgetIds(ComponentName(context, it.provider)).isNotEmpty() }
+      .filter { ids(context, manager, it).isNotEmpty() }
       .map { it.reported }
   }
 
   /** `yyyy-MM-dd` in the phone's own zone, which is the key the app writes. */
   fun todayKey(now: Date = Date()): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
+
+  private fun dayAfter(day: String): String? = runCatching {
+    val at = Calendar.getInstance()
+    at.time = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day)!!
+    at.add(Calendar.DAY_OF_YEAR, 1)
+    todayKey(at.time)
+  }.getOrNull()
 }
 
 /**
- * The six widgets, and the two names each of them has.
+ * The widgets, and the two names each of them has.
  *
  * `provider` is the receiver the system keys a widget on; `reported` is the word
  * the app and PostHog use. Kept apart for the reason `WidgetKind` in the
  * module's `types.ts` gives, and this is the only place the translation happens.
+ *
+ * `width` and `height` are what a card is drawn at until the launcher has said.
  */
-enum class WidgetKind(val provider: Class<*>, val reported: String) {
-  KCAL(KcalWidgetProvider::class.java, "kcal"),
-  WATER(WaterWidgetProvider::class.java, "water"),
-  WEIGHT(WeightWidgetProvider::class.java, "weight"),
-  DAY(DayWidgetProvider::class.java, "day"),
-  QUICK_LOG(QuickLogWidgetProvider::class.java, "quick_log"),
-  TODAY(TodayWidgetProvider::class.java, "today"),
+enum class WidgetKind(
+  val provider: Class<*>,
+  val reported: String,
+  val width: Float,
+  val height: Float,
+) {
+  KCAL(KcalWidgetProvider::class.java, "kcal", 170f, 190f),
+  WATER(WaterWidgetProvider::class.java, "water", 170f, 190f),
+  WEIGHT(WeightWidgetProvider::class.java, "weight", 170f, 190f),
+  DAY(DayWidgetProvider::class.java, "day", 360f, 190f),
+  QUICK_LOG(QuickLogWidgetProvider::class.java, "quick_log", 360f, 190f),
+  TODAY(TodayWidgetProvider::class.java, "today", 360f, 400f),
+  BOWL(BowlWidgetProvider::class.java, "bowl", 170f, 190f),
+  MACROS(MacrosWidgetProvider::class.java, "macros", 170f, 190f),
+  STREAK(StreakWidgetProvider::class.java, "streak", 170f, 190f),
+  RHYTHM(RhythmWidgetProvider::class.java, "rhythm", 360f, 190f),
+  PLATE(PlateWidgetProvider::class.java, "plate", 360f, 190f),
+  CALENDAR(CalendarWidgetProvider::class.java, "calendar", 360f, 400f),
+  ;
+
+  /** The two a free account keeps. The same pair as `FREE_WIDGETS` in `types.ts`. */
+  val isFree get() = this == KCAL || this == WATER
+
+  companion object {
+    fun of(reported: String) = values().firstOrNull { it.reported == reported }
+  }
 }

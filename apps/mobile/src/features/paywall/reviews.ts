@@ -1,12 +1,12 @@
 /**
  * The rating and user count the paywall quotes, and the reviews under them.
  *
- * Supplied by the owner on 27 November 2026; the 4.8 matches the Google Play
- * listing's rating that day. The website (`apps/web/src/components/home/
+ * Supplied by the owner, the rating on 27 November 2026 (it matched the Google Play
+ * listing's that day) and the count on 30 December 2026. The website (`apps/web/src/components/home/
  * reviews-data.ts`) and the App Studio's brand panel show the same two figures,
  * so change all three together.
  */
-export const SOCIAL_PROOF = { rating: 4.8, users: '5K' } as const
+export const SOCIAL_PROOF = { rating: 4.8, users: '8K' } as const
 
 export type PaywallReview = {
   quote: string

@@ -1,3 +1,4 @@
+import { FREE_WIDGETS } from '@modules/ricecal-widgets'
 import {
   FREE_GROUPS,
   FREE_PHOTO_RETENTION_DAYS,
@@ -51,6 +52,7 @@ export const PLAN_FEATURES = [
   { key: 'trends', free: 'text', pro: 'text' },
   { key: 'reviews', free: 'text', pro: 'text' },
   { key: 'photos', free: 'text', pro: 'text' },
+  { key: 'widgets', free: 'text', pro: 'text' },
 ] as const satisfies ReadonlyArray<{
   key: string
   free: 'yes' | 'no' | 'text'
@@ -83,6 +85,7 @@ export function PlanTable() {
     routines: FREE_ROUTINES,
     groups: FREE_GROUPS,
     days: FREE_PHOTO_RETENTION_DAYS,
+    widgets: FREE_WIDGETS.length,
   }
 
   return (

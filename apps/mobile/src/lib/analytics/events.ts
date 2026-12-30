@@ -6,6 +6,7 @@ import type { WidgetKind } from '@modules/ricecal-widgets'
 import type { ActivityLevel, ReportReason } from '@/data/types'
 // The announcement vocabulary is the news catalogue's, for the rating reason.
 import type { AnnouncementCta, AnnouncementSource } from '@/features/news/announcements'
+import type { WidgetAccent, WidgetFinish } from '@/features/widgets/look'
 // The trigger list and the skip reasons are the rating gate, so a trigger added
 // there and forgotten here should be a compile error.
 import type { RatingSkipReason, RatingTrigger } from '@/lib/rating/state'
@@ -92,6 +93,8 @@ export type ProFeature =
   | 'review'
   /** A Pro drawing or an uploaded picture for a group. */
   | 'group_icon'
+  /** A widget past the free two, from its page. */
+  | 'widgets'
   /** Keep them with Pro, on the list of meal photos about to be swept. */
   | 'photo_retention'
   /**
@@ -169,7 +172,16 @@ export type PlanDirection = 'lose' | 'gain' | 'maintain'
  * app resolves that name to search on My foods, and this is what those taps are
  * still counted as.
  */
-export type WidgetTarget = 'open' | 'camera' | 'search' | 'barcode' | 'recipes' | 'water' | 'weight'
+export type WidgetTarget =
+  | 'open'
+  | 'camera'
+  | 'search'
+  | 'barcode'
+  | 'recipes'
+  | 'water'
+  | 'weight'
+  /** A Pro widget on a free account, which opens that widget's page. */
+  | 'pro'
 
 /** An event that carries nothing. Written out so the call site still says `{}`. */
 type NoProps = Record<string, never>
@@ -517,8 +529,8 @@ export type Events = {
    * reported on Thursday — and it is per install rather than per account, since
    * signing out does not remove a widget from a home screen.
    *
-   * Worth having anyway: which of the six anybody wants is what decides whether
-   * the other five should have been built.
+   * Worth having anyway: which of them anybody wants is what decides whether
+   * the others should have been built.
    */
   'Widget Added': { widget: WidgetKind }
   /** The same diff, in the other direction. A removal is the clearest verdict. */
@@ -540,6 +552,11 @@ export type Events = {
    * `preset` is which of the two buttons, which is what would decide a third.
    */
   'Widget Water Added': { preset: number }
+  /**
+   * A widget's page was left with its look changed. Once per visit rather than
+   * per tap, since trying five colours is one decision.
+   */
+  'Widget Customised': { widget: WidgetKind; finish: WidgetFinish; accent: WidgetAccent }
 
   // ── Asking to be rated ───────────────────────────────────────────────────
   /**

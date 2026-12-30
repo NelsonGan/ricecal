@@ -108,7 +108,7 @@ const STAR_PATH = 'M12 2 L14.9 8.6 L22 9.2 L16.6 13.9 L18.2 21 L12 17.3 L5.8 21 
  * section and the app's paywall show the same two figures
  * (`apps/web/src/components/home/reviews-data.ts`); change all three together.
  */
-export const SOCIAL_PROOF = { rating: 4.8, users: '5K' };
+export const SOCIAL_PROOF = { rating: 4.8, users: '8K' };
 
 function RatingStar({ fill, size }: { fill: number; size: number }) {
   return (
@@ -150,7 +150,7 @@ function LaurelWing({ height, flip = false }: { height: number; flip?: boolean }
 /**
  * The store rating over its stars, between a pair of laurel wings, with the
  * user count under it: Money2Time's arrangement in RiceCal's palette.
- * `users` is the translated "5K users" line, and `lang` its language, so the
+ * `users` is the translated "8K users" line, and `lang` its language, so the
  * uppercase follows that language's rules (Turkish "tercihi" is "TERCİHİ").
  */
 export function RatingCard({ users, lang }: { users: string; lang?: string }) {

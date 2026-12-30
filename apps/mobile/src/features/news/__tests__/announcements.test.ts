@@ -81,12 +81,27 @@ it('folds the 1.1.0 card into the Groups card only for an account that missed it
   expect(withMissed(groups, undefined).claims).toHaveLength(1)
 })
 
-it('makes the 1.4.0 card the newest, with its three pages and their buttons', () => {
-  expect(
-    announcementDue(
-      onboarded(['update_1_3_0_2026_11', 'groups_2026_10', 'feed_auto_share_2026_10']),
-    )?.id,
-  ).toBe('update_1_4_0_2026_12')
+it('makes the widgets card the newest, and says last which are free', () => {
+  expect(announcementDue(onboarded(['update_1_4_0_2026_12', 'feed_auto_share_2026_10']))?.id).toBe(
+    'widgets_2026_12',
+  )
+  const widgets = ANNOUNCEMENTS.find((a) => a.id === 'widgets_2026_12')
+  if (!widgets) throw new Error('widgets')
+  expect(widgets.enables).toBeUndefined()
+  expect(widgets.pages.map((page) => [page.key, page.cta])).toEqual([
+    ['widgetsHome', 'widgets'],
+    ['widgetsLooks', 'widgets'],
+    ['widgetsFree', undefined],
+  ])
+  // Still the way 1.1.0's switch reaches an account that never saw it.
+  expect(withMissed(widgets, []).claims).toEqual([
+    { id: 'widgets_2026_12', enables: undefined },
+    { id: 'feed_auto_share_2026_10', enables: { autoPostFoods: true } },
+  ])
+  expect(withMissed(widgets, ['feed_auto_share_2026_10']).pages).toHaveLength(3)
+})
+
+it('keeps the 1.4.0 card in the list, with its three pages and their buttons', () => {
   const update = ANNOUNCEMENTS.find((a) => a.id === 'update_1_4_0_2026_12')
   expect(update?.enables).toBeUndefined()
   expect(update?.pages.map((page) => [page.key, page.cta])).toEqual([

@@ -18,8 +18,9 @@ const { writeExerciseArt } = require('./exerciseArt')
  * prebuild time from tracked sources.
  *
  *   widgets/ios/*.swift                 the extension itself
- *   modules/ricecal-widgets/ios/…Store  the file the app and the widget share
- *   assets/icons/**                     the four icons the widgets draw
+ *   modules/ricecal-widgets/ios/Widgets what every widget draws, and
+ *   modules/ricecal-widgets/ios/…Store  what it draws from: both also in the app
+ *   assets/icons/**                     the two icons that ship inside it
  *   assets/exercises/                   each exercise's drawing, for the Live Activity
  *   node_modules/@expo-google-fonts     Baloo 2 and Nunito
  *
@@ -37,19 +38,17 @@ const { writeExerciseArt } = require('./exerciseArt')
 const TARGET = 'RiceCalWidgets'
 
 /**
- * The icons, flattened out of `assets/icons/<set>/<name>.png`.
+ * The icons, flattened out of `assets/icons/<set>/<name>.png`: the Live Activity's,
+ * and the bowl on a widget with nobody signed in. Every other picture is copied into
+ * the App Group by the app, which knows which ones a day needs
+ * (`src/features/widgets/art.ts`).
  *
  * Renamed on the way in so the extension's bundle cannot collide with anything
- * the app ships, and so a missing one is obvious in the `WidgetIcon` fallback
- * rather than being some other picture that happened to share a name.
+ * the app ships.
  */
 const ICONS = [
-  ['system/camera.png', 'wg-camera.png'],
-  ['system/barcode.png', 'wg-barcode.png'],
-  ['ui/search.png', 'wg-search.png'],
-  ['food/cooking-pot.png', 'wg-recipe.png'],
-  ['food/rice-bowl.png', 'wg-mark.png'],
   ['body/dumbbell.png', 'wg-dumbbell.png'],
+  ['food/rice-bowl.png', 'wg-mark.png'],
 ]
 
 /**
@@ -196,17 +195,20 @@ function withWidgetFiles(config, { appGroup, scheme }) {
 }
 
 /**
- * The Swift the extension compiles: its own sources plus the one file it shares
- * with the app. The store is copied rather than referenced, because the reference
+ * The Swift the extension compiles: its own sources plus the ones it shares with
+ * the app, which draws the same widgets on its Widgets pages. They are copied
+ * rather than referenced, because the reference
  * would have to point out of `ios/` into `modules/`, a path that only holds while
  * the two are siblings. A copy into build output is rewritten every prebuild.
  */
 function swiftSources(projectRoot) {
-  const own = path.join(projectRoot, 'widgets/ios')
-  const files = fs
-    .readdirSync(own)
-    .filter((name) => name.endsWith('.swift'))
-    .map((name) => path.join(own, name))
+  const files = ['widgets/ios', 'modules/ricecal-widgets/ios/Widgets'].flatMap((folder) => {
+    const from = path.join(projectRoot, folder)
+    return fs
+      .readdirSync(from)
+      .filter((name) => name.endsWith('.swift'))
+      .map((name) => path.join(from, name))
+  })
 
   return [
     ...files,

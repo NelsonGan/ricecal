@@ -1,9 +1,16 @@
 import { requireOptionalNativeModule } from 'expo'
 
-import { WIDGET_KINDS, type WidgetAction, type WidgetKind, type WidgetSnapshot } from './src/types'
+import {
+  WIDGET_KINDS,
+  type WidgetAction,
+  type WidgetArt,
+  type WidgetKind,
+  type WidgetSnapshot,
+} from './src/types'
 
-export type { WidgetAction, WidgetBar, WidgetEntry, WidgetKind, WidgetSnapshot } from './src/types'
-export { WIDGET_KINDS } from './src/types'
+export type * from './src/types'
+export { FREE_WIDGETS, WIDGET_KINDS } from './src/types'
+export { WidgetPreview } from './src/WidgetPreview'
 
 /**
  * The seam between the app and the home screen.
@@ -23,6 +30,8 @@ type Native = {
   setSnapshot?(json: string): void
   clearSnapshot?(): void
   setScheme?(scheme: string): void
+  setSample?(json: string): void
+  setArtAsync?(json: string, prune: boolean): Promise<void>
   takePendingActions?(): string
   installedWidgetsAsync?(): Promise<string[]>
   startWorkoutActivity?(json: string): void
@@ -46,6 +55,31 @@ export const widgetsAvailable = native !== null
  */
 export function setWidgetSnapshot(snapshot: WidgetSnapshot): void {
   native?.setSnapshot?.(JSON.stringify(snapshot))
+}
+
+/**
+ * Hand the widgets the pictures a document names. A widget cannot read the
+ * app's assets or fetch a photograph, so each one is copied, shrunk to `px`,
+ * into the shared store. What is already there is kept, and the widgets redraw
+ * if anything arrived. `prune` also deletes every picture not in `art`, which is
+ * for the caller that knows the whole set: a preview only ever adds.
+ */
+export async function setWidgetArt(art: WidgetArt[], prune: boolean): Promise<void> {
+  try {
+    await native?.setArtAsync?.(JSON.stringify(art), prune)
+  } catch {
+    // A picture that would not load is drawn as a gap in its card, and is
+    // asked for again with the next snapshot.
+  }
+}
+
+/**
+ * What the phone's own widget picker shows, on iOS: a full, invented day in the
+ * account's language and looks. Somebody choosing a widget should see the widget,
+ * not an empty card on a new account.
+ */
+export function setWidgetSample(snapshot: WidgetSnapshot): void {
+  native?.setSample?.(JSON.stringify(snapshot))
 }
 
 /**

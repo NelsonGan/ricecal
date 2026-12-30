@@ -256,6 +256,11 @@ export const paywall = {
         // of writing "no ceiling" make a reader stop and compare them.
         pro: 'Unlimited',
       },
+      widgets: {
+        label: 'Home screen widgets',
+        free: '{{widgets}} widgets',
+        pro: 'All of them',
+      },
     },
   },
 
@@ -333,6 +338,7 @@ export const paywall = {
       review: 'Reading an older review needs RiceCal Pro.',
       group_icon: 'More group icons need RiceCal Pro.',
       photo_retention: 'Keeping meal photos for good needs RiceCal Pro.',
+      widgets: 'This widget needs RiceCal Pro.',
       avatar: 'More outfits need RiceCal Pro.',
       /**
        * The milestone offers, which no button refused, so each sentence marks

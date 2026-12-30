@@ -1,17 +1,18 @@
 import ExpoModulesCore
+import SwiftUI
 import WidgetKit
 
 /**
  The app's end of the App Group.
 
- Four calls, and every one of them is a few bytes into `UserDefaults`, so three
- of them are synchronous `Function`s rather than `AsyncFunction`s: the snapshot
+ Most calls are a few bytes into `UserDefaults`, so they are synchronous
+ `Function`s rather than `AsyncFunction`s: the snapshot
  is written from a react-query subscription that fires whenever the day changes,
  and hopping to another queue and back would put the home screen a frame behind
  the diary for no benefit.
 
- `installedWidgetsAsync` is the exception because WidgetKit's own answer arrives
- on a completion handler.
+ The exceptions are `installedWidgetsAsync`, because WidgetKit's own answer arrives
+ on a completion handler, and `setArtAsync`, which reads and shrinks pictures.
  */
 public class RiceCalWidgetsModule: Module {
   private var workoutObserver: NSObjectProtocol?
@@ -22,6 +23,25 @@ public class RiceCalWidgetsModule: Module {
     Function("setSnapshot") { (json: String) in
       RiceCalWidgetStore.writeSnapshot(json)
       RiceCalWidgetStore.reloadAll()
+    }
+
+    Function("setSample") { (json: String) in
+      RiceCalWidgetStore.writeSample(json)
+    }
+
+    AsyncFunction("setArtAsync") { (json: String, prune: Bool) in
+      if await RiceCalWidgetStore.writeArt(json, prune: prune) {
+        RiceCalWidgetStore.reloadAll()
+      }
+    }
+
+    // A widget inside the app, drawn by the view WidgetKit draws. See
+    // `WidgetPreview` in the module's JS.
+    View(RiceCalWidgetPreview.self) {
+      Prop("kind") { (view: RiceCalWidgetPreview, kind: String) in view.kind = kind }
+      Prop("snapshot") { (view: RiceCalWidgetPreview, json: String) in view.json = json }
+      Prop("dark") { (view: RiceCalWidgetPreview, dark: Bool) in view.dark = dark }
+      OnViewDidUpdateProps { (view: RiceCalWidgetPreview) in view.draw() }
     }
 
     Function("clearSnapshot") {
@@ -113,5 +133,35 @@ public class RiceCalWidgetsModule: Module {
         }
       }
     }
+  }
+}
+
+/// Holds the SwiftUI widget for React Native. Drawn once per change of props, with
+/// all of them in hand, rather than once per prop.
+final class RiceCalWidgetPreview: ExpoView {
+  var kind = ""
+  var json = ""
+  var dark = false
+  private var host: UIHostingController<AnyView>?
+
+  func draw() {
+    guard let kind = RiceCalWidgetKind(reported: kind) else { return }
+    let scheme: ColorScheme = dark ? .dark : .light
+    let widget = AnyView(
+      RiceCalWidgetView(kind: kind, snapshot: WidgetSnapshot.parse(json))
+        .environment(\.widgetPreview, true)
+        .environment(\.colorScheme, scheme)
+        .ignoresSafeArea())
+    if let host {
+      host.rootView = widget
+      return
+    }
+    let host = UIHostingController(rootView: widget)
+    host.view.backgroundColor = .clear
+    host.view.isUserInteractionEnabled = false
+    host.view.frame = bounds
+    host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    addSubview(host.view)
+    self.host = host
   }
 }

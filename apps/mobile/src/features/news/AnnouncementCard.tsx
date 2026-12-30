@@ -42,6 +42,7 @@ import {
   SocialTabPreview,
 } from './Update130Preview'
 import { AvatarPreview, ChatPhotosPreview, PastActivityPreview } from './Update140Preview'
+import { WidgetsFreePreview, WidgetsHomePreview, WidgetsLooksPreview } from './WidgetsPreview'
 import { WorkoutsPreview } from './WorkoutsPreview'
 
 /**
@@ -60,6 +61,7 @@ const CTAS = {
   social: { route: '/social', label: 'social:title' },
   locations: { route: null, label: 'places:offerAccept' },
   add_activity: { route: '/activity/add', label: 'activity:manual.add' },
+  widgets: { route: '/settings/widgets', label: 'widgets:title' },
 } as const satisfies Record<AnnouncementCta, { route: Href | null; label: string }>
 
 /** Each page's picture, drawn from the app's own components. */
@@ -76,6 +78,9 @@ const PICTURES = {
   avatar: AvatarPreview,
   chatPhotos: ChatPhotosPreview,
   pastActivity: PastActivityPreview,
+  widgetsHome: WidgetsHomePreview,
+  widgetsLooks: WidgetsLooksPreview,
+  widgetsFree: WidgetsFreePreview,
 } as const satisfies Record<AnnouncementPage['key'], ComponentType>
 
 /**
@@ -137,6 +142,7 @@ export function AnnouncementCard({
     'recipes',
     'places',
     'activity',
+    'widgets',
   ])
   const router = useRouter()
   const insets = useSafeAreaInsets()

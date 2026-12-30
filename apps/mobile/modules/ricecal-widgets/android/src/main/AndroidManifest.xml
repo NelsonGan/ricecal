@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!--
-    The six widgets, and the receiver behind the water presets.
+    The widgets, and the receiver behind the water presets.
 
     Declared in the MODULE's manifest rather than in the app's, and merged into
     it by Gradle. That is the whole reason Android needs no config plugin where
@@ -10,14 +10,14 @@
 
     `exported="true"` on the providers is not optional. The update broadcast
     comes from the system rather than from this app, and a receiver that is not
-    exported never hears it — which shows up as six widgets that install and
+    exported never hears it — which shows up as widgets that install and
     then never draw anything.
   -->
   <application>
     <receiver
       android:name=".KcalWidgetProvider"
       android:exported="true"
-      android:label="Calories left">
+      android:label="Calories">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
@@ -53,7 +53,7 @@
     <receiver
       android:name=".DayWidgetProvider"
       android:exported="true"
-      android:label="Today">
+      android:label="Day">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
@@ -77,7 +77,7 @@
     <receiver
       android:name=".TodayWidgetProvider"
       android:exported="true"
-      android:label="The whole day">
+      android:label="Today">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
@@ -86,8 +86,80 @@
         android:resource="@xml/rc_widget_info_today" />
     </receiver>
 
+    <receiver
+      android:name=".BowlWidgetProvider"
+      android:exported="true"
+      android:label="Rice bowl">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/rc_widget_info_bowl" />
+    </receiver>
+
+    <receiver
+      android:name=".MacrosWidgetProvider"
+      android:exported="true"
+      android:label="Macro rings">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/rc_widget_info_macros" />
+    </receiver>
+
+    <receiver
+      android:name=".StreakWidgetProvider"
+      android:exported="true"
+      android:label="Streak">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/rc_widget_info_streak" />
+    </receiver>
+
+    <receiver
+      android:name=".RhythmWidgetProvider"
+      android:exported="true"
+      android:label="Rhythm">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/rc_widget_info_rhythm" />
+    </receiver>
+
+    <receiver
+      android:name=".PlateWidgetProvider"
+      android:exported="true"
+      android:label="Last plate">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/rc_widget_info_plate" />
+    </receiver>
+
+    <receiver
+      android:name=".CalendarWidgetProvider"
+      android:exported="true"
+      android:label="Food calendar">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/rc_widget_info_calendar" />
+    </receiver>
+
     <!--
-      The +250 and +500 buttons. NOT exported: the only thing that may send it
+      The water widget's two buttons. NOT exported: the only thing that may send it
       is a PendingIntent this app made, and an exported receiver that adds water
       to somebody's diary is an exported receiver that adds water to somebody's
       diary.

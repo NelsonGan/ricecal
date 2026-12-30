@@ -15,16 +15,12 @@ android {
 }
 
 /**
- * The icons and the two typefaces, copied in rather than committed twice.
- *
- * `assets/icons` is the app's own icon set and the fonts come out of the same
- * `@expo-google-fonts` packages `theme/fonts.ts` loads at runtime. Committing a
- * second copy of either under `res/` would be a copy that goes stale silently:
- * an icon redrawn in the design system would keep its old shape on the home
- * screen and nothing would fail.
+ * The two typefaces and one drawing, copied in rather than committed twice. The fonts come out
+ * of the same `@expo-google-fonts` packages `theme/fonts.ts` loads at runtime. The
+ * other pictures are not here: the app hands them over as a day needs them (`ArtStore`).
  *
  * Renamed on the way in because Android resource names may only be lowercase
- * letters, digits and underscores, and half of these are hyphenated.
+ * letters, digits and underscores.
  *
  * The iOS half of this is in `plugins/withWidgets.js`, which copies the same
  * files into the widget extension.
@@ -35,26 +31,11 @@ def appRoot = "${projectDir}/../../.."
 def copyWidgetAssets = tasks.register('copyWidgetAssets', Copy) {
   into widgetRes
 
-  into('drawable-xxhdpi') {
-    from("${appRoot}/assets/icons/system") {
-      include 'camera.png'
-      rename 'camera.png', 'rc_widget_camera.png'
-    }
-    from("${appRoot}/assets/icons/system") {
-      include 'barcode.png'
-      rename 'barcode.png', 'rc_widget_barcode.png'
-    }
-    from("${appRoot}/assets/icons/ui") {
-      include 'search.png'
-      rename 'search.png', 'rc_widget_search.png'
-    }
-    from("${appRoot}/assets/icons/food") {
-      include 'cooking-pot.png'
-      rename 'cooking-pot.png', 'rc_widget_recipe.png'
-    }
+  // The bowl on a widget with nobody signed in, whose store of pictures is empty.
+  into('drawable-nodpi') {
     from("${appRoot}/assets/icons/food") {
       include 'rice-bowl.png'
-      rename 'rice-bowl.png', 'rc_widget_mark.png'
+      rename '.*', 'rc_widget_mark.png'
     }
   }
 
@@ -66,10 +47,6 @@ def copyWidgetAssets = tasks.register('copyWidgetAssets', Copy) {
     from("${appRoot}/node_modules/@expo-google-fonts/nunito/800ExtraBold") {
       include 'Nunito_800ExtraBold.ttf'
       rename '.*', 'rc_nunito_extrabold.ttf'
-    }
-    from("${appRoot}/node_modules/@expo-google-fonts/nunito/700Bold") {
-      include 'Nunito_700Bold.ttf'
-      rename '.*', 'rc_nunito_bold.ttf'
     }
   }
 }

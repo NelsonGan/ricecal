@@ -1,7 +1,7 @@
 {
   "ios": {
     "engine": "hot-updater/interface@1",
-    "hash": "92002611a59ba6871fe17937841e8eca6bef97de4606038f65ab70d0ef9240d3",
+    "hash": "d8a8dd60daa913d51add0201e25733704d9770e0f0861e28960c406c2eacc70f",
     "sources": [
       {
         "type": "contents",
@@ -803,7 +803,7 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "c2985c0de4e814c93cbb2c052b99e0594b1c24c3a7be818826f762ff90ca1ffe"
+        "hash": "76d8fabd02d821f28fb6ce5b006e0653d881b1ff60107378ece0a10c4d5ae800"
       },
       {
         "type": "file",
@@ -811,7 +811,7 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "442296a079ddd3eea089104a88a92584d26f7c173e1c6ac8be0a477d69dac665"
+        "hash": "ff71a98b16c94593489f32079c7d339995e77d1c7cc8af84b85e1341d21d46a9"
       },
       {
         "type": "file",
@@ -819,7 +819,79 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "59533efcb89f086693e6d4f591f0ce03fb22bc9d3ac87f896e1c97b250de97d8"
+        "hash": "2bb3b2d9f3289617cb4515103c75bb3a589fadf414660107454867702f48f985"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/AddWaterIntent.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "aef4c4c073fea003fc3590449e539c1aea6917fd73dfa34f5557f2daaa1812fb"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/RiceCalWidgetView.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "85bdc2c464c7e6c445b2313570bd7011de3a282a52fd77a05232f20623ac07a5"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/SmallCards.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "dc8d64982716e8cd25484e8d551e4e3e4dee4c079c31ad09b8390a94c9edff48"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/WideCards.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "c6fc2cfb874533bd15636afa37d845f0075be01bdd62bd1e51c451c3360a5e3e"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/WidgetBowl.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "7a382d19ae637bb3d7d3801abfa8769f101b167c49f3c37dbf7bfcf85e04094f"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/WidgetPaint.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "a85bb905a6c6205936919a026ee23e61634beff5e01e6b3788942b4af4dbb40b"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/WidgetPieces.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "efc1019e8e7edaaead48de78016c5ceeacfebca365b83a9756be740ce67bf788"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/WidgetSnapshot.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "c66187f6ade1bdaa7b0c22e619fcc801dbafb4f056262bbb9e40012cde6e9eb2"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/ios/Widgets/WidgetTheme.swift",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "f4643cf90d23821c669bea83241c89eead561a139bfc8213cc703d88158c0f1c"
       },
       {
         "type": "file",
@@ -907,7 +979,7 @@
         "reasons": [
           "extra-source"
         ],
-        "hash": "8493be750a725cc87b409da7fd9086552ef24576cb9686f044e4a575b1d29a0a"
+        "hash": "8a1f4b83a4548550d333f729bda4f4f97ff45ea133fbb28e69a84792ab90f8b7"
       },
       {
         "type": "file",
@@ -999,75 +1071,11 @@
       },
       {
         "type": "file",
-        "filePath": "widgets/ios/AddWaterIntent.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "ce71b91d54c562ebff396618cf191a3ab2b0e912073ffab52eef178a2e67f946"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/DayWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "dc27690db12bbb57e1a4a1cdb92eca76deeba504438094dfe5f9beee03be589f"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/KcalWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "d92c120813fb73f997e9337d43538add4106b96e9e027bafad71a5f4544daf6c"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/QuickLogWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "05217b50f79b7967b2989111e620265c2112285c503608d17981484e71aaeace"
-      },
-      {
-        "type": "file",
         "filePath": "widgets/ios/RiceCalWidgetBundle.swift",
         "reasons": [
           "extra-source"
         ],
-        "hash": "ba1f94ef38562cfc60cc7dc54865d922219a0a02af37d054251b2b2a66cbf8e8"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/TodayWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "b91f524aa0c48634a3bcdb737190e67f4459d1cc3892704605cc9e6524519fe6"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WaterWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "f3b00774e0e919b4728ac9d71c00bc0c4feb9bc7ccaf077f89c01e9ddb32f156"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WeightWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "6cee8b626eed94cd2a3a79f711e6791db95bcc3d3a3f74d689d9be02825c5399"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WidgetPieces.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "b0b22767823bff7873687ec3164da1797ea0af302323d23cae9ac0f10f6c3015"
+        "hash": "7554689625dbb4f694946866cd22c4f8c7187065c1665a334347369e0472decb"
       },
       {
         "type": "file",
@@ -1075,23 +1083,7 @@
         "reasons": [
           "extra-source"
         ],
-        "hash": "bb33c5203c3dbef1a96be59acbe1e42982af661cc719e0774aa9aa9493b11969"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WidgetSnapshot.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "131e37f123433663b98a662ac2b6e123674c85a47efc134d761c95f2a85a03c5"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WidgetTheme.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "4aec8b968917bad33701d58d443d74746582504c54869a598653eb2e7abbaa8e"
+        "hash": "1d9f473e3eead0479562693b5187af2b08fb77b3010650c32046756cd0f823d3"
       },
       {
         "type": "file",
@@ -1113,7 +1105,7 @@
   },
   "android": {
     "engine": "hot-updater/interface@1",
-    "hash": "8868e0eea8063860467d4bb47d7c5ea32d52398db88f39d1f9e81846a76ed07d",
+    "hash": "cff79a8374739dffce5a2f20abec1417319978b0402dea3378999ada5fd1b099",
     "sources": [
       {
         "type": "contents",
@@ -1872,7 +1864,23 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "8e58af9b9da2bcfb65daa27295ace13bff2674cc7083148f8b1661ef495b5942"
+        "hash": "ee36751b88665b6215c63a02f279f4ca23bbb8e43a9fa47755bc337b0dc6b5aa"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/ArtStore.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "909370c44273276c7e062fa51ba39dbc816291c802e7ec33b8bdab8becee3b70"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/Brush.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "7e9aad57271b5ccd528bc09f1db066698ea81b81b4b59b0a59df7af21459a787"
       },
       {
         "type": "file",
@@ -1884,11 +1892,19 @@
       },
       {
         "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/Paints.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "f89eb8baab0b10be7fb1c6a87ae29216b657ad5aeb058cb433588572f5622195"
+      },
+      {
+        "type": "file",
         "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/Providers.kt",
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "a65050d9f9732e7831d5e3f0fc651f322972835a5568ecc6bb776cd16691751d"
+        "hash": "32be4b1bd9549b847686a681f3661701172d73b12e488972ca0109ee6644e5c6"
       },
       {
         "type": "file",
@@ -1896,7 +1912,7 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "a7cde22b85c6ebc1225d3157294f5e550778a45d9a805dd4bcf947d5d4ca24bb"
+        "hash": "46edf127c7153136f2882ab4298aae10a65213e48f31a8b5a17c323df58a1ceb"
       },
       {
         "type": "file",
@@ -1904,15 +1920,23 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "5854da61d709ca893d873892eb142ca8658c3be302c25061029fc609b0f25a5b"
+        "hash": "c1cbbea76c920402a31aa9fb5a81446f2d9fde7ed89ba8e62e140c601eed0df5"
       },
       {
         "type": "file",
-        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/WidgetBitmaps.kt",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/WidgetArtist.kt",
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "ee2f5687c7aa5c505d6da67df9ab9a2b6dd878c3d5f944be6ce88d0229ccec27"
+        "hash": "60c43193b9cef0c782d2662851ab8630707a9a8f0238e9471e964d58d338f0bc"
+      },
+      {
+        "type": "file",
+        "filePath": "modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/WidgetPreviewView.kt",
+        "reasons": [
+          "local-dependency-native"
+        ],
+        "hash": "1f789b965ff6ef502dd84748d278b23f53ad5c7a828d6d6b25d69217a25ce962"
       },
       {
         "type": "file",
@@ -1920,7 +1944,7 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "b2b72cf51cae6eb9ac1dd6b8dc0527fe805dd9e3115c05e0771c698f9a051e7e"
+        "hash": "31d725f5708c8d7cbba53bd11222ac3c4c76ebfdbb5aa083b531171d8326f8b7"
       },
       {
         "type": "file",
@@ -1928,7 +1952,7 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "de12fdad88fdb3fbe532867add74f8348976f233daa614e3130c85f9e349a187"
+        "hash": "b383e4cb12697062f5a3f9b97ecf7d17286a290d8e3d556239328c7ebc94ba65"
       },
       {
         "type": "file",
@@ -1936,7 +1960,7 @@
         "reasons": [
           "local-dependency-native"
         ],
-        "hash": "81aec2926cac9796c7415625e68c881bea56c4a8b8f16dd26fec6a05bd95a611"
+        "hash": "12e10c600baeae81338395996ac450cdf3cfb4b5d59e64c9ce8a38d673dd141d"
       },
       {
         "type": "file",
@@ -2008,7 +2032,7 @@
         "reasons": [
           "extra-source"
         ],
-        "hash": "8493be750a725cc87b409da7fd9086552ef24576cb9686f044e4a575b1d29a0a"
+        "hash": "8a1f4b83a4548550d333f729bda4f4f97ff45ea133fbb28e69a84792ab90f8b7"
       },
       {
         "type": "file",
@@ -2100,75 +2124,11 @@
       },
       {
         "type": "file",
-        "filePath": "widgets/ios/AddWaterIntent.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "ce71b91d54c562ebff396618cf191a3ab2b0e912073ffab52eef178a2e67f946"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/DayWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "dc27690db12bbb57e1a4a1cdb92eca76deeba504438094dfe5f9beee03be589f"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/KcalWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "d92c120813fb73f997e9337d43538add4106b96e9e027bafad71a5f4544daf6c"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/QuickLogWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "05217b50f79b7967b2989111e620265c2112285c503608d17981484e71aaeace"
-      },
-      {
-        "type": "file",
         "filePath": "widgets/ios/RiceCalWidgetBundle.swift",
         "reasons": [
           "extra-source"
         ],
-        "hash": "ba1f94ef38562cfc60cc7dc54865d922219a0a02af37d054251b2b2a66cbf8e8"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/TodayWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "b91f524aa0c48634a3bcdb737190e67f4459d1cc3892704605cc9e6524519fe6"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WaterWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "f3b00774e0e919b4728ac9d71c00bc0c4feb9bc7ccaf077f89c01e9ddb32f156"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WeightWidget.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "6cee8b626eed94cd2a3a79f711e6791db95bcc3d3a3f74d689d9be02825c5399"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WidgetPieces.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "b0b22767823bff7873687ec3164da1797ea0af302323d23cae9ac0f10f6c3015"
+        "hash": "7554689625dbb4f694946866cd22c4f8c7187065c1665a334347369e0472decb"
       },
       {
         "type": "file",
@@ -2176,23 +2136,7 @@
         "reasons": [
           "extra-source"
         ],
-        "hash": "bb33c5203c3dbef1a96be59acbe1e42982af661cc719e0774aa9aa9493b11969"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WidgetSnapshot.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "131e37f123433663b98a662ac2b6e123674c85a47efc134d761c95f2a85a03c5"
-      },
-      {
-        "type": "file",
-        "filePath": "widgets/ios/WidgetTheme.swift",
-        "reasons": [
-          "extra-source"
-        ],
-        "hash": "4aec8b968917bad33701d58d443d74746582504c54869a598653eb2e7abbaa8e"
+        "hash": "1d9f473e3eead0479562693b5187af2b08fb77b3010650c32046756cd0f823d3"
       },
       {
         "type": "file",

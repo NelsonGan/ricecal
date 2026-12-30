@@ -36,6 +36,9 @@ const DESTINATIONS = {
   // Weight is a tab on Trends, which is where a weigh-in is recorded.
   weight: '/trends',
   open: '/today',
+  // Its own page says which widget this is and what unlocks it, where the
+  // paywall alone would be a price list for a tap on a picture.
+  pro: '/settings/widgets',
 } as const satisfies Record<WidgetTarget, string>
 
 const isTarget = (value: string | undefined): value is WidgetTarget =>
@@ -91,7 +94,10 @@ export default function WidgetLanding() {
   // welcome rather than on a diary it cannot read.
   if (waited && !session) return <Redirect href="/" />
 
-  if (!loading && session) return <Redirect href={DESTINATIONS[target] as Href} />
+  if (!loading && session) {
+    const page = target === 'pro' && widget ? `/settings/widgets/${widget}` : DESTINATIONS[target]
+    return <Redirect href={page as Href} />
+  }
 
   return (
     <View className="flex-1 items-center justify-center bg-canvas">

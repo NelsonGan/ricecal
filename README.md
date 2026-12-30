@@ -1434,9 +1434,9 @@ it says `{{energyUnit}}` (or `{{energyUnitUpper}}`), which `setEnergyUnit` in
 `src/i18n` fills in for every string and redraws the open screens with.
 `energy.test.tsx` fails on a sentence that spells the unit out.
 
-The home screen widgets and the watch app have "kcal" in their native code, so
-their figures stay in kilocalories. Converting only the numbers would label
-kilojoules as kcal on every installed build. A shared meal's words in a group
+The watch app has "kcal" in its native code, so its figures stay in kilocalories:
+converting only the numbers would label kilojoules as kcal on every installed
+build. The home screen widgets are sent the unit with the figure, so they convert. A shared meal's words in a group
 ("Laksa (432 kcal)") are written by the server, once for every member: the app
 puts them in kilojoules in a quote (`shareText`), only when the server says the
 message was a share, never in words a member typed. The chat bar is not told
@@ -1707,7 +1707,7 @@ under an older version.
 | Push token note, PostHog person note, delivered notifications, the Google session | Goes | They name the account. |
 | Booked meal, water and report reminders; the watch's routines | Goes | See "Workout reminders" and `WatchSignOut`. |
 | A running workout, finished workouts and heart traces not yet sent | Stays | They exist nowhere else. Filed under the account, and sent when it signs in again. |
-| Offers already made, rating state, chosen views, the open group, Locations switches, a hash of the last health reading | Stays | Filed under the account's id, so a shared phone keeps each person's own. |
+| Offers already made, rating state, chosen views, widget looks, the open group, Locations switches, a hash of the last health reading | Stays | Filed under the account's id, so a shared phone keeps each person's own. |
 | The trial's end reminder | Stays | It is about the store account. |
 | Language, theme, installed widgets, workout preferences, health permission asked | Stays | They belong to the phone. |
 
@@ -5828,19 +5828,31 @@ in all four combinations of theme and level.
 
 ## Home screen widgets
 
-Six of them, one job each. Small widgets show a single number; medium and large
-add context. The catalogue, in the design system's own order:
+Thirteen of them, one job each. The first two are free and the rest are Pro.
 
 ```
-SMALL  · KCAL       what is left, one bar, and two ways into logging
-SMALL  · WATER      the day's millilitres, and +250 / +500 that log in place
-SMALL  · WEIGHT     the weekly average, and the eight weeks behind it
-MEDIUM · DAY        the ring, the macros, snap or search
-MEDIUM · QUICK LOG  snap, scan, search, recipe
-LARGE  · TODAY      the ring, the macros with grams, and the day's meals
+SMALL  · KCAL       free  what is left, one bar, and the way to the camera
+SMALL  · WATER      free  a glass that fills, and two buttons that log in place
+SMALL  · BOWL             the budget as a bowl of rice, with a face
+SMALL  · MACROS           a ring each for carbs, protein and fat
+SMALL  · STREAK           the days running, and which of this week's
+SMALL  · WEIGHT           the weekly average, and the eight weeks behind it
+MEDIUM · DAY              the ring, the macros, snap or search
+MEDIUM · QUICK LOG        four doors, chosen from six
+MEDIUM · RHYTHM           months of days, coloured by how each went
+MEDIUM · PLATE            the last meal's photo over a ruler of the day
+LARGE  · TODAY            the ring, the macros with grams, and the day's meals
+LARGE  · CALENDAR         the month, a dish on each day
+LOCK   · iPhone only      calories, water or protein, in the three lock shapes
 ```
 
-The design is `RiceCal Widgets.dc.html` in the design system.
+**Me, Widgets lists them all, and each has its own page**
+(`app/settings/widgets/`): a live preview over a finish (plain, soft, bold), one
+of five colours and that widget's own choices, such as what the water buttons add.
+A free account can try all of it on a Pro widget. The page keeps the look, and
+its one refused button is "Unlock with Pro". What can be changed, and what every
+choice is painted in, is `src/features/widgets/look.ts`; the choices are kept per
+phone and per account (`preference.ts`).
 
 ### A widget is not the app
 
@@ -5853,10 +5865,12 @@ built around one document that gets put there.
 modules/ricecal-widgets/     the shared store, and the JS seam over it
   src/types.ts               THE CONTRACT. Read this first.
   ios/                       the App Group, and the Expo module
-  android/                   the same, plus the widgets themselves
-widgets/ios/                 the WidgetKit extension (SwiftUI)
+  ios/Widgets/               what each widget draws (SwiftUI)
+  android/                   the same store, and the same drawings on a canvas
+widgets/ios/                 the WidgetKit extension: the bundle and its timeline
 plugins/withWidgets.js       what puts that extension into the Xcode project
 src/features/widgets/        what the app publishes, and what it reports
+app/settings/widgets/        the list, and a page per widget
 app/widget/[action].tsx      where every widget tap lands
 ```
 
@@ -5870,6 +5884,11 @@ movement extended the budget.
 The one number the native side reads rather than prints is `water.ml`, because
 the preset buttons add to it in place.
 
+**Nor does it hold a colour or a word.** The document carries every widget's
+palette (`styles`, worked out from the design tokens) and every word printed
+(`words`, in the app's language and energy unit). The few colours and English
+sentences in the native code are for a widget with no document at all.
+
 **And no verdicts.** Whether a day reads as on track or a bit over, and whether
 a weight change is a gain or a loss, are decided beside the arithmetic that
 produced them and travel as `kcal.over` and `weight.up`. A widget cannot work
@@ -5878,6 +5897,47 @@ guessed would be a second opinion about a figure the screen one tap away has
 already ruled on. Trends paints a gain kaya and a loss pandan; so do both
 widgets, from that flag.
 
+**A preview is the widget.** `WidgetPreview` is a native view that runs the code
+the home screen runs, the SwiftUI view on iOS and the canvas on Android, so the
+app's pages cannot show something the widget does not do. That is why
+`ios/Widgets` is compiled into the app as well as the extension.
+
+**Pictures are copied across, by key.** A widget can read neither the app's assets
+nor the network, so the document names a picture and `publishArt` copies it,
+shrunk, into the shared store: the month's dishes, the four doors, and the last
+plate's photograph. Nothing is bundled twice, and a drawing that arrives over the
+air reaches the home screen. Signing out deletes the folder, and a download still
+in flight then is thrown away rather than written. The one drawing that ships
+inside the widget is the bowl on the placeholder.
+
+**Both systems refuse a widget whose pictures are too big, and neither says so to
+the app.** WidgetKit stops drawing it; Android throws from `updateAppWidget`. So
+the plate's photograph is cut to the strip it is drawn in (`PHOTO_ASPECT`), and an
+Android card sent light and dark is drawn coarser once the pair would pass the
+limit of one and a half screens (`WidgetRenderer.density`).
+
+**The copies run one at a time** (`publishArt`). Each deletes what it does not
+name, so an older one still waiting on a photograph would finish last and delete
+what a newer one brought. One account's are dropped when it leaves the phone, and
+another account signing in over it clears the store first, or the drinks the first
+had queued would go to the second one's diary.
+
+### Free, Pro, and what a locked widget does
+
+`pro` travels in the document. On a home screen, false draws a crown over the look
+the widget would have, and a tap opens that widget's page rather than the paywall,
+which says nothing about which picture was tapped. The app's own previews are drawn
+in full with a small PRO badge in the corner, so anybody can see what they would be
+getting. A home screen gets neither: a sample day there would read as the person's
+own. **Absent draws the widget.** That is a
+document from an older version, or an account nobody could check offline, and a
+lock shown to somebody who has paid is the worse mistake. It is a gate on the
+phone alone, like the trend ranges: a widget shows somebody their own diary.
+
+A free account asks the server for none of the months behind the Pro widgets
+(`enabled` on `useDayMarks` and `useDayPlates`), and a Pro one keeps them live only
+while a widget on the home screen draws them.
+
 ### The two platforms are not symmetrical, and it is not laziness
 
 **iOS needs a config plugin; Android does not.** An Android widget is a
@@ -5885,7 +5945,7 @@ broadcast receiver and some layouts — ordinary library code, which lives insid
 the local Expo module and is merged into the app by Gradle. A WidgetKit widget
 is a separate BINARY with its own bundle, entitlements and Info.plist, and
 `ios/` is build output regenerated by every prebuild. So `plugins/withWidgets.js`
-creates the target, copies the sources, the four icons and the two typefaces,
+creates the target, copies the sources, two icons and the two typefaces,
 and writes both plists on every prebuild.
 
 **The App Group is derived, never written down.** `group.<bundleId>`, so it
@@ -5921,32 +5981,40 @@ re-copies sources every time but only creates the Xcode target once, and the
 guard that makes it idempotent is what stops a second run adding a second target
 with the same name.
 
-**The app's light/dark choice reaches the iOS widgets and not the Android
-ones.** A WidgetKit view resolves its colours in Swift and can be handed the
-other palette; a `RemoteViews` tree is inflated by the launcher from `values/`
-and `values-night/`, chosen before any of our code runs. Overriding that would
-mean a second copy of every drawable. An Android widget following the launcher's
-theme is what every other Android widget does.
+**An Android widget is one picture.** A `RemoteViews` tree is inflated by the
+launcher from compiled resources, so it could follow neither the app's own light
+or dark setting nor a colour somebody chose, and it can draw no ring, wave or
+bowl. `WidgetArtist` paints the card at the size the launcher gave it, and
+`rc_widget.xml` lays up to four invisible tap zones over it. Three things follow.
+A picture does not theme itself, so from Android 12 both are sent and the launcher
+picks; before that the card changes with its next redraw. A screen reader is told
+what the card says (`spoken`). And each widget is drawn on its own, since two
+copies of one can be different sizes.
 
-**Two tiles on the small calorie widget are one tap target on iOS.** A
-`systemSmall` WidgetKit widget has exactly one, which is `widgetURL`; `Link` is
-ignored there. So the whole card opens the camera, which is what the log button
-does and what somebody reaching for that widget almost always means. Android has
-never had the limitation, so there the two really are two.
+**The small calorie widget has one button on iOS and two on Android.** A
+`systemSmall` WidgetKit widget has exactly one tap target, which is `widgetURL`;
+`Link` is ignored there. So it draws one button and the whole card opens the
+camera. Android has never had the limitation, and adds search.
 
 **A medium or large widget needs both.** A `Link` claims its own region and
 nothing claims what is between them, so a widget built out of `Link`s alone has
 dead space wherever it draws something that is not a tile — the ring, the
-macros, the meal list, the heading. Day, Quick log and Today carry a card-wide
-`widgetURL` underneath their links for that, which is the same root target
-`WidgetRenderer` sets on every Android card.
+macros, the meal list, the heading. `RiceCalWidgetView` puts a card-wide
+`widgetURL` underneath for that, which is the same root target `WidgetRenderer`
+sets on every Android card but water's.
 
-**The Android cards are drawn a size larger than the design.** A design frame is
-170 x 170; a two-cell Android widget is about 0.72 of that in aspect, because a
-launcher cell is taller than it is wide. The same layout on that card leaves a
-third of its height over — spent as one gap it reads as a card that failed to
-load, so it goes on the figure and on the touch targets instead. iOS keeps the
-design's metrics, because there the frame is the one the design was drawn for.
+**A tinted or clear home screen keeps only opacity.** iOS throws the hues away, so
+a bar and its track, both solid, came out as one white bar. `Paint.accented` is
+the palette for it, where the difference is opacity, and pictures opt out
+(`widgetAccentedRenderingMode`).
+
+**The Android cards are drawn a size larger.** A two-cell Android widget is taller
+than it is wide, because a launcher cell is. The same layout on that card leaves
+a third of its height over, which reads as a card that failed to load, so it goes
+on the figure and the touch targets instead. A launcher with cells too short for a
+card's lines gets the card laid out at its least size and drawn smaller
+(`WidgetArtist.least`), and a row of buttons hangs from the bottom edge, so it is
+under the drawn ones at any height.
 
 ### Three things that cost an afternoon each
 
@@ -5965,30 +6033,34 @@ row more than it looks like: the 2x2 cards were placed 2x3, with a band of empty
 card down the middle that looked like a layout bug.
 
 **WidgetKit applies content margins of its own from iOS 17**, about 11pt on a
-small widget. A `.padding(16)` on top of them measures 27pt against a design
-that asks for 16, on all six widgets at once. `widgetInset()` defers to the
-system from 17 and pads only below it. The other way round —
-`contentMarginsDisabled()` — cannot be written behind one opaque return type,
-because it is iOS 17 only and returns a different `WidgetConfiguration`.
+small widget, on top of whatever a card pads itself. They are turned off for every
+widget (`edgeToEdge`), because a photograph and a waterline have to reach the edge
+and a preview inside the app has no such margin. `contentMarginsDisabled()` is iOS
+17 only and returns another type, which an opaque return allows as long as the
+`if #available` is the whole of the function.
 
 ### The day ending is the one redraw the app cannot push
 
 Every other redraw is pushed: the app writes the snapshot and asks for a redraw
-the moment the diary moves, which is why `updatePeriodMillis` is zero on all six
-Android providers and the iOS timeline has no refresh policy worth the name.
+the moment the diary moves, which is why `updatePeriodMillis` is zero on every
+Android provider and the iOS timeline has no refresh policy worth the name.
 
 Midnight is different, because nothing about the diary changes and yet every
-figure on the card becomes wrong. Both stores already refuse a document
-describing a day that has ended — but a refusal nobody consults is not a
-refusal, and neither platform re-reads anything on its own.
+figure on the card becomes wrong. Widgets used to go back to "open the app" there,
+which left the water buttons dead every morning until somebody did.
 
-iOS answers with a second timeline entry, dated midnight and carrying no
-snapshot, so WidgetKit swaps in the placeholder by itself. Android has no
+**So the app writes tomorrow morning in advance.** `fresh` in the document is the
+same day with nothing on it: a full budget, an empty glass, a sleeping bowl, today
+moved along on the calendar. Both stores lay it over the document when the day
+after it begins (`snapshotJSON(on:)`, `WidgetStore.document`), which is a swap and
+not a sum. A streak is carried over only if today had a meal in it. It is good for
+one day: a second midnight with the app unopened draws the placeholder.
+
+iOS asks for it with a second timeline entry dated midnight. Android has no
 timeline, so `WidgetStore.scheduleRollover` books an inexact alarm and
 `MidnightReceiver` redraws and rebooks. Inexact deliberately: an exact alarm is
 for something somebody is waiting on at a particular second, and this is a card
-nobody is looking at. Without either, a phone left on a bedside table presents
-last night's calories, water and meals as this morning's.
+nobody is looking at.
 
 ### Water is the only widget that writes
 
@@ -6013,20 +6085,21 @@ every version this app supports.
 ### Every tap crosses one route
 
 `ricecal://widget/<target>?w=<widget>` → `app/widget/[action].tsx`, which counts
-it and redirects. A widget could link straight at `/log?panel=camera` and the
+it and redirects. `pro` is a locked widget, and opens its page. A widget could link straight at `/log?panel=camera` and the
 right screen would open — and nothing downstream could tell that tap from the log
 button being pressed, which is the only question the widgets have to answer to
 justify themselves.
 
 ### What analytics is told
 
-Four events and one person property, and the awkward one is adoption.
+Five events and one person property, and the awkward one is adoption.
 
 ```
 Widget Added        a diff, on foreground, against the set last seen here
 Widget Removed      the same diff in the other direction
 Widget Opened       a tap that reached the app, with which widget and where to
 Widget Water Added  a drink logged on the widget, counted when it syncs
+Widget Customised   a widget's page left with a different look, once a visit
 widgets_installed   how many are on this handset
 ```
 
@@ -8174,6 +8247,7 @@ is on **Me, Edit** for everybody who never reaches a paywall.
 | workout progress chart | 3 months | a year, all time |
 | reviews | the newest week | every week and month |
 | meal photographs kept | 30 days, or 60 past a lapsed subscription, with a warning a few days before | for good |
+| home screen widgets | calories and water | all of them |
 | budget, health sync, reminders, the whole catalogue | yes | yes |
 
 Six of those numbers live in `packages/shared` for the copy to interpolate,
@@ -8188,8 +8262,8 @@ advertised and a promise about it would be one more thing that cannot be
 narrowed later.
 
 The client's copy makes the buttons read honestly; the database's is what
-refuses. The trend ranges, the workout progress ranges and the older reviews
-are gated in the **client alone** and deliberately: they are reads of the user's own data, so the worst a
+refuses. The trend ranges, the workout progress ranges, the older reviews and the
+widgets are gated in the **client alone** and deliberately: they are reads of the user's own data, so the worst a
 modified client buys is somebody seeing their own year.
 
 ### The scan meter
@@ -8744,6 +8818,18 @@ names the Apple Watch there and nowhere else: the watch app is iOS only.
   profile within 30 seconds, so a card another phone has shown is not shown
   again from a persisted cache.
 
+### Widgets
+
+`widgets_2026_12` is three pages, and every picture is the widgets themselves
+(`WidgetsPreview.tsx`), drawn by the native code the home screen runs over the
+sample day and shrunk to fit: three of the new ones (button: Widgets), the bowl in
+four looks (button: Widgets), and the two free ones. The last page is there because
+Weight, Day, Quick log and Today were free until then. Somebody with one on their
+home screen is told in words, not by a lock.
+
+It folds the 1.1.0 card for 1.4.0's reason. 1.4.0 switches nothing and stays in
+the list under Me.
+
 ### 1.4.0
 
 `update_1_4_0_2026_12` is three pages, each picture drawn in
@@ -9178,6 +9264,7 @@ repository. What decides each one:
 | News (`Announcement Shown`, `CTA Tapped`, `Dismissed`, `Auto Post Toggled`) | One launch card per account per announcement (a shown and a close each), plus the News list and the rare switch on Edit profile |
 | Money2Time ad (`Money2Time Ad Opened`, `Store Opened`) | Free accounts tapping a card under Me |
 | Photo removal warnings (`Notification Opened` with `photo_removals`, and the `Paywall Shown` its list opens) | At most one push and one Today notice per free account per six days, only while photos are due; a tap is a fraction of those |
+| `Widget Customised` | At most one per visit to a widget's page, and only when its look changed |
 | `Daily App Open` | One per active install per day |
 | `First App Open` | One per install |
 | Prompt fetches (`$llm_prompt_fetched`) | Logged by PostHog for each read of a hosted prompt. An isolate takes a prompt from `hosted_prompt_cache` and asks PostHog only once the stored copy is 30 minutes old, so a fetch is about one per prompt per half hour of traffic (twelve prompts, under 18,000 a month even with traffic every half hour) rather than one per model call |
@@ -9211,10 +9298,10 @@ eligible for delivery; its presence here is not proof of ingestion or billing.
 
 | Surface / operation | Definitions | Destinations / counting rule |
 | --- | --- | --- |
-| Native app custom events | 73 | All 73 go to PostHog and GA4 in production; no GA4-only app group and no sampling |
+| Native app custom events | 74 | All 74 go to PostHog and GA4 in production; no GA4-only app group and no sampling |
 | Website decisions | 6 | Same PostHog project (page views as `$pageview`); five namespaced GA4 events plus manually managed `page_view` in the shared property |
 | Native screen views | 0 | No `$screen` or `screen_view` emitter; Firebase automatic screen reporting is disabled. Session replay shows navigation |
-| SDK lifecycle and server subscription events | Separate inventory below | Additional event volume; excluded from the 73 custom app definitions |
+| SDK lifecycle and server subscription events | Separate inventory below | Additional event volume; excluded from the 74 custom app definitions |
 | Profile and super-property updates | State operations | Not app custom events; never add profile lifetime spend to charge events |
 | Per-install engagement events | 2 | `First App Open` once per install and `Daily App Open` once per local day; every other event is repeatable product use |
 
@@ -9289,6 +9376,7 @@ This table is the source of truth for the tracking contract. Update it in the sa
 | Widget Removed | ricecal_widget_removed | widget: WidgetKind | `src/features/widgets/adoption.ts` | Foreground poll detects a previously stored widget kind absent now; one per removed kind. Intermediate add/remove changes between polls can be missed. Held back like Widget Added while the new set cannot be stored. |
 | Widget Opened | ricecal_widget_opened | widget: WidgetKind; target: WidgetTarget | `app/widget/[action].tsx` | Supported widget deep link is handled; once per handled widget route. Legacy recipes target remains a valid reported value. |
 | Widget Water Added | ricecal_widget_water_added | preset: number | `src/features/widgets/WidgetSync.tsx` | Queued home-screen water action successfully syncs on app foreground; one per successful queued action, recorded at sync time. Completion after the owning account leaves is not attributed to its successor. |
+| Widget Customised | ricecal_widget_customised | widget: WidgetKind; finish: WidgetFinish; accent: WidgetAccent | `app/settings/widgets/[kind].tsx` | A widget's page is left with a look other than the one it opened on; at most once per visit, with the look it ended on. Trying several is one event, and putting it back is none. A free account customising a locked Pro widget counts. |
 | Rating Prompt Shown | ricecal_rating_prompt_shown | trigger: RatingTrigger | `src/lib/rating/prompt.ts` | App rating question is delivered to a listener; each delivery, including manual requests. It does not prove the store review dialog appeared. |
 | Rating Prompt Skipped | ricecal_rating_prompt_skipped | trigger: RatingTrigger; reason: RatingSkipReason | `src/lib/rating/prompt.ts` | Automatic meal/review checkpoint fails a gate; once per tested checkpoint, with the first failing reason. Not every logged meal. |
 | Rating Prompt Answered | ricecal_rating_prompt_answered | trigger: RatingTrigger; answer: 'liked' &#124; 'disliked' &#124; 'dismissed' | `src/lib/rating/prompt.ts` | App rating question receives liked/disliked/dismissed; each answer. It does not report a store rating. |
@@ -9317,7 +9405,7 @@ that instant.
 
 | Contract | PostHog | GA4 |
 | --- | --- | --- |
-| Event name | Exact Title Case name in the app table | `ricecal_` + snake_case, maximum 40 characters; all 73 mappings are tested for uniqueness |
+| Event name | Exact Title Case name in the app table | `ricecal_` + snake_case, maximum 40 characters; all 74 mappings are tested for uniqueness |
 | Event keys | Typed keys as written | Normalized snake_case, maximum 40 characters; reserved/invalid prefixes handled in `ga4.ts` |
 | String values | Typed payload as supplied | Maximum 100 characters |
 | Booleans | `true` / `false` | Numeric `1` / `0`; website booleans use separate `yes` / `no` mappings |
@@ -9344,7 +9432,7 @@ user text. Extend the source type and these tables together when its domain chan
 | `method` / `LogMethod` | `camera`, `describe`, `search`, `barcode`, `recipe`, `quick_add`, `history` | `events.ts`; compare logging actions, not individual food components |
 | `method` / `SignInMethod` | `apple`, `google`, `email`, `password` | `email` means code/link. Failure coverage currently covers Apple/Google only |
 | `screen` / `PaywallScreen` | `hard`, `intro` | Paywall surfaces below; no generic screen-view event. `reminder` and `ended` appear only in data from app versions released before those two screens were deleted; no build ever navigated to them |
-| `trigger` / `ProFeature` | `camera`, `describe`, `refine`, `read_recipe`, `new_recipe`, `video_import`, `new_routine`, `new_group`, `group_icon`, `photo_retention`, `trend_range`, `workout_range`, `review`, `avatar`, `nudge_streak`, `nudge_goal` | Refused capability or milestone offer; trial expiration is a paywall screen value, not a feature. `suggest` appears only from versions released before "what to eat next" was removed |
+| `trigger` / `ProFeature` | `camera`, `describe`, `refine`, `read_recipe`, `new_recipe`, `video_import`, `new_routine`, `new_group`, `group_icon`, `widgets`, `photo_retention`, `trend_range`, `workout_range`, `review`, `avatar`, `nudge_streak`, `nudge_goal` | Refused capability or milestone offer; trial expiration is a paywall screen value, not a feature. `suggest` appears only from versions released before "what to eat next" was removed |
 | `trigger` / `ProOffer` | `nudge` | The standing two-day offer, which refused nothing and so has no toast sentence. Sent by builds before the milestone offers and again from the build that restored it; the versions between send none |
 | `plan` / `Plan` | `monthly`, `yearly`, `lifetime` | Offered choice, not a price or proof of purchase |
 | `outcome` / `ScanOutcome` | `logged`, `no_food`, `failed`, `detached`, `limit_reached`, `not_entitled` | `detached` stops client observation while the backend can still complete; do not classify it as definite failure |
@@ -9361,17 +9449,18 @@ user text. Extend the source type and these tables together when its domain chan
 | Import `platform` | `instagram`, `tiktok`, `youtube`, `x`, `threads`, `facebook`, `rednote`, or `unknown` | `data/recipes.ts` (`Recipe Imported`); the platform the server read the link as, never the link or the post |
 | Entry deletion `source` | Calling source string, or `unknown` when absent | `data/entries.ts`; not an unrestricted note or an automatic screen name |
 | Health `provider` | Production providers `apple_health`, `health_connect`; database also declares `demo` for demo data | `lib/health/index.ts`, `database.types.ts`; count connection decisions separately from imported readings |
-| `widget` / `WidgetKind` | `kcal`, `water`, `weight`, `day`, `quick_log`, `today` | Native widget module; installed count measures kinds, not the number of widget instances |
-| Widget `target` | `open`, `camera`, `search`, `barcode`, `recipes`, `water`, `weight` | Legacy recipes deep links still report recipes while opening My recipes |
+| `widget` / `WidgetKind` | `kcal`, `water`, `weight`, `day`, `quick_log`, `today`; and in builds after 1.7.1 `bowl`, `macros`, `streak`, `rhythm`, `plate`, `calendar`, and `lock` on iOS | Native widget module; installed count measures kinds, not the number of widget instances |
+| Widget `target` | `open`, `camera`, `search`, `barcode`, `recipes`, `water`, `weight`, `pro` | Legacy recipes deep links still report recipes while opening My recipes. `pro` is a locked widget tapped on a free account; it opens that widget's page |
+| Widget `finish`, `accent` | `plain`, `soft`, `bold`; `pandan`, `hibiscus`, `kaya`, `water`, `teh` | `features/widgets/look.ts`; a chosen look, nothing from the diary |
 | Moderation `reason` / `ReportReason` | `inappropriate`, `spam`, `dangerous`, `stolen` | Controlled report category; no recipe, author or report text |
 | Rating `trigger` / `RatingTrigger` | `meal_milestone`, `review_opened`, `manual` | App rating question, not a store review result |
 | Rating skip `reason` / `RatingSkipReason` | `too_soon_after_install`, `too_soon_after_update`, `too_few_meals`, `too_few_active_days`, `asked_recently`, `asked_on_this_version` | `lib/rating/state.ts`; first failing gate at a checkpoint |
 | Counts and durations | `results`, `position`, `ingredients`, `servings`, `components`, `count`, `days`, `duration_ms`, `tier` | Shape/operation diagnostics. Search result counts/positions describe the answer or selected result, not diary nutrition |
 | Widget water `preset` | Home-screen action preset volume | Widget action choice; no daily water total or diary history |
-| `announcement` | An id from `features/news/announcements.ts`, lowercase letters, digits and underscores (checked by `see_announcements`); currently `update_1_4_0_2026_12`, `update_1_3_0_2026_11`, `groups_2026_10` and `feed_auto_share_2026_10` | Never free text; a renamed id is a new announcement |
+| `announcement` | An id from `features/news/announcements.ts`, lowercase letters, digits and underscores (checked by `see_announcements`); currently `widgets_2026_12`, `update_1_4_0_2026_12`, `update_1_3_0_2026_11`, `groups_2026_10` and `feed_auto_share_2026_10` | Never free text; a renamed id is a new announcement |
 | Workout `source` / `WorkoutSource` | `empty`, `routine`, `template`, `repeat`, `today` | `empty` is the Workouts page's start button and the exercise page; `today` is an empty workout from Today's add button, in builds after 1.4.1 (a routine picked there is `routine`); `past` only in data from builds that still had "Log a past workout" |
 | `source` / `AnnouncementSource` | `launch`, `settings` | `launch` is the card the app puts over Today; `settings` is one opened from the News list under Me |
-| `cta` / `AnnouncementCta` | `edit_profile`, `personalisation`, `groups`, `recipes`, `social`, `locations`, `add_activity` | Where a page's button leads, named for analytics; a tap, not a changed setting |
+| `cta` / `AnnouncementCta` | `edit_profile`, `personalisation`, `groups`, `recipes`, `social`, `locations`, `add_activity`, `widgets` | Where a page's button leads, named for analytics; a tap, not a changed setting |
 | Announcement `via` | `done` ("Got it" on the last page), `close` (cross, scrim or back gesture) | Closing without a page's button |
 | Announcement `page` | The page, from 1, that the button was tapped or the card closed on | How far people read is `Dismissed` broken down by `page`; `done` is always the last page |
 | Group `visibility`, `via`, `by`, `meal`, `reaction` | `private`/`public`; `invite`/`public`; `handle`/`email` (an email address typed into the invite field); `breakfast`/`lunch`/`dinner` (the board column, not the diary's `Meal`); `like`/`dislike` | `src/lib/analytics/events.ts`; never a group name, a handle, an address, a food or a message |
@@ -9415,7 +9504,7 @@ user text. Extend the source type and these tables together when its domain chan
 | Are scans/refinements reliable? | Meal Scan Completed or Entry Refined by outcome, duration_ms and entitled; `$ai_generation` latency, errors and cost by span | Refusals are product limits, not service failures; detached scans can complete later. The AI trace and the app event share the session when the app sent its header |
 | Which feature creates purchase intent? | Paywall Shown → Purchase Started; break down trigger, screen and plan | Plan Selected is optional, so a funnel through it measures the plan-changing cohort, not all checkout conversion |
 | Which attempts become paid charges? | App intent alongside positive RevenueCat initial/trial-converted/renewal/non-subscription events | Use RevenueCat for settled charges. Trial starts, restore, ordinary cancellation and Purchase Abandoned are not definitive paid/unpaid evidence |
-| Do people adopt widgets? | Widget Added/Removed and Widget Opened; `widgets_installed` person property | Widget baseline is not lifetime first-use; kinds are not instances |
+| Do people adopt widgets? | Widget Added/Removed, Widget Opened and Widget Customised; `widgets_installed` person property | Widget baseline is not lifetime first-use; kinds are not instances |
 | Are reports/reminders useful? | Notification Opened, Review Opened and Review Card Shared by kind | Notification taps exclude meal reminders; locked review opens count. Open/share does not prove the full report was read |
 | Why did they drop off or crash? | Session replays linked from a funnel step or an exception; `$exception` by issue | Replays are sampled; absence of a replay is not absence of the problem |
 | Does the public site drive demand? | Website `$pageview` → App Download Clicked, by placement/target/live and region | Clicks are acquisition intent; no browser-to-account installation or purchase join is implemented |
@@ -10372,7 +10461,7 @@ includes the optimistic camera/describe insert; it is not a persisted-meal total
 Investigate a new name, a sharp volume change, unexpected free-text properties,
 missing identity, or purchase events from a second producer.
 
-Automated checks: the inventory test (`inventory.test.ts`) checks all 73 names,
+Automated checks: the inventory test (`inventory.test.ts`) checks all 74 names,
 exact GA4 mappings, typed payloads, source-file existence and a nonempty
 trigger column, and forbids app-side settled revenue fields; `engagement.test.ts`
 covers install detection and the once-a-day claim; `posthog.test.ts` covers the
@@ -11207,8 +11296,8 @@ storefront and names that country; a Play review links to the Play listing. The
 store's review IDs stay in the data for checking the originals. The reviews are
 baked in, so a visit makes no new request to either store.
 
-The **5K users** figure and **4.8 rating** were supplied by the owner on the
-same date. The 4.8 is the Google Play listing's rating that day; the App Store's
+The **4.8 rating** was supplied by the owner on the same date, and the **8K
+users** figure on 30 December 2026. The 4.8 is the Google Play listing's rating that day; the App Store's
 was 4.5 across 37 ratings. The app's paywall (`src/features/paywall/reviews.ts`)
 and the App Studio's brand panel show the same two figures, so change all three
 together, and reconfirm both with the owner when refreshing the snapshot.
