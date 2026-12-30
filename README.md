@@ -5922,6 +5922,12 @@ what a newer one brought. One account's are dropped when it leaves the phone, an
 another account signing in over it clears the store first, or the drinks the first
 had queued would go to the second one's diary.
 
+**The days behind today outlive the day.** Streak, Rhythm, Calendar and Plate draw
+months of history, asked for by range, and the range ends today. So a new day starts
+with no answer, and one opened offline never gets it: the first open of the morning
+wrote a document without the history over one that had it. `useLastHistory` lends the
+newest answer from the last week until today's comes.
+
 ### Free, Pro, and what a locked widget does
 
 `pro` travels in the document. On a home screen, false draws a crown over the look

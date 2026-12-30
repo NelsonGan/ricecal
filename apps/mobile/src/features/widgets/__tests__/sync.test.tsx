@@ -44,6 +44,7 @@ jest.mock('@/data', () => ({
   useDay: () => ({ isPending: false, isPaused: false }),
   useDayMarks: (...args: unknown[]) => mockHistory(...args),
   useDayPlates: (...args: unknown[]) => mockHistory(...args),
+  useLastHistory: () => ({ streakOn: '2026-09-16' }),
   useEntitlement: () => mockEntitlement.current,
   useStreak: () => ({ current: 3, best: 5, isPending: false, isError: false }),
   useUserId: () => mockSession.current.userId,

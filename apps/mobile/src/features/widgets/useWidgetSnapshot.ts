@@ -12,6 +12,7 @@ import {
   useDayMarks,
   useDayPlates,
   useEntitlement,
+  useLastHistory,
   useSelectedDate,
   useSettings,
   useStreak,
@@ -93,10 +94,18 @@ export function useWidgetSnapshot({
   const streak = useStreak()
   const marks = useDayMarks(from, todayKey, { onScreen: marksOnScreen, enabled })
   // Six weeks back reaches the first of any month and the last plate before a quiet week.
-  const plates = useDayPlates(dateKey(addDays(parseISO(todayKey), -42)), todayKey, {
-    onScreen: platesOnScreen,
-    enabled,
-  })
+  const platesFrom = dateKey(addDays(parseISO(todayKey), -42))
+  const plates = useDayPlates(platesFrom, todayKey, { onScreen: platesOnScreen, enabled })
+
+  // Until today's answer comes, and offline it does not, the last one stands in. Without
+  // it the first open of a day blanked four widgets that had been right until then.
+  const last = useLastHistory({ marksFrom: from, platesFrom, today: todayKey })
+  const pastMarks = marks.data ?? last.marks
+  const pastPlates = plates.data ?? last.plates
+  // The server keeps a run alive all day for whoever has not logged yet, so an answer
+  // from an earlier day still counts one that yesterday ended.
+  const yesterday = dateKey(addDays(parseISO(todayKey), -1))
+  const runOver = last.streakOn !== todayKey && !pastMarks?.[yesterday]?.entryCount
 
   /**
    * The same rule Today draws by, so the two cannot disagree: movement extends
@@ -134,6 +143,9 @@ export function useWidgetSnapshot({
   const snapshot = useMemo(() => {
     if (!ready) return null
 
+    const eatenToday = day.entries.some((entry) => !entry.status)
+    const current = runOver ? (eatenToday ? 1 : 0) : streak.current
+
     return buildWidgetSnapshot({
       date: todayKey,
       theme: preference,
@@ -161,8 +173,13 @@ export function useWidgetSnapshot({
       pro,
       looks,
       history:
-        enabled && marks.data && plates.data && !streak.isPending && !streak.isError
-          ? { streak, marks: marks.data, plates: plates.data, extendsBudget }
+        enabled && pastMarks && pastPlates && !streak.isPending && !streak.isError
+          ? {
+              streak: { current, best: streak.best },
+              marks: pastMarks,
+              plates: pastPlates,
+              extendsBudget,
+            }
           : undefined,
     })
   }, [
@@ -180,8 +197,9 @@ export function useWidgetSnapshot({
     pro,
     enabled,
     looks,
-    marks.data,
-    plates.data,
+    pastMarks,
+    pastPlates,
+    runOver,
     streak.current,
     streak.best,
     streak.isPending,
@@ -190,7 +208,7 @@ export function useWidgetSnapshot({
 
   const photo = snapshot?.plate?.photo
   const photoPath = photo
-    ? [...day.entries, ...Object.values(plates.data ?? {})].find(
+    ? [...day.entries, ...Object.values(pastPlates ?? {})].find(
         (meal) => meal.photoPath && photoKey(meal.photoPath) === photo,
       )?.photoPath
     : undefined

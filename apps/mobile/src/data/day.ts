@@ -1,9 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { addDays } from 'date-fns/addDays'
+import { parseISO } from 'date-fns/parseISO'
 import { useEffect, useMemo, useState } from 'react'
 
 import { supabase } from '@/lib/supabase'
 import { WATER_MAX_ML } from '@/lib/water'
 import {
+  dateKey,
   datesBetween,
   OWN_WRITES_STALE_MS,
   replaceCached,
@@ -631,4 +634,58 @@ export function useStreak(): {
     isPaused,
     isError: isError && !data,
   }
+}
+
+/** As long as an answer is kept on the phone. */
+const LAST_HISTORY_DAYS = 7
+
+/**
+ * The days behind today as this phone last had them, for the widgets on a morning the
+ * new answer has not come. Every day asks for a range of its own, so a new one starts
+ * with nothing, and offline it stays that way.
+ *
+ * `streakOn` is the day the streak was last answered. The run it counts may be over.
+ */
+export function useLastHistory({
+  marksFrom,
+  platesFrom,
+  today,
+}: {
+  marksFrom: string
+  platesFrom: string
+  today: string
+}): {
+  marks?: Record<string, DayMark>
+  plates?: Record<string, DayPlate>
+  streakOn?: string
+} {
+  const userId = useUserId()
+  const queryClient = useQueryClient()
+  const answered = queryClient.getQueryState(keys.streak(userId))?.dataUpdatedAt
+
+  return {
+    marks: newestRange(queryClient, keys.dayMarks(userId, marksFrom, today)),
+    plates: newestRange(queryClient, keys.dayPlates(userId, platesFrom, today)),
+    streakOn: answered ? dateKey(new Date(answered)) : undefined,
+  }
+}
+
+/**
+ * The newest cached answer to the question `key` asks, whose last two parts are the
+ * range. The week strip and the calendar cache ranges under the same key: a week starts
+ * too late to be one, and another month's page ends too early.
+ */
+function newestRange<T>(queryClient: QueryClient, key: readonly string[]): T | undefined {
+  const [from, to] = key.slice(-2) as [string, string]
+  const oldest = dateKey(addDays(parseISO(to), -LAST_HISTORY_DAYS))
+  let end = ''
+  let newest: T | undefined
+  for (const [cached, data] of queryClient.getQueriesData<T>({ queryKey: key.slice(0, -2) })) {
+    if (cached.length !== key.length || data === undefined) continue
+    const [start, last] = cached.slice(-2) as [string, string]
+    if (start > from || last > to || last < oldest || last <= end) continue
+    end = last
+    newest = data
+  }
+  return newest
 }

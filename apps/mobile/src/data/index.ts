@@ -38,6 +38,7 @@ export {
   useDayLog,
   useDayMarks,
   useDayPlates,
+  useLastHistory,
   usePrefetchDays,
   useStreak,
 } from './day'
