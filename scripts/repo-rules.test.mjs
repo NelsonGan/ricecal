@@ -515,3 +515,17 @@ test('every GitHub Action is pinned to a commit', () => {
     }
   }
 })
+
+test('the Android widgets fetch their pictures off the thread every Expo module shares', () => {
+  const module = read(
+    'apps/mobile/modules/ricecal-widgets/android/src/main/java/expo/modules/ricecalwidgets/RiceCalWidgetsModule.kt',
+  )
+  const setArt = module
+    .slice(module.indexOf('AsyncFunction("setArtAsync")'))
+    .split('AsyncFunction(')[1]
+  assert.match(
+    setArt ?? '',
+    /Coroutine[\s\S]*withContext\(Dispatchers\.IO\)[\s\S]*ArtStore\.write/,
+    'a plain AsyncFunction holds the keychain, and so every request, while a photo downloads (README: A widget is not the app)',
+  )
+})

@@ -5922,6 +5922,13 @@ what a newer one brought. One account's are dropped when it leaves the phone, an
 another account signing in over it clears the store first, or the drinks the first
 had queued would go to the second one's diary.
 
+**And off the thread the rest of the app waits on.** On Android a plain
+`AsyncFunction` runs on one thread shared by every Expo module, SecureStore too, and
+every request reads the session through that. A photo server that did not answer
+stopped all of them until the download gave up, fifteen seconds to connect and
+fifteen more for each read, so `setArtAsync` works on `Dispatchers.IO`.
+Anything else here that waits for the network has to do the same.
+
 ### Free, Pro, and what a locked widget does
 
 `pro` travels in the document. On a home screen, false draws a crown over the look
