@@ -84,6 +84,11 @@ export function IconButton({
   const metrics = sizes[size]
   const colors = useThemeColors()
   const inert = Boolean(disabled || loading)
+  const ink = disabled
+    ? ({ role: 'onDisabled', off: true } as const)
+    : variant === 'primary'
+      ? ({ role: 'onPandan' } as const)
+      : undefined
 
   return (
     <Squish
@@ -102,11 +107,7 @@ export function IconButton({
       {...rest}
     >
       <View className={loading ? 'opacity-0' : undefined}>
-        <IconInkProvider
-          value={disabled ? 'onDisabled' : variant === 'primary' ? 'onPandan' : undefined}
-        >
-          {children}
-        </IconInkProvider>
+        <IconInkProvider value={ink}>{children}</IconInkProvider>
       </View>
       {loading ? (
         <View className="absolute inset-0 items-center justify-center">

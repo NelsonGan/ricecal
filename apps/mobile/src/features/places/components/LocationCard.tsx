@@ -79,7 +79,7 @@ export function LocationCard({
                   native Marker, avoiding Android Google Maps snapshotting an
                   undecoded image icon into a blank pin. */}
               <View className="absolute inset-0 items-center justify-center">
-                <Icon set="ui" name="location" size={26} />
+                <Icon set="ui" name="location" size={26} illustrated />
               </View>
             </View>
           ) : (

@@ -71,6 +71,8 @@ export function SegmentedControl<T extends string>({
               disabled && 'opacity-40',
             )}
             disabled={disabled}
+            // The row is shorter than a finger; the target is not.
+            hitSlop={small ? { top: 6, bottom: 6 } : { top: 4, bottom: 4 }}
             onPress={() => onChange(option.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected, disabled }}

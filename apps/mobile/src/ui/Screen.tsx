@@ -83,7 +83,7 @@ export function footerKeyboardOffset(bottomInset: number): number {
  *
  * `KeyboardAwareScrollView` reveals the focused node, which is the `TextInput`
  * rather than the field. `TextField` centres a 22pt line inside a box at least
- * 60pt tall, so about 19pt of what the user sees sits below what the library
+ * 50pt tall, so about 14pt of what the user sees sits below what the library
  * measures, and at a 14pt gap the field's bottom border sat on the footer.
  *
  * The third term is the line under the field: `TextField` renders its error or

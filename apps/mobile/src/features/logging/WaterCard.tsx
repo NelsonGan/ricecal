@@ -179,7 +179,7 @@ export function WaterCard({
                         set="ui"
                         name="plus"
                         size={20}
-                        tintColor={onWater ? colors.ink : undefined}
+                        tintColor={onWater ? colors.ink : colors.waterInk}
                       />
                     </IconButton>
                   </View>
@@ -209,7 +209,7 @@ export function WaterCard({
 /**
  * The colour of anything written on the tank. `WaterTank` draws its overlay
  * twice, once on the dry ground and once in the water, and says which. The water
- * is a wash (see `WATER_OPACITY`), so in both palettes the page's own ink reads
+ * is a wash (see `WASH` there), so in both palettes the page's own ink reads
  * on it, where the tank's blues would disappear into it.
  */
 function inkOf(onWater: boolean, dry: string) {

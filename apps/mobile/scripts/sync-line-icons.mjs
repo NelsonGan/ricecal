@@ -92,6 +92,7 @@ const GLYPHS = {
   'ui/tag': 'tag',
   'ui/trends': 'chart-no-axes-column',
   'ui/unlink': 'unlink',
+  'ui/upload': 'upload',
   'ui/warning': 'triangle-alert',
 }
 

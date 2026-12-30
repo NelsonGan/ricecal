@@ -67,5 +67,6 @@ export const lineIcons: Record<string, number> = {
   'ui/tag': require('../../assets/icons/line/ui-tag.png'),
   'ui/trends': require('../../assets/icons/line/ui-trends.png'),
   'ui/unlink': require('../../assets/icons/line/ui-unlink.png'),
+  'ui/upload': require('../../assets/icons/line/ui-upload.png'),
   'ui/warning': require('../../assets/icons/line/ui-warning.png'),
 }

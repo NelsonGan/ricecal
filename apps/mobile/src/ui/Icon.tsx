@@ -42,14 +42,15 @@ const LINE_TINT: Record<string, ColorRole> = {
   'checkbox-checked': 'pandanInk',
   delete: 'hibiscusInk',
   plus: 'pandanInk',
-  warning: 'kayaSlab',
+  warning: 'kayaInk',
 }
 
 /**
- * The colour of the glyphs inside a filled control, which sets it to its own
- * label's. A red bin on a red button is a button with no icon.
+ * The colour of the glyphs inside a control, which sets it to its own label's: a
+ * red bin on a red button is a button with no icon. `off` is a disabled control,
+ * whose fill has changed under whatever tint the caller chose, so it wins.
  */
-const IconInkContext = createContext<ColorRole | undefined>(undefined)
+const IconInkContext = createContext<{ role: ColorRole; off?: boolean } | undefined>(undefined)
 export const IconInkProvider = IconInkContext.Provider
 
 /**
@@ -82,7 +83,8 @@ export function Icon({
       ? lineIcons[`${set}/${name}`]
       : undefined
   const source = line ?? (icons[set] as Record<string, number>)[name as string]
-  const tint = tintColor ?? (line ? colors[ink ?? LINE_TINT[name as string] ?? 'muted'] : undefined)
+  const own = tintColor ?? colors[ink?.role ?? LINE_TINT[name as string] ?? 'muted']
+  const tint = line ? (ink?.off ? colors[ink.role] : own) : tintColor
 
   return (
     <Image

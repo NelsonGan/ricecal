@@ -16,7 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-import { useThemeColors } from '@/theme/useTheme'
+import { useTheme, useThemeColors } from '@/theme/useTheme'
 import { Skeleton } from './Skeleton'
 
 export type WaterTankProps = {
@@ -77,9 +77,10 @@ const TILT = 7
 /**
  * The water is a wash over the tank rather than solid blue, which was the
  * loudest thing on Today. It is also what lets both palettes write on it in
- * their ordinary ink.
+ * their ordinary ink: thinner in the dark one, whose ink is near white and
+ * whose water is the brighter blue.
  */
-const WATER_OPACITY = 0.42
+const WASH = { light: 0.42, dark: 0.3 } as const
 
 /** How much dry tank is left above the water on a day that met its goal. */
 const BRIM = 2
@@ -136,6 +137,8 @@ export function WaterTank({
   paused = false,
 }: WaterTankProps) {
   const colors = useThemeColors()
+  const { isDark } = useTheme()
+  const wash = isDark ? WASH.dark : WASH.light
   const reduceMotion = useReducedMotion()
 
   // Skia needs a pixel size and this fills whatever it is put in, so the width
@@ -259,14 +262,15 @@ export function WaterTank({
             {full ? (
               <>
                 <Path path={tank} color={colors.waterSoft} />
-                <Path path={tank} color={colors.water} opacity={WATER_OPACITY} />
+                <Path path={tank} color={colors.waterSoftLine} opacity={0.6} />
+                <Path path={tank} color={colors.water} opacity={wash} />
               </>
             ) : (
               <>
                 <Path path={tank} color={colors.waterSoft} />
                 <Group clip={tank}>
                   <Path path={back} color={colors.waterSoftLine} opacity={0.6} />
-                  <Path path={front} color={colors.water} opacity={WATER_OPACITY} />
+                  <Path path={front} color={colors.water} opacity={wash} />
                 </Group>
               </>
             )}

@@ -368,8 +368,6 @@ export function PhotoViewer({ visible, onClose, source, title, onChange }: Photo
               </Button>
             ) : null}
             {savable ? (
-              // The drawing in its own colours: tinted to one colour it was a
-              // white blob on the green.
               <Button
                 size="sm"
                 className="flex-1"

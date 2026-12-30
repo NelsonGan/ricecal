@@ -1269,7 +1269,7 @@ row and lifts its floating corners by that much. Zero on a pushed page. A list
 that `Screen` does not scroll, the feed, reads `useNavInset` and pads itself.
 
 **The add button floats over Today alone**, at the bottom right, as `Screen`'s
-`floatingTrailing`: a 54pt raised pandan tile (`NavAction`), smaller than the
+`floatingTrailing`: a 54pt pandan tile (`NavAction`), smaller than the
 62pt it was, which covered most of a calendar cell. It is `FabMenu`: a tap
 raises one column of equal rows out of it, over a scrim, and the button turns
 into a close in place. Bottom up: **Log food** (the log sheet), **Start
@@ -1282,7 +1282,7 @@ used to be three taps away, behind the activity card's Workouts button and the
 Workouts page. It asks before starting because a blank logger made someone with
 a push day saved add every exercise again; the routines are fetched when the
 sheet first opens rather than with Today. A radial dial of round buttons was tried and dropped: it had room
-for two choices, and a flat circle sat oddly in an app of raised tiles. The
+for two choices, and a flat circle sat oddly in an app of rounded tiles. The
 chosen row runs once the menu's modal has gone, since presenting the log sheet
 while that window is still closing is how iOS ends up presenting nothing.
 

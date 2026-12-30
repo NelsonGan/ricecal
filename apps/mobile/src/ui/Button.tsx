@@ -123,7 +123,9 @@ export function Button({
    */
   const ghost = variant === 'ghost'
   const surface = inert && !ghost ? 'bg-disabled' : tone.surface
-  const ink: ColorRole = inert ? (ghost ? 'faint' : 'onDisabled') : tone.spinner
+  const ink: { role: ColorRole; off?: boolean } = inert
+    ? { role: ghost ? 'faint' : 'onDisabled', off: true }
+    : { role: tone.spinner }
   const label = inert ? (ghost ? 'text-faint' : 'text-on-disabled') : tone.label
 
   return (

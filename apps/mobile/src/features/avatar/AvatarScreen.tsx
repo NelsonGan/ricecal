@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native'
 import { useSettings } from '@/data'
 import { useRequirePro } from '@/features/paywall'
 import { useBack } from '@/lib/navigation'
+import { useThemeColors } from '@/theme/useTheme'
 import {
   AppBar,
   Badge,
@@ -70,6 +71,7 @@ function BaseCard({
   selected: boolean
   onPress: () => void
 }) {
+  const colors = useThemeColors()
   const [width, setWidth] = useState(0)
   // The head is drawn at one size; the picture is wider than the head by as
   // much as pigtails or a flower behind the ear reach past it.
@@ -102,7 +104,7 @@ function BaseCard({
       </Text>
       {selected ? (
         <View className="absolute right-2 top-2 h-6 w-6 items-center justify-center rounded-full bg-pandan">
-          <Icon set="ui" name="check" size={14} tintColor="#FFFFFF" />
+          <Icon set="ui" name="check" size={14} tintColor={colors.onPandan} />
         </View>
       ) : null}
     </Tappable>
@@ -197,6 +199,7 @@ function same(a: Outfit, b: Outfit): boolean {
  * meal lands.
  */
 export function AvatarScreen() {
+  const colors = useThemeColors()
   const { t } = useTranslation(['avatar', 'common'])
   const back = useBack('/today')
   const toast = useToast()
@@ -415,7 +418,7 @@ export function AvatarScreen() {
                   ) : null}
                   {selected ? (
                     <View className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-pandan">
-                      <Icon set="ui" name="check" size={12} tintColor="#FFFFFF" />
+                      <Icon set="ui" name="check" size={12} tintColor={colors.onPandan} />
                     </View>
                   ) : locked ? (
                     <View className="absolute right-1 top-1" pointerEvents="none">

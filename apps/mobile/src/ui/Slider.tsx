@@ -143,10 +143,10 @@ export function Slider({
       ) : null}
 
       <GestureDetector gesture={gesture}>
-        {/* Padding widens the touch strip to 44pt without moving the 16pt
+        {/* Padding widens the touch strip to 44pt without moving the 8pt
             track, so the thin visual does not mean a thin target. */}
         <View
-          className="justify-center py-[14px]"
+          className="justify-center py-[18px]"
           onLayout={onLayout}
           accessibilityRole="adjustable"
           accessibilityLabel={accessibilityLabel ?? label}

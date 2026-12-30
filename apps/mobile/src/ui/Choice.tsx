@@ -21,7 +21,7 @@ type BaseProps = {
 /**
  * Shared row shell for Checkbox and Radio.
  *
- * The whole row is the target, not just the 28pt box — a 28pt hit area is below
+ * The whole row is the target, not just the 24pt box — a 24pt hit area is below
  * the 44pt floor, and nobody aims for the box when there is a label next to it.
  */
 function ChoiceRow({

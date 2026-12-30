@@ -426,6 +426,7 @@ export default function RecipeDetailScreen() {
             <View className="flex-row flex-wrap items-center gap-1.5 pt-1.5">
               <Squish
                 radius={radius.full}
+                hitSlop={{ top: 5, bottom: 5 }}
                 className="flex-row items-center gap-2 border border-line bg-surface py-1 pl-1 pr-3.5"
                 accessibilityRole="link"
                 accessibilityLabel={`${t('recipes:import.watch', { platform: creditPlatform })}, ${
