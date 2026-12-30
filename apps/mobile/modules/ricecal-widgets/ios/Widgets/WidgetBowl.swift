@@ -39,11 +39,15 @@ struct WidgetBowl: View {
           .frame(width: w, height: h * 0.12)
           .offset(y: rim - h * 0.05)
         if face {
-          BowlFace(mood: bowl.mood, ink: accented ? .black : Palette.hex("1B3A2B"))
+          BowlFace(mood: bowl.mood, ink: Palette.hex("1B3A2B"))
             .frame(width: w * 0.42, height: h * 0.26)
             .offset(x: w * 0.29, y: rim + h * 0.15)
+            // On a tinted home screen every colour comes out white, the ink too, so
+            // the face is cut out of the bowl rather than drawn on it.
+            .blendMode(accented ? .destinationOut : .normal)
         }
       }
+      .compositingGroup()
     }
   }
 

@@ -23,5 +23,11 @@ export {
 } from './look'
 export { setWidgetLook, useWidgetLooks } from './preference'
 export { buildWidgetSnapshot, type SnapshotInput } from './snapshot'
-export { PLACEABLE_WIDGETS, usePreviewSnapshot, WidgetCard } from './WidgetCard'
+export {
+  PLACEABLE_WIDGETS,
+  usePreviewSnapshot,
+  useSampleSnapshot,
+  WidgetCard,
+  widgetFrame,
+} from './WidgetCard'
 export { WidgetSync } from './WidgetSync'

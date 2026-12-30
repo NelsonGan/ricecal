@@ -14,6 +14,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * The one thing the app and the widgets both touch.
@@ -194,6 +195,18 @@ object WidgetStore {
       draw(context, manager, kind, ids(context, manager, kind), snapshot)
     }
     scheduleRollover(context)
+  }
+
+  /** One thread, so two redraws asked for together land in the order they were asked. */
+  private val drawing = Executors.newSingleThreadExecutor()
+
+  /**
+   * The same, off the thread that asked. The app publishes from JS, which would
+   * otherwise wait while a home screen of cards was painted.
+   */
+  fun reloadSoon(context: Context) {
+    val app = context.applicationContext
+    drawing.execute { reloadAll(app) }
   }
 
   /**

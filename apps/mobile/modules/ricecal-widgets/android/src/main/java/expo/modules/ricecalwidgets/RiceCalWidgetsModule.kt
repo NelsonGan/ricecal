@@ -26,7 +26,7 @@ class RiceCalWidgetsModule : Module() {
     Function("setSnapshot") { json: String ->
       withContext {
         WidgetStore.writeSnapshot(it, json)
-        WidgetStore.reloadAll(it)
+        WidgetStore.reloadSoon(it)
       }
     }
 
@@ -37,7 +37,7 @@ class RiceCalWidgetsModule : Module() {
     // the network for a photograph.
     AsyncFunction("setArtAsync") { json: String, prune: Boolean ->
       withContext {
-        if (ArtStore.write(it, json, prune)) WidgetStore.reloadAll(it)
+        if (ArtStore.write(it, json, prune)) WidgetStore.reloadSoon(it)
       }
     }
 
@@ -51,7 +51,7 @@ class RiceCalWidgetsModule : Module() {
     Function("clearSnapshot") {
       withContext {
         WidgetStore.clear(it)
-        WidgetStore.reloadAll(it)
+        WidgetStore.reloadSoon(it)
       }
     }
 

@@ -2055,6 +2055,22 @@ export const ja = {
     done: 'OK',
     next: '次へ',
     pageOf: '{{count}}ページ中{{page}}ページ目',
+    widgetsNews: { title: 'ホーム画面の新しいウィジェット' },
+    widgetsHome: {
+      title: '新しいウィジェットが登場',
+      body: '食べると減っていくごはん茶碗、連続記録、1か月の料理など。',
+      previewLabel: '新しいウィジェット3種類',
+    },
+    widgetsLooks: {
+      title: 'ひとつずつ自分好みに',
+      body: 'スタイル、色、表示内容を選べます。',
+      previewLabel: '4つのスタイルの同じウィジェット',
+    },
+    widgetsFree: {
+      title: 'カロリーと水分は無料',
+      body: 'そのほかのウィジェットはRiceCal Proに含まれるようになりました。',
+      previewLabel: 'カロリーと水分のウィジェット',
+    },
     update140: {
       title: 'アバター、チャットの写真など',
     },

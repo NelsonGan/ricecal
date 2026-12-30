@@ -24,6 +24,9 @@ data class Paints(
   val protein: Int,
   val fat: Int,
   val bowl: Int,
+  /** A day over budget, on a grid of days, and a number on it. */
+  val overDay: Int,
+  val onOverDay: Int,
   /** The quick log tiles, fill then outline. */
   val tiles: List<Pair<Int, Int>>,
 ) {
@@ -43,6 +46,8 @@ data class Paints(
       protein = hex(json.getString("protein")),
       fat = hex(json.getString("fat")),
       bowl = hex(json.getString("bowl")),
+      overDay = hex(json.getString("overDay")),
+      onOverDay = hex(json.getString("onOverDay")),
       tiles = json.getJSONArray("tiles").let { tiles ->
         (0 until tiles.length()).map {
           val pair: JSONArray = tiles.getJSONArray(it)
@@ -89,6 +94,8 @@ data class Paints(
       protein = hex("#FF4D6D"),
       fat = hex("#C98B5E"),
       bowl = hex(accent),
+      overDay = hex("#FFC145"),
+      onOverDay = hex("#3D2B14"),
       tiles = List(4) { hex(track) to hex(track) },
     )
   }

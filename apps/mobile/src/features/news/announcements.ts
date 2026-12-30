@@ -20,6 +20,7 @@ export type AnnouncementCta =
   | 'social'
   | 'locations'
   | 'add_activity'
+  | 'widgets'
 
 /** One page of an announcement, swiped through in order. */
 export type AnnouncementPage = {
@@ -37,6 +38,9 @@ export type AnnouncementPage = {
     | 'avatar'
     | 'chatPhotos'
     | 'pastActivity'
+    | 'widgetsHome'
+    | 'widgetsLooks'
+    | 'widgetsFree'
   /** Only where there is a switch or a screen worth going to; most pages need none. */
   cta?: AnnouncementCta
 }
@@ -49,7 +53,7 @@ export type Announcement = {
    */
   id: string
   /** `news:<key>.title` names it in the list under Me. */
-  key: 'update110' | 'groupsNews' | 'update130' | 'update140'
+  key: 'update110' | 'groupsNews' | 'update130' | 'update140' | 'widgetsNews'
   /** YYYY-MM-DD, for the list and for ordering. */
   releaseDate: string
   /** At least one. A release with several changes is one card of pages, not several cards. */
@@ -79,6 +83,21 @@ export type ShownAnnouncement = Announcement & {
 }
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
+  {
+    id: 'widgets_2026_12',
+    key: 'widgetsNews',
+    releaseDate: '2026-12-30',
+    pages: [
+      { key: 'widgetsHome', cta: 'widgets' },
+      { key: 'widgetsLooks', cta: 'widgets' },
+      // Four widgets that were free are not any more, and somebody may have one
+      // on their home screen. They hear it here rather than from a lock.
+      { key: 'widgetsFree' },
+    ],
+    // For the reason 1.4.0 does. 1.4.0 itself switches nothing, and stays in the
+    // list under Me.
+    folds: 'feed_auto_share_2026_10',
+  },
   {
     id: 'update_1_4_0_2026_12',
     key: 'update140',

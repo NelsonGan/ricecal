@@ -2,7 +2,8 @@
 <!--
   Every widget. The card is one picture (`WidgetArtist`), and the zones are what can
   be tapped on it: invisible, padded into place and hidden down to however many the
-  widget has by `WidgetRenderer`.
+  widget has by `WidgetRenderer`. `rc_foot` is a row of buttons along the bottom, 46dp
+  tall over the card's 16dp of padding (`WidgetArtist.BUTTON`).
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/rc_root"
@@ -45,6 +46,29 @@
 
     <FrameLayout
       android:id="@+id/rc_zone_4"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:background="?android:attr/selectableItemBackground" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/rc_foot"
+    android:layout_width="match_parent"
+    android:layout_height="62dp"
+    android:layout_gravity="bottom"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <FrameLayout
+      android:id="@+id/rc_foot_1"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:background="?android:attr/selectableItemBackground" />
+
+    <FrameLayout
+      android:id="@+id/rc_foot_2"
       android:layout_width="0dp"
       android:layout_height="match_parent"
       android:layout_weight="1"

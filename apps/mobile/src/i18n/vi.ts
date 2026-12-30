@@ -2061,6 +2061,22 @@ export const vi = {
     done: 'Đã hiểu',
     next: 'Tiếp',
     pageOf: 'Trang {{page}} / {{count}}',
+    widgetsNews: { title: 'Tiện ích mới cho màn hình chính' },
+    widgetsHome: {
+      title: 'Tiện ích mới, và đẹp hơn trước',
+      body: 'Bát cơm vơi dần khi bạn ăn, chuỗi ngày, một tháng món ăn và hơn thế nữa.',
+      previewLabel: 'Ba tiện ích mới',
+    },
+    widgetsLooks: {
+      title: 'Tùy chỉnh từng cái theo ý bạn',
+      body: 'Chọn kiểu, màu và nội dung hiển thị.',
+      previewLabel: 'Một tiện ích với bốn kiểu',
+    },
+    widgetsFree: {
+      title: 'Calo và Nước miễn phí',
+      body: 'Mọi tiện ích khác nay thuộc RiceCal Pro.',
+      previewLabel: 'Tiện ích Calo và Nước',
+    },
     update140: {
       title: 'Nhân vật của bạn, ảnh trong trò chuyện và hơn thế',
     },

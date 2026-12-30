@@ -142,7 +142,8 @@ struct RhythmCard: View {
       GeometryReader { geometry in
         // The rows set the size, and as many of the newest weeks as fit are drawn.
         let gap: CGFloat = 3
-        let side = (geometry.size.height - gap * 6) / 7
+        // Never below nothing: a preview is first laid out in no room at all.
+        let side = max((geometry.size.height - gap * 6) / 7, 1)
         let columns = max(Int((geometry.size.width + gap) / (side + gap)), 1)
         let weeks = Array(rhythm.weeks.suffix(columns))
         // What the last column leaves over is shared out, so both edges line up.
@@ -177,15 +178,11 @@ extension CardContext {
     case 1: return paint.accent.opacity(0.4)
     case 2: return paint.accent.opacity(0.7)
     case 3: return paint.accent
-    // Kaya is the app's colour for over budget on a chart. On a card of one
-    // colour it is that colour's outline that is left to say it.
-    case 4: return accented ? .white.opacity(0.55) : overDay
+    case 4: return paint.overDay
     case 0: return paint.track
     default: return .clear
     }
   }
-
-  private var overDay: Color { Palette.light.kaya }
 }
 
 /**
@@ -200,7 +197,7 @@ struct PlateCard: View {
     VStack(spacing: 0) {
       Color.clear
         .overlay {
-          if RiceCalWidgetStore.art(plate.photo) != nil {
+          if RiceCalWidgetStore.hasArt(plate.photo) {
             WidgetArt(key: plate.photo, fill: true)
           } else {
             // A drawing is not a photograph: it stands on a coloured ground.
@@ -280,12 +277,15 @@ struct TodayCard: View {
         Spacer(minLength: 6)
         // The verdict is the app's, not this widget's: two surfaces about one day
         // must not disagree.
-        Text(card.words.verdict)
-          .font(WidgetFont.label(11))
-          .foregroundStyle(over ? card.paint.over : card.paint.ink)
-          .padding(.horizontal, 10)
-          .padding(.vertical, 4)
-          .background(Capsule().fill(over ? card.paint.over.opacity(0.14) : card.paint.soft))
+        // Absent from a document the previous version wrote.
+        if !card.words.verdict.isEmpty {
+          Text(card.words.verdict)
+            .font(WidgetFont.label(11))
+            .foregroundStyle(over ? card.paint.over : card.paint.ink)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(over ? card.paint.over.opacity(0.14) : card.paint.soft))
+        }
       }
       .lineLimit(1)
       HStack(spacing: 18) {
@@ -374,14 +374,27 @@ struct CalendarCard: View {
       } else {
         if cell.state > 0 {
           Circle().fill(card.dayColour(cell.state)).padding(4)
+            // Tinted, the number on it can only be white, so the dot cannot be.
+            .opacity(card.accented ? 0.45 : 1)
         }
         Text(cell.day)
           .font(WidgetFont.label(13))
-          .foregroundStyle(cell.state >= 3 ? card.paint.onAccent : card.paint.muted)
+          .foregroundStyle(number(cell.state))
       }
       if cell.today {
         Circle().strokeBorder(card.paint.accent, lineWidth: 2.5).aspectRatio(1, contentMode: .fit)
       }
+    }
+  }
+
+  /// What a day's number is written in, over whatever `dayColour` put under it.
+  private func number(_ state: Int) -> Color {
+    if card.accented { return .white }
+    switch state {
+    case 4: return card.paint.onOverDay
+    case 3: return card.paint.onAccent
+    case 1, 2: return card.paint.ink
+    default: return card.paint.muted
     }
   }
 }

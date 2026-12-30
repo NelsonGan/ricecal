@@ -30,7 +30,7 @@ export function sampleSnapshot(input: {
   theme: WidgetSnapshot['theme']
   now: number
   t: WidgetT
-  looks: WidgetLooks
+  looks?: Partial<WidgetLooks>
 }): WidgetSnapshot {
   const today = parseISO(input.date)
   const marks: Record<string, DayMark> = {}

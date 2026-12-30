@@ -16,6 +16,27 @@ export const news = {
   next: 'Next',
   /** The dots under a card's pages, read by VoiceOver and TalkBack. */
   pageOf: 'Page {{page}} of {{count}}',
+  widgetsNews: {
+    /** Its row in the News list. Each page has its own title. */
+    title: 'New widgets for your home screen',
+  },
+  widgetsHome: {
+    title: 'New and better widgets',
+    body: 'A bowl that empties as you eat, your streak, a month of dishes and more.',
+    previewLabel: 'Three of the new widgets',
+  },
+  widgetsLooks: {
+    title: 'Make each one yours',
+    body: 'Pick its style, its colour and what it shows.',
+    previewLabel: 'One widget in four styles',
+  },
+  widgetsFree: {
+    /** The two widgets by the names they have in the widgets list. */
+    title: 'Calories and Water are free',
+    /** Said plainly: four of the others were free before this. */
+    body: 'All other widgets are now part of RiceCal Pro.',
+    previewLabel: 'The Calories and Water widgets',
+  },
   update140: {
     /** Its row in the News list. Each page has its own title. */
     title: 'Your avatar, chat photos and more',

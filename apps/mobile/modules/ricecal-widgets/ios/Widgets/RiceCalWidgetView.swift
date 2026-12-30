@@ -24,7 +24,7 @@ struct RiceCalWidgetView: View {
     content(paint: paint, accented: accented)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .widgetSurface(kind == .lock ? .clear : paint.surface, preview: preview)
-      .widgetURL(WidgetLink.open(kind, target: target))
+      .widgetURL(target.map { WidgetLink.open(kind, target: $0) })
   }
 
   private var paint: Paint {
@@ -37,13 +37,20 @@ struct RiceCalWidgetView: View {
 
   private var locked: Bool { snapshot?.pro == false && !kind.isFree }
 
-  /// Where the card itself goes, under any tile that goes somewhere of its own.
-  private var target: String {
+  /**
+   Where the card itself goes, under any tile that goes somewhere of its own.
+
+   Nowhere on the water card once its presets are buttons: a tap that missed one is
+   far more likely to be a miss than a request for a screen.
+   */
+  private var target: String? {
     if locked { return "pro" }
     if snapshot == nil { return "open" }
     switch kind {
     case .kcal, .bowl, .plate: return "camera"
-    case .water: return "water"
+    case .water:
+      if #available(iOS 17.0, *) { return nil }
+      return "water"
     case .weight: return "weight"
     default: return "open"
     }
@@ -53,7 +60,7 @@ struct RiceCalWidgetView: View {
   private func content(paint: Paint, accented: Bool) -> some View {
     let words = snapshot?.words ?? WidgetSnapshot.Words()
     if kind == .lock {
-      LockCard(snapshot: locked ? nil : snapshot, locked: locked)
+      LockCard(snapshot: snapshot, locked: locked)
     } else if let snapshot, locked {
       WidgetMessage(
         paint: paint, art: "system__crown", title: words.lockedTitle, message: words.lockedBody
@@ -75,7 +82,13 @@ struct RiceCalWidgetView: View {
     let words = card.words
     switch kind {
     case .water: WaterCard(card: card)
-    case .quickLog: QuickLogCard(card: card)
+    case .quickLog:
+      // A document from before the app sent its doors has none to draw.
+      if (snapshot.actions ?? []).isEmpty {
+        waiting(card)
+      } else {
+        QuickLogCard(card: card)
+      }
     case .weight:
       if let weight = snapshot.weight {
         WeightCard(card: card, weight: weight)
@@ -200,7 +213,7 @@ struct LockCard: View {
 
   /// The figure, what it is, and how full.
   private var reading: (value: String, name: String, detail: String, fraction: Double)? {
-    guard let snapshot else { return nil }
+    guard let snapshot, !locked else { return nil }
     switch snapshot.styles?["lock"]?.options["show"] {
     case "water":
       let water = snapshot.water

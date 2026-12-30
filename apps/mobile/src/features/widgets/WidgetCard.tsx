@@ -12,7 +12,7 @@ import { useSelectedDate, useUserId } from '@/data'
 import { useTheme } from '@/theme/useTheme'
 import { publishArt } from './art'
 import { WIDGET_SIZE, type WidgetSize } from './look'
-import { useWidgetLooks } from './preference'
+import { useWidgetLooks, type WidgetLooks } from './preference'
 import { sampleSnapshot } from './sample'
 import { useWidgetSnapshot } from './useWidgetSnapshot'
 
@@ -48,7 +48,10 @@ export function usePreviewSnapshot(): WidgetSnapshot {
   const { todayKey } = useSelectedDate()
   const { preference } = useTheme()
   const looks = useWidgetLooks(useUserId())
-  const { snapshot: own, photoPath } = useWidgetSnapshot({ historyOnScreen: true })
+  const { snapshot: own, photoPath } = useWidgetSnapshot({
+    marksOnScreen: true,
+    platesOnScreen: true,
+  })
 
   const days = own?.calendar?.cells.filter((cell) => cell.art).length ?? 0
   const lived = own?.pro === true && own.hasBudget && own.entries.length > 0 && days >= ENOUGH_DAYS
@@ -56,22 +59,35 @@ export function usePreviewSnapshot(): WidgetSnapshot {
     () => sampleSnapshot({ date: todayKey, theme: preference, now: Date.now(), t, looks }),
     [todayKey, preference, t, looks],
   )
-  const chosen = lived && own ? own : sample
+  return useDrawn(lived && own ? own : sample, lived ? photoPath : undefined)
+}
 
+/** The sample day in given looks, wherever a widget is shown as an example of itself. */
+export function useSampleSnapshot(looks?: Partial<WidgetLooks>): WidgetSnapshot {
+  const { t } = useTranslation(['widgets', 'common'])
+  const { todayKey } = useSelectedDate()
+  const { preference } = useTheme()
+  const sample = useMemo(
+    () => sampleSnapshot({ date: todayKey, theme: preference, now: Date.now(), t, looks }),
+    [todayKey, preference, t, looks],
+  )
+  return useDrawn(sample)
+}
+
+/** `chosen` with its pictures in the store, and nothing locked. */
+function useDrawn(chosen: WidgetSnapshot, photoPath?: string): WidgetSnapshot {
   // The pictures may land after the first drawing, and nothing in the document
   // changes when they do. A new `updatedAt` is what redraws the preview.
   const [landed, setLanded] = useState(0)
   useEffect(() => {
     let cancelled = false
-    void publishArt([chosen], { photoPath: lived ? photoPath : undefined, prune: false }).then(
-      () => {
-        if (!cancelled) setLanded((count) => count + 1)
-      },
-    )
+    void publishArt([chosen], { photoPath, prune: false }).then(() => {
+      if (!cancelled) setLanded((count) => count + 1)
+    })
     return () => {
       cancelled = true
     }
-  }, [chosen, lived, photoPath])
+  }, [chosen, photoPath])
 
   return useMemo(() => ({ ...chosen, pro: true, updatedAt: landed }), [chosen, landed])
 }
@@ -81,10 +97,13 @@ export function WidgetCard({
   kind,
   snapshot,
   width,
+  silent = false,
 }: {
   kind: WidgetKind
   snapshot: WidgetSnapshot
   width: number
+  /** Inside a button that already says its name. */
+  silent?: boolean
 }) {
   const { isDark } = useTheme()
   const { t } = useTranslation('widgets')
@@ -92,7 +111,8 @@ export function WidgetCard({
     <View
       style={widgetFrame(kind, width)}
       className="overflow-hidden rounded-[24px]"
-      accessible
+      accessible={!silent}
+      importantForAccessibility={silent ? 'no-hide-descendants' : 'auto'}
       accessibilityRole="image"
       accessibilityLabel={t(`names.${kind}`)}
     >

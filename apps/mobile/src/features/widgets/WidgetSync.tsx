@@ -7,14 +7,14 @@ import {
   takePendingWidgetActions,
   type WidgetKind,
 } from '@modules/ricecal-widgets'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, type AppStateStatus } from 'react-native'
 import { useAddQueuedWater, useIdentity, useUserId } from '@/data'
 import { track } from '@/lib/analytics'
 import { appScheme } from '@/lib/scheme'
 import { reportWidgets } from './adoption'
-import { publishArt } from './art'
+import { dropArtInFlight, publishArt } from './art'
 import { useWidgetLooks } from './preference'
 import { sampleSnapshot } from './sample'
 import { useWidgetSnapshot } from './useWidgetSnapshot'
@@ -52,23 +52,35 @@ export function WidgetSync() {
    * than signed out; clearing then also deletes the action a widget cold launch
    * is trying to send.
    */
-  useEffect(() => {
-    if (!loading && !userId) clearWidgetSnapshot()
+  const owner = useRef(userId)
+  // Before any effect below runs, `useWidgetForeground`'s above all: a link can put
+  // one account straight in place of another, and the drinks still queued would be
+  // sent to the new one's diary.
+  useLayoutEffect(() => {
+    if (loading) return
+    const switched = Boolean(userId && owner.current && owner.current !== userId)
+    if (userId) owner.current = userId
+    if (userId && !switched) return
+    dropArtInFlight()
+    clearWidgetSnapshot()
   }, [loading, userId])
 
   // Every hook below this line needs a session — `useUserId` throws without
   // one — so the signed-out case is an early return rather than a guard inside
   // each of them.
-  return userId ? <SignedInWidgetSync /> : null
+  // Keyed, so nothing the last account's was holding is taken for this one's.
+  return userId ? <SignedInWidgetSync key={userId} /> : null
 }
 
-/** The widgets that draw the months behind today. */
-const HISTORY: readonly WidgetKind[] = ['streak', 'rhythm', 'plate', 'calendar']
+/** The widgets that draw the days behind today, and those that draw their plates. */
+const DRAWS_MARKS: readonly WidgetKind[] = ['streak', 'rhythm', 'calendar']
+const DRAWS_PLATES: readonly WidgetKind[] = ['plate', 'calendar']
 
 function SignedInWidgetSync() {
   const installed = useWidgetForeground()
   const { snapshot, photoPath } = useWidgetSnapshot({
-    historyOnScreen: installed.some((kind) => HISTORY.includes(kind)),
+    marksOnScreen: installed.some((kind) => DRAWS_MARKS.includes(kind)),
+    platesOnScreen: installed.some((kind) => DRAWS_PLATES.includes(kind)),
   })
   const looks = useWidgetLooks(useUserId())
   const { t } = useTranslation(['widgets', 'common'])

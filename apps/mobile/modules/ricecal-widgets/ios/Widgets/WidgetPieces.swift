@@ -156,7 +156,7 @@ struct WidgetMacroBar: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 3) {
-        Text(name).foregroundStyle(paint.muted).minimumScaleFactor(0.7)
+        Text(name).foregroundStyle(paint.muted).minimumScaleFactor(0.7).layoutPriority(1)
         if showGrams {
           Spacer(minLength: 0)
           // Fixed: given the choice, SwiftUI shrank both rather than the spacer.
@@ -192,6 +192,8 @@ struct WidgetWave: Shape {
   var phase: Double = 0
 
   func path(in rect: CGRect) -> Path {
+    // A preview is first laid out in no room at all.
+    guard rect.width > 0 else { return Path() }
     // Never quite empty and never quite full, so there is always a waterline.
     let y = rect.height * (1 - (0.1 + clamped(level) * 0.78))
     let swell: CGFloat = 5
@@ -202,6 +204,8 @@ struct WidgetWave: Shape {
       let angle = Double(step / rect.width) * 2 * .pi + phase
       path.addLine(to: CGPoint(x: step, y: y + swell * sin(angle)))
     }
+    // The step rarely lands on the edge, and closing from short of it cut a sliver.
+    path.addLine(to: CGPoint(x: rect.width, y: y + swell * sin(2 * .pi + phase)))
     path.addLine(to: CGPoint(x: rect.width, y: rect.height))
     path.closeSubpath()
     return path

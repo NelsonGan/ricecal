@@ -79,3 +79,16 @@ it('keeps the figure legible on every card', () => {
     }
   }
 })
+
+it('never paints a day over budget like the days inside it, or like the card', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const finish of WIDGET_FINISHES) {
+      for (const accent of WIDGET_ACCENTS) {
+        const c = widgetColours(scheme, finish, accent)
+        const card = `${scheme} ${finish} ${accent}`
+        expect([card, [c.surface, c.accent].includes(c.overDay)]).toEqual([card, false])
+        expect([card, contrast(c.onOverDay, c.overDay) >= 3]).toEqual([card, true])
+      }
+    }
+  }
+})

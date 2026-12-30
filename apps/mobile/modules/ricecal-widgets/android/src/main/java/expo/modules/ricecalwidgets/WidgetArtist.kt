@@ -7,10 +7,14 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Where on a card a tap goes, in dp. `add` is a drink to log; otherwise a link's target. */
+/**
+ * Where on a card a tap goes, as distances from its edges in dp. A row along the foot
+ * has no `top`: it is held to the bottom of the widget, however tall the launcher
+ * really made it. `add` is a drink to log; otherwise a link's target.
+ */
 data class Zones(
   val left: Float,
-  val top: Float,
+  val top: Float?,
   val right: Float,
   val bottom: Float,
   val targets: List<String> = emptyList(),
@@ -56,7 +60,8 @@ class WidgetArtist(
   private fun content(s: WidgetSnapshot) {
     when (kind) {
       WidgetKind.WATER -> water(s)
-      WidgetKind.QUICK_LOG -> quickLog(s)
+      // A document from before the app sent its doors has none to draw.
+      WidgetKind.QUICK_LOG -> if (s.actions.isEmpty()) waiting() else quickLog(s)
       WidgetKind.WEIGHT -> s.weight?.let(::weight)
         // Signed in and never weighed. Not something a chart can stand in for.
         ?: message("body__weighing-scale", words.noWeightTitle, words.noWeightBody)
@@ -122,10 +127,17 @@ class WidgetArtist(
     }
     // Two, where iOS has one: an Android card can have a target per tile.
     val half = (w - PAD * 2 - GAP) / 2
-    for ((index, art) in listOf("system__camera", "ui__search").withIndex()) {
+    val buttons = listOf("system__camera" to words.snap, "ui__search" to words.search)
+    buttons.forEachIndexed { index, (art, name) ->
       val x = PAD + index * (half + GAP)
       brush.box(x, foot, half, BUTTON, 16f, paint.soft, paint.softLine)
-      brush.art(art, x + half / 2 - 12, foot + BUTTON / 2 - 12, 24f, 24f)
+      // The word where the picture has not been copied across yet, or the button is blank.
+      if (!brush.art(art, x + half / 2 - 12, foot + BUTTON / 2 - 12, 24f, 24f)) {
+        brush.text(
+          name, x + half / 2, foot + BUTTON / 2 + 4, 12f, paint.ink, align = Align.CENTRE,
+          max = half - 8,
+        )
+      }
     }
   }
 
@@ -332,10 +344,17 @@ class WidgetArtist(
     1 -> Paints.faded(paint.accent, 0.4f)
     2 -> Paints.faded(paint.accent, 0.7f)
     3 -> paint.accent
-    // Kaya is the app's colour for over budget on a chart.
-    4 -> Paints.hex("#FFC145")
+    4 -> paint.overDay
     0 -> paint.track
     else -> Color.TRANSPARENT
+  }
+
+  /** What a day's number is written in, over whatever `dayColour` put under it. */
+  private fun number(state: Int) = when (state) {
+    4 -> paint.onOverDay
+    3 -> paint.onAccent
+    1, 2 -> paint.ink
+    else -> paint.muted
   }
 
   /** Half a year of days. The rows set the size, and the newest weeks that fit are drawn. */
@@ -399,15 +418,18 @@ class WidgetArtist(
 
   private fun today(s: WidgetSnapshot) {
     val over = s.kcal.over
-    val pill = brush.measure(words.verdict, 11.5f) + 20
-    brush.box(
-      w - PAD - pill, 16f, pill, 24f, 12f,
-      if (over) Paints.faded(paint.over, 0.14f) else paint.soft,
-    )
-    brush.text(
-      words.verdict, w - PAD - pill / 2, 32f, 11.5f, if (over) paint.over else paint.ink,
-      align = Align.CENTRE,
-    )
+    // Absent from a document the previous version wrote.
+    val pill = if (words.verdict.isEmpty()) 0f else brush.measure(words.verdict, 11.5f) + 20
+    if (pill > 0) {
+      brush.box(
+        w - PAD - pill, 16f, pill, 24f, 12f,
+        if (over) Paints.faded(paint.over, 0.14f) else paint.soft,
+      )
+      brush.text(
+        words.verdict, w - PAD - pill / 2, 32f, 11.5f, if (over) paint.over else paint.ink,
+        align = Align.CENTRE,
+      )
+    }
     brush.text(words.today, PAD, 35f, 20f, paint.heading, Face.DISPLAY, max = w - PAD * 2 - pill - 8)
 
     val ring = 116f
@@ -457,7 +479,7 @@ class WidgetArtist(
       } else {
         if (cell.state > 0) brush.circle(cx, cy, size / 2 - 3, dayColour(cell.state))
         brush.text(
-          cell.day, cx, cy + 4.6f, 13f, if (cell.state >= 3) paint.onAccent else paint.muted,
+          cell.day, cx, cy + 4.6f, 13f, number(cell.state),
           align = Align.CENTRE,
         )
       }
@@ -469,19 +491,18 @@ class WidgetArtist(
   fun zones(): Zones? {
     val s = snapshot ?: return null
     if (isLocked(kind, s)) return null
-    val foot = h - PAD - BUTTON
     return when (kind) {
       WidgetKind.KCAL -> if (!s.hasBudget) null
-      else Zones(PAD, foot, PAD, PAD, listOf("camera", "search"))
-      WidgetKind.WATER -> Zones(PAD, foot, PAD, PAD, add = s.water.presets.take(2))
+      else Zones(PAD, null, PAD, PAD, listOf("camera", "search"))
+      WidgetKind.WATER -> Zones(PAD, null, PAD, PAD, add = s.water.presets.take(2))
       WidgetKind.DAY -> if (!s.hasBudget) null
       else {
-        val top = (h - 128) / 2 + 70
-        Zones(PAD * 2 + dayRing(), top, PAD, h - top - 50, listOf("camera", "search"))
+        Zones(PAD * 2 + dayRing(), (h - 128) / 2 + 70, PAD, PAD, listOf("camera", "search"))
       }
       WidgetKind.TODAY -> if (!s.hasBudget) null
-      else Zones(PAD, foot, PAD, PAD, listOf("camera", "search"))
-      WidgetKind.QUICK_LOG -> Zones(PAD, 45f, PAD, PAD, s.actions.take(4).map { it.target })
+      else Zones(PAD, null, PAD, PAD, listOf("camera", "search"))
+      WidgetKind.QUICK_LOG -> if (s.actions.isEmpty()) null
+      else Zones(PAD, 45f, PAD, PAD, s.actions.take(4).map { it.target })
       else -> null
     }
   }
@@ -490,7 +511,14 @@ class WidgetArtist(
     private const val RADIUS = 26f
     private const val PAD = 16f
     private const val GAP = 8f
-    private const val BUTTON = 46f
+    const val BUTTON = 46f
+
+    /**
+     * The least room a card is laid out in, by the launcher's cells. A shorter or narrower
+     * one is laid out at this and drawn smaller, since below it the lines run together.
+     */
+    fun least(kind: WidgetKind) = (if (kind.width > 200) 300f else 146f) to
+      (if (kind.height > 200) 330f else 160f)
 
     /** How many weeks the chart is laid out for. Must match `WEEKS` in `snapshot.ts`. */
     private const val WEEKS = 8
@@ -524,8 +552,9 @@ class WidgetArtist(
         WidgetKind.MACROS -> listOf(
           words.carbs to snapshot.carbs, words.protein to snapshot.protein, words.fat to snapshot.fat,
         ).joinToString { (name, bar) -> "$name ${bar.label}" }
+        WidgetKind.QUICK_LOG -> words.logSomething
         else -> if (snapshot.hasBudget) words.leftLine else words.noBudgetTitle
-      } ?: words.openTitle
+      }?.takeIf { it.isNotEmpty() } ?: words.openTitle
     }
   }
 }

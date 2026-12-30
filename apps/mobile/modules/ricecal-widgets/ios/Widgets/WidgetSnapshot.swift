@@ -95,6 +95,8 @@ struct WidgetSnapshot: Codable {
     let protein: String
     let fat: String
     let bowl: String
+    let overDay: String
+    let onOverDay: String
     let tiles: [[String]]
   }
 
@@ -154,39 +156,56 @@ struct WidgetSnapshot: Codable {
 
   /**
    Every word printed, in the app's language. The values here are for a document
-   from before the app sent them, and for a widget with no document at all.
+   from before the app sent that word, and for a widget with no document at all.
+
+   A dictionary underneath rather than thirty stored properties: `Codable` throws on
+   a missing one whatever its default, so a word added to a later version would have
+   blanked every widget still holding this version's document.
    */
   struct Words: Codable {
-    var left = "KCAL LEFT"
-    var over = "KCAL OVER"
-    var eaten = "KCAL EATEN"
-    var ofBudget = ""
-    var total = ""
-    var leftLine = ""
-    var kcal = "kcal"
-    var water = "WATER"
-    var ml = "ml"
-    var weight = "WEIGHT"
-    var weightSpan = ""
-    var carbs = "Carbs"
-    var protein = "Protein"
-    var fat = "Fat"
-    var today = "Today"
-    var verdict = ""
-    var nothingYet = "Nothing logged yet"
-    var snap = "Snap"
-    var search = "Search"
-    var logSomething = "Log something"
-    var noBudgetTitle = "No budget yet"
-    var noBudgetBody = "Answer a few questions and RiceCal works one out."
-    var noWeightTitle = "No weigh-ins"
-    var noWeightBody = "Record one and the trend starts here."
-    var noPlateTitle = "No plates yet"
-    var noPlateBody = "Your next meal goes here."
-    var lockedTitle = "RiceCal Pro"
-    var lockedBody = "Tap to unlock this widget."
-    var openTitle = "RiceCal"
-    var openBody = "Open the app to bring today across."
+    private var said: [String: String] = [:]
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+      said = try decoder.singleValueContainer().decode([String: String].self)
+    }
+
+    func encode(to encoder: Encoder) throws {
+      var container = encoder.singleValueContainer()
+      try container.encode(said)
+    }
+
+    var left: String { said["left"] ?? "KCAL LEFT" }
+    var over: String { said["over"] ?? "KCAL OVER" }
+    var eaten: String { said["eaten"] ?? "KCAL EATEN" }
+    var ofBudget: String { said["ofBudget"] ?? "" }
+    var total: String { said["total"] ?? "" }
+    var leftLine: String { said["leftLine"] ?? "" }
+    var kcal: String { said["kcal"] ?? "kcal" }
+    var water: String { said["water"] ?? "WATER" }
+    var ml: String { said["ml"] ?? "ml" }
+    var weight: String { said["weight"] ?? "WEIGHT" }
+    var weightSpan: String { said["weightSpan"] ?? "" }
+    var carbs: String { said["carbs"] ?? "Carbs" }
+    var protein: String { said["protein"] ?? "Protein" }
+    var fat: String { said["fat"] ?? "Fat" }
+    var today: String { said["today"] ?? "Today" }
+    var verdict: String { said["verdict"] ?? "" }
+    var nothingYet: String { said["nothingYet"] ?? "Nothing logged yet" }
+    var snap: String { said["snap"] ?? "Snap" }
+    var search: String { said["search"] ?? "Search" }
+    var logSomething: String { said["logSomething"] ?? "Log something" }
+    var noBudgetTitle: String { said["noBudgetTitle"] ?? "No budget yet" }
+    var noBudgetBody: String { said["noBudgetBody"] ?? "Answer a few questions and RiceCal works one out." }
+    var noWeightTitle: String { said["noWeightTitle"] ?? "No weigh-ins" }
+    var noWeightBody: String { said["noWeightBody"] ?? "Record one and the trend starts here." }
+    var noPlateTitle: String { said["noPlateTitle"] ?? "No plates yet" }
+    var noPlateBody: String { said["noPlateBody"] ?? "Your next meal goes here." }
+    var lockedTitle: String { said["lockedTitle"] ?? "RiceCal Pro" }
+    var lockedBody: String { said["lockedBody"] ?? "Tap to unlock this widget." }
+    var openTitle: String { said["openTitle"] ?? "RiceCal" }
+    var openBody: String { said["openBody"] ?? "Open the app to bring today across." }
   }
 
   /**

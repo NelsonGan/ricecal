@@ -73,25 +73,25 @@ public enum RiceCalWidgetStore {
       .flatMap { String(data: $0, encoding: .utf8) }
   }
 
-  private static let dayFormat: DateFormatter = {
+  /// A new one each time. WidgetKit asks for several widgets' timelines at once, and
+  /// a formatter whose zone is being set is not safe to share between them.
+  private static func dayFormat() -> DateFormatter {
     let formatter = DateFormatter()
     formatter.calendar = Calendar(identifier: .gregorian)
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.dateFormat = "yyyy-MM-dd"
     return formatter
-  }()
+  }
 
   /// `yyyy-MM-dd` in the phone's own zone, which is the key the app writes.
   public static func dayKey(_ at: Date = Date()) -> String {
-    dayFormat.timeZone = .current
-    return dayFormat.string(from: at)
+    dayFormat().string(from: at)
   }
 
   private static func dayAfter(_ day: String) -> String? {
-    dayFormat.timeZone = .current
-    return dayFormat.date(from: day)
-      .flatMap { Calendar.current.date(byAdding: .day, value: 1, to: $0) }
-      .map { dayFormat.string(from: $0) }
+    dayFormat().date(from: day)
+      .flatMap { Calendar(identifier: .gregorian).date(byAdding: .day, value: 1, to: $0) }
+      .map { dayKey($0) }
   }
 
   public static func writeSnapshot(_ json: String) {
@@ -145,6 +145,12 @@ public enum RiceCalWidgetStore {
     artFolder.flatMap { UIImage(contentsOfFile: $0.appendingPathComponent(key).path) }
   }
 
+  /// Whether a picture is here, without decoding it to find out.
+  public static func hasArt(_ key: String) -> Bool {
+    guard !key.isEmpty, let folder = artFolder else { return false }
+    return FileManager.default.fileExists(atPath: folder.appendingPathComponent(key).path)
+  }
+
   /**
    Copies in the pictures not already here and, with `prune`, deletes the ones not
    named. Answers whether anything was added.
@@ -167,7 +173,7 @@ public enum RiceCalWidgetStore {
       guard !files.fileExists(atPath: file.path), let uri = item["uri"] as? String,
         let url = URL(string: uri), let pixels = item["px"] as? Int,
         let source = try? await URLSession.shared.data(from: url).0,
-        let small = shrink(source, to: pixels)
+        let small = shrink(source, to: pixels, aspect: item["aspect"] as? Double)
       else { continue }
       artQueue.sync {
         guard generation == artGeneration else { return }
@@ -196,9 +202,10 @@ public enum RiceCalWidgetStore {
   }
 
   /// Shrunk while decoding, so a photograph is never in memory at its full size.
-  private static func shrink(_ data: Data, to pixels: Int) -> Data? {
+  /// With an `aspect`, the middle is cut out at that shape.
+  private static func shrink(_ data: Data, to pixels: Int, aspect: Double?) -> Data? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-      let image = CGImageSourceCreateThumbnailAtIndex(
+      let whole = CGImageSourceCreateThumbnailAtIndex(
         source, 0,
         [
           kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -206,6 +213,16 @@ public enum RiceCalWidgetStore {
           kCGImageSourceThumbnailMaxPixelSize: pixels,
         ] as CFDictionary)
     else { return nil }
+    var image = whole
+    if let aspect, aspect > 0 {
+      let width = min(Double(whole.width), Double(whole.height) * aspect)
+      let height = width / aspect
+      image =
+        whole.cropping(
+          to: CGRect(
+            x: (Double(whole.width) - width) / 2, y: (Double(whole.height) - height) / 2,
+            width: width, height: height)) ?? whole
+    }
     let picture = UIImage(cgImage: image)
     let opaque = image.alphaInfo == .none || image.alphaInfo == .noneSkipLast
       || image.alphaInfo == .noneSkipFirst

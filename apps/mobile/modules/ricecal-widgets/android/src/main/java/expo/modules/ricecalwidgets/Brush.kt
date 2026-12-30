@@ -18,8 +18,8 @@ import android.text.TextUtils
 class Brush(val context: Context, private val canvas: Canvas, private val density: Float) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val type = TextPaint(Paint.ANTI_ALIAS_FLAG)
-  private val display = font(context, R.font.rc_baloo2_extrabold)
-  private val label = font(context, R.font.rc_nunito_extrabold)
+  private val display get() = font(context, R.font.rc_baloo2_extrabold)
+  private val label get() = font(context, R.font.rc_nunito_extrabold)
 
   enum class Face { DISPLAY, LABEL }
   enum class Align { START, CENTRE, END }
@@ -210,12 +210,14 @@ class Brush(val context: Context, private val canvas: Canvas, private val densit
      * Gradle copy task did not run: a widget in the wrong typeface is a bug worth
      * seeing, and a crash on a home screen is not.
      */
-    private fun font(context: Context, id: Int): Typeface =
+    private fun font(context: Context, id: Int): Typeface = fonts.getOrPut(id) {
       runCatching { context.resources.getFont(id) }.getOrDefault(Typeface.DEFAULT_BOLD)
+    }
 
-    /** A card drawn at `w` by `h` dp, at the phone's own density. */
-    fun bitmap(context: Context, w: Float, h: Float, draw: (Brush) -> Unit): Bitmap {
-      val density = context.resources.displayMetrics.density
+    private val fonts = java.util.concurrent.ConcurrentHashMap<Int, Typeface>()
+
+    /** A card laid out at `w` by `h` dp, `density` pixels to each. */
+    fun bitmap(context: Context, w: Float, h: Float, density: Float, draw: (Brush) -> Unit): Bitmap {
       val bitmap = Bitmap.createBitmap(
         (w * density).toInt().coerceAtLeast(1),
         (h * density).toInt().coerceAtLeast(1),

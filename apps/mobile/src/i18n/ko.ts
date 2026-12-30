@@ -2044,6 +2044,22 @@ export const ko = {
     done: '확인',
     next: '다음',
     pageOf: '{{count}}페이지 중 {{page}}페이지',
+    widgetsNews: { title: '홈 화면을 위한 새 위젯' },
+    widgetsHome: {
+      title: '새 위젯, 더 좋아진 위젯',
+      body: '먹을수록 비워지는 밥그릇, 연속 기록, 한 달의 음식 등이 있어요.',
+      previewLabel: '새 위젯 세 가지',
+    },
+    widgetsLooks: {
+      title: '하나하나 내 취향대로',
+      body: '스타일, 색상, 표시 내용을 골라 보세요.',
+      previewLabel: '네 가지 스타일의 같은 위젯',
+    },
+    widgetsFree: {
+      title: '칼로리와 물은 무료',
+      body: '다른 위젯은 이제 모두 RiceCal Pro에 포함돼요.',
+      previewLabel: '칼로리와 물 위젯',
+    },
     update140: {
       title: '아바타, 채팅 사진 등',
     },

@@ -220,6 +220,9 @@ export type WidgetColours = {
   fat: string
   /** The rice bowl itself, which has to stand off the card and the rice. */
   bowl: string
+  /** A day over budget, on a grid of days, and a number on it. */
+  overDay: string
+  onOverDay: string
   /** The four quick log tiles, fill then outline. */
   tiles: [string, string][]
 }
@@ -283,7 +286,13 @@ export type WidgetCalendar = {
 export type WidgetDoor = { target: string; art: string; label: string }
 
 /** A picture for the art store: where it is now, and how large a widget needs it. */
-export type WidgetArt = { key: string; uri: string; px: number }
+export type WidgetArt = {
+  key: string
+  uri: string
+  px: number
+  /** Width over height to cut the middle out at. Whole without it. */
+  aspect?: number
+}
 
 /**
  * Something the user did on the widget that the app still owes the server. A

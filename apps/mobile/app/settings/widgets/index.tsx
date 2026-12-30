@@ -26,7 +26,7 @@ export default function WidgetsScreen() {
   const { t } = useTranslation(['widgets', 'common'])
   const goBack = useBack('/(tabs)/me')
   const router = useRouter()
-  const { entitled } = useEntitlement()
+  const { entitled, loading, unknown } = useEntitlement()
   const snapshot = usePreviewSnapshot()
   const width = usePaneWidth() - spacing.gutter * 2
 
@@ -41,6 +41,7 @@ export default function WidgetsScreen() {
       <WidgetCard
         kind={kind}
         snapshot={snapshot}
+        silent
         width={WIDGET_SIZE[kind] === 'small' ? (width - GAP) / 2 : width}
       />
       <Text variant="label" numberOfLines={1}>
@@ -64,7 +65,9 @@ export default function WidgetsScreen() {
           <View className="flex-row items-center gap-1.5">
             {free ? null : <Icon set="system" name="crown" size={22} />}
             <Text variant="overline">{free ? t('widgets:free') : 'RICECAL PRO'}</Text>
-            {!free && !entitled ? <Icon set="system" name="lock" size={16} /> : null}
+            {!free && !entitled && !loading && !unknown ? (
+              <Icon set="system" name="lock" size={16} />
+            ) : null}
           </View>
           <View
             className="flex-row flex-wrap justify-center"

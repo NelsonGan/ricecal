@@ -23,6 +23,8 @@ struct Paint {
   var protein: Color
   var fat: Color
   var bowl: Color
+  var overDay: Color
+  var onOverDay: Color
   var tiles: [(fill: Color, line: Color)]
 
   init(_ colours: WidgetSnapshot.Colours) {
@@ -40,6 +42,8 @@ struct Paint {
     protein = Palette.hex(colours.protein)
     fat = Palette.hex(colours.fat)
     bowl = Palette.hex(colours.bowl)
+    overDay = Palette.hex(colours.overDay)
+    onOverDay = Palette.hex(colours.onOverDay)
     tiles = colours.tiles.map { pair in
       (Palette.hex(pair.first ?? ""), Palette.hex(pair.last ?? ""))
     }
@@ -60,6 +64,8 @@ struct Paint {
     protein = palette.hibiscus
     fat = palette.teh
     bowl = palette.pandan
+    overDay = palette.kaya
+    onOverDay = palette.kayaInk
     tiles = [
       (palette.pandanSoft, palette.pandanSoftLine), (palette.kayaSoft, palette.kayaSoftLine),
       (palette.hibiscusSoft, palette.hibiscusSoftLine), (palette.waterSoft, palette.waterSoftLine),
@@ -89,6 +95,8 @@ struct Paint {
     paint.protein = .white
     paint.fat = .white
     paint.bowl = .white
+    paint.overDay = .white.opacity(0.55)
+    paint.onOverDay = .white
     paint.tiles = Array(repeating: (Color.white.opacity(0.16), Color.clear), count: 4)
     return paint
   }()

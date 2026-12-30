@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
+import kotlin.math.sqrt
 
 /**
  * A widget as the launcher takes it: one picture, drawn by `WidgetArtist` at the
@@ -17,6 +18,7 @@ import android.widget.RemoteViews
  */
 object WidgetRenderer {
   private val ZONES = listOf(R.id.rc_zone_1, R.id.rc_zone_2, R.id.rc_zone_3, R.id.rc_zone_4)
+  private val FOOT = listOf(R.id.rc_foot_1, R.id.rc_foot_2)
 
   fun render(
     context: Context,
@@ -24,9 +26,16 @@ object WidgetRenderer {
     snapshot: WidgetSnapshot?,
     options: Bundle?,
   ): RemoteViews {
-    val (w, h) = size(context, kind, options)
+    val (actualW, actualH) = size(context, kind, options)
+    // A launcher with short cells: laid out at the least a card can be, drawn smaller.
+    val (leastW, leastH) = WidgetArtist.least(kind)
+    val fit = minOf(1f, actualW / leastW, actualH / leastH)
+    val w = actualW / fit
+    val h = actualH / fit
+    val density = density(context, w, h) * fit
+
     val views = RemoteViews(context.packageName, R.layout.rc_widget)
-    fun picture(dark: Boolean) = Brush.bitmap(context, w, h) {
+    fun picture(dark: Boolean) = Brush.bitmap(context, w, h, density) {
       WidgetArtist(it, kind, snapshot, dark, w, h).draw()
     }
 
@@ -63,30 +72,48 @@ object WidgetRenderer {
       )
     }
 
-    val density = context.resources.displayMetrics.density
     val zones =
       WidgetArtist(Brush(context, Canvas(), density), kind, snapshot, night, w, h).zones()
     val count = zones?.let { maxOf(it.targets.size, it.add.size) } ?: 0
-    views.setViewVisibility(R.id.rc_zones, if (count == 0) View.GONE else View.VISIBLE)
-    ZONES.forEachIndexed { index, id ->
-      views.setViewVisibility(id, if (index < count) View.VISIBLE else View.GONE)
-    }
+    // Two places for them, and at most one is used. The row along the foot hangs from the
+    // bottom edge, so it is under the drawn buttons whatever height the launcher settles on.
+    val foot = zones != null && zones.top == null
+    views.setViewVisibility(R.id.rc_zones, if (count > 0 && !foot) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.rc_foot, if (foot) View.VISIBLE else View.GONE)
     if (zones == null) return views
 
-    fun px(dp: Float) = (dp * density).toInt()
+    val ids = if (foot) FOOT else ZONES
+    ids.forEachIndexed { index, id ->
+      views.setViewVisibility(id, if (index < count) View.VISIBLE else View.GONE)
+    }
+    val real = context.resources.displayMetrics.density
+    fun px(dp: Float) = (dp * fit * real).toInt()
     views.setViewPadding(
-      R.id.rc_zones, px(zones.left), px(zones.top), px(zones.right), px(zones.bottom),
+      if (foot) R.id.rc_foot else R.id.rc_zones,
+      px(zones.left), px(zones.top ?: 0f), px(zones.right), px(zones.bottom),
     )
-    zones.targets.take(ZONES.size).forEachIndexed { index, target ->
-      views.setOnClickPendingIntent(ZONES[index], open(context, target, kind))
-      views.setContentDescription(ZONES[index], label(snapshot, kind, index, target))
+    zones.targets.take(ids.size).forEachIndexed { index, target ->
+      views.setOnClickPendingIntent(ids[index], open(context, target, kind))
+      views.setContentDescription(ids[index], label(snapshot, kind, index, target))
     }
     // A broadcast rather than a link: a drink is logged without the app opening.
-    zones.add.forEachIndexed { index, ml ->
-      views.setOnClickPendingIntent(ZONES[index], WaterActionReceiver.intent(context, ml))
-      views.setContentDescription(ZONES[index], "+$ml ml")
+    zones.add.take(ids.size).forEachIndexed { index, ml ->
+      views.setOnClickPendingIntent(ids[index], WaterActionReceiver.intent(context, ml))
+      views.setContentDescription(ids[index], "+$ml ml")
     }
     return views
+  }
+
+  /**
+   * The phone's own, unless two pictures at that would be too much. The system refuses a
+   * widget whose pictures come to more than one and a half screens, by throwing: a card
+   * most of a small screen's size, sent light and dark, is over it. Drawn coarser it is
+   * stretched back by the view.
+   */
+  private fun density(context: Context, w: Float, h: Float): Float {
+    val metrics = context.resources.displayMetrics
+    val most = metrics.widthPixels.toFloat() * metrics.heightPixels * 1.5f * 0.8f / 2
+    return minOf(metrics.density, sqrt(most / (w * h)))
   }
 
   private fun label(snapshot: WidgetSnapshot?, kind: WidgetKind, index: Int, target: String) =

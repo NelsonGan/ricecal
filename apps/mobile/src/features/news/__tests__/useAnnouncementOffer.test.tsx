@@ -46,11 +46,11 @@ it('puts the newest announcement up after a fresh read, without writing anything
   expect(mockFetchQuery).toHaveBeenCalledWith(
     expect.objectContaining({ queryKey: ['profile', 'me'], staleTime: 30_000 }),
   )
-  expect(latest?.announcement?.id).toBe('update_1_4_0_2026_12')
+  expect(latest?.announcement?.id).toBe('widgets_2026_12')
 })
 
 it('shows nothing when the fresh read says another phone has shown it', async () => {
-  mockFetchQuery.mockResolvedValue({ ...unseen, seen_announcements: ['update_1_4_0_2026_12'] })
+  mockFetchQuery.mockResolvedValue({ ...unseen, seen_announcements: ['widgets_2026_12'] })
   await render(<Probe />)
   await act(() => jest.advanceTimersByTimeAsync(1300))
   expect(latest?.announcement).toBeNull()
@@ -96,7 +96,7 @@ it('waits out the launch the tour is offered on, even once the tour marks itself
 it.each([
   [
     'the account has seen it',
-    () => (mockState.profile = { ...unseen, seen_announcements: ['update_1_4_0_2026_12'] }),
+    () => (mockState.profile = { ...unseen, seen_announcements: ['widgets_2026_12'] }),
   ],
   ['the phone is offline', () => (mockState.online = false)],
   ['Today is under another screen', () => (mockState.focused = false)],

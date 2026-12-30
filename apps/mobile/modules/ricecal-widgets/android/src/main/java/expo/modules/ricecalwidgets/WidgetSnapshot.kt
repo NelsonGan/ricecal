@@ -172,7 +172,7 @@ data class WidgetSnapshot(
         entries = root.getJSONArray("entries").objects {
           Entry(it.getString("name"), it.getString("kcal"))
         },
-        pro = if (root.has("pro")) root.getBoolean("pro") else null,
+        pro = if (root.isNull("pro")) null else root.getBoolean("pro"),
         words = Words(root.optJSONObject("words")),
         styles = root.optJSONObject("styles")?.let { styles ->
           styles.keys().asSequence().associateWith { kind ->

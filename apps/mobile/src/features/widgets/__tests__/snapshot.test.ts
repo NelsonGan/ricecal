@@ -253,6 +253,14 @@ describe('the morning written in advance', () => {
     expect(fresh?.calendar?.cells.find((cell) => cell.today)?.day).toBe('1')
   })
 
+  it('carries the streak over only if today earned it', () => {
+    // The server keeps a run alive all day for whoever has not logged yet.
+    expect(build({ history: history() }).fresh?.streak?.days).toBe('12')
+    const idle = build({ entries: [], history: history({ '2026-08-20': { entryCount: 0 } }) })
+    expect(idle.streak?.days).toBe('12')
+    expect(idle.fresh?.streak?.days).toBe('0')
+  })
+
   it('leaves the last plate where it is', () => {
     expect(build({ history: history() }).fresh).not.toHaveProperty('plate')
   })
@@ -305,6 +313,18 @@ describe('the history', () => {
     expect(rhythm?.weeks.at(-1)).toEqual([3, 4, 0, 1, -1, -1, -1])
     // Two of the three days logged.
     expect(rhythm?.caption).toBe('67% on target')
+  })
+
+  it('claims nothing about a day from before there was a budget', () => {
+    const { rhythm } = build({
+      history: history({
+        '2026-08-17': { goalKcal: null },
+        '2026-08-18': { goalKcal: null },
+        '2026-08-19': { kcal: 2300 },
+      }),
+    })
+    expect(rhythm?.weeks.at(-1)?.slice(0, 4)).toEqual([1, 1, 4, 3])
+    expect(rhythm?.caption).toBe('50% on target')
   })
 })
 

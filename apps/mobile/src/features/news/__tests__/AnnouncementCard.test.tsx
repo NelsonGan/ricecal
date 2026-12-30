@@ -43,6 +43,11 @@ jest.mock('../Update130Preview', () => ({
   MealPlacesPreview: () => null,
   KitchenUnitsPreview: () => null,
 }))
+jest.mock('../WidgetsPreview', () => ({
+  WidgetsHomePreview: () => null,
+  WidgetsLooksPreview: () => null,
+  WidgetsFreePreview: () => null,
+}))
 jest.mock('../Update140Preview', () => ({
   AvatarPreview: () => null,
   ChatPhotosPreview: () => null,

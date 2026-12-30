@@ -71,7 +71,8 @@ export type SnapshotInput = {
   t: WidgetT
   /** Undefined while nobody can say, which the widgets draw as Pro. */
   pro?: boolean
-  looks?: WidgetLooks
+  /** Anything missing is at its default. */
+  looks?: Partial<WidgetLooks>
   /** What came before today. Absent on a free account, which has no widget for it. */
   history?: WidgetHistory
 }
@@ -138,6 +139,15 @@ export function buildWidgetSnapshot(input: SnapshotInput): WidgetSnapshot {
       burned: 0,
       waterMl: 0,
       entries: [],
+      // The server keeps a run alive all day for whoever has not logged yet. Tomorrow
+      // it is over, unless today has a meal in it.
+      history: input.history && {
+        ...input.history,
+        streak: {
+          ...input.history.streak,
+          current: input.entries.length > 0 ? input.history.streak.current : 0,
+        },
+      },
     }),
   }
 }
@@ -287,24 +297,28 @@ function rhythm(input: SnapshotInput): WidgetRhythm | null {
     startOfWeek(parseISO(input.date), { weekStartsOn: WEEK_STARTS_ON }),
     -7 * (RHYTHM_WEEKS - 1),
   )
-  let logged = 0
+  let judged = 0
   let inside = 0
   const weeks = Array.from({ length: RHYTHM_WEEKS }, (_, week) =>
     Array.from({ length: 7 }, (_, weekday) => {
       const day = dateKey(addDays(first, week * 7 + weekday))
       if (day > input.date) return -1
-      const state = dayState(history.marks[day], history.extendsBudget)
-      if (state > 0) logged += 1
-      if (state > 0 && state < 4) inside += 1
+      const mark = history.marks[day]
+      const state = dayState(mark, history.extendsBudget)
+      // Only a day with a budget can have kept to one.
+      if (state > 0 && mark?.goalKcal) {
+        judged += 1
+        if (state < 4) inside += 1
+      }
       return state
     }),
   )
   return {
     title: t('widgets:names.rhythm'),
     caption:
-      logged === 0
+      judged === 0
         ? t('widgets:card.nothingYet')
-        : t('widgets:card.onTarget', { percent: Math.round((inside / logged) * 100) }),
+        : t('widgets:card.onTarget', { percent: Math.round((inside / judged) * 100) }),
     weeks,
   }
 }

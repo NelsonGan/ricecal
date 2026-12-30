@@ -2082,6 +2082,22 @@ export const ms = {
     done: 'Faham',
     next: 'Seterusnya',
     pageOf: 'Halaman {{page}} daripada {{count}}',
+    widgetsNews: { title: 'Widget baharu untuk skrin utama' },
+    widgetsHome: {
+      title: 'Widget baharu, dan yang lebih baik',
+      body: 'Mangkuk yang makin kosong bila anda makan, hari berturut, sebulan hidangan dan banyak lagi.',
+      previewLabel: 'Tiga widget baharu',
+    },
+    widgetsLooks: {
+      title: 'Jadikan setiap satu milik anda',
+      body: 'Pilih gaya, warna dan paparannya.',
+      previewLabel: 'Satu widget dalam empat gaya',
+    },
+    widgetsFree: {
+      title: 'Kalori dan Air percuma',
+      body: 'Semua widget lain kini sebahagian daripada RiceCal Pro.',
+      previewLabel: 'Widget Kalori dan Air',
+    },
     update140: {
       title: 'Avatar anda, foto sembang dan banyak lagi',
     },

@@ -2042,6 +2042,22 @@ export const zhHans = {
     done: '知道了',
     next: '下一步',
     pageOf: '第 {{page}} 页，共 {{count}} 页',
+    widgetsNews: { title: '主屏幕全新小组件' },
+    widgetsHome: {
+      title: '全新小组件，旧的也更好看',
+      body: '会越吃越少的饭碗、连续记录、一整月的美食，还有更多。',
+      previewLabel: '三个全新小组件',
+    },
+    widgetsLooks: {
+      title: '每一个都随你搭配',
+      body: '选择样式、颜色和显示内容。',
+      previewLabel: '同一个小组件的四种样式',
+    },
+    widgetsFree: {
+      title: '卡路里和喝水免费',
+      body: '其他小组件现在都属于 RiceCal Pro。',
+      previewLabel: '卡路里和喝水小组件',
+    },
     update140: {
       title: '你的形象、聊天照片等',
     },

@@ -196,6 +196,8 @@ export function widgetColours(
       protein: on,
       fat: on,
       bowl,
+      overDay: accent === 'kaya' ? semantic.light.hibiscusSlab : semantic.light.kaya,
+      onOverDay: accent === 'kaya' ? '#FFFFFF' : semantic.light.onKaya,
       tiles: [tile, tile, tile, tile],
     }
   }
@@ -218,6 +220,9 @@ export function widgetColours(
     protein: c.hibiscus,
     fat: c.teh,
     bowl: main,
+    // Kaya, as over budget is on every chart, but not where the days inside it are kaya.
+    overDay: accent === 'kaya' ? c.hibiscus : c.kaya,
+    onOverDay: accent === 'kaya' ? c.onHibiscus : c.onKaya,
     tiles: plain
       ? [
           [c.pandanSoft, c.pandanSoftLine],

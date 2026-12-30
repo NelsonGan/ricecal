@@ -8800,6 +8800,18 @@ names the Apple Watch there and nowhere else: the watch app is iOS only.
   profile within 30 seconds, so a card another phone has shown is not shown
   again from a persisted cache.
 
+### Widgets
+
+`widgets_2026_12` is three pages, and every picture is the widgets themselves
+(`WidgetsPreview.tsx`), drawn by the native code the home screen runs over the
+sample day and shrunk to fit: three of the new ones (button: Widgets), the bowl in
+four looks (button: Widgets), and the two free ones. The last page is there because
+Weight, Day, Quick log and Today were free until then. Somebody with one on their
+home screen is told in words, not by a lock.
+
+It folds the 1.1.0 card for 1.4.0's reason. 1.4.0 switches nothing and stays in
+the list under Me.
+
 ### 1.4.0
 
 `update_1_4_0_2026_12` is three pages, each picture drawn in
@@ -9419,7 +9431,7 @@ user text. Extend the source type and these tables together when its domain chan
 | Import `platform` | `instagram`, `tiktok`, `youtube`, `x`, `threads`, `facebook`, `rednote`, or `unknown` | `data/recipes.ts` (`Recipe Imported`); the platform the server read the link as, never the link or the post |
 | Entry deletion `source` | Calling source string, or `unknown` when absent | `data/entries.ts`; not an unrestricted note or an automatic screen name |
 | Health `provider` | Production providers `apple_health`, `health_connect`; database also declares `demo` for demo data | `lib/health/index.ts`, `database.types.ts`; count connection decisions separately from imported readings |
-| `widget` / `WidgetKind` | `kcal`, `water`, `weight`, `day`, `quick_log`, `today`; and in builds after 1.5.0 `bowl`, `macros`, `streak`, `rhythm`, `plate`, `calendar`, and `lock` on iOS | Native widget module; installed count measures kinds, not the number of widget instances |
+| `widget` / `WidgetKind` | `kcal`, `water`, `weight`, `day`, `quick_log`, `today`; and in builds after 1.7.1 `bowl`, `macros`, `streak`, `rhythm`, `plate`, `calendar`, and `lock` on iOS | Native widget module; installed count measures kinds, not the number of widget instances |
 | Widget `target` | `open`, `camera`, `search`, `barcode`, `recipes`, `water`, `weight`, `pro` | Legacy recipes deep links still report recipes while opening My recipes. `pro` is a locked widget tapped on a free account; it opens that widget's page |
 | Widget `finish`, `accent` | `plain`, `soft`, `bold`; `pandan`, `hibiscus`, `kaya`, `water`, `teh` | `features/widgets/look.ts`; a chosen look, nothing from the diary |
 | Moderation `reason` / `ReportReason` | `inappropriate`, `spam`, `dangerous`, `stolen` | Controlled report category; no recipe, author or report text |
@@ -9427,10 +9439,10 @@ user text. Extend the source type and these tables together when its domain chan
 | Rating skip `reason` / `RatingSkipReason` | `too_soon_after_install`, `too_soon_after_update`, `too_few_meals`, `too_few_active_days`, `asked_recently`, `asked_on_this_version` | `lib/rating/state.ts`; first failing gate at a checkpoint |
 | Counts and durations | `results`, `position`, `ingredients`, `servings`, `components`, `count`, `days`, `duration_ms`, `tier` | Shape/operation diagnostics. Search result counts/positions describe the answer or selected result, not diary nutrition |
 | Widget water `preset` | Home-screen action preset volume | Widget action choice; no daily water total or diary history |
-| `announcement` | An id from `features/news/announcements.ts`, lowercase letters, digits and underscores (checked by `see_announcements`); currently `update_1_4_0_2026_12`, `update_1_3_0_2026_11`, `groups_2026_10` and `feed_auto_share_2026_10` | Never free text; a renamed id is a new announcement |
+| `announcement` | An id from `features/news/announcements.ts`, lowercase letters, digits and underscores (checked by `see_announcements`); currently `widgets_2026_12`, `update_1_4_0_2026_12`, `update_1_3_0_2026_11`, `groups_2026_10` and `feed_auto_share_2026_10` | Never free text; a renamed id is a new announcement |
 | Workout `source` / `WorkoutSource` | `empty`, `routine`, `template`, `repeat`, `today` | `empty` is the Workouts page's start button and the exercise page; `today` is an empty workout from Today's add button, in builds after 1.4.1 (a routine picked there is `routine`); `past` only in data from builds that still had "Log a past workout" |
 | `source` / `AnnouncementSource` | `launch`, `settings` | `launch` is the card the app puts over Today; `settings` is one opened from the News list under Me |
-| `cta` / `AnnouncementCta` | `edit_profile`, `personalisation`, `groups`, `recipes`, `social`, `locations`, `add_activity` | Where a page's button leads, named for analytics; a tap, not a changed setting |
+| `cta` / `AnnouncementCta` | `edit_profile`, `personalisation`, `groups`, `recipes`, `social`, `locations`, `add_activity`, `widgets` | Where a page's button leads, named for analytics; a tap, not a changed setting |
 | Announcement `via` | `done` ("Got it" on the last page), `close` (cross, scrim or back gesture) | Closing without a page's button |
 | Announcement `page` | The page, from 1, that the button was tapped or the card closed on | How far people read is `Dismissed` broken down by `page`; `done` is always the last page |
 | Group `visibility`, `via`, `by`, `meal`, `reaction` | `private`/`public`; `invite`/`public`; `handle`/`email` (an email address typed into the invite field); `breakfast`/`lunch`/`dinner` (the board column, not the diary's `Meal`); `like`/`dislike` | `src/lib/analytics/events.ts`; never a group name, a handle, an address, a food or a message |

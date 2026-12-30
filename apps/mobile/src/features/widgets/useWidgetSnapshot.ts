@@ -35,12 +35,18 @@ import { buildWidgetSnapshot, RHYTHM_WEEKS } from './snapshot'
  * One hook for the home screen and for the Widgets pages, so a preview is the
  * document the widget will be given and not a second reading of the diary.
  *
- * `historyOnScreen` is whether something is drawing the months behind today: a
- * widget on the home screen, or a page. Without one they are asked for once and
- * left to go stale, since they are the heaviest thing here and every meal would
- * otherwise ask again.
+ * `marksOnScreen` and `platesOnScreen` are whether something is drawing the days
+ * behind today, or what was eaten on them: a widget on the home screen, or a page.
+ * Without one they are asked for once a day and left to go stale, since they are the
+ * heaviest thing here and every meal would otherwise ask again.
  */
-export function useWidgetSnapshot({ historyOnScreen }: { historyOnScreen: boolean }): {
+export function useWidgetSnapshot({
+  marksOnScreen,
+  platesOnScreen,
+}: {
+  marksOnScreen: boolean
+  platesOnScreen: boolean
+}): {
   snapshot: WidgetSnapshot | null
   /** The object key behind the plate on show, for the art store. */
   photoPath: string | undefined
@@ -82,11 +88,15 @@ export function useWidgetSnapshot({ historyOnScreen }: { historyOnScreen: boolea
       -7 * (RHYTHM_WEEKS - 1),
     ),
   )
-  const history = { onScreen: historyOnScreen, enabled: entitled }
+  // Offline with nobody to ask, the widgets are not locked, so what is cached is drawn.
+  const enabled = entitled || entitlement.unknown
   const streak = useStreak()
-  const marks = useDayMarks(from, todayKey, history)
+  const marks = useDayMarks(from, todayKey, { onScreen: marksOnScreen, enabled })
   // Six weeks back reaches the first of any month and the last plate before a quiet week.
-  const plates = useDayPlates(dateKey(addDays(parseISO(todayKey), -42)), todayKey, history)
+  const plates = useDayPlates(dateKey(addDays(parseISO(todayKey), -42)), todayKey, {
+    onScreen: platesOnScreen,
+    enabled,
+  })
 
   /**
    * The same rule Today draws by, so the two cannot disagree: movement extends
@@ -151,7 +161,7 @@ export function useWidgetSnapshot({ historyOnScreen }: { historyOnScreen: boolea
       pro,
       looks,
       history:
-        entitled && marks.data && plates.data && !streak.isPending && !streak.isError
+        enabled && marks.data && plates.data && !streak.isPending && !streak.isError
           ? { streak, marks: marks.data, plates: plates.data, extendsBudget }
           : undefined,
     })
@@ -168,7 +178,7 @@ export function useWidgetSnapshot({ historyOnScreen }: { historyOnScreen: boolea
     t,
     i18n.language,
     pro,
-    entitled,
+    enabled,
     looks,
     marks.data,
     plates.data,

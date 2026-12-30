@@ -2042,6 +2042,22 @@ export const zhHant = {
     done: '知道了',
     next: '下一步',
     pageOf: '第 {{page}} 頁，共 {{count}} 頁',
+    widgetsNews: { title: '主畫面全新小工具' },
+    widgetsHome: {
+      title: '全新小工具，舊的也更好看',
+      body: '會越吃越少的飯碗、連續記錄、一整月的美食，還有更多。',
+      previewLabel: '三個全新小工具',
+    },
+    widgetsLooks: {
+      title: '每一個都隨你搭配',
+      body: '選擇樣式、顏色和顯示內容。',
+      previewLabel: '同一個小工具的四種樣式',
+    },
+    widgetsFree: {
+      title: '卡路里和喝水免費',
+      body: '其他小工具現在都屬於 RiceCal Pro。',
+      previewLabel: '卡路里和喝水小工具',
+    },
     update140: {
       title: '你的形象、聊天照片等',
     },

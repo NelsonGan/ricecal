@@ -205,3 +205,20 @@ describe('what is published', () => {
     )
   })
 })
+
+it('never sends one account the drinks another left queued', async () => {
+  // A sign-in link opened while signed in: no signed-out render in between.
+  const order: string[] = []
+  mockClearSnapshot.mockImplementation(() => order.push('clear'))
+  mockTakePending.mockImplementation(() => {
+    order.push('take')
+    return []
+  })
+  mockSession.current = { userId: 'first', loading: false }
+  const view = await render(<WidgetSync />)
+  expect(order).toEqual(['take'])
+
+  mockSession.current = { userId: 'second', loading: false }
+  await view.rerender(<WidgetSync />)
+  expect(order).toEqual(['take', 'clear', 'take'])
+})

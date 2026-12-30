@@ -2086,6 +2086,22 @@ export const fil = {
     done: 'Sige',
     next: 'Susunod',
     pageOf: 'Pahina {{page}} ng {{count}}',
+    widgetsNews: { title: 'Mga bagong widget para sa home screen' },
+    widgetsHome: {
+      title: 'Mga bagong widget, at mas magaganda',
+      body: 'Mangkok na nauubos habang kumakain ka, ang streak mo, isang buwan ng mga ulam at iba pa.',
+      previewLabel: 'Tatlo sa mga bagong widget',
+    },
+    widgetsLooks: {
+      title: 'Gawing iyo ang bawat isa',
+      body: 'Piliin ang istilo, kulay at ipinapakita nito.',
+      previewLabel: 'Isang widget sa apat na istilo',
+    },
+    widgetsFree: {
+      title: 'Libre ang Calories at Tubig',
+      body: 'Bahagi na ng RiceCal Pro ang lahat ng ibang widget.',
+      previewLabel: 'Ang mga widget na Calories at Tubig',
+    },
     update140: {
       title: 'Ang avatar mo, litrato sa chat at iba pa',
     },
