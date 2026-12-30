@@ -1,8 +1,11 @@
 package expo.modules.ricecalwidgets
 
 import android.content.Context
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The app's end of the widget store.
@@ -15,7 +18,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * WidgetKit answers on a completion handler where `AppWidgetManager` answers
  * straight away.
  *
- * Every body goes through `withContext`, which is `?.let` rather than an early
+ * Every body goes through `ifContext`, which is `?.let` rather than an early
  * `return@Function`: these lambdas are typed as returning a value, so a bare
  * return is a compile error rather than a no-op.
  */
@@ -24,7 +27,7 @@ class RiceCalWidgetsModule : Module() {
     Name("RiceCalWidgets")
 
     Function("setSnapshot") { json: String ->
-      withContext {
+      ifContext {
         WidgetStore.writeSnapshot(it, json)
         WidgetStore.reloadSoon(it)
       }
@@ -33,12 +36,17 @@ class RiceCalWidgetsModule : Module() {
     /** iOS's widget picker draws a document. Android's shows a picture in the app. */
     Function("setSample") { _: String -> }
 
-    // Off the main thread by `AsyncFunction`'s own dispatcher: it reads files, and
-    // the network for a photograph.
-    AsyncFunction("setArtAsync") { json: String, prune: Boolean ->
-      withContext {
-        if (ArtStore.write(it, json, prune)) WidgetStore.reloadSoon(it)
+    // On the IO threads, because it reads files, and the network for a photograph. A
+    // plain `AsyncFunction` runs on the one thread every Expo module shares, the
+    // keychain's included: a photo server that did not answer held the session, and so
+    // every request in the app, for as long as the download took.
+    AsyncFunction("setArtAsync") Coroutine { json: String, prune: Boolean ->
+      context()?.let {
+        withContext(Dispatchers.IO) {
+          if (ArtStore.write(it, json, prune)) WidgetStore.reloadSoon(it)
+        }
       }
+      Unit
     }
 
     View(WidgetPreviewView::class) {
@@ -49,7 +57,7 @@ class RiceCalWidgetsModule : Module() {
     }
 
     Function("clearSnapshot") {
-      withContext {
+      ifContext {
         WidgetStore.clear(it)
         WidgetStore.reloadSoon(it)
       }
@@ -67,7 +75,7 @@ class RiceCalWidgetsModule : Module() {
      * still has to be able to open the app and JS may never have run.
      */
     Function("setScheme") { scheme: String ->
-      withContext { WidgetStore.writeScheme(it, scheme) }
+      ifContext { WidgetStore.writeScheme(it, scheme) }
     }
 
     Function("takePendingActions") { ->
@@ -91,7 +99,7 @@ class RiceCalWidgetsModule : Module() {
    */
   private fun context(): Context? = appContext.reactContext
 
-  private inline fun withContext(body: (Context) -> Unit) {
+  private inline fun ifContext(body: (Context) -> Unit) {
     context()?.let(body)
   }
 }
