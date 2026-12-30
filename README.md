@@ -8619,7 +8619,8 @@ so a stray tap on it does not leave the app. Its store links are in
 
 **The studio card** (`src/features/settings/StudioCard.tsx`) is separate and
 shown to everybody, Pro or not: it ends the Version page, says Hello Tinkers makes
-RiceCal, opens hellotinkers.com and lists Money2Time and Kete. Kete opens its website
+RiceCal, opens hellotinkers.com and lists Money2Time and Kete. It wears RiceCal's
+colours, and the studio's peeker is the rice in the bowl (`assets/studio/bowl.png`). Kete opens its website
 until it is in the stores.
 
 The card carries no "Ad" badge, and the App Store age rating answers No to

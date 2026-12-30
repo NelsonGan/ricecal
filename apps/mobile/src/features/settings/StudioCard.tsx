@@ -4,23 +4,24 @@ import { useTranslation } from 'react-i18next'
 import { Platform, View } from 'react-native'
 
 import { track } from '@/lib/analytics'
+import { useTheme } from '@/theme/useTheme'
 import { Card, ListRow, Tappable, Text, useToast } from '@/ui'
 import { MONEY2TIME_LOGO, money2TimeStoreUrl } from './money2time'
 
 const STUDIO_URL = 'https://hellotinkers.com'
 /** Kete is not in the stores yet; its site says when it is. */
 const KETE_URL = 'https://kete.my'
-/** The studio's own blue, the same in both themes: it is their card, not ours. */
-const COBALT = '#1A3AB5'
 
 /**
  * Who makes RiceCal, and their other apps, on the Version page. Money2Time and
- * Kete have the same card. The name is a drawing (`assets/studio`) because the
+ * Kete have the same card, each in its own look: here the studio's peeker is the
+ * rice in the bowl. The name is a drawing (`assets/studio`) because the
  * two towers in it are not in any font.
  */
 export function StudioCard() {
   const { t } = useTranslation('profile')
   const toast = useToast()
+  const { colors } = useTheme()
 
   const open = (url: string, failed: string) =>
     Linking.openURL(url).catch(() => toast.show({ title: failed, tone: 'error' }))
@@ -32,10 +33,10 @@ export function StudioCard() {
         accessibilityRole="link"
         accessibilityLabel={`${t('studio.madeBy')} Hello Tinkers. ${t('studio.about')}`}
         className="active:opacity-90"
-        style={{ backgroundColor: COBALT, overflow: 'hidden' }}
+        style={{ backgroundColor: colors.pandanSoft, overflow: 'hidden' }}
       >
-        <View className="gap-2 pt-5 pr-[124px] pb-5 pl-5">
-          <Text variant="meta" style={{ color: '#FFFFFF' }}>
+        <View className="gap-2 pt-5 pr-[152px] pb-5 pl-5">
+          <Text variant="meta" style={{ color: colors.body }}>
             {t('studio.madeBy')}
           </Text>
           <Image
@@ -44,16 +45,17 @@ export function StudioCard() {
             style={{ width: 172, maxWidth: '100%', height: 34 }}
             contentFit="contain"
             contentPosition="left"
+            tintColor={colors.heading}
             transition={0}
           />
-          <Text variant="meta" style={{ color: '#FFFFFF' }}>
+          <Text variant="meta" style={{ color: colors.body }}>
             {t('studio.about')}
           </Text>
         </View>
         <Image
-          source={require('../../../assets/studio/peeker.png')}
-          // A point below the edge, which clips it: rounding left a line of blue under it.
-          style={{ position: 'absolute', right: 14, bottom: -1, width: 104, height: 76 }}
+          source={require('../../../assets/studio/bowl.png')}
+          // A point below the edge, which clips it: rounding left a line under it.
+          style={{ position: 'absolute', right: 8, bottom: -1, width: 140, height: 112 }}
           contentFit="contain"
           transition={0}
         />
