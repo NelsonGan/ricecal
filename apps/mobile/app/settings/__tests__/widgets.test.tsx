@@ -12,6 +12,7 @@ import WidgetScreen from '../widgets/[kind]'
 const mockParams: { kind: string } = { kind: 'bowl' }
 const mockEntitlement = { current: { entitled: false, loading: false, unknown: false } }
 const mockRequirePro = jest.fn()
+const mockOwn: { current: { pro?: boolean } | null } = { current: null }
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), canGoBack: () => true, push: jest.fn() },
@@ -25,10 +26,21 @@ jest.mock('expo-router', () => ({
 jest.mock('@modules/ricecal-widgets', () => ({
   ...jest.requireActual('@modules/ricecal-widgets/src/types'),
   setWidgetArt: () => Promise.resolve(),
-  WidgetPreview: ({ snapshot, kind }: { snapshot: { styles: object }; kind: string }) => {
+  WidgetPreview: ({
+    snapshot,
+    kind,
+  }: {
+    snapshot: { styles: object; pro?: boolean }
+    kind: string
+  }) => {
     const { Text } = require('react-native')
     const style = (snapshot.styles as Record<string, { options: object }>)[kind]
-    return <Text>{`preview:${JSON.stringify(style?.options)}`}</Text>
+    return (
+      <>
+        <Text>{`preview:${JSON.stringify(style?.options)}`}</Text>
+        <Text>{`badge:${snapshot.pro === false}`}</Text>
+      </>
+    )
   },
 }))
 jest.mock('@/data', () => ({
@@ -38,7 +50,7 @@ jest.mock('@/data', () => ({
 }))
 jest.mock('@/data/photos', () => ({ resolveStoredImage: jest.fn() }))
 jest.mock('@/features/widgets/useWidgetSnapshot', () => ({
-  useWidgetSnapshot: () => ({ snapshot: null, photoPath: undefined }),
+  useWidgetSnapshot: () => ({ snapshot: mockOwn.current, photoPath: undefined }),
 }))
 jest.mock('@/features/widgets/WidgetSync', () => ({ WidgetSync: () => null }))
 jest.mock('@/features/paywall', () => ({ useRequirePro: () => mockRequirePro }))
@@ -47,6 +59,7 @@ jest.mock('@/lib/analytics', () => ({ track: jest.fn() }))
 beforeEach(() => {
   jest.clearAllMocks()
   mockParams.kind = 'bowl'
+  mockOwn.current = null
   mockEntitlement.current = { entitled: false, loading: false, unknown: false }
 })
 
@@ -88,6 +101,18 @@ it('reports a look once, when the page is left with it', async () => {
     finish: 'bold',
     accent: 'water',
   })
+})
+
+it('badges the preview for a free account, and for nobody who might have paid', async () => {
+  mockOwn.current = { pro: false }
+  const free = await render(<WidgetScreen />)
+  expect(screen.getByText('badge:true')).toBeOnTheScreen()
+  await free.unmount()
+
+  // Offline: nobody can say.
+  mockOwn.current = { pro: undefined }
+  await render(<WidgetScreen />)
+  expect(screen.getByText('badge:false')).toBeOnTheScreen()
 })
 
 it('sends a link to a widget that does not exist to the list', async () => {

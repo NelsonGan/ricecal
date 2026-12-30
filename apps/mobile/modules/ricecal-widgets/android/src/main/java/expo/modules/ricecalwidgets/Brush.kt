@@ -122,7 +122,9 @@ class Brush(val context: Context, private val canvas: Canvas, private val densit
     val room = if (max == Float.MAX_VALUE) max else px(max)
     var width = type.measureText(value)
     if (width > room) {
-      type.textSize *= (room / width).coerceAtLeast(0.7f)
+      // A shade under what fits: type does not scale evenly, and a line shrunk to the
+      // very width measured a hair over it, and lost its end after all.
+      type.textSize *= (room / width * 0.97f).coerceAtLeast(0.7f)
       width = type.measureText(value)
     }
     val shown =

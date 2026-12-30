@@ -5910,11 +5910,26 @@ air reaches the home screen. Signing out deletes the folder, and a download stil
 in flight then is thrown away rather than written. The one drawing that ships
 inside the widget is the bowl on the placeholder.
 
+**Both systems refuse a widget whose pictures are too big, and neither says so to
+the app.** WidgetKit stops drawing it; Android throws from `updateAppWidget`. So
+the plate's photograph is cut to the strip it is drawn in (`PHOTO_ASPECT`), and an
+Android card sent light and dark is drawn coarser once the pair would pass the
+limit of one and a half screens (`WidgetRenderer.density`).
+
+**The copies run one at a time** (`publishArt`). Each deletes what it does not
+name, so an older one still waiting on a photograph would finish last and delete
+what a newer one brought. One account's are dropped when it leaves the phone, and
+another account signing in over it clears the store first, or the drinks the first
+had queued would go to the second one's diary.
+
 ### Free, Pro, and what a locked widget does
 
-`pro` travels in the document. False draws a crown over the look the widget
-would have, and a tap opens that widget's page rather than the paywall, which says
-nothing about which picture was tapped. **Absent draws the widget.** That is a
+`pro` travels in the document. On a home screen, false draws a crown over the look
+the widget would have, and a tap opens that widget's page rather than the paywall,
+which says nothing about which picture was tapped. The app's own previews are drawn
+in full with a small PRO badge in the corner, so anybody can see what they would be
+getting. A home screen gets neither: a sample day there would read as the person's
+own. **Absent draws the widget.** That is a
 document from an older version, or an account nobody could check offline, and a
 lock shown to somebody who has paid is the worse mistake. It is a gate on the
 phone alone, like the trend ranges: a widget shows somebody their own diary.
@@ -5996,7 +6011,10 @@ the palette for it, where the difference is opacity, and pictures opt out
 **The Android cards are drawn a size larger.** A two-cell Android widget is taller
 than it is wide, because a launcher cell is. The same layout on that card leaves
 a third of its height over, which reads as a card that failed to load, so it goes
-on the figure and the touch targets instead.
+on the figure and the touch targets instead. A launcher with cells too short for a
+card's lines gets the card laid out at its least size and drawn smaller
+(`WidgetArtist.least`), and a row of buttons hangs from the bottom edge, so it is
+under the drawn ones at any height.
 
 ### Three things that cost an afternoon each
 
@@ -6035,8 +6053,8 @@ which left the water buttons dead every morning until somebody did.
 same day with nothing on it: a full budget, an empty glass, a sleeping bowl, today
 moved along on the calendar. Both stores lay it over the document when the day
 after it begins (`snapshotJSON(on:)`, `WidgetStore.document`), which is a swap and
-not a sum. It is good for one day. A second midnight with the app unopened draws
-the placeholder, because by then the streak it states may be over.
+not a sum. A streak is carried over only if today had a meal in it. It is good for
+one day: a second midnight with the app unopened draws the placeholder.
 
 iOS asks for it with a second timeline entry dated midnight. Android has no
 timeline, so `WidgetStore.scheduleRollover` books an inexact alarm and
@@ -11278,8 +11296,8 @@ storefront and names that country; a Play review links to the Play listing. The
 store's review IDs stay in the data for checking the originals. The reviews are
 baked in, so a visit makes no new request to either store.
 
-The **5K users** figure and **4.8 rating** were supplied by the owner on the
-same date. The 4.8 is the Google Play listing's rating that day; the App Store's
+The **4.8 rating** was supplied by the owner on the same date, and the **8K
+users** figure on 30 December 2026. The 4.8 is the Google Play listing's rating that day; the App Store's
 was 4.5 across 37 ratings. The app's paywall (`src/features/paywall/reviews.ts`)
 and the App Studio's brand panel show the same two figures, so change all three
 together, and reconfirm both with the owner when refreshing the snapshot.

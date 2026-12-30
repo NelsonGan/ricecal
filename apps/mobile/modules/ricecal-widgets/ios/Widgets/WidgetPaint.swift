@@ -110,6 +110,9 @@ struct CardContext {
   let paint: Paint
   /// Inside the app's own Widgets pages, where nothing can be pressed.
   let preview: Bool
+  /// The preview of a Pro widget on a free account. The badge takes the top right corner, so
+  /// whatever a card has there stands aside.
+  let locked: Bool
   /// The system is keeping only opacity. See `Paint.accented`.
   let accented: Bool
 

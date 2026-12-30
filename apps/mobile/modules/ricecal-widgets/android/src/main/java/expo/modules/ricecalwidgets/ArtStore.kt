@@ -133,10 +133,14 @@ object ArtStore {
   private fun shrink(bytes: ByteArray, pixels: Int, aspect: Double): Bitmap? {
     val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
-    val longest = maxOf(size.outWidth, size.outHeight)
-    if (longest <= 0) return null
+    if (size.outWidth <= 0 || size.outHeight <= 0) return null
+    // Of the piece that is kept: measured on the whole, an upright photograph left a strip
+    // half as sharp as it is drawn.
+    val kept =
+      if (aspect > 0) minOf(size.outWidth.toDouble(), size.outHeight * aspect).toInt()
+      else maxOf(size.outWidth, size.outHeight)
     var sample = 1
-    while (longest / (sample * 2) >= pixels) sample *= 2
+    while (kept / (sample * 2) >= pixels) sample *= 2
     val whole = BitmapFactory.decodeByteArray(
       bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample },
     ) ?: return null

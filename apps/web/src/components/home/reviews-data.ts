@@ -110,7 +110,7 @@ export const APP_REVIEWS: AppReview[] = [
  * show the same two figures; change all three together, and reconfirm both
  * with the owner when refreshing this snapshot.
  */
-export const REVIEW_SOCIAL_PROOF = { users: 5_000, rating: 4.8 };
+export const REVIEW_SOCIAL_PROOF = { users: 8_000, rating: 4.8 };
 
 export const REVIEW_STORES = {
   sg: {

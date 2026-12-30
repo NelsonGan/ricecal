@@ -34,5 +34,5 @@ export const MARK_ART = {
   durian: 'dishes__durian',
 } as const
 
-/** On the lock over a Pro widget. */
+/** On a locked widget. */
 export const LOCK_ART = 'system__crown'

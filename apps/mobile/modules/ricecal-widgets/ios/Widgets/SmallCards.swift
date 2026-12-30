@@ -258,7 +258,7 @@ struct WeightCard: View {
       HStack(spacing: 4) {
         WidgetCaption(text: card.words.weight, paint: card.paint)
         Spacer(minLength: 0)
-        if !weight.change.isEmpty {
+        if !weight.change.isEmpty && !card.locked {
           // The pill states a figure, so it gives up nothing to the caption.
           Text(weight.change)
             .font(WidgetFont.label(10))

@@ -97,7 +97,7 @@ struct QuickLogCard: View {
         Spacer(minLength: 6)
         // The one widget that works on an account with no budget: the doors are
         // there whether or not a target has been computed.
-        if card.snapshot.hasBudget {
+        if card.snapshot.hasBudget && !card.locked {
           Text(card.words.leftLine)
             .font(WidgetFont.label(11))
             .foregroundStyle(card.paint.muted)
@@ -133,9 +133,11 @@ struct RhythmCard: View {
           .font(WidgetFont.display(16))
           .foregroundStyle(card.paint.heading)
         Spacer(minLength: 6)
-        Text(rhythm.caption)
-          .font(WidgetFont.label(11))
-          .foregroundStyle(card.paint.muted)
+        if !card.locked {
+          Text(rhythm.caption)
+            .font(WidgetFont.label(11))
+            .foregroundStyle(card.paint.muted)
+        }
       }
       .lineLimit(1)
       .minimumScaleFactor(0.7)
@@ -278,7 +280,7 @@ struct TodayCard: View {
         // The verdict is the app's, not this widget's: two surfaces about one day
         // must not disagree.
         // Absent from a document the previous version wrote.
-        if !card.words.verdict.isEmpty {
+        if !card.words.verdict.isEmpty && !card.locked {
           Text(card.words.verdict)
             .font(WidgetFont.label(11))
             .foregroundStyle(over ? card.paint.over : card.paint.ink)

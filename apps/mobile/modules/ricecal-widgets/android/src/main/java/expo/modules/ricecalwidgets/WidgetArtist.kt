@@ -36,9 +36,11 @@ class WidgetArtist(
   private val brush: Brush,
   private val kind: WidgetKind,
   private val snapshot: WidgetSnapshot?,
-  dark: Boolean,
+  private val dark: Boolean,
   private val w: Float,
   private val h: Float,
+  /** Inside the app's own Widgets pages. */
+  private val preview: Boolean = false,
 ) {
   private val style = snapshot?.styles?.get(kind.reported)
   private val paint = style?.let { if (dark) it.dark else it.light }
@@ -47,14 +49,35 @@ class WidgetArtist(
 
   private fun option(key: String) = style?.options?.get(key)
 
+  /** The preview of a Pro widget on a free account, which wears a badge. */
+  private val locked = preview && isLocked(kind, snapshot)
+
   private val eaten get() = option("show") == "eaten"
 
   fun draw() = brush.card(w, h, RADIUS, paint.surface) {
     when {
       snapshot == null -> message("food__rice-bowl", words.openTitle, words.openBody)
-      isLocked(kind, snapshot) -> message("system__crown", words.lockedTitle, words.lockedBody)
+      // On a home screen, only that it is locked: a sample day there would read as this
+      // person's own. What the widget looks like is on its page, which a tap opens.
+      isLocked(kind, snapshot) && !preview ->
+        message("system__crown", words.lockedTitle, words.lockedBody)
       else -> content(snapshot)
     }
+    if (locked) badge(dark)
+  }
+
+  /**
+   * The small mark on the app's preview of a widget that needs Pro, in the colours of the app's own. It has the
+   * top right corner, so whatever a card draws there stands aside for it.
+   */
+  private fun badge(dark: Boolean) {
+    val width = brush.measure("PRO", 11.5f, Face.DISPLAY) + 14
+    val x = w - 10 - width
+    brush.box(x, 10f, width, 19f, 9.5f, Paints.hex(if (dark) "#F2F5F3" else "#1C2321"))
+    brush.text(
+      "PRO", x + width / 2, 23.6f, 11.5f, Paints.hex(if (dark) "#1C6E44" else "#7BE3AC"),
+      Face.DISPLAY, Align.CENTRE,
+    )
   }
 
   private fun content(s: WidgetSnapshot) {
@@ -115,7 +138,10 @@ class WidgetArtist(
     val foot = h - PAD - BUTTON
     val middle = (36 + foot - 22) / 2 + 14
     val wide = brush.text(
-      figure(s), PAD, middle, 42f, paint.heading, Face.DISPLAY, max = w - PAD * 2 - 34,
+      // A tall cell's spare height goes on the figure.
+      figure(s), PAD, middle, (42 + (h - 190) * 0.4f).coerceIn(42f, 56f), paint.heading,
+      // And gives way to the goal beside it, which is no use cut short.
+      Face.DISPLAY, max = w - PAD * 2 - 5 - brush.measure(words.ofBudget, 11f),
     )
     brush.text(
       words.ofBudget, PAD + wide + 5, middle, 11f, paint.muted, max = w - PAD * 2 - wide - 5,
@@ -222,7 +248,7 @@ class WidgetArtist(
 
   private fun weight(weight: WidgetSnapshot.Weight) {
     var pill = 0f
-    if (weight.change.isNotEmpty()) {
+    if (weight.change.isNotEmpty() && !locked) {
       pill = brush.measure(weight.change, 10f) + 14
       brush.box(
         w - PAD - pill, 15f, pill, 19f, 9.5f,
@@ -319,7 +345,7 @@ class WidgetArtist(
 
   private fun quickLog(s: WidgetSnapshot) {
     var room = w - PAD * 2
-    if (s.hasBudget) {
+    if (s.hasBudget && !locked) {
       room -= 8 + brush.text(
         words.leftLine, w - PAD, 32f, 11.5f, paint.muted, align = Align.END, max = room * 0.5f,
       )
@@ -359,7 +385,7 @@ class WidgetArtist(
 
   /** Half a year of days. The rows set the size, and the newest weeks that fit are drawn. */
   private fun rhythm(rhythm: WidgetSnapshot.Rhythm) {
-    val right = brush.text(
+    val right = if (locked) 40f else brush.text(
       rhythm.caption, w - PAD, 32f, 11.5f, paint.muted, align = Align.END, max = w * 0.5f,
     )
     brush.text(rhythm.title, PAD, 33f, 17f, paint.heading, Face.DISPLAY, max = w - PAD * 2 - right - 8)
@@ -419,7 +445,7 @@ class WidgetArtist(
   private fun today(s: WidgetSnapshot) {
     val over = s.kcal.over
     // Absent from a document the previous version wrote.
-    val pill = if (words.verdict.isEmpty()) 0f else brush.measure(words.verdict, 11.5f) + 20
+    val pill = if (words.verdict.isEmpty() || locked) 0f else brush.measure(words.verdict, 11.5f) + 20
     if (pill > 0) {
       brush.box(
         w - PAD - pill, 16f, pill, 24f, 12f,

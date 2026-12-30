@@ -156,10 +156,12 @@ struct WidgetMacroBar: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 3) {
-        Text(name).foregroundStyle(paint.muted).minimumScaleFactor(0.7).layoutPriority(1)
+        // Shrinks for its width and never for its height: beside a ring, SwiftUI took
+        // the squeeze out of the name rather than the gaps.
+        Text(name).foregroundStyle(paint.muted).minimumScaleFactor(0.7)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
         if showGrams {
-          Spacer(minLength: 0)
-          // Fixed: given the choice, SwiftUI shrank both rather than the spacer.
           Text(bar.label).foregroundStyle(paint.ink).fixedSize()
         }
       }

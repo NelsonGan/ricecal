@@ -202,15 +202,28 @@ public enum RiceCalWidgetStore {
   }
 
   /// Shrunk while decoding, so a photograph is never in memory at its full size.
-  /// With an `aspect`, the middle is cut out at that shape.
+  /// With an `aspect`, the middle is cut out at that shape, and it is the piece kept
+  /// that comes out `pixels` wide: measured on the whole, an upright photograph left a
+  /// strip half as sharp as it is drawn.
   private static func shrink(_ data: Data, to pixels: Int, aspect: Double?) -> Data? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-      let whole = CGImageSourceCreateThumbnailAtIndex(
+      let size = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+      var across = size[kCGImagePropertyPixelWidth] as? Double,
+      var down = size[kCGImagePropertyPixelHeight] as? Double, across > 0, down > 0
+    else { return nil }
+    // Stored on its side, for the camera orientations from five up.
+    if let turned = size[kCGImagePropertyOrientation] as? Int, turned >= 5 {
+      swap(&across, &down)
+    }
+    let longest = max(across, down)
+    let kept = aspect.map { min(across, down * $0) } ?? longest
+    let most = min(Double(pixels) * longest / kept, longest)
+    guard let whole = CGImageSourceCreateThumbnailAtIndex(
         source, 0,
         [
           kCGImageSourceCreateThumbnailFromImageAlways: true,
           kCGImageSourceCreateThumbnailWithTransform: true,
-          kCGImageSourceThumbnailMaxPixelSize: pixels,
+          kCGImageSourceThumbnailMaxPixelSize: Int(most.rounded()),
         ] as CFDictionary)
     else { return nil }
     var image = whole

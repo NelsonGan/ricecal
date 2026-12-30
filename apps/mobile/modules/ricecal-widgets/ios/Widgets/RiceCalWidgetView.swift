@@ -23,12 +23,19 @@ struct RiceCalWidgetView: View {
     let paint = accented ? .accented : self.paint
     content(paint: paint, accented: accented)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .overlay(alignment: .topTrailing) {
+        if locked && preview && kind != .lock { ProBadge(dark: isDark) }
+      }
       .widgetSurface(kind == .lock ? .clear : paint.surface, preview: preview)
       .widgetURL(target.map { WidgetLink.open(kind, target: $0) })
   }
 
+  private var isDark: Bool {
+    snapshot?.prefersDark(system: colorScheme == .dark) ?? (colorScheme == .dark)
+  }
+
   private var paint: Paint {
-    let dark = snapshot?.prefersDark(system: colorScheme == .dark) ?? (colorScheme == .dark)
+    let dark = isDark
     if let style = snapshot?.styles?[kind.reported] {
       return Paint(dark ? style.dark : style.light)
     }
@@ -61,15 +68,16 @@ struct RiceCalWidgetView: View {
     let words = snapshot?.words ?? WidgetSnapshot.Words()
     if kind == .lock {
       LockCard(snapshot: snapshot, locked: locked)
-    } else if let snapshot, locked {
+    } else if locked && !preview {
+      // On a home screen, only that it is locked: a sample day there would read as this
+      // person's own. What the widget looks like is on its page, which a tap opens.
       WidgetMessage(
-        paint: paint, art: "system__crown", title: words.lockedTitle, message: words.lockedBody
-      )
-      .accessibilityLabel(snapshot.words?.lockedBody ?? words.lockedBody)
+        paint: paint, art: "system__crown", title: words.lockedTitle, message: words.lockedBody)
     } else if let snapshot {
       card(
         CardContext(
-          kind: kind, snapshot: snapshot, paint: paint, preview: preview, accented: accented))
+          kind: kind, snapshot: snapshot, paint: paint, preview: preview, locked: locked,
+          accented: accented))
     } else {
       WidgetMessage(
         paint: paint, art: "food__rice-bowl", title: words.openTitle, message: words.openBody)
@@ -146,6 +154,25 @@ struct RiceCalWidgetView: View {
     WidgetMessage(
       paint: card.paint, art: "food__rice-bowl", title: card.words.openTitle,
       message: card.words.openBody)
+  }
+}
+
+/// The small mark on the app's preview of a widget that needs Pro, in the colours of the
+/// app's own. Never on a home screen.
+struct ProBadge: View {
+  let dark: Bool
+
+  var body: some View {
+    Text("PRO")
+      .font(WidgetFont.display(11))
+      .foregroundStyle(Palette.hex(dark ? "1C6E44" : "7BE3AC"))
+      .padding(.horizontal, 7)
+      .frame(height: 18)
+      .background(
+        Capsule().fill(Palette.hex(dark ? "F2F5F3" : "1C2321"))
+      )
+      .padding(10)
+      .accessibilityHidden(true)
   }
 }
 

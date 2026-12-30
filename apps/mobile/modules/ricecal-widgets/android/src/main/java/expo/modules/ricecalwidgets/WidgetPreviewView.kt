@@ -30,6 +30,7 @@ class WidgetPreviewView(context: Context, appContext: AppContext) : ExpoView(con
     val density = resources.displayMetrics.density
     WidgetArtist(
       Brush(context, canvas, density), kind, snapshot, dark, width / density, height / density,
+      preview = true,
     ).draw()
   }
 }

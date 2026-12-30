@@ -59,7 +59,10 @@ export function usePreviewSnapshot(): WidgetSnapshot {
     () => sampleSnapshot({ date: todayKey, theme: preference, now: Date.now(), t, looks }),
     [todayKey, preference, t, looks],
   )
-  return useDrawn(lived && own ? own : sample, lived ? photoPath : undefined)
+  // Locked, a preview is the same picture with the badge on it.
+  const locked = own?.pro === false
+  const drawn = useDrawn(lived && own ? own : sample, lived ? photoPath : undefined)
+  return useMemo(() => (locked ? { ...drawn, pro: false } : drawn), [drawn, locked])
 }
 
 /** The sample day in given looks, wherever a widget is shown as an example of itself. */
