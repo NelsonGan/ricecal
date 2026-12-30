@@ -34,9 +34,6 @@ export type SegmentedControlProps<T extends string> = {
   className?: string
 }
 
-/** Shallower than a button's: the segment sits inside a track, not on the canvas. */
-const SEGMENT_DEPTH = 3
-
 /**
  * A segmented control — meal slot, unit system, chart range.
  *
@@ -55,7 +52,7 @@ export function SegmentedControl<T extends string>({
   const small = size === 'sm'
   return (
     <View
-      className={cn('flex-row gap-1.5 rounded-md bg-track', small ? 'p-1' : 'p-1.5', className)}
+      className={cn('flex-row gap-1 rounded-sm bg-track', small ? 'p-[3px]' : 'p-1', className)}
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
     >
@@ -65,13 +62,11 @@ export function SegmentedControl<T extends string>({
         return (
           <Squish
             key={option.value}
-            depth={SEGMENT_DEPTH}
-            radius={radius.sm + 1}
+            radius={small ? radius.sm - 3 : radius.sm - 2}
             containerClassName="flex-1"
-            slabClassName={selected ? 'bg-line-strong' : 'bg-transparent'}
             className={cn(
               'items-center px-1',
-              small ? 'py-2' : 'py-3',
+              small ? 'py-1.5' : 'py-2',
               selected ? 'bg-surface' : 'bg-transparent',
               disabled && 'opacity-40',
             )}

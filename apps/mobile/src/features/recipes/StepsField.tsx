@@ -190,7 +190,7 @@ export function StepsField({ value, onChange, onSheetChange }: StepsFieldProps) 
                 key={index}
                 className={cn(
                   'flex-row items-start gap-3 py-2.5',
-                  index > 0 && 'border-line border-t-2',
+                  index > 0 && 'border-line border-t',
                 )}
               >
                 <View className="h-[24px] w-[24px] items-center justify-center rounded-full bg-pandan-soft">
@@ -204,7 +204,7 @@ export function StepsField({ value, onChange, onSheetChange }: StepsFieldProps) 
               </View>
             ))}
             {hidden > 0 ? (
-              <Text variant="meta" className="border-line border-t-2 py-2.5 pl-9">
+              <Text variant="meta" className="border-line border-t py-2.5 pl-9">
                 {t('recipes:edit.stepsMore', { count: hidden })}
               </Text>
             ) : null}
@@ -241,11 +241,11 @@ export function StepsField({ value, onChange, onSheetChange }: StepsFieldProps) 
             <View
               key={step.key}
               className={cn(
-                'overflow-hidden rounded-md border-[3px] bg-surface',
+                'overflow-hidden rounded-md border-[1.5px] bg-surface',
                 activeKey === step.key ? 'border-pandan' : 'border-line',
               )}
             >
-              <View className="min-h-[42px] flex-row items-center justify-between border-line border-b-2 px-4">
+              <View className="min-h-[42px] flex-row items-center justify-between border-line border-b px-4">
                 <Text variant="label" className="text-pandan-ink">
                   {t('recipes:edit.stepLabel', { count: index + 1 })}
                 </Text>

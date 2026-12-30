@@ -384,7 +384,7 @@ function Line({ label, done, index }: { label: string; done: boolean; index: num
     >
       <View
         className={cn(
-          'h-9 w-9 items-center justify-center rounded-full border-2',
+          'h-9 w-9 items-center justify-center rounded-full border-[1.5px]',
           done ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
         )}
       >

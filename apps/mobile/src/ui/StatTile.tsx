@@ -1,23 +1,22 @@
 import type { ReactNode } from 'react'
 
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import { cn } from './cn'
 import { Squish } from './Squish'
 import { Text } from './Text'
 
 const tones = {
-  surface: { fill: 'bg-surface', slab: 'bg-line', label: 'text-heading' },
-  pandan: { fill: 'bg-pandan-soft', slab: 'bg-pandan-soft-line', label: 'text-pandan-ink' },
-  kaya: { fill: 'bg-kaya-soft', slab: 'bg-kaya-soft-line', label: 'text-kaya-ink' },
+  surface: { fill: 'bg-surface', label: 'text-heading' },
+  pandan: { fill: 'bg-pandan-soft', label: 'text-pandan-ink' },
+  kaya: { fill: 'bg-kaya-soft', label: 'text-kaya-ink' },
   hibiscus: {
     fill: 'bg-hibiscus-soft',
-    slab: 'bg-hibiscus-soft-line',
     label: 'text-hibiscus-ink',
   },
-  water: { fill: 'bg-water-soft', slab: 'bg-water-soft-line', label: 'text-water-ink' },
+  water: { fill: 'bg-water-soft', label: 'text-water-ink' },
   /** Dietary fat, and only that: the macro trio is kaya, hibiscus, teh everywhere. */
-  teh: { fill: 'bg-teh-soft', slab: 'bg-teh-soft-line', label: 'text-teh-ink' },
-  track: { fill: 'bg-track', slab: 'bg-line-strong', label: 'text-heading' },
+  teh: { fill: 'bg-teh-soft', label: 'text-teh-ink' },
+  track: { fill: 'bg-track', label: 'text-heading' },
 } as const
 
 export type StatTileTone = keyof typeof tones
@@ -54,14 +53,13 @@ export function StatTile({
 
   return (
     <Squish
-      depth={slab.md}
       radius={radius.tile}
       containerClassName={className}
-      slabClassName={palette.slab}
-      // `grow` matters when tiles sit in a row: the slab layer stretches to the
-      // tallest sibling, and without this the surface keeps its content height
-      // and leaves a bare strip of slab showing underneath.
-      className={cn('grow gap-1.5 px-3 py-4', palette.fill)}
+      className={cn(
+        'grow gap-1 px-3 py-3',
+        palette.fill,
+        tone === 'surface' && 'border border-line',
+      )}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${label}: ${value}`}
@@ -89,7 +87,7 @@ export function StatTile({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
-        className={cn('font-display text-[24px]', palette.label)}
+        className={cn('font-display text-[22px]', palette.label)}
       >
         {value}
       </Text>

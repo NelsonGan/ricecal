@@ -21,7 +21,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ReplayMask } from '@/lib/replay-mask'
-import { motion, radius, slab, spacing } from '@/theme/tokens'
+import { motion, radius, spacing } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
 import { overlayInsets, useNavColumn, useWindowLayout } from './adaptive'
 import { cn } from './cn'
@@ -745,8 +745,6 @@ function NumpadSurface({
                       key={key}
                       containerClassName={cn('flex-1', KEY_BOX)}
                       className="flex-1 items-center justify-center bg-surface"
-                      slabClassName="bg-line"
-                      depth={slab.sm}
                       radius={radius.sm}
                       onPress={() => press(key)}
                       accessibilityRole="button"
@@ -783,8 +781,6 @@ function NumpadSurface({
                 <Squish
                   containerClassName={TALL_KEY_BOX}
                   className="flex-1 items-center justify-center gap-1 bg-pandan-soft"
-                  slabClassName="bg-pandan-soft-line"
-                  depth={slab.sm}
                   radius={radius.sm}
                   onPress={() => session.field.current.tools?.complete?.onPress()}
                   accessibilityRole="button"
@@ -801,8 +797,6 @@ function NumpadSurface({
               <Squish
                 containerClassName={TALL_KEY_BOX}
                 className="flex-1 items-center justify-center bg-pandan"
-                slabClassName="bg-pandan-slab"
-                depth={slab.sm}
                 radius={radius.sm}
                 onPress={() => {
                   const live = session.field.current.tools?.next

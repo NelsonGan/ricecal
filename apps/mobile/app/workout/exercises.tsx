@@ -221,7 +221,7 @@ export default function ExercisesScreen() {
           />
           <Tappable
             className={cn(
-              'h-[56px] flex-row items-center gap-1.5 rounded-md border-2 px-3',
+              'h-[50px] flex-row items-center gap-1.5 rounded-md border-[1.5px] px-3',
               activeFilters ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
             )}
             onPress={() => setFiltering(true)}

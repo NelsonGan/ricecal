@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import { cn } from './cn'
 import { Squish } from './Squish'
 import { Text } from './Text'
@@ -14,14 +14,13 @@ import { Text } from './Text'
 export type DayStatus = 'logged' | 'over' | 'today' | 'empty'
 
 const statuses = {
-  logged: { fill: 'bg-pandan', slab: 'bg-pandan-slab', label: 'text-muted' },
-  over: { fill: 'bg-kaya', slab: 'bg-kaya-slab', label: 'text-muted' },
+  logged: { fill: 'bg-pandan', label: 'text-muted' },
+  over: { fill: 'bg-kaya', label: 'text-muted' },
   today: {
-    fill: 'bg-surface border-[3px] border-pandan',
-    slab: 'bg-pandan-soft-line',
+    fill: 'bg-surface border-[1.5px] border-pandan',
     label: 'text-pandan-ink',
   },
-  empty: { fill: 'bg-track', slab: 'bg-transparent', label: 'text-faint' },
+  empty: { fill: 'bg-track', label: 'text-faint' },
 } as const
 
 export type WeekDay = {
@@ -52,10 +51,8 @@ export function WeekStrip({ days, onSelectDay, className }: WeekStripProps) {
         return (
           <View key={day.key} className="flex-1 items-center gap-2">
             <Squish
-              depth={slab.sm}
-              radius={radius.sm + 2}
+              radius={radius.sm}
               containerClassName="w-full"
-              slabClassName={palette.slab}
               className={cn('aspect-square w-full', palette.fill)}
               onPress={onSelectDay ? () => onSelectDay(day.key) : undefined}
               accessibilityRole={onSelectDay ? 'button' : undefined}

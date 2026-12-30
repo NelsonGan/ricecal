@@ -248,12 +248,12 @@ function SuccessMark() {
       <Animated.View
         pointerEvents="none"
         style={innerStyle}
-        className="absolute h-24 w-24 rounded-full border-2 border-pandan"
+        className="absolute h-24 w-24 rounded-full border-[1.5px] border-pandan"
       />
       <Animated.View
         pointerEvents="none"
         style={outerStyle}
-        className="absolute h-24 w-24 rounded-full border-2 border-pandan"
+        className="absolute h-24 w-24 rounded-full border-[1.5px] border-pandan"
       />
       <Animated.View
         style={markStyle}

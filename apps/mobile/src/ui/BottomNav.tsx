@@ -2,7 +2,7 @@ import { createContext, type ReactNode, type Ref, useContext } from 'react'
 import { View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { radius, slab, spacing } from '@/theme/tokens'
+import { radius, spacing } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
 import { type TabBarPlacement, useWindowLayout } from './adaptive'
 import { CountBadge } from './Badge'
@@ -16,13 +16,13 @@ import { Text } from './Text'
  * How much of the bottom of the screen the bar occupies, safe area aside: the
  * pill, and nothing else.
  *
- * Each tab is 71pt high, plus the pill's borders. Single-line captions fit
+ * Each tab is 58pt high, plus the pill's borders. Single-line captions fit
  * within that height even when the phone uses larger text.
  *
  * Exported so a floating element — the toast — can clear the bar without
  * measuring, which would otherwise mean a layout pass before it could animate in.
  */
-export const NAV_BAR_HEIGHT = 73
+export const NAV_BAR_HEIGHT = 60
 
 /**
  * How much of the bottom of a tab screen the floating bar covers, safe area
@@ -185,10 +185,10 @@ const RAIL_MARGIN = 8
 /** The lift of anything floating over the screen with the bar, so the two read as one layer. */
 export const FLOAT_SHADOW = {
   shadowColor: '#000',
-  shadowOpacity: 0.12,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 6 },
-  elevation: 8,
+  shadowOpacity: 0.08,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 4,
 } as const
 
 export type NavItemProps = Omit<TappableProps, 'children' | 'style'> & {
@@ -227,6 +227,7 @@ export function NavItem({
 }: NavItemProps) {
   const colors = useThemeColors()
   const rail = useContext(RailContext)
+  const tint = isFocused ? colors.pandanInk : colors.faint
 
   return (
     // `Tappable`, so a tab answers a tap in the hand like every other control.
@@ -241,7 +242,7 @@ export function NavItem({
       // on the closed display.
       className={cn(
         'items-center justify-center',
-        rail ? 'h-[62px] gap-1 px-0.5' : 'h-[71px] min-w-0 flex-1 gap-1.5',
+        rail ? 'h-[56px] gap-0.5 px-0.5' : 'h-[58px] min-w-0 flex-1 gap-0.5',
       )}
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
@@ -249,18 +250,12 @@ export function NavItem({
         badge > 0 ? [label, [badgeLabel, badge].filter(Boolean).join(' ')].join(', ') : label
       }
     >
-      {/* An inactive tab is grey, and the tint goes through `style` rather than
+      {/* The tab you are on is green and the rest grey. The tint goes through `style` rather than
           through `tintColor`. `expo-image` documents both, but only the style
           reliably reaches the view here — sizing arrives the same way and
-          demonstrably works, while the prop left these illustrations in full
-          colour when unfocused. */}
+          demonstrably works, while the prop alone left these in full colour. */}
       <View>
-        <Icon
-          {...icon}
-          size={26}
-          style={isFocused ? undefined : { tintColor: colors.faint }}
-          tintColor={isFocused ? undefined : colors.faint}
-        />
+        <Icon {...icon} size={24} style={{ tintColor: tint }} tintColor={tint} />
         <CountBadge
           count={badge}
           className="absolute -right-2.5 -top-1.5 h-5 min-w-5 px-1"
@@ -269,7 +264,7 @@ export function NavItem({
         />
       </View>
       <Text
-        variant="caption"
+        variant="micro"
         className={cn('max-w-full', isFocused ? 'text-pandan-ink' : 'text-faint')}
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -305,9 +300,7 @@ export function NavAction({ onPress, label, className }: NavActionProps) {
 
   return (
     <Squish
-      depth={slab.lg}
-      radius={radius.tile}
-      slabClassName="bg-pandan-slab"
+      radius={radius.tile + 2}
       // NativeWind needs the literal; it is `NAV_ACTION_SIZE`.
       className={cn('h-[54px] w-[54px] items-center justify-center bg-pandan', className)}
       onPress={onPress}

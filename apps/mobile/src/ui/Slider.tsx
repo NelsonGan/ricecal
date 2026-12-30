@@ -11,8 +11,8 @@ import Animated, {
 import { cn } from './cn'
 import { Text } from './Text'
 
-const TRACK_HEIGHT = 16
-const THUMB = 34
+const TRACK_HEIGHT = 8
+const THUMB = 28
 
 export type SliderProps = {
   value: number
@@ -166,7 +166,7 @@ export function Slider({
             <Animated.View className="h-full rounded-full bg-pandan" style={fillStyle} />
           </View>
           <Animated.View
-            className="absolute rounded-sm border-[3px] border-pandan bg-surface"
+            className="absolute rounded-full border-2 border-pandan bg-surface"
             style={[{ width: THUMB, height: THUMB }, thumbStyle]}
           />
         </View>

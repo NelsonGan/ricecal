@@ -48,7 +48,7 @@ export function Alert({
   return (
     <View
       className={cn(
-        'flex-row items-start gap-md rounded-md border-[3px] p-lg',
+        'flex-row items-start gap-md rounded-md border p-4',
         palette.fill,
         palette.border,
         className,

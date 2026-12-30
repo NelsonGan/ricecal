@@ -87,7 +87,7 @@ function AmountField({
       underlineColorAndroid="transparent"
       accessibilityLabel={label}
       className={cn(
-        'min-w-[36px] max-w-[72px] border-b-2 pb-0.5 text-center font-body-black text-[17px] text-ink',
+        'min-w-[36px] max-w-[72px] border-b-[1.5px] pb-0.5 text-center font-body-bold text-[17px] text-ink',
         // Pandan, dashed: a line in the old grey disappeared against the pill's
         // mint, and the rule is the only sign the number is typable.
         typed === null ? 'border-pandan border-dashed' : 'border-pandan',
@@ -401,7 +401,7 @@ export function PlateEditor({
                   <Badge
                     tone="neutral"
                     size="sm"
-                    className="ml-auto shrink-0 self-center border-2 border-line px-3 py-1"
+                    className="ml-auto shrink-0 self-center border border-line px-3 py-1"
                     labelClassName="text-[14px] leading-[18px]"
                   >
                     {weight}
@@ -474,10 +474,8 @@ export function PlateEditor({
         )
       })}
 
-      {/* THE SUM, and the last child of the card on purpose. `Squish` clips at
-          the container and its surface layer does not, so a filled row here
-          would paint square white corners over the slab; this one is
-          transparent and takes the card's own corners. */}
+      {/* THE SUM, and the last child of the card on purpose. Transparent, so it
+          takes the card's own corners. */}
       <Divider className="mx-card" />
       <View className="gap-1.5 px-card py-md">
         <View className="flex-row items-baseline justify-between gap-3">

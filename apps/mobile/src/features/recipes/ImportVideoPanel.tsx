@@ -58,9 +58,8 @@ export function ImportVideoPanel({ onSubmit }: ImportVideoPanelProps) {
         // bottom, so it reads as part of the field.
         className="pr-2.5"
         rightSlot={
-          // A flat pill rather than a raised `Button`: a button's slab hangs
-          // below its face, so inside the field the face sat visibly above the
-          // middle, crowding the border.
+          // A pill of its own height rather than a `Button`, whose 44pt would
+          // crowd the field's border.
           <Tappable
             onPress={paste}
             accessibilityRole="button"
@@ -68,7 +67,7 @@ export function ImportVideoPanel({ onSubmit }: ImportVideoPanelProps) {
             hitSlop={{ top: 8, bottom: 8, right: 8, left: 0 }}
             className="h-10 items-center justify-center rounded-full bg-pandan-soft px-4 active:opacity-70"
           >
-            <Text className="font-body-black text-[15px] leading-[20px] text-pandan-ink">
+            <Text className="font-body-bold text-[15px] leading-[20px] text-pandan-ink">
               {t('import.paste')}
             </Text>
           </Tappable>

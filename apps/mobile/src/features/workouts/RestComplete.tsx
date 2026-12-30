@@ -102,7 +102,7 @@ export function RestCompleteCard({ next, onDone }: { next: string | null; onDone
         <View className="h-[104px] w-[104px] items-center justify-center">
           <Animated.View
             style={[wave, { borderColor: colors.pandan }]}
-            className="absolute h-[104px] w-[104px] rounded-full border-2"
+            className="absolute h-[104px] w-[104px] rounded-full border-[1.5px]"
           />
           <Animated.View
             style={halo}

@@ -179,8 +179,8 @@ export function GroupSettingsScreen({ groupId }: { groupId: string }) {
                     leader={member.id === group.leader_id}
                     trailing={
                       isLeader ? (
-                        // Plain rather than an IconButton, whose raised edge
-                        // left room underneath and sat the cross off centre.
+                        // Plain rather than an IconButton: a row of outlined
+                        // squares would outshout the names.
                         <Tappable
                           className="h-[44px] w-[36px] items-center justify-center"
                           onPress={() => setRemoving(member)}

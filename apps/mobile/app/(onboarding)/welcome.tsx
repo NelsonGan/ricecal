@@ -121,7 +121,7 @@ export default function Welcome() {
             value={EATEN}
             goal={BUDGET}
             size={104}
-            thickness={11}
+            thickness={9}
             tone="pandan"
             centerLabel={energyText(BUDGET - EATEN)}
             centerCaption={t('logging:today.kcalLeft')}
@@ -138,7 +138,7 @@ export default function Welcome() {
           </View>
         </View>
 
-        <View className="h-[2px] bg-line" />
+        <View className="h-px bg-line" />
 
         <View className="flex-row items-center gap-3">
           <Image

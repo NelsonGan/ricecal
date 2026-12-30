@@ -82,7 +82,7 @@ function BaseCard({
       accessibilityLabel={label}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       className={cn(
-        'flex-1 items-center overflow-hidden rounded-[20px] border-[3px] bg-surface pt-2',
+        'flex-1 items-center overflow-hidden rounded-[20px] border-[1.5px] bg-surface pt-2',
         selected ? 'border-pandan' : 'border-line',
       )}
     >
@@ -132,7 +132,7 @@ function SlotTab({
     >
       <View
         className={cn(
-          'h-[40px] w-[40px] items-center justify-center overflow-hidden rounded-[12px] border-2',
+          'h-[40px] w-[40px] items-center justify-center overflow-hidden rounded-[12px] border-[1.5px]',
           // A pale tile in both themes, as exercise drawings sit on: dark
           // sunglasses or a black songkok vanish on a dark one.
           'bg-exercise-tile',
@@ -300,7 +300,7 @@ export function AvatarScreen() {
         accessibilityRole="button"
         accessibilityLabel={t('title')}
         accessibilityHint={t('biteHint')}
-        className="items-center overflow-hidden rounded-[28px] bg-pandan-soft pt-8"
+        className="items-center overflow-hidden rounded-card bg-pandan-soft pt-8"
       >
         <View
           className="absolute rounded-full bg-pandan-soft-line"
@@ -389,7 +389,7 @@ export function AvatarScreen() {
                   accessibilityState={{ selected }}
                   accessibilityLabel={locked ? `${label}, ${t('pro')}` : label}
                   className={cn(
-                    'items-center justify-center overflow-hidden rounded-[14px] border-2 bg-surface-alt',
+                    'items-center justify-center overflow-hidden rounded-[14px] border-[1.5px] bg-surface-alt',
                     selected ? 'border-pandan' : 'border-transparent',
                   )}
                   style={{ width: tile, height: tile }}

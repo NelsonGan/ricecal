@@ -72,12 +72,10 @@ function AddTile({
 }) {
   return (
     <Squish
-      depth={4}
-      radius={18}
+      radius={16}
       containerClassName="flex-1"
-      slabClassName="bg-line"
       className={cn(
-        'items-center gap-1.5 border-[3px] border-line bg-canvas px-2 py-3',
+        'grow items-center gap-1.5 border border-line bg-canvas px-2 py-3',
         roomForBadge && 'pt-6',
       )}
       onPress={onPress}

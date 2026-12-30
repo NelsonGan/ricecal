@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 
-import { radius, slab } from '@/theme/tokens'
-import { useTheme } from '@/theme/useTheme'
+import { radius } from '@/theme/tokens'
 import { cn } from './cn'
 import { Squish, type SquishProps } from './Squish'
 import { Text } from './Text'
@@ -13,26 +12,24 @@ import { Text } from './Text'
  * rule; every accent fill here is a deliberate exception to it.
  */
 const tones = {
-  surface: { fill: 'bg-surface', slab: 'bg-line', border: 'border-line' },
+  surface: { fill: 'bg-surface', border: 'border-line' },
   pandan: {
     fill: 'bg-pandan-soft',
-    slab: 'bg-pandan-soft-line',
     border: 'border-pandan-soft-line',
   },
-  kaya: { fill: 'bg-kaya-soft', slab: 'bg-kaya-soft-line', border: 'border-kaya-soft-line' },
+  kaya: { fill: 'bg-kaya-soft', border: 'border-kaya-soft-line' },
   hibiscus: {
     fill: 'bg-hibiscus-soft',
-    slab: 'bg-hibiscus-soft-line',
     border: 'border-hibiscus-soft-line',
   },
-  water: { fill: 'bg-water-soft', slab: 'bg-water-soft-line', border: 'border-water-soft-line' },
+  water: { fill: 'bg-water-soft', border: 'border-water-soft-line' },
   /** The one inverted surface: fasting mode, night mode. */
-  inverse: { fill: 'bg-inverse', slab: 'bg-inverse', border: 'border-inverse' },
+  inverse: { fill: 'bg-inverse', border: 'border-inverse' },
 } as const
 
 export type CardTone = keyof typeof tones
 
-export type CardProps = Omit<SquishProps, 'className' | 'slabClassName' | 'depth' | 'radius'> & {
+export type CardProps = Omit<SquishProps, 'className' | 'radius' | 'pressedScale'> & {
   tone?: CardTone
   /** Section marker rendered above the content, e.g. "REMAINING TODAY". */
   title?: string
@@ -56,12 +53,8 @@ export type CardProps = Omit<SquishProps, 'className' | 'slabClassName' | 'depth
 }
 
 /**
- * The standard surface: 28px radius, 28px padding, a slab underneath.
- *
- * Dark mode swaps the slab for a hairline border. That is a rule of the system
- * rather than a shortcut — a solid drop under a dark card on a dark canvas
- * reads as a smudge, so the depth cue moves to the outline. Buttons keep their
- * slab in both modes, which is why this lives here and not in `Squish`.
+ * The standard surface: a white fill inside a hairline, in both modes. The
+ * line is the whole of the depth cue, so a screen of cards stays quiet.
  */
 export function Card({
   tone = 'surface',
@@ -74,19 +67,18 @@ export function Card({
   children,
   ...rest
 }: CardProps) {
-  const { isDark } = useTheme()
   const palette = tones[tone]
   const hasHeader = Boolean(title) || Boolean(action)
 
   return (
     <Squish
-      depth={isDark ? 0 : slab.md}
       radius={radius.card}
+      pressedScale={0.985}
       containerClassName={className}
-      slabClassName={palette.slab}
       className={cn(
         palette.fill,
-        isDark && `border ${palette.border}`,
+        'border',
+        palette.border,
         // Every card spaces its own children. Without this each caller invents
         // its own gap or, more often, forgets — and two elements in a card end
         // up touching on one screen and not on another.

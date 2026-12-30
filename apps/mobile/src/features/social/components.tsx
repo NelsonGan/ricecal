@@ -90,7 +90,7 @@ function SocialSkeleton({
     return (
       <View accessibilityRole="progressbar" accessibilityLabel={t('loading')}>
         {slots.slice(0, count).map((slot) => (
-          <View key={slot} className="flex-row items-start gap-3 border-b-2 border-track px-5 py-3">
+          <View key={slot} className="flex-row items-start gap-3 border-b border-line px-5 py-3">
             <Skeleton width={44} height={44} rounded={false} className="rounded-[14px]" />
             <View className="min-w-0 flex-1 gap-2 pt-1">
               <Skeleton width={96} height={12} />
@@ -124,7 +124,7 @@ function SocialSkeleton({
             key={slot}
             className={cn(
               'min-h-[68px] flex-row items-center gap-3 py-3',
-              index < count - 1 && 'border-b-2 border-track',
+              index < count - 1 && 'border-b border-line',
             )}
           >
             <Skeleton width={40} height={40} rounded={false} />
@@ -145,7 +145,7 @@ function SocialSkeleton({
     return (
       <View accessibilityRole="progressbar" accessibilityLabel={t('loading')}>
         {slots.slice(0, Math.min(count, 2)).map((slot) => (
-          <View key={slot} className="border-b-2 border-track bg-surface">
+          <View key={slot} className="border-b border-line bg-surface">
             <View className="min-h-[64px] flex-row items-center gap-3 px-5 py-3">
               <Skeleton width={40} height={40} rounded={false} className="rounded-[14px]" />
               <View className="min-w-0 flex-1 gap-2">
@@ -421,17 +421,17 @@ function FoodFactsRow({
         <Text className={cn('font-display text-[20px] leading-[26px]', strong)}>
           {energyText(Math.round(totals.kcal))}
         </Text>
-        <Text className={cn('font-body-bold text-[12px] leading-[16px]', soft)}>
+        <Text className={cn('font-body-semibold text-[12px] leading-[16px]', soft)}>
           {t('unit.kcal')}
         </Text>
       </View>
       {MACROS.map((macro) => (
         <View key={macro.key} className="flex-row items-center gap-1.5">
           <View className={cn('h-2 w-2 rounded-full', macro.dot)} />
-          <Text className={cn('font-body-bold text-[12px] leading-[16px]', soft)}>
+          <Text className={cn('font-body-semibold text-[12px] leading-[16px]', soft)}>
             {t(macro.label)}
           </Text>
-          <Text className={cn('font-body-black text-[12px] leading-[16px]', strong)}>
+          <Text className={cn('font-body-bold text-[12px] leading-[16px]', strong)}>
             {t('unit.grams', { value: Math.round(totals[macro.key]) })}
           </Text>
         </View>
@@ -472,7 +472,7 @@ function FoodCaption({
         <Text
           numberOfLines={1}
           className={cn(
-            'font-body-black text-[13px] leading-[18px]',
+            'font-body-bold text-[13px] leading-[18px]',
             onPhoto ? 'text-white' : 'text-ink',
           )}
         >
@@ -481,7 +481,7 @@ function FoodCaption({
         {totals ? (
           <Text
             className={cn(
-              'font-body-bold text-[12px] leading-[16px]',
+              'font-body-semibold text-[12px] leading-[16px]',
               onPhoto ? 'text-white' : 'text-muted',
             )}
           >
@@ -492,7 +492,7 @@ function FoodCaption({
     )
   }
   return (
-    <View className={cn('gap-2 rounded-[18px] px-4 pb-3 pt-2.5', panel)}>
+    <View className={cn('gap-2 rounded-tile px-4 pb-3 pt-2.5', panel)}>
       <Text
         numberOfLines={2}
         className={cn(
@@ -1133,7 +1133,7 @@ export const PostCard = memo(function PostCard({
       />
     )
   return (
-    <View className="overflow-hidden border-b-2 border-track bg-surface">
+    <View className="overflow-hidden border-b border-line bg-surface">
       <View className="flex-row items-center gap-3 px-5 py-3">
         <Tappable
           className="min-h-sm min-w-0 flex-1 flex-row items-center gap-3"
@@ -1451,10 +1451,10 @@ function WorkoutTile({ post }: { post: SocialPost }) {
         )}
       </View>
       <View className="absolute inset-x-1.5 bottom-1.5 gap-0.5 rounded-[14px] bg-surface/90 px-2.5 py-1.5">
-        <Text numberOfLines={1} className="font-body-black text-[13px] leading-[18px] text-ink">
+        <Text numberOfLines={1} className="font-body-bold text-[13px] leading-[18px] text-ink">
           {post.workout_name ?? ''}
         </Text>
-        <Text className="font-body-bold text-[12px] leading-[16px] text-muted">
+        <Text className="font-body-semibold text-[12px] leading-[16px] text-muted">
           {durationText(t, post.workout_duration_s ?? 0)}
         </Text>
       </View>
@@ -1587,7 +1587,7 @@ export function SocialList<T>({
         header ? { marginBottom: variant === 'feed' ? 0 : variant === 'grid' ? 12 : 16 } : undefined
       }
       ItemSeparatorComponent={
-        variant === 'rows' ? () => <View className="h-[2px] bg-track" /> : undefined
+        variant === 'rows' ? () => <View className="h-px bg-line" /> : undefined
       }
       keyboardShouldPersistTaps="handled"
       // Counted in items, so a grid needs a row's worth per step to keep up.

@@ -1103,8 +1103,8 @@ a small phone on a pandan panel, labelled "Preview", its lower edge fading out.
 Drawn bare, the samples were taken for controls: users tapped the set ticks, the
 heart and the scan card, between screens that did want a tap, and read the
 silence as a broken flow. So nothing inside the frame looks pressable (the
-logger's filled tick box is a bare tick here, and the panel has no slab, which
-is what marks a control in this app). Each sample also moves on its own once: the
+logger's filled tick box is a bare tick here, and nothing gives when it is
+pressed). Each sample also moves on its own once: the
 ticks land in turn, a like lands on the post, the scan's entry rises over the
 photo. Something changing without a touch reads as a picture. A tap anyway only
 nods the "Preview" pill; there is deliberately no toast. Reduce Motion skips the
@@ -5208,8 +5208,8 @@ pill alone: a flame and the days in a row with food logged, a hairline, then a
 dumbbell and the weeks in a row with a workout, from `logging_streak()` and
 `workout_overview()`. A day for food and a week for training, because those are
 the rhythms each is kept on: a daily training streak would break on every rest
-day. The pill is the height of the view buttons opposite it and sits on the same
-slab, so the row reads as two matching ends. Two tiles over the grid were the
+day. The pill is the height of the view buttons opposite it and has the same
+outline, so the row reads as two matching ends. Two tiles over the grid were the
 largest thing above it, and two coloured pills with their units written out
 crowded the title; the drawings carry the unit on sight, and the screen reader
 is told "Food streak: 15 days, Workout streak: 14 weeks". Neither figure draws
@@ -5234,7 +5234,7 @@ mark in miniature, then workouts beside the dumbbell (every workout, so two on
 one day are two). A key that only decoded the colours wrapped into two ragged
 lines beside the add button and said nothing a reader wanted; counts are worth
 reading, and they explain the rims on the way. It is the track's grey with no
-slab, a caption to the pad: a raised white card beside the raised add button read
+outline, a caption to the pad: a white card beside the add button read
 as a second control. The counts come from the same `useMonthDays` the pages draw,
 so they cannot disagree with them, and they wait for both halves to answer, for
 the reason the verdicts wait; a workout read held offline or failed leaves only
@@ -10585,16 +10585,37 @@ knows about meals, foods and targets. `app/*` is routes. A `FoodRow` could not g
 in the design system without dragging the domain in with it.
 
 ```
-src/theme/tokens.ts        colour roles, spacing, radius, slab depth, motion
+src/theme/tokens.ts        colour roles, spacing, radius, motion
 src/theme/ThemeProvider    publishes the active palette as CSS variables
 tailwind.config.js         maps roles to utilities (bg-surface, text-muted, …)
 src/ui/cn.ts               class composition where later utilities win
-src/ui/Squish.tsx          the press mechanic every raised control shares
+src/ui/Squish.tsx          the press mechanic every control shares
 src/ui/*.tsx               the components
 ```
 
 `app/gallery.tsx` renders every component in every state, in both modes, on a
 real device. Nothing links to it: open `/gallery` directly.
+
+### The look: flat, hairlines, one green
+
+Since December 2026. Everything used to stand on a solid slab inside a 3px
+outline with extra-bold type, and a screen of that read as heavy. The palette,
+the two typefaces, the illustrations and the layouts are the same; these are the
+rules that make it light:
+
+- **No slabs and no shadows on the page.** A card is a white fill inside a 1px
+  `line`, in both modes. Only what floats over the page (the tab bar, the add
+  button) has a shadow, `FLOAT_SHADOW`.
+- **1px for an outline, 1.5px for a choice** whose outline is what says it is
+  chosen (a plan, an onboarding answer). 2px only for the ring that cuts a badge
+  or a photo out of what is behind it, in that ground's colour.
+- **A press gives.** `Squish` scales the surface down a little while held; a wide
+  one passes a `pressedScale` nearer 1.
+- **One filled button.** `primary` is solid pandan, `secondary` is its tint,
+  `neutral` is a hairline.
+- **Four faces**: Baloo 2 700 for numbers, headings and buttons, Nunito 400, 600
+  and 700 for the rest. No 800.
+- **Illustrations are for content, line glyphs for controls** (see *Icons*).
 
 ### Conventions
 
@@ -10770,8 +10791,15 @@ never used. All three are kept because the set was drawn as a set.
 ```
 
 `set` narrows `name`, so a typo is a type error rather than a blank square. They
-are full-colour illustrations and are not tinted by default; `tintColor` exists
-for the few places that need a monochrome treatment.
+are full-colour illustrations and are not tinted by default.
+
+**Controls are drawn as line glyphs instead.** At 32pt or less, every `ui` icon,
+and any other icon given a `tintColor`, uses its monoline version from
+`assets/icons/line` when it has one. An illustration flattened to one colour is a
+blob, which is what every chevron and tab used to be. An untinted glyph takes the
+colour in `LINE_TINT` (`Icon.tsx`), or `muted`. The shapes are Lucide's, under
+the ISC licence beside them. To add one, name it in
+`scripts/sync-line-icons.mjs` and run that; the PNGs are committed.
 
 **The app icon files at the top of `assets/` are not part of this.**
 `app-icon-source` is the transparent master. `generate-app-icons.py` turns it

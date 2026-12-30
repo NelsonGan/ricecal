@@ -20,7 +20,7 @@ export function Divider({ dashed = false, className, ...rest }: DividerProps) {
     <View
       accessibilityRole="none"
       className={cn(
-        dashed ? 'border-t-2 border-dashed border-line' : 'h-[2px] bg-track',
+        dashed ? 'border-t-[1.5px] border-dashed border-line' : 'h-px bg-line',
         className,
       )}
       {...rest}

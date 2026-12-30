@@ -132,7 +132,7 @@ export function EntryList({
     <Card contentClassName="gap-0 px-4 pb-2 pt-4">
       <View
         className={cn(
-          'border-track border-b-2 pb-3',
+          'border-line border-b pb-3',
           wideText ? 'items-start gap-2' : 'flex-row items-center justify-between gap-3',
         )}
       >
@@ -142,7 +142,7 @@ export function EntryList({
         {action ? <View className="max-w-full">{action}</View> : null}
       </View>
       {rows.map((row, index) => (
-        <View key={row.key} className={cn('py-2.5', index > 0 && 'border-track border-t-2')}>
+        <View key={row.key} className={cn('py-2.5', index > 0 && 'border-line border-t')}>
           {row.node}
         </View>
       ))}

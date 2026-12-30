@@ -16,12 +16,12 @@ import { Text } from './Text'
 export function FormCard({ children, className }: { children: ReactNode; className?: string }) {
   const rows = Children.toArray(children).filter(Boolean)
   return (
-    <View className={cn('rounded-tile border-2 border-line bg-surface px-4', className)}>
+    <View className={cn('rounded-tile border border-line bg-surface px-4', className)}>
       {rows.map((row, index) => (
         // A card's rows never reorder, so their place is their identity.
         // biome-ignore lint/suspicious/noArrayIndexKey: see above
         <Fragment key={index}>
-          {index > 0 ? <View className="h-[2px] bg-line" /> : null}
+          {index > 0 ? <View className="h-px bg-line" /> : null}
           {row}
         </Fragment>
       ))}

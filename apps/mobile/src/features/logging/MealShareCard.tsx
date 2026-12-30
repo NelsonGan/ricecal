@@ -189,7 +189,7 @@ export function MealShareCard({ name, macros, photo, icon, ref }: MealShareCardP
           the name above it needs no box at all. */}
       <View className="absolute inset-x-0 bottom-0 items-center px-6 pb-5">
         <Text
-          className={cn('text-center font-display-bold text-[18px] leading-[23px]', ink.strong)}
+          className={cn('text-center font-display text-[18px] leading-[23px]', ink.strong)}
           style={shadow}
           numberOfLines={2}
         >
@@ -207,7 +207,7 @@ export function MealShareCard({ name, macros, photo, icon, ref }: MealShareCardP
           )}
         >
           <View className="flex-row items-baseline gap-1">
-            <Text className={cn('font-display-bold text-[14px] leading-[18px]', ink.strong)}>
+            <Text className={cn('font-display text-[14px] leading-[18px]', ink.strong)}>
               {energyText(Math.round(macros.kcal))}
             </Text>
             <Text className={cn('font-body text-[11px] leading-[15px]', ink.soft)}>
@@ -221,7 +221,7 @@ export function MealShareCard({ name, macros, photo, icon, ref }: MealShareCardP
               <Text className={cn('font-body text-[11px] leading-[15px]', ink.soft)}>
                 {t(macro.label)}
               </Text>
-              <Text className={cn('font-body-bold text-[11px] leading-[15px]', ink.strong)}>
+              <Text className={cn('font-body-semibold text-[11px] leading-[15px]', ink.strong)}>
                 {t('common:unit.grams', { value: Math.round(grams[macro.key]) })}
               </Text>
             </View>
@@ -234,7 +234,7 @@ export function MealShareCard({ name, macros, photo, icon, ref }: MealShareCardP
         <View className="mt-2.5 flex-row items-center gap-1.5">
           <Image source={MARK} style={{ width: 13, height: 13, borderRadius: 4 }} />
           <Text
-            className={cn('font-body-bold text-[10px] leading-[13px]', ink.soft)}
+            className={cn('font-body-semibold text-[10px] leading-[13px]', ink.soft)}
             style={shadow}
           >
             {t('logging:share.brand')}

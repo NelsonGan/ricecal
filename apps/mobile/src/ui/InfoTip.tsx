@@ -96,7 +96,7 @@ export function InfoTip({ text, size = 14 }: { text: string; size?: number }) {
                 ]}
               />
               <View className="rounded-md bg-inverse px-3.5 py-2.5" style={FLOAT_SHADOW}>
-                <Text className="font-body-bold text-[14px] leading-[19px] text-on-inverse">
+                <Text className="font-body-semibold text-[14px] leading-[19px] text-on-inverse">
                   {text}
                 </Text>
               </View>

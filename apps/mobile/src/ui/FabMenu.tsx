@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
-import { radius, slab, spacing } from '@/theme/tokens'
+import { radius, spacing } from '@/theme/tokens'
 import { useTheme } from '@/theme/useTheme'
 import { FLOAT_SHADOW, NavAction } from './BottomNav'
 import { cn } from './cn'
@@ -156,9 +156,7 @@ export function FabMenu({ actions, label, closeLabel, className }: FabMenuProps)
                 {[...actions].reverse().map((action) => (
                   <Squish
                     key={action.key}
-                    depth={slab.sm}
                     radius={radius.full}
-                    slabClassName="bg-line"
                     className={cn(
                       'flex-row items-center gap-3 py-2.5 pr-5 pl-3',
                       isDark ? 'border border-line-strong bg-surface-alt' : 'bg-surface',
@@ -209,9 +207,7 @@ function CloseAction({
 }) {
   return (
     <Squish
-      depth={slab.lg}
-      radius={radius.tile}
-      slabClassName="bg-pandan-slab"
+      radius={radius.tile + 2}
       // `NAV_ACTION_SIZE`, as a literal for NativeWind.
       className="h-[54px] w-[54px] items-center justify-center bg-pandan"
       onPress={onPress}

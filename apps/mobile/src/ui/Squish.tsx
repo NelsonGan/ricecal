@@ -7,23 +7,24 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-import { motion, radius as radiusScale, slab } from '@/theme/tokens'
+import { motion, radius as radiusScale } from '@/theme/tokens'
 import { cn } from './cn'
 import { Tappable } from './Tappable'
 
 export type SquishProps = Omit<PressableProps, 'children' | 'style'> & {
-  /** Height of the slab under the surface. 0 renders flat but keeps the layers. */
-  depth?: number
-  /** Applied to every layer so their silhouettes line up. */
+  /** The surface's corner. */
   radius?: number
+  /**
+   * How small the surface gets while held. Closer to 1 for something wide: the
+   * same ratio moves a card's edge several times further than a button's.
+   */
+  pressedScale?: number
   /**
    * Layout for the whole control: `flex-1`, `w-full`, `self-start`, margins.
    * This is the box the parent measures, and it paints nothing.
    */
   containerClassName?: string
-  /** The slab's colour. Only ever visible as the strip under the surface. */
-  slabClassName?: string
-  /** The surface — background, border, padding, content layout. */
+  /** The surface: background, border, padding, content layout. */
   className?: string
   /** Light impact on press-in. On by default: the whole point is squishiness. */
   haptics?: boolean
@@ -31,36 +32,24 @@ export type SquishProps = Omit<PressableProps, 'children' | 'style'> & {
 }
 
 /**
- * The squishy press mechanic, factored out so every raised control behaves
+ * The squishy press mechanic, factored out so every control behaves
  * identically: buttons, chips, steppers, the FAB, date cells, tiles.
  *
- * The slab is a view behind the surface rather than a `box-shadow`. It costs one
- * view and buys three things a shadow cannot: the press is a pure `translateY`
- * on the UI thread, the slab is a real layout box so a pressed control cannot
- * overflow its parent, and it renders identically on both platforms.
+ * Flat at rest, and it gives a little while held. It used to stand on a solid
+ * slab it sank into; under every card, button and tile at once, that edge was
+ * most of what made the app look heavy.
  *
- * Three layers:
+ * Two layers: the container is the box the parent measures and the one that
+ * takes the touch, so the target does not shrink with the surface inside it.
+ * The surface clips to its own corner, for content that bleeds to the edge.
  *
- *   container  reserves `depth` of extra height, clips, paints nothing
- *   slab       absolutely fills the container, so it shows in that extra height
- *   surface    sits at the top of the container and holds the content
- *
- * Both the slab and the surface translate down by `depth` on press, which is what
- * makes it read as a squish: the slab travels with the surface and stays hidden
- * behind it, and the space vacated at the top shows the page. Translating only
- * the surface grows a dark rim along the button's top edge.
- *
- * The container paints nothing for the same reason: a background would show in
- * that vacated strip.
- *
- * Every layer is always rendered, even at `depth: 0`, because a tree that
- * restructures on state change loses its animation halfway through.
+ * Both layers are always rendered, because a tree that restructures on a state
+ * change loses its animation halfway through.
  */
 export function Squish({
-  depth = slab.lg,
   radius = radiusScale.md,
+  pressedScale = 0.96,
   containerClassName,
-  slabClassName,
   className,
   haptics = true,
   disabled,
@@ -71,60 +60,44 @@ export function Squish({
   onPressOut,
   ...rest
 }: SquishProps) {
-  const offset = useSharedValue(0)
-
-  // Two hooks, one shared value. Reanimated refuses to bind a single
-  // `useAnimatedStyle` result to more than one component — do it and the style
-  // silently applies to neither, which reads on screen as a control that has
-  // stopped responding to touch at all.
-  const slabSink = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }))
-  const surfaceSink = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }))
+  const scale = useSharedValue(1)
+  const squish = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
 
   // A card with no handler should not swallow touches meant for the scroll view
   // behind it, so both the Pressable and the animation are opt-in.
   const interactive = !disabled && Boolean(onPress ?? onLongPress)
 
   // The haptic itself belongs to `Tappable`, which every pressable in the app
-  // shares. What is left here is the half that is `Squish`'s own: the sink.
+  // shares. What is left here is the half that is `Squish`'s own: the give.
   const handlePressIn = useCallback<NonNullable<PressableProps['onPressIn']>>(
     (event) => {
-      offset.value = withTiming(depth, { duration: motion.pressIn })
+      scale.value = withTiming(pressedScale, { duration: motion.pressIn })
       onPressIn?.(event)
     },
-    [depth, offset, onPressIn],
+    [pressedScale, scale, onPressIn],
   )
 
   const handlePressOut = useCallback<NonNullable<PressableProps['onPressOut']>>(
     (event) => {
-      offset.value = withTiming(0, {
+      scale.value = withTiming(1, {
         duration: motion.pressOut,
         easing: Easing.bezier(0.2, 0.8, 0.2, 1),
       })
       onPressOut?.(event)
     },
-    [offset, onPressOut],
+    [scale, onPressOut],
   )
 
-  const layers = (
-    <>
-      <Animated.View
-        className={cn('absolute inset-0', slabClassName)}
-        style={[{ borderRadius: radius }, interactive ? slabSink : null]}
-        pointerEvents="none"
-      />
-      <Animated.View
-        className={className}
-        style={[{ borderRadius: radius }, interactive ? surfaceSink : null]}
-      >
-        {children}
-      </Animated.View>
-    </>
+  const surface = (
+    <Animated.View
+      // Not `grow` for everyone: a back button in a flexible column became as
+      // tall as the page. A tile stretched by its row asks for it itself.
+      className={cn('overflow-hidden', className)}
+      style={[{ borderRadius: radius }, interactive ? squish : null]}
+    >
+      {children}
+    </Animated.View>
   )
-
-  // Layout lands on the outermost element in both branches, so a caller's
-  // `flex-1` / `w-full` / `self-start` reaches the box the parent measures.
-  const outer = cn('overflow-hidden', containerClassName)
-  const box = { borderRadius: radius, paddingBottom: depth }
 
   // `rest` carries accessibility props and testID but no handlers, so it is
   // forwarded in both branches. A disabled button that vanished from the
@@ -135,8 +108,7 @@ export function Squish({
       // Both computed props sit AFTER the spread: placed before it, `{...rest}`
       // would put the caller's un-merged accessibilityState back.
       <View
-        className={outer}
-        style={box}
+        className={containerClassName}
         {...rest}
         accessibilityState={{ disabled: Boolean(disabled), ...rest.accessibilityState }}
         // A Pressable is an accessibility element implicitly; a View is not.
@@ -145,15 +117,14 @@ export function Squish({
         // otherwise it would collapse a Card's children into one unreadable node.
         accessible={rest.accessible ?? Boolean(rest.accessibilityRole)}
       >
-        {layers}
+        {surface}
       </View>
     )
   }
 
   return (
     <Tappable
-      className={outer}
-      style={box}
+      className={containerClassName}
       disabled={disabled}
       haptics={haptics}
       onPress={onPress}
@@ -162,7 +133,7 @@ export function Squish({
       onPressOut={handlePressOut}
       {...rest}
     >
-      {layers}
+      {surface}
     </Tappable>
   )
 }

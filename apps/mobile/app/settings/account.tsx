@@ -282,7 +282,7 @@ export default function AccountScreen() {
       </View>
       <Card contentClassName="gap-0">
         {session?.user.email ? (
-          <View className="gap-1 border-b-2 border-track pb-4">
+          <View className="gap-1 border-b border-line pb-4">
             <Text variant="label">{t('onboarding:account.email')}</Text>
             <View className="flex-row items-center gap-2">
               <Text
@@ -307,7 +307,7 @@ export default function AccountScreen() {
             </View>
           </View>
         ) : null}
-        <View className="gap-4 border-b-2 border-track py-4">
+        <View className="gap-4 border-b border-line py-4">
           <TextField
             label={t('profile:account.name')}
             value={name}

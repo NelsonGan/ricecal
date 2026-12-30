@@ -45,7 +45,7 @@ export function ActivityKindSheet({
               }}
               className={cn(
                 'min-h-sm flex-row items-center gap-3.5 py-2.5',
-                index > 0 && 'border-t-2 border-track',
+                index > 0 && 'border-t border-line',
               )}
               accessibilityRole="menuitem"
               accessibilityState={{ selected }}
@@ -53,7 +53,7 @@ export function ActivityKindSheet({
               <Icon {...workoutIcon(kind)} size={40} />
               <Text
                 variant="bodyStrong"
-                className={cn('flex-1', selected ? 'text-pandan-ink' : 'font-body-bold')}
+                className={cn('flex-1', selected ? 'text-pandan-ink' : 'font-body-semibold')}
                 numberOfLines={1}
               >
                 {t(workoutKindKey(kind))}

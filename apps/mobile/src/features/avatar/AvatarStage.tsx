@@ -53,7 +53,7 @@ export function AvatarStage({
   const width = (figureHeight * CANVAS.width) / (CANVAS.height + headroom(outfit))
   const box = cn(
     'items-center justify-end',
-    backdrop && 'overflow-hidden rounded-[28px] bg-pandan-soft',
+    backdrop && 'overflow-hidden rounded-card bg-pandan-soft',
     className,
   )
   const style = { height, paddingBottom: padBottom, minWidth: width }

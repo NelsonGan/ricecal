@@ -23,7 +23,7 @@ export function PhotoNotePreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:photoNote.previewLabel')}
     >
-      <View className="w-[208px] gap-2.5 overflow-hidden rounded-[22px] bg-surface p-2.5">
+      <View className="w-[208px] gap-2.5 overflow-hidden rounded-card bg-surface p-2.5">
         <View className="h-[112px] items-center justify-center rounded-[16px] bg-inverse">
           <Icon set="dishes" name="nasi-lemak" size={84} />
         </View>
@@ -33,7 +33,7 @@ export function PhotoNotePreview() {
           </Text>
           <View className="flex-row gap-1.5">
             {CHIPS.map((key) => (
-              <View key={key} className="rounded-full border-2 border-line px-2.5 py-1">
+              <View key={key} className="rounded-full border border-line px-2.5 py-1">
                 <Text variant="caption" numberOfLines={1}>
                   {t(`logging:photoNote.suggestion.${key}`)}
                 </Text>

@@ -216,14 +216,14 @@ function RangePicker({
                 }}
                 className={cn(
                   'min-h-sm flex-row items-center gap-3 py-4',
-                  index > 0 && 'border-t-2 border-track',
+                  index > 0 && 'border-t border-line',
                 )}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected }}
               >
                 <Text
                   variant="bodyStrong"
-                  className={cn('flex-1', selected ? 'text-pandan-ink' : 'font-body-bold')}
+                  className={cn('flex-1', selected ? 'text-pandan-ink' : 'font-body-semibold')}
                 >
                   {t(PROGRESS_RANGE_KEY[range])}
                 </Text>

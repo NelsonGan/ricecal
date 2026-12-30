@@ -42,9 +42,6 @@ export type ShowcaseFrameProps = {
  * The tap target is invisible to assistive tech. The image inside it carries
  * the label, so a screen reader announces a picture rather than an image with
  * "double-tap to activate", the same false promise this frame exists to remove.
- *
- * No slab under the panel. A slab is what marks a control as pressable in this
- * app (see `Squish`), which is the one thing this must not look like.
  */
 export function ShowcaseFrame({ children, accessibilityLabel, className }: ShowcaseFrameProps) {
   const { t } = useTranslation('onboarding')
@@ -73,7 +70,7 @@ export function ShowcaseFrame({ children, accessibilityLabel, className }: Showc
           style={pill}
           className="mb-3 flex-row items-center gap-1.5 self-start rounded-full bg-surface px-3 py-1.5"
         >
-          <Icon set="system" name="eye-show" size={16} />
+          <Icon set="system" name="eye-show" size={16} tintColor={colors.pandanInk} />
           <Text variant="caption" className="text-pandan-ink">
             {t('preview.badge')}
           </Text>

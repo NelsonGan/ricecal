@@ -28,7 +28,7 @@ export function FeedAutoSharePreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:feedAutoShare.previewLabel')}
     >
-      <View className="w-[208px] overflow-hidden rounded-[22px] bg-surface">
+      <View className="w-[208px] overflow-hidden rounded-card bg-surface">
         <View className="flex-row items-center gap-2.5 px-3 py-2.5">
           <Avatar
             name={profile?.display_name ?? ''}

@@ -162,7 +162,7 @@ export const ExerciseCard = memo(function ExerciseCard({
           onBlur={() => {
             if (!exercise.notes.trim()) setNoting(false)
           }}
-          className="rounded-md bg-surface-alt px-3 py-2 font-body-bold text-[15px] text-ink"
+          className="rounded-md bg-surface-alt px-3 py-2 font-body-semibold text-[15px] text-ink"
         />
       ) : null}
 

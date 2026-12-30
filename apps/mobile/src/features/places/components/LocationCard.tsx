@@ -65,7 +65,7 @@ export function LocationCard({
           {location && maps ? (
             // A picture of the spot, not a control: the whole card is the button.
             <View
-              className="h-[72px] w-[92px] overflow-hidden rounded-sm border-2 border-line"
+              className="h-[72px] w-[92px] overflow-hidden rounded-sm border border-line"
               pointerEvents="none"
               importantForAccessibility="no-hide-descendants"
               accessibilityElementsHidden

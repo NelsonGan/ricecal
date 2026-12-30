@@ -82,7 +82,7 @@ function Profile({ id }: { id: string }) {
       : null
   }, [mine, own.chosen, own.loading, own.outfit, theirs])
   const header = visible ? (
-    <View className="border-b-2 border-track bg-surface px-5 pb-5 pt-2">
+    <View className="border-b border-line bg-surface px-5 pb-5 pt-2">
       {/* The band runs the width of the grid under it; what is in it keeps to
           a phone's, so an iPad's button is not a metre long. */}
       <View className="w-full max-w-[600px] gap-4 self-center">

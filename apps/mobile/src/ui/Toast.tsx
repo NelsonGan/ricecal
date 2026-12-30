@@ -26,6 +26,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { spacing } from '@/theme/tokens'
+import { useThemeColors } from '@/theme/useTheme'
 import { useOverlayInsets } from './adaptive'
 import { cn } from './cn'
 import { Icon, type IconProps } from './Icon'
@@ -92,12 +93,14 @@ const tones = {
   neutral: {
     fill: 'bg-inverse',
     title: 'text-on-inverse',
+    icon: 'inverseAccent',
     body: 'text-on-inverse opacity-70',
     action: 'text-inverse-accent',
   },
   success: {
     fill: 'bg-inverse',
     title: 'text-on-inverse',
+    icon: 'inverseAccent',
     body: 'text-on-inverse opacity-70',
     action: 'text-inverse-accent',
   },
@@ -106,12 +109,14 @@ const tones = {
   warning: {
     fill: 'bg-kaya',
     title: 'text-on-kaya',
+    icon: 'onKaya',
     body: 'text-on-kaya opacity-70',
     action: 'text-on-kaya underline',
   },
   error: {
     fill: 'bg-hibiscus',
     title: 'text-on-hibiscus',
+    icon: 'onHibiscus',
     body: 'text-on-hibiscus opacity-80',
     action: 'text-on-hibiscus underline',
   },
@@ -345,6 +350,7 @@ function ToastCard({
   palette: (typeof tones)[ToastTone]
   fromTop: boolean
 }) {
+  const colors = useThemeColors()
   const { width, height } = useWindowDimensions()
   const offsetX = useSharedValue(0)
   const offsetY = useSharedValue(0)
@@ -453,18 +459,24 @@ function ToastCard({
       <GestureDetector gesture={swipe}>
         <Animated.View
           style={swipeStyle}
-          className={cn('flex-row items-center gap-md rounded-md p-lg', palette.fill)}
+          className={cn('flex-row items-center gap-md rounded-tile px-4 py-3.5', palette.fill)}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
-          {toast.icon ? <Icon {...toast.icon} size={24} /> : null}
+          {toast.icon ? (
+            <Icon
+              {...toast.icon}
+              size={22}
+              tintColor={toast.icon.set === 'ui' ? colors[palette.icon] : undefined}
+            />
+          ) : null}
 
           <View className="flex-1 gap-0.5">
-            <Text className={cn('font-body-black text-[16px] leading-[20px]', palette.title)}>
+            <Text className={cn('font-body-bold text-[16px] leading-[20px]', palette.title)}>
               {toast.title}
             </Text>
             {toast.description ? (
-              <Text className={cn('font-body-bold text-[14px] leading-[18px]', palette.body)}>
+              <Text className={cn('font-body-semibold text-[14px] leading-[18px]', palette.body)}>
                 {toast.description}
               </Text>
             ) : null}

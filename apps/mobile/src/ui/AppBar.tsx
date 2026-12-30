@@ -97,7 +97,7 @@ export type AppBarProps = {
 /**
  * An in-content header bar. A styled View rather than a configured native
  * header, because the design puts the bar on a rounded canvas-coloured plate
- * with squishy 44pt controls. Screens using it set `headerShown: false`.
+ * with 44pt controls. Screens using it set `headerShown: false`.
  *
  * The leading and trailing slots are always the same width, using whichever
  * side is wider. That keeps the title centred on the screen rather than merely

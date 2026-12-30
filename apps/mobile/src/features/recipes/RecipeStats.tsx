@@ -36,9 +36,7 @@ export function RecipeStats({
       {items.map((item, index) => (
         <View
           key={item.key}
-          className={
-            index > 0 ? 'min-w-0 flex-1 border-l-2 border-line px-1' : 'min-w-0 flex-1 px-1'
-          }
+          className={index > 0 ? 'min-w-0 flex-1 border-l border-line px-1' : 'min-w-0 flex-1 px-1'}
           accessible
           accessibilityLabel={[item.label, item.value].filter(Boolean).join(', ')}
         >

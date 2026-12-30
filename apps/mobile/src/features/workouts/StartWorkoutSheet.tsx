@@ -94,7 +94,7 @@ export function useStartWorkoutSheet() {
           )}
         </View>
 
-        <View className="mt-4 border-t-2 border-track">
+        <View className="mt-4 border-t border-line">
           <Row
             icon={{ set: 'body', name: 'dumbbell' }}
             title={t('workouts:start.empty')}
@@ -143,7 +143,7 @@ function Row({
       onPress={onPress}
       className={cn(
         'min-h-sm flex-row items-center gap-3 py-2.5',
-        !first && 'border-t-2 border-track',
+        !first && 'border-t border-line',
       )}
       accessibilityRole="button"
       accessibilityLabel={title}

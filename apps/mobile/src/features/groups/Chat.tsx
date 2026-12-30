@@ -988,7 +988,7 @@ function EventLine({
         variant="caption"
         numberOfLines={1}
         ellipsizeMode="tail"
-        className="shrink font-body-bold"
+        className="shrink font-body-semibold"
       >
         {parts.map((part) =>
           part === NAME_MARK ? (
@@ -1916,7 +1916,7 @@ function MessageText({
       <Text
         key={start}
         className={cn(
-          'font-body-bold',
+          'font-body-semibold',
           mine ? 'text-on-pandan underline' : 'text-pandan-ink',
           (handle === me || handle === MENTION_ALL) && !mine && 'bg-pandan-soft',
         )}
@@ -2265,7 +2265,7 @@ function WorkoutCard({ workout }: { workout: ChatWorkout }) {
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
-              className="font-body-black text-[16px] leading-[21px] text-ink"
+              className="font-body-bold text-[16px] leading-[21px] text-ink"
             >
               {stat.value}
             </Text>
@@ -2321,7 +2321,7 @@ function FoodCard({ food, ownerId, mine }: { food: ChatFood; ownerId: string; mi
           <Text variant="label" numberOfLines={1} className="min-w-0 flex-1">
             {food.name}
           </Text>
-          <Text className="font-body-black text-[16px] leading-[21px] text-heading">
+          <Text className="font-body-bold text-[16px] leading-[21px] text-heading">
             {energyText(Math.round(food.kcal))}{' '}
             <Text variant="caption">{t('common:unit.kcal')}</Text>
           </Text>
@@ -2427,7 +2427,7 @@ function RecipeCard({ recipe, mine }: { recipe: ChatRecipe; mine: boolean }) {
           <GestureDetector gesture={tap}>
             <View
               className={cn(
-                'min-h-[40px] flex-row items-center justify-center gap-1.5 rounded-full border-2 px-3',
+                'min-h-[40px] flex-row items-center justify-center gap-1.5 rounded-full border-[1.5px] px-3',
                 saved ? 'border-pandan-soft bg-pandan-soft' : 'border-pandan',
                 busy && 'opacity-60',
               )}
@@ -2452,7 +2452,7 @@ function RecipeCard({ recipe, mine }: { recipe: ChatRecipe; mine: boolean }) {
               )}
               <Text
                 numberOfLines={1}
-                className="shrink font-body-bold text-[15px] leading-[20px] text-pandan-ink"
+                className="shrink font-body-semibold text-[15px] leading-[20px] text-pandan-ink"
               >
                 {saved ? t('recipes:detail.savedCopy') : t('recipes:detail.saveCopy')}
               </Text>
@@ -2498,7 +2498,7 @@ function ReactionPill({
         </Text>
       ))}
       {total > 1 ? (
-        <Text variant="micro" className="ml-0.5 font-body-bold text-muted">
+        <Text variant="micro" className="ml-0.5 font-body-semibold text-muted">
           {total}
         </Text>
       ) : null}

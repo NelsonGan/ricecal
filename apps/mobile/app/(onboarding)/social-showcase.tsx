@@ -77,7 +77,7 @@ export default function SocialStep() {
           <Text variant="meta">{likes}</Text>
         </View>
 
-        <View className="h-0.5 bg-line" />
+        <View className="h-px bg-line" />
 
         <View className="flex-row items-center gap-3">
           <View className="min-w-0 flex-1 gap-0.5">

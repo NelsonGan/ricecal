@@ -44,7 +44,7 @@ export function RecipeImportPreview() {
     >
       <View>
         {/* Portrait, as a short video is. */}
-        <View className="h-[132px] w-[96px] items-center justify-center overflow-hidden rounded-[16px] border-[3px] border-surface bg-inverse">
+        <View className="h-[132px] w-[96px] items-center justify-center overflow-hidden rounded-[16px] border-2 border-surface bg-inverse">
           <Icon set="dishes" name="laksa" size={74} />
         </View>
         {/* Across the video's foot, as the recipe card wears its logo. */}
@@ -55,7 +55,7 @@ export function RecipeImportPreview() {
         </View>
       </View>
       <Icon set="ui" name="arrow-right" size={22} tintColor={colors.surface} />
-      <View className="w-[112px] gap-1.5 rounded-[18px] bg-surface p-2">
+      <View className="w-[112px] gap-1.5 rounded-tile bg-surface p-2">
         <Text variant="label" numberOfLines={1} className="px-1">
           {t('recipeImport.exampleName')}
         </Text>
@@ -94,14 +94,14 @@ export function SocialTabPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:socialTab.previewLabel')}
     >
-      <View className="w-[224px] gap-2.5 rounded-[22px] bg-surface p-3">
+      <View className="w-[224px] gap-2.5 rounded-card bg-surface p-3">
         {/* The pills as Social draws them: the group, then all groups. */}
         <View className="flex-row gap-1.5">
           <View className="shrink flex-row items-center gap-1 rounded-full border border-pandan-soft-line bg-pandan-soft py-1 pl-1 pr-2.5">
             <Icon set="food" name="rice-bowl" size={20} />
             <Text
               numberOfLines={1}
-              className="shrink font-body-black text-[12px] leading-[16px] text-pandan-ink"
+              className="shrink font-body-bold text-[12px] leading-[16px] text-pandan-ink"
             >
               {t('news:socialTab.exampleGroup')}
             </Text>
@@ -110,7 +110,7 @@ export function SocialTabPreview() {
             <Icon set="system" name="groups" size={20} />
             <Text
               numberOfLines={1}
-              className="shrink font-body-black text-[12px] leading-[16px] text-muted"
+              className="shrink font-body-bold text-[12px] leading-[16px] text-muted"
             >
               {t('groups:title')}
             </Text>
@@ -132,7 +132,7 @@ export function SocialTabPreview() {
           ))}
         </View>
         {/* The feed, below the group's day. */}
-        <View className="flex-row items-center gap-2 border-t-2 border-line pt-2.5">
+        <View className="flex-row items-center gap-2 border-t border-line pt-2.5">
           <Avatar name="Wei" fallback="initial" size="xs" tone="water" />
           <View className="min-w-0 flex-1">
             <Text variant="label" numberOfLines={1}>
@@ -165,7 +165,7 @@ export function MealPlacesPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:mealPlaces.previewLabel')}
     >
-      <View className="w-[224px] overflow-hidden rounded-[22px] bg-surface">
+      <View className="w-[224px] overflow-hidden rounded-card bg-surface">
         <View className="h-[112px] overflow-hidden bg-kaya-soft">
           {/* Streets and a park, in the warm tones of a street map. */}
           <View className="absolute left-0 right-0 top-[62px] h-2.5 bg-surface" />
@@ -174,7 +174,7 @@ export function MealPlacesPreview() {
           <View className="absolute right-3 top-3 h-10 w-14 rounded-[10px] bg-pandan-soft" />
           {/* The food map's pin: the plate eaten there, with how many meals. */}
           <View className="absolute left-[84px] top-3 items-center" style={{ paddingRight: 6 }}>
-            <View className="h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full border-[3px] border-surface bg-surface">
+            <View className="h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full border-2 border-surface bg-surface">
               <Icon set="dishes" name={place.dish} size={40} />
             </View>
             <View
@@ -228,7 +228,7 @@ export function KitchenUnitsPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:kitchenUnits.previewLabel')}
     >
-      <View className="w-[224px] gap-2.5 rounded-[22px] bg-surface p-3" pointerEvents="none">
+      <View className="w-[224px] gap-2.5 rounded-card bg-surface p-3" pointerEvents="none">
         <View className="flex-row items-center gap-2 px-1">
           <Icon set="food" name="rice-bowl" size={30} />
           <Text variant="label" numberOfLines={1} className="min-w-0 flex-1">

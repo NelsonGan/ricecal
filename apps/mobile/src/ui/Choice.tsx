@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 
+import { useThemeColors } from '@/theme/useTheme'
 import { cn } from './cn'
-import { Squish } from './Squish'
+import { Icon } from './Icon'
 import { Tappable } from './Tappable'
 import { Text } from './Text'
 
@@ -51,7 +52,7 @@ function ChoiceRow({
       {label || description ? (
         <View className="flex-1 gap-0.5">
           {label ? (
-            <Text variant="bodyStrong" className={cn(!checked && 'font-body-bold text-muted')}>
+            <Text variant="bodyStrong" className={cn(!checked && 'font-body-semibold text-muted')}>
               {label}
             </Text>
           ) : null}
@@ -64,28 +65,20 @@ function ChoiceRow({
 
 export type CheckboxProps = BaseProps
 
-/** Depth of the checkbox slab. Shallower than a button's — it is a 28pt box. */
-const BOX_DEPTH = 3
-
-/** A squared checkbox with a slab, for multi-select lists. */
+/** A squared checkbox, for multi-select lists. */
 export function Checkbox({ checked, ...rest }: CheckboxProps) {
+  const colors = useThemeColors()
+
   return (
     <ChoiceRow role="checkbox" checked={checked} {...rest}>
-      {/* Both states reserve the slab and only the checked one paints it, so
-          the box is the same height either way and the row does not shift. */}
-      <Squish
-        depth={BOX_DEPTH}
-        radius={10}
-        slabClassName={checked ? 'bg-pandan-slab' : 'bg-transparent'}
+      <View
         className={cn(
-          'h-[28px] w-[28px] items-center justify-center',
-          checked ? 'bg-pandan' : 'border-[3px] border-line-strong',
+          'h-[24px] w-[24px] items-center justify-center rounded-[8px]',
+          checked ? 'bg-pandan' : 'border-[1.5px] border-line-strong',
         )}
       >
-        {checked ? (
-          <Text className="font-display text-[16px] leading-[16px] text-on-pandan">✓</Text>
-        ) : null}
-      </Squish>
+        {checked ? <Icon set="ui" name="check" size={16} tintColor={colors.onPandan} /> : null}
+      </View>
     </ChoiceRow>
   )
 }
@@ -98,14 +91,11 @@ export function Radio({ checked, ...rest }: RadioProps) {
     <ChoiceRow role="radio" checked={checked} {...rest}>
       <View
         className={cn(
-          'h-[28px] w-[28px] items-center justify-center rounded-full border-[3px]',
+          'h-[24px] w-[24px] items-center justify-center rounded-full border-[1.5px]',
           checked ? 'border-pandan' : 'border-line-strong',
         )}
-        // Matches the space the checkbox reserves for its slab, so a mixed
-        // list of radios and checkboxes lines up.
-        style={{ marginBottom: BOX_DEPTH }}
       >
-        {checked ? <View className="h-[14px] w-[14px] rounded-full bg-pandan" /> : null}
+        {checked ? <View className="h-[12px] w-[12px] rounded-full bg-pandan" /> : null}
       </View>
     </ChoiceRow>
   )

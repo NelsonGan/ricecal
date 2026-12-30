@@ -39,7 +39,7 @@ export function MacrosToggle() {
       // Drawn small to sit beside a card's title; the finger gets 44pt.
       hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
       className={cn(
-        'min-h-[28px] items-center justify-center rounded-full border-2 px-3',
+        'min-h-[28px] items-center justify-center rounded-full border-[1.5px] px-3',
         on ? 'border-pandan-soft bg-pandan-soft' : 'border-line',
       )}
     >

@@ -3,6 +3,7 @@ import { View } from 'react-native'
 
 import type { Plan } from '@/data'
 import { usePlanPrices } from '@/data'
+import { radius } from '@/theme/tokens'
 import { Badge, cn, Squish, Text } from '@/ui'
 
 /**
@@ -105,11 +106,9 @@ function PlanCard({
 }: PlanCardProps) {
   return (
     <Squish
-      depth={selected ? 5 : 0}
-      radius={20}
-      slabClassName={selected ? 'bg-pandan-soft-line' : ''}
+      radius={radius.tile}
       className={cn(
-        'gap-2 border-[3px] p-4',
+        'gap-2 border-[1.5px] p-4',
         selected ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
         disabled && 'opacity-60',
       )}
@@ -126,7 +125,7 @@ function PlanCard({
         <View className="flex-row items-center gap-3.5">
           <View
             className={cn(
-              'h-[24px] w-[24px] items-center justify-center rounded-full border-[3px]',
+              'h-[24px] w-[24px] items-center justify-center rounded-full border-[1.5px]',
               selected ? 'border-pandan' : 'border-line-strong',
             )}
           >

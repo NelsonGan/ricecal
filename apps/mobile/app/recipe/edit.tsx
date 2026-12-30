@@ -1150,7 +1150,7 @@ function RecipePicture({
       {/* Says the tile is a control: a drawing in a box reads as a picture,
           not as a place to change one. */}
       {attaching ? null : (
-        <View className="absolute -right-1.5 -bottom-1.5 h-[28px] w-[28px] items-center justify-center rounded-full border-[3px] border-surface bg-pandan-soft">
+        <View className="absolute -right-1.5 -bottom-1.5 h-[28px] w-[28px] items-center justify-center rounded-full border-2 border-surface bg-pandan-soft">
           <Icon set="ui" name="edit" size={13} />
         </View>
       )}
@@ -1183,7 +1183,7 @@ function DetailTile({
     </>
   )
   const className = cn(
-    'min-h-[72px] flex-1 items-center gap-1 rounded-md border-2 bg-track px-1.5 py-2',
+    'min-h-[72px] flex-1 items-center gap-1 rounded-md border-[1.5px] bg-track px-1.5 py-2',
     active ? 'border-pandan' : 'border-transparent',
   )
   return onPress ? (

@@ -249,7 +249,7 @@ function GroupChips({
             <Text
               numberOfLines={1}
               className={cn(
-                'shrink font-body-black text-[14px] leading-[18px]',
+                'shrink font-body-bold text-[14px] leading-[18px]',
                 active ? 'text-pandan-ink' : 'text-muted',
               )}
             >
@@ -269,7 +269,7 @@ function GroupChips({
         <View className="h-7 w-7 items-center justify-center">
           <Icon set="system" name="groups" size={24} />
         </View>
-        <Text className="font-body-black text-[14px] leading-[18px] text-muted">{t('title')}</Text>
+        <Text className="font-body-bold text-[14px] leading-[18px] text-muted">{t('title')}</Text>
         {/* Beside the word rather than on the picture, where it covered the word. */}
         <CountBadge
           count={inviteCount}

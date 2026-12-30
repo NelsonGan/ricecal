@@ -139,7 +139,7 @@ export function PartRow({
 
           {joined ? (
             <View className="flex-row items-center gap-3">
-              <View className="max-w-full shrink flex-row items-stretch overflow-hidden rounded-full border-[3px] border-line bg-surface">
+              <View className="max-w-full shrink flex-row items-stretch overflow-hidden rounded-full border border-line bg-surface">
                 <Tappable
                   onPress={() => onLess?.()}
                   disabled={onLess === null}

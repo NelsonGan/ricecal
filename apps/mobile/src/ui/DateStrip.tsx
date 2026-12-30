@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import { cn } from './cn'
 import { Squish } from './Squish'
 import { Text } from './Text'
@@ -65,20 +65,17 @@ const marks = {
  */
 export function DateStrip({ days, value, onChange, className }: DateStripProps) {
   return (
-    <View className={cn('flex-row gap-2', className)}>
+    <View className={cn('flex-row gap-1.5', className)}>
       {days.map((day) => {
         const selected = day.key === value
         return (
           <Squish
             key={day.key}
-            depth={slab.sm}
-            radius={radius.sm + 2}
+            radius={radius.md}
             containerClassName="flex-1"
-            // A raised white cell rather than a flat tinted one. `track` and
-            // `canvas` are two greys apart and the row read as a single block
-            // with numbers on it; the slab is what makes seven separate things.
-            slabClassName={selected ? 'bg-pandan-slab' : 'bg-line'}
-            className={cn('items-center gap-1 py-2.5', selected ? 'bg-pandan' : 'bg-surface')}
+            // Only the chosen day has a cell. Seven of them side by side were a
+            // row of buttons, louder than the figures under it.
+            className={cn('items-center gap-0.5 py-2', selected && 'bg-pandan')}
             onPress={day.disabled ? undefined : () => onChange(day.key)}
             disabled={day.disabled}
             accessibilityRole="button"
@@ -91,7 +88,7 @@ export function DateStrip({ days, value, onChange, className }: DateStripProps) 
               maxFontSizeMultiplier={1.3}
               numberOfLines={1}
               className={cn(
-                'font-body-black text-[11px] leading-[14px]',
+                'font-body-bold text-[11px] leading-[14px]',
                 selected ? 'text-on-pandan opacity-80' : 'text-faint',
                 day.disabled && 'opacity-40',
               )}

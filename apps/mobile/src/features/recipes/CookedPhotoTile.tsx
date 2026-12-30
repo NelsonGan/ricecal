@@ -3,7 +3,7 @@ import { ActivityIndicator, View } from 'react-native'
 
 import type { IconRef } from '@/data'
 import { MealPhoto } from '@/features/shared'
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import { Button, Icon, Squish } from '@/ui'
 
 export type CookedPhotoTileProps = {
@@ -35,11 +35,9 @@ export function CookedPhotoTile({ icon, photoUri, attaching, onPress }: CookedPh
       <Squish
         onPress={onPress}
         disabled={attaching}
-        depth={slab.lg}
         radius={radius.card}
         containerClassName="w-[236px]"
-        slabClassName="bg-pandan-soft-line"
-        className="h-[236px] w-full items-center justify-center overflow-hidden rounded-card border-[3px] border-pandan-soft-line bg-pandan-soft"
+        className="h-[236px] w-full items-center justify-center overflow-hidden rounded-card border border-pandan-soft-line bg-pandan-soft"
         // The button under it says the same thing, so a screen reader hears it once.
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

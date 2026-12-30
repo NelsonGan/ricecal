@@ -106,7 +106,7 @@ function Customise({ kind }: { kind: WidgetKind }) {
         ) : undefined
       }
     >
-      <View className="items-center rounded-[28px] bg-track py-6">
+      <View className="items-center rounded-card bg-track py-6">
         <WidgetCard kind={kind} snapshot={snapshot} width={width - 24} />
       </View>
 
@@ -136,7 +136,7 @@ function Customise({ kind }: { kind: WidgetKind }) {
                   accessibilityState={{ checked: look.accent === accent }}
                   accessibilityLabel={t(`widgets:customise.accent.${accent}`)}
                   className={cn(
-                    'h-[52px] w-[52px] items-center justify-center rounded-full border-[3px]',
+                    'h-[52px] w-[52px] items-center justify-center rounded-full border-[1.5px]',
                     look.accent === accent ? 'border-ink' : 'border-transparent',
                   )}
                 >
@@ -249,7 +249,7 @@ function Doors({ stored, onChange }: { stored?: string; onChange: (doors: string
               accessibilityState={{ checked: on }}
               accessibilityLabel={t(`doors.${door}`)}
               className={cn(
-                'grow basis-[30%] items-center gap-1 rounded-md border-2 py-3',
+                'grow basis-[30%] items-center gap-1 rounded-md border-[1.5px] py-3',
                 on ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
               )}
             >

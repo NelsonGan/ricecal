@@ -80,7 +80,10 @@ export function TrialTimeline({ plan }: { plan: Plan }) {
             <View key={step.key} className="flex-row gap-3.5" accessible>
               <View className="items-center" style={{ width: DOT }}>
                 <View
-                  className={cn('items-center justify-center rounded-full border-2', step.disc)}
+                  className={cn(
+                    'items-center justify-center rounded-full border-[1.5px]',
+                    step.disc,
+                  )}
                   style={{ width: DOT, height: DOT }}
                 >
                   <Icon {...step.icon} size={24} />

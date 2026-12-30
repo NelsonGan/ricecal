@@ -70,7 +70,7 @@ export default function HowStep() {
             in a beat after the photo, the scan turning into an entry. */}
         <Animated.View
           entering={FadeInDown.delay(400).duration(500)}
-          className="-mt-14 mx-1 gap-3 rounded-tile border-2 border-line bg-surface p-3.5"
+          className="-mt-14 mx-1 gap-3 rounded-tile border border-line bg-surface p-3.5"
         >
           <View className="flex-row items-end justify-between gap-3">
             <View className="min-w-0 flex-1">

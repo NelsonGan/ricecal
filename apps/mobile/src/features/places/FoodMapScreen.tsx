@@ -664,7 +664,7 @@ function PlaceTile({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${group.name}, ${caption}`}
-      className="overflow-hidden rounded-tile border-2 border-track bg-surface"
+      className="overflow-hidden rounded-tile border border-line bg-surface"
       style={{ width: PLACE_CARD_WIDTH }}
     >
       <View className="h-[72px] items-center justify-center overflow-hidden bg-surface-alt">

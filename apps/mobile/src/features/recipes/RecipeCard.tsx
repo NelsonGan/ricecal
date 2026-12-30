@@ -78,7 +78,7 @@ export function RecipeCard({ recipe, onPress, onLog, width }: RecipeCardProps) {
         <View
           testID="recipe-card-photo"
           onLayout={(event) => setPhotoHeight(event.nativeEvent.layout.height)}
-          className="aspect-[4/3] items-center justify-center overflow-hidden rounded-tile border-[3px] border-line bg-track"
+          className="aspect-[4/3] items-center justify-center overflow-hidden rounded-tile border border-line bg-track"
         >
           {photo ? (
             <MealPhoto source={photo} />

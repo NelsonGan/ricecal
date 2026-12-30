@@ -232,7 +232,7 @@ function IconTile({
       // near circles beside the squircle tiles everywhere else in groups.
       className={
         selected
-          ? 'aspect-square flex-1 items-center justify-center overflow-hidden rounded-sm border-2 border-pandan bg-pandan-soft'
+          ? 'aspect-square flex-1 items-center justify-center overflow-hidden rounded-sm border-[1.5px] border-pandan bg-pandan-soft'
           : 'aspect-square flex-1 items-center justify-center overflow-hidden rounded-sm border border-line bg-surface'
       }
     >
