@@ -1226,6 +1226,12 @@ export const bn = {
       failed: 'আমরা Discord খুলতে পারিনি',
     },
 
+    studio: {
+      madeBy: 'নির্মাতা',
+      about: 'কুয়ালালামপুরের একটি ছোট অ্যাপ স্টুডিও',
+      kete: 'গাড়ির খরচ ট্র্যাক করুন',
+      failed: 'আমরা পেজটি খুলতে পারিনি',
+    },
     money2time: {
       name: 'Money2Time',
       card: 'খরচ ট্র্যাক করুন',

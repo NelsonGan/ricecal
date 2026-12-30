@@ -1,7 +1,7 @@
 {
   "ios": {
     "engine": "hot-updater/interface@1",
-    "hash": "d8a8dd60daa913d51add0201e25733704d9770e0f0861e28960c406c2eacc70f",
+    "hash": "46b1c802f2f8e51f96d3005f877ce6552cfa820ef48986798273eb31bc01e1ed",
     "sources": [
       {
         "type": "contents",
@@ -643,7 +643,7 @@
         "reasons": [
           "extra-source"
         ],
-        "hash": "a23af01b83734167a7b9b05d9d3ad19869267267186fa5288dd1dcd7836823a1"
+        "hash": "236884f984a63963da7a8980cf65739aa09b13ef33fa6e018ee16820347bd66f"
       },
       {
         "type": "file",
@@ -700,6 +700,22 @@
           "extra-source"
         ],
         "hash": "e081c7a92f17c459f7f9886d0eb7fcc0a75147ec30d47a34437c0d5ae3aae257"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/studio/splash-dark.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "60566a6ee5cc0760ff984bcead05ae6f0ff347c81c7f037462252355a2a64c28"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/studio/splash.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "d02187911256008991155db10f39458a37ab264c56920e5f2fd923e32ab65f91"
       },
       {
         "type": "file",
@@ -943,6 +959,14 @@
       },
       {
         "type": "file",
+        "filePath": "plugins/withMadeBy.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "e58532d9bae39c5f270cf9abce140813834c72d02812fe17f288b9d0338ce113"
+      },
+      {
+        "type": "file",
         "filePath": "plugins/withMetaAppEvents.js",
         "reasons": [
           "extra-source"
@@ -1105,7 +1129,7 @@
   },
   "android": {
     "engine": "hot-updater/interface@1",
-    "hash": "cff79a8374739dffce5a2f20abec1417319978b0402dea3378999ada5fd1b099",
+    "hash": "1116849ecc082aac4c7a6be00ad88efc0bd61b4120f827926e51d3397a293070",
     "sources": [
       {
         "type": "contents",
@@ -1720,7 +1744,7 @@
         "reasons": [
           "extra-source"
         ],
-        "hash": "a23af01b83734167a7b9b05d9d3ad19869267267186fa5288dd1dcd7836823a1"
+        "hash": "236884f984a63963da7a8980cf65739aa09b13ef33fa6e018ee16820347bd66f"
       },
       {
         "type": "file",
@@ -1777,6 +1801,22 @@
           "extra-source"
         ],
         "hash": "e081c7a92f17c459f7f9886d0eb7fcc0a75147ec30d47a34437c0d5ae3aae257"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/studio/splash-dark.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "60566a6ee5cc0760ff984bcead05ae6f0ff347c81c7f037462252355a2a64c28"
+      },
+      {
+        "type": "file",
+        "filePath": "assets/studio/splash.png",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "d02187911256008991155db10f39458a37ab264c56920e5f2fd923e32ab65f91"
       },
       {
         "type": "file",
@@ -1996,6 +2036,14 @@
       },
       {
         "type": "file",
+        "filePath": "plugins/withMadeBy.js",
+        "reasons": [
+          "extra-source"
+        ],
+        "hash": "e58532d9bae39c5f270cf9abce140813834c72d02812fe17f288b9d0338ce113"
+      },
+      {
+        "type": "file",
         "filePath": "plugins/withMetaAppEvents.js",
         "reasons": [
           "extra-source"
@@ -2173,6 +2221,7 @@
       "assets/icon*.png",
       "assets/android-icon-*.png",
       "assets/splash-banner*.png",
+      "assets/studio/splash*.png",
       "./keys/public-key.pem"
     ],
     "nativeVersion": 1

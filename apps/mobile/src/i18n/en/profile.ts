@@ -185,6 +185,14 @@ export const profile = {
     failed: 'We could not open Discord',
   },
 
+  /** The studio card on the Version page. Its name is a drawing. */
+  studio: {
+    madeBy: 'Made by',
+    about: 'A small app studio in Kuala Lumpur',
+    kete: 'Track car costs',
+    failed: 'We could not open the page',
+  },
+
   /**
    * The Money2Time card under Me, for free accounts. `name` is the app's name
    * and stays in English in every language.

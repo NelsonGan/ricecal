@@ -1230,6 +1230,12 @@ export const zhHans = {
       failed: '我们打不开 Discord',
     },
 
+    studio: {
+      madeBy: '制作方',
+      about: '吉隆坡的小型应用工作室',
+      kete: '记录养车开支',
+      failed: '无法打开页面',
+    },
     money2time: {
       name: 'Money2Time',
       card: '记录你的开销',

@@ -8617,6 +8617,11 @@ subscriber never sees them. The Money2Time card opens a sheet before the store,
 so a stray tap on it does not leave the app. Its store links are in
 `src/features/settings/money2time.ts`.
 
+**The studio card** (`src/features/settings/StudioCard.tsx`) is separate and
+shown to everybody, Pro or not: it ends the Version page, says Hello Tinkers makes
+RiceCal, opens hellotinkers.com and lists Money2Time and Kete. Kete opens its website
+until it is in the stores.
+
 The card carries no "Ad" badge, and the App Store age rating answers No to
 Advertising: it points to our own other app and nobody pays to appear there.
 1.6.0 was rejected under guideline 2.3.6 because an automated check saw an ad
@@ -9386,7 +9391,7 @@ This table is the source of truth for the tracking contract. Update it in the sa
 | Announcement Dismissed | ricecal_announcement_dismissed | announcement: string; source: AnnouncementSource; via: 'done' &#124; 'close'; page: number | `src/features/news/AnnouncementCard.tsx` | The card closes without a page's button: "Got it" on the last page (`done`), or the cross, scrim or back gesture on any (`close`); once per close, with the page it closed on. Next and swiping between pages send nothing. |
 | Auto Post Toggled | ricecal_auto_post_toggled | kind: 'foods' &#124; 'workouts'; enabled: boolean | `app/settings/account.tsx` | An Auto post foods or workouts switch on Edit profile is saved; each successful write. Onboarding's default and an announcement switching it on send nothing. |
 | Money2Time Ad Opened | ricecal_money2_time_ad_opened | none | `app/(tabs)/me.tsx` | The Money2Time card under Me is tapped and its sheet opens; each tap. Only free accounts see the card, once the entitlement has answered. |
-| Money2Time Store Opened | ricecal_money2_time_store_opened | none | `src/features/settings/Money2TimeSheet.tsx` | The sheet's button hands over to the App Store, Google Play or the website; each tap, before the store opens. It does not prove an install. |
+| Money2Time Store Opened | ricecal_money2_time_store_opened | none | `src/features/settings/Money2TimeSheet.tsx`, `src/features/settings/StudioCard.tsx` | The sheet's button, or the Money2Time row on the Version page, hands over to the App Store, Google Play or the website; each tap, before the store opens. It does not prove an install. |
 <!-- analytics-app-events:end -->
 
 ### Common context and provider conversion
@@ -10791,6 +10796,14 @@ that still fits. `sync-icons.mjs`
 never touches these files. Store them losslessly: do not quantise them to match
 the icon set. It turns softly shaded artwork into palette PNGs and can make the
 output larger.
+
+**"made by hellotinkers" on the splash** is `assets/studio/splash.png` and
+`splash-dark.png`, 200 x 80 points drawn at four times that, the size Android
+gives a branding image. `expo-splash-screen` has no option for a second image, so
+`plugins/withMadeBy.js` adds it after every other mod: to the launch storyboard on
+iOS, and as the system splash's branding image on Android 12 and later (older
+versions show the splash without it). Money2Time and Kete have the same plugin.
+Changing it needs a store build.
 
 To re-import them after the source set changes: `node scripts/sync-icons.mjs`.
 That script downscales, quantises and then repacks with `oxipng` (38 MB → 7.6 MB

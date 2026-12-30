@@ -1229,6 +1229,12 @@ export const th = {
       failed: 'เราเปิด Discord ไม่ได้',
     },
 
+    studio: {
+      madeBy: 'สร้างโดย',
+      about: 'สตูดิโอแอปเล็กๆ ในกัวลาลัมเปอร์',
+      kete: 'ติดตามค่าใช้จ่ายรถ',
+      failed: 'เปิดหน้านี้ไม่ได้',
+    },
     money2time: {
       name: 'Money2Time',
       card: 'บันทึกรายจ่ายของคุณ',

@@ -1,5 +1,7 @@
 import type { StoreTarget } from "@/lib/platform";
 
+/** The LLP Act 2012, s.20(3), wants SSM's number beside the company's name on a website. */
+export const COMPANY = "HelloTinkers PLT 202604003425 (LLP0048678-LGN)";
 export const SITE_NAME = "RiceCal";
 /* "Asian", not "Asia" — it has to match the wordmark's own subtitle. */
 export const SITE_TAGLINE = "Asian Calorie Tracker";

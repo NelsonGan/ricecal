@@ -3,6 +3,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { setOtaStatus } from '@/lib/ota-status'
 import { render, screen } from '@/test-utils'
+import { ToastProvider } from '@/ui'
 import VersionScreen from '../version'
 
 jest.mock('expo-router', () => ({}))
@@ -23,7 +24,9 @@ it.each([
         insets: { top: 59, left: 0, right: 0, bottom: 34 },
       }}
     >
-      <VersionScreen />
+      <ToastProvider>
+        <VersionScreen />
+      </ToastProvider>
     </SafeAreaProvider>,
   )
   expect(screen.getByText(action)).toBeOnTheScreen()

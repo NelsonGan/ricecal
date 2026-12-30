@@ -1229,6 +1229,12 @@ export const hi = {
       failed: 'हम Discord नहीं खोल सके',
     },
 
+    studio: {
+      madeBy: 'निर्माता',
+      about: 'कुआलालंपुर का एक छोटा ऐप स्टूडियो',
+      kete: 'गाड़ी का खर्च ट्रैक करें',
+      failed: 'हम पेज नहीं खोल सके',
+    },
     money2time: {
       name: 'Money2Time',
       card: 'अपना खर्च ट्रैक करें',

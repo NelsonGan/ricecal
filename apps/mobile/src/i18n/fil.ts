@@ -1256,6 +1256,12 @@ export const fil = {
       failed: 'Hindi namin mabuksan ang Discord',
     },
 
+    studio: {
+      madeBy: 'Gawa ng',
+      about: 'Maliit na app studio sa Kuala Lumpur',
+      kete: 'I-track ang gastos sa sasakyan',
+      failed: 'Hindi namin mabuksan ang page',
+    },
     money2time: {
       name: 'Money2Time',
       card: 'I-track ang gastos',

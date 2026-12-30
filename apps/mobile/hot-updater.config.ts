@@ -201,6 +201,7 @@ export default defineConfig({
       'assets/icon*.png',
       'assets/android-icon-*.png',
       'assets/splash-banner*.png',
+      'assets/studio/splash*.png',
     ],
     // Raise when JavaScript starts to depend on a native change none of the
     // above can see.
