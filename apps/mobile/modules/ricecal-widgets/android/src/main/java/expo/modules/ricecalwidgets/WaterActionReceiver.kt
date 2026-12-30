@@ -3,12 +3,11 @@ package expo.modules.ricecalwidgets
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 
 /**
- * The +250 and +500 buttons, which log a drink WITHOUT opening the app.
+ * The two buttons on the water widget, which log a drink WITHOUT opening the app.
  *
  * That is the whole point of the water widget, and it is why this is the only
  * widget tap on Android that is not a link. A button that launched the app,
@@ -32,14 +31,10 @@ class WaterActionReceiver : BroadcastReceiver() {
      */
     WidgetStore.addWater(context, ml)
 
-    // Only the water widgets. `reloadAll` would redraw six kinds for a change
-    // that one of them shows, and a broadcast per provider is what that costs.
+    // Only the water widgets, since nothing else shows what changed.
     val manager = AppWidgetManager.getInstance(context)
-    val component = ComponentName(context, WaterWidgetProvider::class.java)
-    val ids = manager.getAppWidgetIds(component)
-    for (id in ids) {
-      manager.updateAppWidget(id, WidgetRenderer.water(context, WidgetStore.snapshot(context)))
-    }
+    val kind = WidgetKind.WATER
+    WidgetStore.draw(context, manager, kind, WidgetStore.ids(context, manager, kind))
   }
 
   companion object {

@@ -17,8 +17,9 @@ Pod::Spec.new do |s|
   # `requireNativeModule` keys on the `Name()` in the module definition, not on
   # the pod.
   #
-  # RiceCalWidgetStore.swift is compiled in here AND into the widget extension,
-  # which `plugins/withWidgets.js` copies it into. One source file, two binaries.
+  # RiceCalWidgetStore.swift and Widgets/ are compiled in here AND into the widget
+  # extension, which `plugins/withWidgets.js` copies them into. One set of source
+  # files, two binaries: the app's Widgets pages draw the real widgets.
   s.source_files = "**/*.{h,m,swift}"
 
   s.pod_target_xcconfig = {

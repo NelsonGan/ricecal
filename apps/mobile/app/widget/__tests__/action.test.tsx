@@ -37,3 +37,14 @@ it.each(['barcode', 'recipes'])('keeps the legacy %s widget link working', async
   expect(screen.getByText(`redirect:/log?panel=${action}`)).toBeOnTheScreen()
   expect(mockTrack).toHaveBeenCalledWith('Widget Opened', { widget: 'water', target: action })
 })
+
+it('opens the page of the locked widget that was tapped', async () => {
+  mockParams.action = 'pro'
+  await render(<WidgetLanding />)
+  expect(screen.getByText('redirect:/settings/widgets/water')).toBeOnTheScreen()
+
+  // From a build with a widget this one has never heard of.
+  mockParams.w = 'hologram'
+  await screen.rerender(<WidgetLanding />)
+  expect(screen.getByText('redirect:/settings/widgets')).toBeOnTheScreen()
+})

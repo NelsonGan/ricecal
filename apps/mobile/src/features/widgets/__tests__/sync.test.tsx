@@ -22,6 +22,9 @@ const mockSession: { current: { userId: string | null; loading: boolean } } = {
 }
 
 jest.mock('@modules/ricecal-widgets', () => ({
+  ...jest.requireActual('@modules/ricecal-widgets/src/types'),
+  setWidgetArt: () => Promise.resolve(),
+  setWidgetSample: jest.fn(),
   clearWidgetSnapshot: () => mockClearSnapshot(),
   installedWidgets: () => mockInstalledWidgets(),
   setWidgetScheme: (scheme: string) => mockSetScheme(scheme),
@@ -29,12 +32,21 @@ jest.mock('@modules/ricecal-widgets', () => ({
   takePendingWidgetActions: () => mockTakePending(),
 }))
 
+const mockHistory = jest.fn()
+const mockEntitlement = { current: { entitled: false, loading: false, unknown: false } }
+
+jest.mock('@/data/photos', () => ({ resolveStoredImage: jest.fn() }))
 jest.mock('@/data', () => ({
   useActivityDay: () => ({ data: { activeKcal: 0 }, isPending: false, isPaused: false }),
   burnedKcal: (day?: { activeKcal?: number | null; manualKcal?: number } | null) =>
     (day?.activeKcal ?? 0) + (day?.manualKcal ?? 0),
   useAddQueuedWater: () => ({ mutateAsync: mockAddWater }),
   useDay: () => ({ isPending: false, isPaused: false }),
+  useDayMarks: (...args: unknown[]) => mockHistory(...args),
+  useDayPlates: (...args: unknown[]) => mockHistory(...args),
+  useEntitlement: () => mockEntitlement.current,
+  useStreak: () => ({ current: 3, best: 5, isPending: false, isError: false }),
+  useUserId: () => mockSession.current.userId,
   useDayLog: () => ({ entries: [], waterMl: 250 }),
   useSelectedDate: () => ({ todayKey: '2026-09-16' }),
   useSession: () => mockSession.current,
@@ -59,6 +71,8 @@ beforeEach(() => {
   mockTakePending.mockReturnValue([])
   mockInstalledWidgets.mockResolvedValue([])
   mockAddWater.mockResolvedValue(undefined)
+  mockHistory.mockReturnValue({ data: {} })
+  mockEntitlement.current = { entitled: false, loading: false, unknown: false }
 })
 
 it('keeps a widget drink while the cold-start session is still loading', async () => {
@@ -148,4 +162,46 @@ it('does not revive a stale widget poll when an account returns', async () => {
   })
 
   expect(reportWidgets).toHaveBeenCalledTimes(2)
+})
+
+describe('what is published', () => {
+  const published = () => mockSetSnapshot.mock.calls.at(-1)?.[0]
+
+  beforeEach(() => {
+    mockSession.current = { userId: 'user-1', loading: false }
+  })
+
+  it('locks the Pro widgets on a free account, and asks for none of its history', async () => {
+    await render(<WidgetSync />)
+    await waitFor(() => expect(mockSetSnapshot).toHaveBeenCalled())
+
+    expect(published()).toMatchObject({ pro: false })
+    expect(published().streak).toBeUndefined()
+    for (const [, , options] of mockHistory.mock.calls) expect(options.enabled).toBe(false)
+  })
+
+  it('locks nothing while nobody can say whether the account is Pro', async () => {
+    // Offline with no cached answer. Somebody who has paid must not find a lock.
+    mockEntitlement.current = { entitled: false, loading: false, unknown: true }
+    await render(<WidgetSync />)
+    await waitFor(() => expect(mockSetSnapshot).toHaveBeenCalled())
+    expect(published().pro).toBeUndefined()
+  })
+
+  it('waits for the entitlement rather than guessing at it', async () => {
+    mockEntitlement.current = { entitled: false, loading: true, unknown: false }
+    await render(<WidgetSync />)
+    expect(mockSetSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('keeps the history live only while a widget on the home screen draws it', async () => {
+    mockEntitlement.current = { entitled: true, loading: false, unknown: false }
+    mockInstalledWidgets.mockResolvedValue(['kcal', 'calendar'])
+    await render(<WidgetSync />)
+
+    expect(mockHistory.mock.calls[0]?.[2]).toEqual({ onScreen: false, enabled: true })
+    await waitFor(() =>
+      expect(mockHistory.mock.calls.at(-1)?.[2]).toEqual({ onScreen: true, enabled: true }),
+    )
+  })
 })

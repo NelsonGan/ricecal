@@ -498,8 +498,11 @@ async function fetchDayMarks(from: string, to: string): Promise<Record<string, D
  * every return to the app set off are for the week on screen alone, and the
  * week beside it catches up when it is swiped to. Subscribed, the neighbour
  * doubled what was already the app's most frequent request.
+ *
+ * `enabled: false` asks for nothing at all: the widgets' months of history, on
+ * a free account with no widget to draw them.
  */
-export function useDayMarks(from: string, to: string, { onScreen = true } = {}) {
+export function useDayMarks(from: string, to: string, { onScreen = true, enabled = true } = {}) {
   const userId = useUserId()
   const queryClient = useQueryClient()
   // A page that is not subscribed is not told when its first answer lands, so
@@ -508,7 +511,7 @@ export function useDayMarks(from: string, to: string, { onScreen = true } = {}) 
 
   useEffect(() => {
     const queryKey = keys.dayMarks(userId, from, to)
-    if (onScreen || queryClient.getQueryData(queryKey) !== undefined) return
+    if (!enabled || onScreen || queryClient.getQueryData(queryKey) !== undefined) return
 
     let cancelled = false
     // Silent, like the days warmed beside it: `prefetchQuery` never throws,
@@ -521,12 +524,13 @@ export function useDayMarks(from: string, to: string, { onScreen = true } = {}) 
     return () => {
       cancelled = true
     }
-  }, [onScreen, queryClient, userId, from, to])
+  }, [enabled, onScreen, queryClient, userId, from, to])
 
   return useQuery({
     queryKey: keys.dayMarks(userId, from, to),
     queryFn: () => fetchDayMarks(from, to),
-    subscribed: onScreen,
+    subscribed: enabled && onScreen,
+    enabled,
   })
 }
 
@@ -537,29 +541,48 @@ export function useDayMarks(from: string, to: string, { onScreen = true } = {}) 
  * A day with nothing logged is absent rather than present and empty, which is
  * what `day_plates` returns: the dot already says a day was missed.
  */
-export function useDayPlates(from: string, to: string) {
+export function useDayPlates(from: string, to: string, { onScreen = true, enabled = true } = {}) {
   const userId = useUserId()
+  const queryClient = useQueryClient()
+  const [, redraw] = useState(0)
+
+  useEffect(() => {
+    const queryKey = keys.dayPlates(userId, from, to)
+    if (!enabled || onScreen || queryClient.getQueryData(queryKey) !== undefined) return
+
+    let cancelled = false
+    void queryClient
+      .prefetchQuery({ queryKey, queryFn: () => fetchDayPlates(from, to) })
+      .then(() => {
+        if (!cancelled) redraw((count) => count + 1)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [enabled, onScreen, queryClient, userId, from, to])
 
   return useQuery({
     queryKey: keys.dayPlates(userId, from, to),
-    queryFn: async (): Promise<Record<string, DayPlate>> => {
-      const rows = unwrap(
-        await supabase.rpc('day_plates', { p_from: from, p_to: to }),
-      ) as DayPlateRow[]
-
-      return Object.fromEntries(
-        rows.map((row) => [
-          row.at,
-          {
-            date: row.at,
-            name: row.food_name ?? '',
-            icon: toIcon(row.icon_set, row.icon_name),
-            photoPath: row.photo_path ?? undefined,
-          },
-        ]),
-      )
-    },
+    queryFn: () => fetchDayPlates(from, to),
+    subscribed: enabled && onScreen,
+    enabled,
   })
+}
+
+async function fetchDayPlates(from: string, to: string): Promise<Record<string, DayPlate>> {
+  const rows = unwrap(await supabase.rpc('day_plates', { p_from: from, p_to: to })) as DayPlateRow[]
+
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.at,
+      {
+        date: row.at,
+        name: row.food_name ?? '',
+        icon: toIcon(row.icon_set, row.icon_name),
+        photoPath: row.photo_path ?? undefined,
+      },
+    ]),
+  )
 }
 
 /**

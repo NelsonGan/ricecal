@@ -1,295 +1,118 @@
 package expo.modules.ricecalwidgets
 
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 
 /**
- * What each of the six widgets actually draws.
- *
- * One object rather than a method per provider, because the six share more than
- * they differ: the same placeholder, the same tap handling, the same rule that
- * the app has already decided every number and this only lays them out. See the
- * header of `types.ts` in the module for that rule and why it is absolute.
- *
- * `PROGRESS_SCALE` is what a fraction becomes. `setProgressBar` takes integers,
- * so 0..1 is drawn as 0..1000 — a hundredth of a bar is a tenth of a pixel at
- * these sizes, and a scale of 100 visibly stepped on the wide macro bars.
+ * A widget as the launcher takes it: one picture, drawn by `WidgetArtist` at the
+ * size the launcher gave it, under up to four invisible regions that can be tapped.
  */
 object WidgetRenderer {
-  private const val PROGRESS_SCALE = 1000
+  private val ZONES = listOf(R.id.rc_zone_1, R.id.rc_zone_2, R.id.rc_zone_3, R.id.rc_zone_4)
 
-  /**
-   * Whichever of the six this is.
-   *
-   * The providers call their own function directly, because each one knows what
-   * it is; this exists for `WidgetStore.reloadAll`, which is holding a
-   * `WidgetKind` and has to draw all of them.
-   */
-  fun render(context: Context, kind: WidgetKind, snapshot: WidgetSnapshot?): RemoteViews =
-    when (kind) {
-      WidgetKind.KCAL -> kcal(context, snapshot)
-      WidgetKind.WATER -> water(context, snapshot)
-      WidgetKind.WEIGHT -> weight(context, snapshot)
-      WidgetKind.DAY -> day(context, snapshot)
-      WidgetKind.QUICK_LOG -> quickLog(context, snapshot)
-      WidgetKind.TODAY -> today(context, snapshot)
+  fun render(
+    context: Context,
+    kind: WidgetKind,
+    snapshot: WidgetSnapshot?,
+    options: Bundle?,
+  ): RemoteViews {
+    val (w, h) = size(context, kind, options)
+    val views = RemoteViews(context.packageName, R.layout.rc_widget)
+    fun picture(dark: Boolean) = Brush.bitmap(context, w, h) {
+      WidgetArtist(it, kind, snapshot, dark, w, h).draw()
     }
 
-  fun kcal(context: Context, snapshot: WidgetSnapshot?): RemoteViews {
-    if (snapshot == null) return placeholder(context, WidgetKind.KCAL)
-    if (!snapshot.hasBudget) return noBudget(context, WidgetKind.KCAL)
-
-    val views = RemoteViews(context.packageName, R.layout.rc_widget_kcal)
-    views.setTextViewText(R.id.rc_kcal_caption, if (snapshot.kcal.over) "KCAL OVER" else "KCAL LEFT")
-    views.setTextViewText(R.id.rc_kcal_value, snapshot.kcal.left)
-    views.setTextViewText(R.id.rc_kcal_of, "of ${snapshot.kcal.budget}")
-
-    // Two bars in one frame, and the day picks which. There is no remotable
-    // tint below API 31, so a bar's colour is the drawable it was inflated
-    // with — see the note in the layout.
-    val bar = if (snapshot.kcal.over) R.id.rc_kcal_bar_over else R.id.rc_kcal_bar
-    val hidden = if (snapshot.kcal.over) R.id.rc_kcal_bar else R.id.rc_kcal_bar_over
-    views.setViewVisibility(bar, View.VISIBLE)
-    views.setViewVisibility(hidden, View.GONE)
-    progress(views, bar, snapshot.kcal.fraction)
-
-    // Unlike iOS, the two tiles here really are two: an Android widget has
-    // never been limited to one click target the way a `systemSmall` WidgetKit
-    // widget is.
-    //
-    // The CARD is a target as well, and it is not redundant. Android dispatches
-    // a tap to the deepest clickable view under it, so the tiles still win their
-    // own taps; what this catches is everything between and around them, which
-    // would otherwise be dead space on a card that looks tappable all over.
-    views.setOnClickPendingIntent(R.id.rc_kcal_root, open(context, "open", WidgetKind.KCAL))
-    views.setOnClickPendingIntent(R.id.rc_kcal_snap, open(context, "camera", WidgetKind.KCAL))
-    views.setOnClickPendingIntent(R.id.rc_kcal_search, open(context, "search", WidgetKind.KCAL))
-    return views
-  }
-
-  fun water(context: Context, snapshot: WidgetSnapshot?): RemoteViews {
-    if (snapshot == null) return placeholder(context, WidgetKind.WATER)
-
-    val views = RemoteViews(context.packageName, R.layout.rc_widget_water)
-    views.setTextViewText(R.id.rc_water_value, snapshot.water.label)
-    views.setTextViewText(R.id.rc_water_goal, snapshot.water.goalLabel)
-    progress(views, R.id.rc_water_bar, snapshot.water.fraction)
-
-    // A broadcast rather than a link. The whole point of this widget is that a
-    // drink is logged without the app being opened at all.
-    //
-    // And NO card-wide tap under them, unlike every other widget here: with two
-    // buttons on a 110dp square, a tap that missed one is far more likely to be
-    // a miss than a request to open the app, and opening the app is the one
-    // outcome this widget exists to avoid.
-    views.setOnClickPendingIntent(R.id.rc_water_add_250, WaterActionReceiver.intent(context, 250))
-    views.setOnClickPendingIntent(R.id.rc_water_add_500, WaterActionReceiver.intent(context, 500))
-    return views
-  }
-
-  fun weight(context: Context, snapshot: WidgetSnapshot?): RemoteViews {
-    if (snapshot == null) return placeholder(context, WidgetKind.WEIGHT)
-
-    // Signed in and never weighed. Not the same as having no snapshot, and not
-    // something a chart of zeros can stand in for.
-    val weight = snapshot.weight
-      ?: return message(
-        context,
-        WidgetKind.WEIGHT,
-        "No weigh-ins",
-        "Record one and the trend starts here.",
+    val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+      Configuration.UI_MODE_NIGHT_YES
+    val chosen = snapshot?.theme?.takeIf { it != "system" }
+    if (chosen == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      // Both, and the launcher picks. A picture does not theme itself, and nothing
+      // tells a widget that the phone has gone dark. Before Android 12 there is no
+      // way to send two, and the card changes with the next redraw.
+      views.setIcon(
+        R.id.rc_picture,
+        "setImageIcon",
+        Icon.createWithBitmap(picture(false)),
+        Icon.createWithBitmap(picture(true)),
       )
+    } else {
+      views.setImageViewBitmap(R.id.rc_picture, picture(if (chosen == null) night else chosen == "dark"))
+    }
+    views.setContentDescription(R.id.rc_picture, WidgetArtist.spoken(kind, snapshot))
 
-    val views = RemoteViews(context.packageName, R.layout.rc_widget_weight)
-    views.setTextViewText(R.id.rc_weight_value, weight.value)
-    views.setTextViewText(R.id.rc_weight_unit, weight.unit)
-    views.setTextViewText(R.id.rc_weight_change, weight.change)
-    // Kaya on a gain, pandan on a loss, which is what the weight list on Trends
-    // does with the same figure. The direction is the app's answer rather than
-    // this widget's: see `up` in the module's `types.ts`.
-    views.setTextColor(
-      R.id.rc_weight_change,
-      context.getColor(if (weight.up) R.color.rc_kaya_ink else R.color.rc_pandan_ink),
+    /*
+     * The card is a target under the tiles. Android sends a tap to the deepest view
+     * that takes one, so a tile still wins its own, and what this catches is
+     * everything around them.
+     *
+     * Not on water: with two buttons on a small square, a tap that missed one is far
+     * more likely to be a miss than a request to open the app, and opening the app is
+     * the one outcome that widget exists to avoid.
+     */
+    if (kind != WidgetKind.WATER || snapshot == null) {
+      views.setOnClickPendingIntent(
+        R.id.rc_root, open(context, WidgetArtist.target(kind, snapshot), kind),
+      )
+    }
+
+    val density = context.resources.displayMetrics.density
+    val zones =
+      WidgetArtist(Brush(context, Canvas(), density), kind, snapshot, night, w, h).zones()
+    val count = zones?.let { maxOf(it.targets.size, it.add.size) } ?: 0
+    views.setViewVisibility(R.id.rc_zones, if (count == 0) View.GONE else View.VISIBLE)
+    ZONES.forEachIndexed { index, id ->
+      views.setViewVisibility(id, if (index < count) View.VISIBLE else View.GONE)
+    }
+    if (zones == null) return views
+
+    fun px(dp: Float) = (dp * density).toInt()
+    views.setViewPadding(
+      R.id.rc_zones, px(zones.left), px(zones.top), px(zones.right), px(zones.bottom),
     )
-    // Empty on a window that has not moved: a pill saying nothing changed is a
-    // pill worth not drawing.
-    views.setViewVisibility(
-      R.id.rc_weight_change,
-      if (weight.change.isEmpty()) View.INVISIBLE else View.VISIBLE,
-    )
-    views.setTextViewText(R.id.rc_weight_caption, "${weight.weeks.size} week average")
-    views.setImageViewBitmap(
-      R.id.rc_weight_bars,
-      WidgetBitmaps.bars(context, widthDp = 138, heightDp = 64, values = weight.weeks),
-    )
-    // The whole card, because nothing on this one is a control. Weight is
-    // recorded on Trends, which is where `weight` resolves to.
-    views.setOnClickPendingIntent(R.id.rc_weight_root, open(context, "weight", WidgetKind.WEIGHT))
+    zones.targets.take(ZONES.size).forEachIndexed { index, target ->
+      views.setOnClickPendingIntent(ZONES[index], open(context, target, kind))
+      views.setContentDescription(ZONES[index], label(snapshot, kind, index, target))
+    }
+    // A broadcast rather than a link: a drink is logged without the app opening.
+    zones.add.forEachIndexed { index, ml ->
+      views.setOnClickPendingIntent(ZONES[index], WaterActionReceiver.intent(context, ml))
+      views.setContentDescription(ZONES[index], "+$ml ml")
+    }
     return views
   }
 
-  fun day(context: Context, snapshot: WidgetSnapshot?): RemoteViews {
-    if (snapshot == null) return placeholder(context, WidgetKind.DAY)
-    if (!snapshot.hasBudget) return noBudget(context, WidgetKind.DAY)
-
-    val views = RemoteViews(context.packageName, R.layout.rc_widget_day)
-    views.setImageViewBitmap(
-      R.id.rc_day_ring,
-      WidgetBitmaps.ring(
-        context,
-        sizeDp = 124,
-        fraction = snapshot.kcal.fraction,
-        over = snapshot.kcal.over,
-        value = snapshot.kcal.left,
-        caption = if (snapshot.kcal.over) "KCAL OVER" else "KCAL LEFT",
-      ),
-    )
-    views.setTextViewText(
-      R.id.rc_day_total,
-      "${snapshot.kcal.eaten} of ${snapshot.kcal.budget} kcal",
-    )
-    progress(views, R.id.rc_day_carbs, snapshot.macros.carbs.fraction)
-    progress(views, R.id.rc_day_protein, snapshot.macros.protein.fraction)
-    progress(views, R.id.rc_day_fat, snapshot.macros.fat.fraction)
-
-    views.setOnClickPendingIntent(R.id.rc_day_root, open(context, "open", WidgetKind.DAY))
-    views.setOnClickPendingIntent(R.id.rc_day_snap, open(context, "camera", WidgetKind.DAY))
-    views.setOnClickPendingIntent(R.id.rc_day_search, open(context, "search", WidgetKind.DAY))
-    return views
-  }
-
-  fun quickLog(context: Context, snapshot: WidgetSnapshot?): RemoteViews {
-    if (snapshot == null) return placeholder(context, WidgetKind.QUICK_LOG)
-
-    val views = RemoteViews(context.packageName, R.layout.rc_widget_quick_log)
-    // The one widget that still works on an account with no budget: the four
-    // doors are there whether or not a target has been computed.
-    views.setTextViewText(
-      R.id.rc_quick_left,
-      when {
-        !snapshot.hasBudget -> ""
-        snapshot.kcal.over -> "${snapshot.kcal.left} kcal over"
-        else -> "${snapshot.kcal.left} kcal left"
-      },
-    )
-    views.setOnClickPendingIntent(R.id.rc_quick_root, open(context, "open", WidgetKind.QUICK_LOG))
-    views.setOnClickPendingIntent(R.id.rc_quick_snap, open(context, "camera", WidgetKind.QUICK_LOG))
-    views.setOnClickPendingIntent(
-      R.id.rc_quick_scan,
-      open(context, "barcode", WidgetKind.QUICK_LOG),
-    )
-    views.setOnClickPendingIntent(
-      R.id.rc_quick_search,
-      open(context, "search", WidgetKind.QUICK_LOG),
-    )
-    views.setOnClickPendingIntent(
-      R.id.rc_quick_recipe,
-      open(context, "recipes", WidgetKind.QUICK_LOG),
-    )
-    return views
-  }
-
-  fun today(context: Context, snapshot: WidgetSnapshot?): RemoteViews {
-    if (snapshot == null) return placeholder(context, WidgetKind.TODAY)
-    if (!snapshot.hasBudget) return noBudget(context, WidgetKind.TODAY)
-
-    val views = RemoteViews(context.packageName, R.layout.rc_widget_today)
-    views.setImageViewBitmap(
-      R.id.rc_today_ring,
-      WidgetBitmaps.ring(
-        context,
-        sizeDp = 104,
-        fraction = snapshot.kcal.fraction,
-        over = snapshot.kcal.over,
-        value = snapshot.kcal.left,
-        caption = if (snapshot.kcal.over) "KCAL OVER" else "KCAL LEFT",
-      ),
-    )
-
-    // The verdict is the app's, not this widget's. Whether a day reads as on
-    // track or a bit over is decided next to the arithmetic that produced it,
-    // so two surfaces about one day cannot disagree.
-    views.setTextViewText(
-      R.id.rc_today_verdict,
-      if (snapshot.kcal.over) "A bit over" else "On track",
-    )
-    views.setInt(
-      R.id.rc_today_verdict,
-      "setBackgroundResource",
-      if (snapshot.kcal.over) R.drawable.rc_widget_pill_hibiscus else R.drawable.rc_widget_pill_pandan,
-    )
-    views.setTextColor(
-      R.id.rc_today_verdict,
-      context.getColor(if (snapshot.kcal.over) R.color.rc_hibiscus else R.color.rc_pandan_ink),
-    )
-
-    views.setTextViewText(R.id.rc_today_carbs_label, "Carbs ${snapshot.macros.carbs.label}")
-    views.setTextViewText(R.id.rc_today_protein_label, "Protein ${snapshot.macros.protein.label}")
-    views.setTextViewText(R.id.rc_today_fat_label, "Fat ${snapshot.macros.fat.label}")
-    progress(views, R.id.rc_today_carbs, snapshot.macros.carbs.fraction)
-    progress(views, R.id.rc_today_protein, snapshot.macros.protein.fraction)
-    progress(views, R.id.rc_today_fat, snapshot.macros.fat.fraction)
-
-    meals(context, views, snapshot.entries)
-
-    views.setOnClickPendingIntent(R.id.rc_today_root, open(context, "open", WidgetKind.TODAY))
-    views.setOnClickPendingIntent(R.id.rc_today_snap, open(context, "camera", WidgetKind.TODAY))
-    views.setOnClickPendingIntent(R.id.rc_today_search, open(context, "search", WidgetKind.TODAY))
-    return views
-  }
+  private fun label(snapshot: WidgetSnapshot?, kind: WidgetKind, index: Int, target: String) =
+    when {
+      kind == WidgetKind.QUICK_LOG -> snapshot?.actions?.getOrNull(index)?.label ?: target
+      target == "camera" -> snapshot?.words?.snap ?: target
+      else -> snapshot?.words?.search ?: target
+    }
 
   /**
-   * The four rows, or the one sentence that replaces them.
-   *
-   * A day before its first meal is the state this widget is in every morning,
-   * so it says the ordinary thing rather than announcing an absence — the same
-   * decision Today makes by drawing no empty card at all.
+   * The frame the launcher gave this widget, in dp. It reports a range: upright, a
+   * widget is as narrow and as tall as it gets. Nothing is reported for one that is
+   * only now being placed, which is drawn at the size it asked for.
    */
-  private fun meals(context: Context, views: RemoteViews, entries: List<WidgetSnapshot.Entry>) {
-    views.setViewVisibility(R.id.rc_today_empty, if (entries.isEmpty()) View.VISIBLE else View.GONE)
-
-    val rows = listOf(
-      Triple(R.id.rc_today_meal_1, R.id.rc_today_meal_1_name, R.id.rc_today_meal_1_kcal),
-      Triple(R.id.rc_today_meal_2, R.id.rc_today_meal_2_name, R.id.rc_today_meal_2_kcal),
-      Triple(R.id.rc_today_meal_3, R.id.rc_today_meal_3_name, R.id.rc_today_meal_3_kcal),
-      Triple(R.id.rc_today_meal_4, R.id.rc_today_meal_4_name, R.id.rc_today_meal_4_kcal),
-    )
-
-    rows.forEachIndexed { index, (row, name, kcal) ->
-      val entry = entries.getOrNull(index)
-      // GONE rather than INVISIBLE: an empty row left in place would hold its
-      // height, and a day with one meal on it would be one line of text above
-      // three lines of nothing.
-      views.setViewVisibility(row, if (entry == null) View.GONE else View.VISIBLE)
-      if (entry == null) return@forEachIndexed
-      views.setTextViewText(name, entry.name)
-      views.setTextViewText(kcal, entry.kcal)
-    }
-  }
-
-  private fun progress(views: RemoteViews, id: Int, fraction: Double) {
-    // Clamped here as well as in the app. A fraction is a number off a document
-    // that outlives the build that wrote it.
-    val value = (fraction.coerceIn(0.0, 1.0) * PROGRESS_SCALE).toInt()
-    views.setProgressBar(id, PROGRESS_SCALE, value, false)
-  }
-
-  /** Signed out, never opened, or a snapshot that has aged past midnight. */
-  private fun placeholder(context: Context, kind: WidgetKind) =
-    message(context, kind, "RiceCal", "Open the app to bring today across.")
-
-  /** An account whose onboarding has not computed a calorie budget yet. */
-  private fun noBudget(context: Context, kind: WidgetKind) =
-    message(context, kind, "No budget yet", "Answer a few questions and RiceCal works one out.")
-
-  private fun message(context: Context, kind: WidgetKind, title: String, body: String): RemoteViews {
-    val views = RemoteViews(context.packageName, R.layout.rc_widget_empty)
-    views.setTextViewText(R.id.rc_empty_title, title)
-    views.setTextViewText(R.id.rc_empty_body, body)
-    views.setOnClickPendingIntent(R.id.rc_empty_root, open(context, "open", kind))
-    return views
+  private fun size(context: Context, kind: WidgetKind, options: Bundle?): Pair<Float, Float> {
+    val upright =
+      context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+    val w = options?.getInt(
+      if (upright) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
+      else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
+    ) ?: 0
+    val h = options?.getInt(
+      if (upright) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
+      else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
+    ) ?: 0
+    return (if (w > 0) w.toFloat() else kind.width) to (if (h > 0) h.toFloat() else kind.height)
   }
 
   /**

@@ -1,3 +1,4 @@
+import { widgetsAvailable } from '@modules/ricecal-widgets'
 import { format } from 'date-fns/format'
 import { parseISO } from 'date-fns/parseISO'
 import { Image } from 'expo-image'
@@ -50,7 +51,15 @@ import {
 
 /** U1 PROFILE */
 export default function MeScreen() {
-  const { t } = useTranslation(['profile', 'activity', 'common', 'news', 'paywall', 'workouts'])
+  const { t } = useTranslation([
+    'profile',
+    'activity',
+    'common',
+    'news',
+    'paywall',
+    'widgets',
+    'workouts',
+  ])
   const router = useRouter()
   const colors = useThemeColors()
   const { session } = useSession()
@@ -383,6 +392,13 @@ export default function MeScreen() {
             title={t('profile:home.personalisation')}
             onPress={() => router.push('/settings/personalisation')}
           />
+          {widgetsAvailable ? (
+            <SettingRow
+              icon={{ set: 'ui', name: 'grid-view' }}
+              title={t('widgets:title')}
+              onPress={() => router.push('/settings/widgets')}
+            />
+          ) : null}
           <SettingRow
             icon={{ set: 'system', name: 'bell' }}
             title={t('profile:home.reminders')}

@@ -16,6 +16,10 @@
  *
  * The one number the widget reads rather than prints is `water.ml`, because the
  * preset buttons add to it in place. See `WidgetAction`.
+ *
+ * The same rule covers colour and copy: a widget is handed the palette it draws
+ * in (`styles`) and every word it prints (`words`), so the design tokens and the
+ * thirteen languages stay in one place.
  */
 
 /** A bar, as the widget draws it: how full, and what to write beside it. */
@@ -91,6 +95,8 @@ export type WidgetSnapshot = {
     /** "of 2,000 ml" */
     goalLabel: string
     fraction: number
+    /** What the two buttons add. Absent on an old document: 250 and 500. */
+    presets?: number[]
   }
 
   /**
@@ -124,7 +130,160 @@ export type WidgetSnapshot = {
 
   /** The day's meals, newest last, capped at what the large widget can show. */
   entries: WidgetEntry[]
+
+  /*
+   * Everything below arrived with the Pro widgets. Optional, because the store
+   * outlives the build that wrote it: a phone that updated overnight draws the
+   * old document until the app is next opened.
+   */
+
+  /**
+   * Whether the Pro widgets draw. Absent means nobody has worked it out (an old
+   * document, or an entitlement check that is offline), which draws them: a lock
+   * shown to somebody who has paid is the worse mistake.
+   */
+  pro?: boolean
+  words?: WidgetWords
+  styles?: Record<WidgetKind, WidgetStyle>
+  bowl?: WidgetBowl
+  streak?: WidgetStreak
+  rhythm?: WidgetRhythm | null
+  plate?: WidgetPlate | null
+  /** When today's meals happened, each as 0..1 of the day. */
+  meals?: number[]
+  calendar?: WidgetCalendar | null
+  /** The quick log widget's four doors, in order. */
+  actions?: WidgetDoor[]
+  /**
+   * What replaces the fields above once this day ends, so a phone nobody opened
+   * overnight starts the morning on a full budget rather than on "open the app".
+   * Good for one day: a second midnight draws the placeholder.
+   */
+  fresh?: Partial<WidgetSnapshot>
 }
+
+/** Every word a widget prints, in the app's language. */
+export type WidgetWords = {
+  left: string
+  over: string
+  eaten: string
+  /** "of 2,100" */
+  ofBudget: string
+  /** "1,847 of 2,100 kcal" */
+  total: string
+  /** "613 kcal left", or over: the corner of the quick log widget. */
+  leftLine: string
+  kcal: string
+  water: string
+  ml: string
+  weight: string
+  weightSpan: string
+  carbs: string
+  protein: string
+  fat: string
+  today: string
+  verdict: string
+  nothingYet: string
+  snap: string
+  search: string
+  logSomething: string
+  noBudgetTitle: string
+  noBudgetBody: string
+  noWeightTitle: string
+  noWeightBody: string
+  noPlateTitle: string
+  noPlateBody: string
+  lockedTitle: string
+  lockedBody: string
+  openTitle: string
+  openBody: string
+}
+
+/**
+ * The colours one widget is drawn in, for one appearance: `#RRGGBB`, or
+ * `#RRGGBBAA` where it sits on a coloured card. Worked out from the design
+ * tokens by `features/widgets/look.ts`.
+ */
+export type WidgetColours = {
+  surface: string
+  track: string
+  ink: string
+  heading: string
+  muted: string
+  accent: string
+  onAccent: string
+  soft: string
+  softLine: string
+  over: string
+  carbs: string
+  protein: string
+  fat: string
+  /** The rice bowl itself, which has to stand off the card and the rice. */
+  bowl: string
+  /** The four quick log tiles, fill then outline. */
+  tiles: [string, string][]
+}
+
+export type WidgetStyle = {
+  light: WidgetColours
+  dark: WidgetColours
+  /** The widget's own choices, such as `show: 'eaten'`. See `look.ts`. */
+  options: Record<string, string>
+}
+
+export type WidgetBowl = {
+  mood: 'sleepy' | 'happy' | 'full' | 'over'
+  /** 0..1, how much rice is left in it. */
+  fill: number
+}
+
+export type WidgetStreak = {
+  days: string
+  /** "DAY STREAK" */
+  caption: string
+  /** "Best 21" */
+  best: string
+  /** The picture beside it, as a key into the art store. */
+  art: string
+  week: { label: string; state: 'hit' | 'miss' | 'today' | 'ahead' }[]
+}
+
+export type WidgetRhythm = {
+  title: string
+  /** "86% on target" */
+  caption: string
+  /**
+   * Weeks, oldest first, seven days each: -1 not here yet, 0 nothing logged,
+   * 1 to 3 inside the budget and how close to it, 4 over.
+   */
+  weeks: number[][]
+}
+
+export type WidgetPlate = {
+  name: string
+  /** "640 kcal", or the day it was for a plate from before today. */
+  detail: string
+  /** The dish's drawing, as a key into the art store. */
+  art: string
+  /**
+   * The photograph, which fills the frame where the drawing stands in the middle
+   * of it. Empty where there is none, and the drawing is what shows until the
+   * photograph has been fetched, or if it never can be.
+   */
+  photo: string
+}
+
+export type WidgetCalendar = {
+  title: string
+  weekdays: string[]
+  /** Whole weeks. A cell outside the month has an empty `day`. */
+  cells: { day: string; art: string; state: number; today: boolean }[]
+}
+
+export type WidgetDoor = { target: string; art: string; label: string }
+
+/** A picture for the art store: where it is now, and how large a widget needs it. */
+export type WidgetArt = { key: string; uri: string; px: number }
 
 /**
  * Something the user did on the widget that the app still owes the server. A
@@ -152,13 +311,39 @@ export type WidgetAction = {
  * these strings end up in PostHog and a breakdown should not read
  * `RiceCalQuickLogWidgetProvider`.
  */
-export type WidgetKind = 'kcal' | 'water' | 'weight' | 'day' | 'quick_log' | 'today'
+export type WidgetKind =
+  | 'kcal'
+  | 'water'
+  | 'weight'
+  | 'day'
+  | 'quick_log'
+  | 'today'
+  | 'bowl'
+  | 'macros'
+  | 'streak'
+  | 'rhythm'
+  | 'plate'
+  | 'calendar'
+  | 'lock'
 
 export const WIDGET_KINDS: readonly WidgetKind[] = [
   'kcal',
   'water',
+  'bowl',
+  'macros',
+  'streak',
   'weight',
   'day',
   'quick_log',
+  'rhythm',
+  'plate',
   'today',
+  'calendar',
+  'lock',
 ]
+
+/**
+ * The widgets a free account keeps: the first two. The native side has the same
+ * pair (`isFree`), since a locked widget has to know it is one.
+ */
+export const FREE_WIDGETS: readonly WidgetKind[] = ['kcal', 'water']

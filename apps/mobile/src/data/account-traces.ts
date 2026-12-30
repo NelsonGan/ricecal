@@ -34,6 +34,7 @@ const KEYED_BY_ACCOUNT = [
   'ricecal-rating',
   'ricecal-trial-reminder',
   'ricecal-tutorial',
+  'ricecal-widget-looks',
   'ricecal-workout',
   'ricecal-workout-ended',
   'ricecal-workout-outbox',

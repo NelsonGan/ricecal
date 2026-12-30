@@ -13,6 +13,7 @@ import { progress } from './progress'
 import { recipes } from './recipes'
 import { reviews } from './reviews'
 import { social } from './social'
+import { widgets } from './widgets'
 import { workouts } from './workouts'
 
 /**
@@ -40,6 +41,7 @@ export const en = {
   recipes,
   reviews,
   social,
+  widgets,
   workouts,
 } as const
 

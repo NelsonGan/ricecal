@@ -1,5 +1,20 @@
-import type { Targets, WeighIn } from '@/data'
-import { buildWidgetSnapshot, type SnapshotInput } from '../snapshot'
+import type { WidgetKind } from '@modules/ricecal-widgets'
+import { WIDGET_KINDS } from '@modules/ricecal-widgets/src/types'
+
+import type { DayMark, Targets, WeighIn } from '@/data'
+import i18n, { setEnergyUnit } from '@/i18n'
+import { defaultLook } from '../look'
+import type { WidgetLooks } from '../preference'
+import {
+  buildWidgetSnapshot,
+  RHYTHM_WEEKS,
+  type SnapshotInput,
+  type WidgetHistory,
+  type WidgetT,
+} from '../snapshot'
+
+// `t` for the namespaces the widgets read, as the app's hook hands it over.
+const t = i18n.getFixedT('en', ['widgets', 'common']) as unknown as WidgetT
 
 /**
  * What the home screen is told.
@@ -31,6 +46,13 @@ const BASE: SnapshotInput = {
   weighIns: [],
   unit: 'kg',
   now: 1_755_000_000_000,
+  t,
+}
+
+/** Everybody's looks at their defaults, but for one option of one widget. */
+function widgetLooks(kind: WidgetKind, options: Record<string, string>): WidgetLooks {
+  const looks = Object.fromEntries(WIDGET_KINDS.map((each) => [each, defaultLook(each)]))
+  return { ...looks, [kind]: { ...defaultLook(kind), options } } as WidgetLooks
 }
 
 const build = (patch: Partial<SnapshotInput> = {}) => buildWidgetSnapshot({ ...BASE, ...patch })
@@ -187,5 +209,144 @@ describe('the weight widget', () => {
     // A real minus sign, from `showChange`: at display sizes a hyphen beside
     // Baloo 2's numerals reads as a dash between two figures.
     expect(snapshot.weight?.change).toBe('−4.4 lb')
+  })
+})
+
+/** Every day logged inside the budget, but for the ones named. */
+const history = (patch: Record<string, Partial<DayMark>> = {}): WidgetHistory => ({
+  streak: { current: 12, best: 21 },
+  marks: Object.fromEntries(
+    ['2026-08-17', '2026-08-18', '2026-08-19', '2026-08-20'].map((date) => [
+      date,
+      { date, entryCount: 2, kcal: 1900, goalKcal: 2100, activeKcal: 0, ...patch[date] },
+    ]),
+  ),
+  plates: {
+    '2026-08-18': {
+      date: '2026-08-18',
+      name: 'Laksa',
+      icon: { set: 'dishes', name: 'laksa' },
+      photoPath: 'meals/user-1/abc.jpg',
+    },
+    '2026-08-19': { date: '2026-08-19', name: 'Home cooking' },
+  },
+  extendsBudget: true,
+})
+
+describe('the morning written in advance', () => {
+  it('is the same day with nothing on it', () => {
+    // Swapped in at midnight by native code that computes nothing, so a full
+    // budget and an empty glass have to be in the document already.
+    const { fresh } = build({ burned: 300, history: history() })
+
+    expect(fresh?.kcal).toMatchObject({ left: '2,100', eaten: '0', fraction: 0, over: false })
+    expect(fresh?.water).toMatchObject({ ml: 0, label: '0', fraction: 0 })
+    expect(fresh?.entries).toEqual([])
+    expect(fresh?.bowl).toEqual({ mood: 'sleepy', fill: 1 })
+  })
+
+  it('moves today along on the calendar, into the next month if that is where it is', () => {
+    const { calendar, fresh } = build({ date: '2026-08-31', history: history() })
+
+    expect(calendar?.title).toBe('August')
+    expect(fresh?.calendar?.title).toBe('September')
+    expect(fresh?.calendar?.cells.find((cell) => cell.today)?.day).toBe('1')
+  })
+
+  it('leaves the last plate where it is', () => {
+    expect(build({ history: history() }).fresh).not.toHaveProperty('plate')
+  })
+})
+
+describe('the bowl', () => {
+  const mood = (kcal: number, entries = BASE.entries) =>
+    build({ eaten: { ...BASE.eaten, kcal }, entries }).bowl?.mood
+
+  it('sleeps, smiles, fills up and gives out as the day goes', () => {
+    expect(mood(0, [])).toBe('sleepy')
+    expect(mood(900)).toBe('happy')
+    expect(mood(1950)).toBe('full')
+    expect(mood(2400)).toBe('over')
+  })
+})
+
+describe('the history', () => {
+  it('is absent on an account with none, which the widgets draw as a prompt', () => {
+    const snapshot = build()
+    expect(snapshot.streak).toBeUndefined()
+    expect(snapshot.calendar).toBeUndefined()
+    expect(snapshot.rhythm).toBeNull()
+  })
+
+  it('marks this week, with today outlined until something is logged', () => {
+    const { streak } = build({ history: history({ '2026-08-20': { entryCount: 0 } }) })
+    // A Thursday.
+    expect(streak?.week.map((day) => day.state)).toEqual([
+      'hit',
+      'hit',
+      'hit',
+      'today',
+      'ahead',
+      'ahead',
+      'ahead',
+    ])
+  })
+
+  it('judges a day against its own budget, movement included', () => {
+    const { rhythm } = build({
+      history: history({
+        '2026-08-17': { kcal: 2300, activeKcal: 300 },
+        '2026-08-18': { kcal: 2300 },
+        '2026-08-19': { entryCount: 0, kcal: 0 },
+        '2026-08-20': { kcal: 800 },
+      }),
+    })
+    expect(rhythm?.weeks).toHaveLength(RHYTHM_WEEKS)
+    expect(rhythm?.weeks.at(-1)).toEqual([3, 4, 0, 1, -1, -1, -1])
+    // Two of the three days logged.
+    expect(rhythm?.caption).toBe('67% on target')
+  })
+})
+
+describe('the plate', () => {
+  const entries = [
+    { name: 'Nasi lemak', kcal: 640, photoPath: 'meals/user-1/a-1.jpg' },
+    { name: 'Teh tarik', kcal: 135, icon: { set: 'dishes', name: 'teh-tarik' } as const },
+  ]
+
+  it('is the newest, or the biggest when that is what was asked for', () => {
+    expect(build({ entries }).plate).toEqual({
+      name: 'Teh tarik',
+      detail: '135 kcal',
+      art: 'dishes__teh-tarik',
+      photo: '',
+    })
+    const looks = widgetLooks('plate', { which: 'biggest' })
+    // The key names the file and not the account it belongs to.
+    expect(build({ entries, looks }).plate).toMatchObject({
+      art: 'food__rice-bowl',
+      photo: 'photo__a-1_jpg',
+    })
+  })
+
+  it('falls back to the last day that had one', () => {
+    expect(build({ entries: [], history: history() }).plate).toEqual({
+      name: 'Home cooking',
+      detail: '19 Aug',
+      art: 'food__rice-bowl',
+      photo: '',
+    })
+  })
+})
+
+describe('kilojoules', () => {
+  afterEach(() => setEnergyUnit('kcal'))
+
+  it('changes the figure and the word beside it together', () => {
+    setEnergyUnit('kj')
+    const { kcal, words } = build()
+    expect(kcal.budget).toBe('8,786')
+    expect(words?.left).toBe('kJ LEFT')
+    expect(words?.ofBudget).toBe('of 8,786')
   })
 })

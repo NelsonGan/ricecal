@@ -7,7 +7,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 /**
  * The app's end of the widget store.
  *
- * The same five calls as the iOS module, and synchronous for the same reason:
+ * The same calls as the iOS module, and mostly synchronous for the same reason:
  * each is a few bytes into `SharedPreferences`, written from a react-query
  * subscription that fires whenever the day changes.
  *
@@ -28,6 +28,24 @@ class RiceCalWidgetsModule : Module() {
         WidgetStore.writeSnapshot(it, json)
         WidgetStore.reloadAll(it)
       }
+    }
+
+    /** iOS's widget picker draws a document. Android's shows a picture in the app. */
+    Function("setSample") { _: String -> }
+
+    // Off the main thread by `AsyncFunction`'s own dispatcher: it reads files, and
+    // the network for a photograph.
+    AsyncFunction("setArtAsync") { json: String, prune: Boolean ->
+      withContext {
+        if (ArtStore.write(it, json, prune)) WidgetStore.reloadAll(it)
+      }
+    }
+
+    View(WidgetPreviewView::class) {
+      Prop("kind") { view: WidgetPreviewView, kind: String -> view.kind = WidgetKind.of(kind) }
+      Prop("snapshot") { view: WidgetPreviewView, json: String -> view.json = json }
+      Prop("dark") { view: WidgetPreviewView, dark: Boolean -> view.dark = dark }
+      OnViewDidUpdateProps { view: WidgetPreviewView -> view.invalidate() }
     }
 
     Function("clearSnapshot") {
