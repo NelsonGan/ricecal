@@ -49,13 +49,13 @@ A day over budget gets "a bit over today, tomorrow is a new count." Never a tell
 Terms of Use: https://ricecal.app/terms
 Privacy Policy: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Revamped the month calendar to flip like a paper pad
-- Fixed recipes losing their ingredients
-- Fixed older weigh-ins opening with the wrong weight
-- Fixed foods missing from typed meals
-- Fixed calories from watch workouts showing up late
+    whatsNew: `- Revamped home screen widgets and added new ones
+- Added the ability to change how each widget looks
+- Fixed energy not showing in kilojoules
+- Fixed recipe changes getting lost while saving
+- Fixed a crash after allowing the camera
 
-Every day has room for a good meal.`,
+A full bowl is a happy bowl.`,
   },
 
   ms: {
@@ -84,13 +84,13 @@ Hari yang terlebih sedikit dapat "lebih sedikit hari ini, esok kiraan baharu." B
 Terma Penggunaan: https://ricecal.app/terms
 Dasar Privasi: https://ricecal.app/privacy
 Hubungi kami: https://ricecal.app/contact`,
-    whatsNew: `- Memperbaharui kalendar bulanan yang kini boleh diselak seperti kalendar kertas
-- Membaiki resipi yang kehilangan bahan
-- Membaiki rekod berat lama yang dibuka dengan berat yang salah
-- Membaiki makanan yang tertinggal daripada hidangan yang ditaip
-- Membaiki kalori senaman daripada jam tangan yang lambat dipaparkan
+    whatsNew: `- Merombak widget skrin utama dan menambah yang baharu
+- Menambah keupayaan untuk mengubah rupa setiap widget
+- Membaiki tenaga yang tidak dipaparkan dalam kilojoule
+- Membaiki perubahan resipi yang hilang semasa menyimpan
+- Membaiki ranap selepas membenarkan kamera
 
-Setiap hari ada ruang untuk hidangan yang sedap.`,
+Mangkuk yang penuh ialah mangkuk yang gembira.`,
   },
 
   zh: {
@@ -119,13 +119,13 @@ Setiap hari ada ruang untuk hidangan yang sedap.`,
 使用条款：https://ricecal.app/terms
 隐私政策：https://ricecal.app/privacy
 联系我们：https://ricecal.app/contact`,
-    whatsNew: `- 重新设计了月历并可像纸质日历一样翻页
-- 修复了食谱丢失食材的问题
-- 修复了打开较早的体重记录时显示错误体重的问题
-- 修复了输入文字记录餐食时遗漏食物的问题
-- 修复了手表训练的热量延迟显示的问题
+    whatsNew: `- 全新改版主屏幕小组件并新增多款
+- 新增了更换每个小组件外观的功能
+- 修复了能量无法以千焦显示的问题
+- 修复了保存食谱时更改丢失的问题
+- 修复了允许使用相机后闪退的问题
 
-每一天都值得好好吃一顿。`,
+碗里满满，心里暖暖。`,
   },
 
   id: {
@@ -154,13 +154,13 @@ Hari yang lewat sedikit dapat "hari ini sedikit lebih, besok hitungan baru." Buk
 Ketentuan Penggunaan: https://ricecal.app/terms
 Kebijakan Privasi: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Memperbarui kalender bulanan yang kini bisa dibalik seperti kalender kertas
-- Memperbaiki resep yang kehilangan bahan
-- Memperbaiki catatan berat lama yang terbuka dengan berat yang salah
-- Memperbaiki isi yang hilang dari makanan yang diketik
-- Memperbaiki kalori latihan dari jam tangan yang terlambat muncul
+    whatsNew: `- Memperbarui widget layar utama dan menambahkan yang baru
+- Menambahkan kemampuan untuk mengubah tampilan setiap widget
+- Memperbaiki energi yang tidak tampil dalam kilojoule
+- Memperbaiki perubahan resep yang hilang saat menyimpan
+- Memperbaiki crash setelah mengizinkan kamera
 
-Setiap hari ada tempat untuk makanan enak.`,
+Mangkuk yang penuh adalah mangkuk yang bahagia.`,
   },
 
   th: {
@@ -189,13 +189,13 @@ Setiap hari ada tempat untuk makanan enak.`,
 ข้อกำหนดการใช้งาน: https://ricecal.app/terms
 นโยบายความเป็นส่วนตัว: https://ricecal.app/privacy
 ติดต่อเรา: https://ricecal.app/contact`,
-    whatsNew: `- ปรับโฉมปฏิทินรายเดือนให้พลิกหน้าได้เหมือนปฏิทินกระดาษ
-- แก้ปัญหาส่วนประกอบหายไปจากสูตรอาหาร
-- แก้ปัญหาบันทึกน้ำหนักเก่าเปิดมาเป็นน้ำหนักที่ผิด
-- แก้ปัญหาอาหารหายไปจากมื้อที่พิมพ์
-- แก้ปัญหาแคลอรีจากการออกกำลังกายบนนาฬิกาแสดงช้า
+    whatsNew: `- ปรับโฉมวิดเจ็ตบนหน้าจอโฮมและเพิ่มวิดเจ็ตใหม่
+- เพิ่มความสามารถในการเปลี่ยนรูปแบบของแต่ละวิดเจ็ต
+- แก้ปัญหาพลังงานไม่แสดงเป็นกิโลจูล
+- แก้ปัญหาการแก้ไขสูตรอาหารหายไประหว่างบันทึก
+- แก้ปัญหาแอปปิดเองหลังอนุญาตให้ใช้กล้อง
 
-ทุกวันมีที่ว่างให้มื้ออร่อยเสมอ`,
+ชามที่เต็มคือชามที่มีความสุข`,
   },
 
   vi: {
@@ -224,13 +224,13 @@ Ngày quá một chút sẽ nhận được "hôm nay hơi quá, mai đếm lạ
 Điều khoản sử dụng: https://ricecal.app/terms
 Chính sách bảo mật: https://ricecal.app/privacy
 Liên hệ: https://ricecal.app/contact`,
-    whatsNew: `- Làm mới lịch tháng để lật được như lịch giấy
-- Sửa lỗi công thức bị mất nguyên liệu
-- Sửa lỗi lần cân cũ mở ra với cân nặng sai
-- Sửa lỗi thiếu món trong bữa ăn được nhập bằng chữ
-- Sửa lỗi calo của buổi tập trên đồng hồ hiện chậm
+    whatsNew: `- Làm mới tiện ích trên màn hình chính và thêm tiện ích mới
+- Thêm khả năng thay đổi giao diện của từng tiện ích
+- Sửa lỗi năng lượng không hiển thị theo kilojoule
+- Sửa lỗi mất thay đổi của công thức khi đang lưu
+- Sửa lỗi ứng dụng bị thoát sau khi cho phép dùng máy ảnh
 
-Ngày nào cũng có chỗ cho một bữa ngon.`,
+Bát đầy là bát vui.`,
   },
 
   ja: {
@@ -259,13 +259,13 @@ Apple Health または Health Connect をつなぐと、消費した分が食べ
 利用規約：https://ricecal.app/terms
 プライバシーポリシー：https://ricecal.app/privacy
 お問い合わせ：https://ricecal.app/contact`,
-    whatsNew: `- 月間カレンダーを紙のカレンダーのようにめくれるデザインに刷新しました
-- レシピの材料が消える問題を修正しました
-- 以前の体重記録が違う体重で開く問題を修正しました
-- 文字で入力した食事から食べ物が抜ける問題を修正しました
-- ウォッチで記録したワークアウトのカロリーが遅れて表示される問題を修正しました
+    whatsNew: `- ホーム画面のウィジェットを刷新して新しい種類を追加しました
+- ウィジェットごとに見た目を変えられる機能を追加しました
+- エネルギーがキロジュールで表示されない問題を修正しました
+- レシピの保存中に加えた変更が消える問題を修正しました
+- カメラを許可した後にアプリが落ちる問題を修正しました
 
-どんな日にもおいしい食事を。`,
+満たされたお椀は、しあわせなお椀。`,
   },
 
   ko: {
@@ -294,13 +294,13 @@ Apple Health나 Health Connect를 연결하면 소모한 칼로리가 먹을 수
 이용약관: https://ricecal.app/terms
 개인정보처리방침: https://ricecal.app/privacy
 문의: https://ricecal.app/contact`,
-    whatsNew: `- 월간 달력을 종이 달력처럼 넘기도록 새롭게 개편했습니다
-- 레시피의 재료가 사라지던 문제를 수정했습니다
-- 이전 몸무게 기록이 잘못된 몸무게로 열리던 문제를 수정했습니다
-- 글로 입력한 식사에서 음식이 빠지던 문제를 수정했습니다
-- 워치로 기록한 운동의 칼로리가 늦게 표시되던 문제를 수정했습니다
+    whatsNew: `- 홈 화면 위젯을 개편하고 새 위젯을 추가했습니다
+- 위젯마다 모양을 바꾸는 기능을 추가했습니다
+- 에너지가 킬로줄로 표시되지 않던 문제를 수정했습니다
+- 레시피를 저장하는 동안 변경한 내용이 사라지던 문제를 수정했습니다
+- 카메라를 허용한 뒤 앱이 종료되던 문제를 수정했습니다
 
-어떤 날에도 맛있는 한 끼의 자리는 있습니다.`,
+가득 찬 그릇이 행복한 그릇입니다.`,
   },
 
   hi: {
@@ -329,13 +329,13 @@ Apple Health या Health Connect जोड़िए और जो कैलो
 उपयोग की शर्तें: https://ricecal.app/terms
 गोपनीयता नीति: https://ricecal.app/privacy
 संपर्क: https://ricecal.app/contact`,
-    whatsNew: `- मासिक कैलेंडर को काग़ज़ के कैलेंडर की तरह पलटने वाला नया रूप दिया गया
-- रेसिपी से सामग्री गायब होने की समस्या ठीक की
-- पुराने वज़न रिकॉर्ड के गलत वज़न के साथ खुलने की समस्या ठीक की
-- लिखकर दर्ज किए भोजन से खाने की चीज़ें छूटने की समस्या ठीक की
-- घड़ी पर किए वर्कआउट की कैलोरी देर से दिखने की समस्या ठीक की
+    whatsNew: `- होम स्क्रीन विजेट को नया रूप दिया गया और नए विजेट जोड़े गए
+- हर विजेट का रूप बदलने की सुविधा जोड़ी
+- ऊर्जा के किलोजूल में न दिखने की समस्या ठीक की
+- सेव करते समय रेसिपी के बदलाव खो जाने की समस्या ठीक की
+- कैमरे की अनुमति देने के बाद ऐप बंद होने की समस्या ठीक की
 
-हर दिन में अच्छे भोजन की जगह होती है।`,
+भरा कटोरा ही खुश कटोरा है।`,
   },
 
   ta: {
@@ -364,13 +364,13 @@ Apple Health அல்லது Health Connect உடன் இணைத்த�
 பயன்பாட்டு விதிமுறைகள்: https://ricecal.app/terms
 தனியுரிமைக் கொள்கை: https://ricecal.app/privacy
 தொடர்புக்கு: https://ricecal.app/contact`,
-    whatsNew: `- மாத நாட்காட்டி காகித நாட்காட்டி போலப் புரட்டும்படி புதுப்பிக்கப்பட்டது
-- செய்முறைகளில் பொருட்கள் காணாமல் போனது சரிசெய்யப்பட்டது
-- பழைய எடைப் பதிவுகள் தவறான எடையுடன் திறந்தது சரிசெய்யப்பட்டது
-- தட்டச்சு செய்த உணவுகளில் சில விடுபட்டது சரிசெய்யப்பட்டது
-- கடிகாரத்தில் பதிவான உடற்பயிற்சியின் கலோரிகள் தாமதமாகத் தோன்றியது சரிசெய்யப்பட்டது
+    whatsNew: `- முகப்புத் திரை விட்ஜெட்கள் புதுப்பிக்கப்பட்டு புதியவை சேர்க்கப்பட்டன
+- ஒவ்வொரு விட்ஜெட்டின் தோற்றத்தையும் மாற்றும் வசதி சேர்க்கப்பட்டது
+- ஆற்றல் கிலோஜூலில் காட்டப்படாதது சரிசெய்யப்பட்டது
+- சேமிக்கும்போது செய்முறை மாற்றங்கள் காணாமல் போனது சரிசெய்யப்பட்டது
+- கேமராவை அனுமதித்த பின் ஏற்பட்ட செயலிழப்பு சரிசெய்யப்பட்டது
 
-ஒவ்வொரு நாளிலும் நல்ல உணவுக்கு இடமுண்டு.`,
+நிறைந்த கிண்ணமே மகிழ்ச்சியான கிண்ணம்.`,
   },
 
   bn: {
@@ -399,13 +399,13 @@ Apple Health বা Health Connect যুক্ত করলে শরীরচ�
 ব্যবহারের শর্তাবলি: https://ricecal.app/terms
 গোপনীয়তার নীতি: https://ricecal.app/privacy
 যোগাযোগ: https://ricecal.app/contact`,
-    whatsNew: `- মাসিক ক্যালেন্ডার কাগজের ক্যালেন্ডারের মতো ওল্টানোর মতো করে নতুন করে সাজানো হয়েছে
-- রেসিপি থেকে উপকরণ হারিয়ে যাওয়া ঠিক করা হয়েছে
-- পুরোনো ওজনের রেকর্ড ভুল ওজন নিয়ে খোলা ঠিক করা হয়েছে
-- লিখে যোগ করা খাবার থেকে কিছু বাদ পড়া ঠিক করা হয়েছে
-- ঘড়িতে করা ওয়ার্কআউটের ক্যালরি দেরিতে দেখানো ঠিক করা হয়েছে
+    whatsNew: `- হোম স্ক্রিনের উইজেট নতুন করে সাজানো হয়েছে ও নতুন উইজেট যোগ করা হয়েছে
+- প্রতিটি উইজেটের চেহারা বদলানোর সুবিধা যোগ করা হয়েছে
+- শক্তি কিলোজুলে না দেখানো ঠিক করা হয়েছে
+- সেভ করার সময় রেসিপির পরিবর্তন হারিয়ে যাওয়া ঠিক করা হয়েছে
+- ক্যামেরার অনুমতি দেওয়ার পর অ্যাপ বন্ধ হয়ে যাওয়া ঠিক করা হয়েছে
 
-প্রতিটি দিনেই ভালো খাবারের জায়গা আছে।`,
+ভরা বাটি মানেই খুশি বাটি।`,
   },
 
   fil: {
@@ -434,13 +434,13 @@ Ang araw na lumagpas nang kaunti ay makakakuha ng "medyo lumagpas ngayon, bukas 
 Mga Tuntunin ng Paggamit: https://ricecal.app/terms
 Patakaran sa Privacy: https://ricecal.app/privacy
 Kontak: https://ricecal.app/contact`,
-    whatsNew: `- Pinabago ang buwanang kalendaryo na nabubuklat na parang papel
-- Inayos ang mga recipe na nawawalan ng sangkap
-- Inayos ang mga lumang tala ng timbang na mali ang ipinapakitang timbang
-- Inayos ang mga pagkaing nakakaligtaan kapag tina-type ang kinain
-- Inayos ang calories ng workout sa relo na huli nang lumalabas
+    whatsNew: `- Pinabago ang mga widget sa home screen at nagdagdag ng mga bago
+- Nagdagdag ng kakayahang baguhin ang itsura ng bawat widget
+- Inayos ang enerhiya na hindi lumalabas sa kilojoules
+- Inayos ang mga pagbabago sa recipe na nawawala habang nagse-save
+- Inayos ang pag-crash matapos payagan ang camera
 
-May lugar ang masarap na kain sa bawat araw.`,
+Ang punong mangkok ay masayang mangkok.`,
   },
 
   es: {
@@ -469,13 +469,13 @@ Un día pasado de la cuenta recibe "hoy te has pasado un poco, mañana se cuenta
 Términos de uso: https://ricecal.app/terms
 Política de privacidad: https://ricecal.app/privacy
 Contacto: https://ricecal.app/contact`,
-    whatsNew: `- Se renovó el calendario mensual para hojearlo como uno de papel
-- Se corrigieron las recetas que perdían sus ingredientes
-- Se corrigieron los pesos antiguos que se abrían con un valor incorrecto
-- Se corrigieron los alimentos que faltaban en las comidas escritas
-- Se corrigieron las calorías de los entrenamientos del reloj que aparecían tarde
+    whatsNew: `- Se renovaron los widgets de la pantalla de inicio y se añadieron nuevos
+- Se añadió la posibilidad de cambiar el aspecto de cada widget
+- Se corrigió la energía que no se mostraba en kilojulios
+- Se corrigieron los cambios de recetas que se perdían al guardar
+- Se corrigió un cierre inesperado tras permitir la cámara
 
-Cada día tiene sitio para una buena comida.`,
+Un tazón lleno es un tazón feliz.`,
   },
 
   fr: {
@@ -504,13 +504,13 @@ Une journée un peu au-dessus reçoit « un peu trop aujourd’hui, demain on re
 Conditions d’utilisation: https://ricecal.app/terms
 Politique de confidentialité: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Refonte du calendrier mensuel à feuilleter comme un bloc de papier
-- Correction des recettes qui perdaient leurs ingrédients
-- Correction des anciennes pesées qui s'ouvraient avec un mauvais poids
-- Correction des aliments manquants dans les repas saisis au clavier
-- Correction des calories des entraînements sur montre qui s'affichaient en retard
+    whatsNew: `- Refonte des widgets de l'écran d'accueil et ajout de nouveaux
+- Ajout de la possibilité de changer l'apparence de chaque widget
+- Correction de l'énergie qui ne s'affichait pas en kilojoules
+- Correction des modifications de recettes perdues pendant l'enregistrement
+- Correction d'un plantage après l'autorisation de l'appareil photo
 
-Chaque jour a de la place pour un bon repas.`,
+Un bol plein est un bol heureux.`,
   },
 
   de: {
@@ -539,13 +539,13 @@ Ein Tag über dem Budget bekommt „heute ein bisschen drüber, morgen wird neu 
 Nutzungsbedingungen: https://ricecal.app/terms
 Datenschutzrichtlinie: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Monatskalender zum Umblättern wie aus Papier überarbeitet
-- Verlorene Zutaten in Rezepten behoben
-- Falsches Gewicht beim Öffnen älterer Wiegungen behoben
-- Fehlende Lebensmittel in eingetippten Mahlzeiten behoben
-- Verspätet angezeigte Kalorien von Workouts auf der Uhr behoben
+    whatsNew: `- Startbildschirm-Widgets überarbeitet und neue hinzugefügt
+- Möglichkeit zum Ändern des Aussehens jedes Widgets hinzugefügt
+- Fehlende Anzeige der Energie in Kilojoule behoben
+- Beim Speichern verlorene Änderungen an Rezepten behoben
+- Absturz nach dem Erlauben der Kamera behoben
 
-Jeder Tag hat Platz für eine gute Mahlzeit.`,
+Eine volle Schüssel ist eine glückliche Schüssel.`,
   },
 
   pt: {
@@ -574,13 +574,13 @@ Um dia acima da meta recebe "passou um pouco hoje, amanhã a conta recomeça." N
 Termos de Uso: https://ricecal.app/terms
 Política de Privacidade: https://ricecal.app/privacy
 Contato: https://ricecal.app/contact`,
-    whatsNew: `- Renovado o calendário mensal que você folheia como papel
-- Corrigidas as receitas que perdiam os ingredientes
-- Corrigidas as pesagens antigas que abriam com o peso errado
-- Corrigidos os alimentos que faltavam nas refeições digitadas
-- Corrigidas as calorias dos treinos do relógio que apareciam com atraso
+    whatsNew: `- Reformulados os widgets da tela inicial e adicionados novos
+- Adicionada a possibilidade de mudar o visual de cada widget
+- Corrigida a energia que não aparecia em quilojoules
+- Corrigidas as alterações de receitas que se perdiam ao salvar
+- Corrigido o fechamento do app após permitir a câmera
 
-Todo dia tem lugar para uma boa refeição.`,
+Tigela cheia é tigela feliz.`,
   },
 
   it: {
@@ -609,13 +609,13 @@ Una giornata sopra la soglia riceve "oggi un po’ oltre, domani si riconta." Ma
 Termini di utilizzo: https://ricecal.app/terms
 Informativa sulla privacy: https://ricecal.app/privacy
 Contatti: https://ricecal.app/contact`,
-    whatsNew: `- Rinnovato il calendario mensile da sfogliare come uno di carta
-- Risolte le ricette che perdevano gli ingredienti
-- Risolte le vecchie pesate che si aprivano con il peso sbagliato
-- Risolti gli alimenti mancanti nei pasti scritti
-- Risolte le calorie degli allenamenti sull'orologio che apparivano in ritardo
+    whatsNew: `- Rinnovati i widget della schermata Home e aggiunti di nuovi
+- Aggiunta la possibilità di cambiare l'aspetto di ogni widget
+- Risolta l'energia che non appariva in kilojoule
+- Risolte le modifiche alle ricette che si perdevano durante il salvataggio
+- Risolto un arresto anomalo dopo aver consentito la fotocamera
 
-In ogni giorno c'è posto per un buon pasto.`,
+Una ciotola piena è una ciotola felice.`,
   },
 
   nl: {
@@ -644,13 +644,13 @@ Een dag boven het budget krijgt "vandaag een beetje eroverheen, morgen telt opni
 Gebruiksvoorwaarden: https://ricecal.app/terms
 Privacybeleid: https://ricecal.app/privacy
 Contact: https://ricecal.app/contact`,
-    whatsNew: `- Maandkalender die je omslaat als papier vernieuwd
-- Recepten die hun ingrediënten verloren verholpen
-- Oudere wegingen die met het verkeerde gewicht openden verholpen
-- Ontbrekend eten in getypte maaltijden verholpen
-- Calorieën van workouts op je horloge die te laat verschenen verholpen
+    whatsNew: `- Widgets op het beginscherm vernieuwd en nieuwe toegevoegd
+- Mogelijkheid toegevoegd om het uiterlijk van elke widget te wijzigen
+- Energie die niet in kilojoules verscheen verholpen
+- Wijzigingen in recepten die tijdens het opslaan verloren gingen verholpen
+- Crash na het toestaan van de camera verholpen
 
-Elke dag is er plek voor een goede maaltijd.`,
+Een volle kom is een blije kom.`,
   },
 
   ru: {
@@ -679,13 +679,13 @@ Elke dag is er plek voor een goede maaltijd.`,
 Условия использования: https://ricecal.app/terms
 Политика конфиденциальности: https://ricecal.app/privacy
 Связаться с нами: https://ricecal.app/contact`,
-    whatsNew: `- Обновлён месячный календарь с перелистыванием как у бумажного
-- Исправлена пропажа ингредиентов в рецептах
-- Исправлено открытие старых взвешиваний с неверным весом
-- Исправлен пропуск продуктов при вводе еды текстом
-- Исправлено запоздалое отображение калорий за тренировки с часов
+    whatsNew: `- Обновлены виджеты на главном экране и добавлены новые
+- Добавлена возможность менять вид каждого виджета
+- Исправлено отсутствие энергии в килоджоулях
+- Исправлена потеря изменений рецепта во время сохранения
+- Исправлен вылет после разрешения доступа к камере
 
-В каждом дне есть место хорошей еде.`,
+Полная миска всегда счастливая.`,
   },
 
   tr: {
@@ -714,13 +714,13 @@ Bütçeyi biraz aşan gün "bugün biraz fazla oldu, yarın sayım yeniden başl
 Kullanım Koşulları: https://ricecal.app/terms
 Gizlilik Politikası: https://ricecal.app/privacy
 İletişim: https://ricecal.app/contact`,
-    whatsNew: `- Aylık takvim kağıt takvim gibi çevrilecek şekilde yenilendi
-- Tariflerin malzemelerini kaybetmesi giderildi
-- Eski tartım kayıtlarının yanlış kiloyla açılması giderildi
-- Yazılan öğünlerde yiyeceklerin eksik kalması giderildi
-- Saatle yapılan antrenmanların kalorilerinin geç görünmesi giderildi
+    whatsNew: `- Ana ekran widget'ları yenilendi ve yenileri eklendi
+- Her widget'ın görünümünü değiştirme özelliği eklendi
+- Enerjinin kilojul olarak görünmemesi giderildi
+- Tarif değişikliklerinin kaydederken kaybolması giderildi
+- Kameraya izin verdikten sonra oluşan çökme giderildi
 
-Her gün güzel bir öğüne yer var.`,
+Dolu kase mutlu kasedir.`,
   },
 
   pl: {
@@ -749,13 +749,13 @@ Dzień ponad limit dostaje „dziś trochę więcej, jutro liczymy od nowa." Nig
 Warunki korzystania: https://ricecal.app/terms
 Polityka prywatności: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Odświeżono kalendarz miesięczny z kartkami przewracanymi jak w papierowym
-- Naprawiono znikanie składników z przepisów
-- Naprawiono otwieranie starszych ważeń z błędną wagą
-- Naprawiono brakujące produkty we wpisywanych posiłkach
-- Naprawiono opóźnione wyświetlanie kalorii z treningów na zegarku
+    whatsNew: `- Odświeżono widżety na ekranie głównym i dodano nowe
+- Dodano możliwość zmiany wyglądu każdego widżetu
+- Naprawiono brak wyświetlania energii w kilodżulach
+- Naprawiono utratę zmian w przepisach podczas zapisywania
+- Naprawiono awarię po zezwoleniu na użycie aparatu
 
-Każdego dnia jest miejsce na dobry posiłek.`,
+Pełna miska to szczęśliwa miska.`,
   },
 
   uk: {
@@ -784,13 +784,13 @@ Każdego dnia jest miejsce na dobry posiłek.`,
 Умови використання: https://ricecal.app/terms
 Політика конфіденційності: https://ricecal.app/privacy
 Зв’язатися з нами: https://ricecal.app/contact`,
-    whatsNew: `- Оновлено місячний календар з перегортанням як у паперового
-- Виправлено зникнення інгредієнтів у рецептах
-- Виправлено відкриття старих зважувань із хибною вагою
-- Виправлено пропуск продуктів під час введення їжі текстом
-- Виправлено запізніле відображення калорій за тренування з годинника
+    whatsNew: `- Оновлено віджети на головному екрані й додано нові
+- Додано можливість змінювати вигляд кожного віджета
+- Виправлено відсутність енергії в кілоджоулях
+- Виправлено втрату змін у рецепті під час збереження
+- Виправлено збій після надання доступу до камери
 
-У кожному дні є місце для смачної їжі.`,
+Повна миска завжди щаслива.`,
   },
 
   sv: {
@@ -819,13 +819,13 @@ En dag över budget får "lite över idag, imorgon räknas det om." Aldrig en ti
 Användarvillkor: https://ricecal.app/terms
 Integritetspolicy: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Förnyade månadskalendern som går att bläddra i som papper
-- Åtgärdade recept som tappade sina ingredienser
-- Åtgärdade äldre vägningar som öppnades med fel vikt
-- Åtgärdade mat som saknades i inskrivna måltider
-- Åtgärdade kalorier från träningspass på klockan som visades för sent
+    whatsNew: `- Gjorde om widgetarna på hemskärmen och lade till nya
+- Lade till möjligheten att ändra utseendet på varje widget
+- Åtgärdade energi som inte visades i kilojoule
+- Åtgärdade receptändringar som försvann när de sparades
+- Åtgärdade en krasch efter att kameran tillåtits
 
-Varje dag har plats för en god måltid.`,
+En full skål är en glad skål.`,
   },
 
   nb: {
@@ -854,13 +854,13 @@ En dag over budsjett får "litt over i dag, i morgen telles det på nytt." Aldri
 Bruksvilkår: https://ricecal.app/terms
 Personvernerklæring: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Fornyet månedskalenderen du kan bla i som papir
-- Fikset oppskrifter som mistet ingrediensene
-- Fikset eldre veiinger som åpnet med feil vekt
-- Fikset mat som manglet i innskrevne måltider
-- Fikset kalorier fra treningsøkter på klokken som ble vist for sent
+    whatsNew: `- Fornyet widgetene på startskjermen og la til nye
+- La til mulighet for å endre utseendet på hver widget
+- Fikset energi som ikke ble vist i kilojoule
+- Fikset oppskriftsendringer som forsvant under lagring
+- Fikset en krasj etter at kameraet ble tillatt
 
-Hver dag har plass til et godt måltid.`,
+En full bolle er en glad bolle.`,
   },
 
   da: {
@@ -889,13 +889,13 @@ En dag over budgettet får "lidt over i dag, i morgen tælles der forfra." Aldri
 Brugsvilkår: https://ricecal.app/terms
 Privatlivspolitik: https://ricecal.app/privacy
 Kontakt: https://ricecal.app/contact`,
-    whatsNew: `- Fornyede månedskalenderen du kan bladre i som papir
-- Rettede opskrifter der mistede deres ingredienser
-- Rettede ældre vejninger der åbnede med forkert vægt
-- Rettede mad der manglede i indtastede måltider
-- Rettede kalorier fra træning på uret der blev vist for sent
+    whatsNew: `- Fornyede widgets på startskærmen og tilføjede nye
+- Tilføjede mulighed for at ændre udseendet på hver widget
+- Rettede energi der ikke blev vist i kilojoule
+- Rettede ændringer i opskrifter der gik tabt under lagring
+- Rettede et nedbrud efter at kameraet blev tilladt
 
-Hver dag har plads til et godt måltid.`,
+En fuld skål er en glad skål.`,
   },
 };
 
