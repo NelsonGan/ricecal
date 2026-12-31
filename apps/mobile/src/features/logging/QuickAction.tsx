@@ -1,13 +1,14 @@
 import { View } from 'react-native'
 
+import { radius } from '@/theme/tokens'
 import { cn, Icon, type IconProps, Squish, Text } from '@/ui'
 
 const tones = {
-  pandan: { fill: 'bg-pandan-soft', slab: 'bg-pandan-soft-line' },
-  kaya: { fill: 'bg-kaya-soft', slab: 'bg-kaya-soft-line' },
-  hibiscus: { fill: 'bg-hibiscus-soft', slab: 'bg-hibiscus-soft-line' },
-  water: { fill: 'bg-water-soft', slab: 'bg-water-soft-line' },
-  neutral: { fill: 'bg-track', slab: 'bg-line-strong' },
+  pandan: { fill: 'bg-pandan-soft' },
+  kaya: { fill: 'bg-kaya-soft' },
+  hibiscus: { fill: 'bg-hibiscus-soft' },
+  water: { fill: 'bg-water-soft' },
+  neutral: { fill: 'bg-track' },
 } as const
 
 export type QuickActionProps = {
@@ -45,19 +46,16 @@ export function QuickAction({
 
   return (
     <Squish
-      // Pressed flat while its panel is open: the square reads as held down,
-      // which is what "this is the one you are using" looks like in a design
-      // built on raised slabs.
-      depth={selected ? 0 : 4}
-      radius={18}
+      radius={radius.tile}
       containerClassName={cn('flex-1', className)}
-      slabClassName={colors.slab}
       className={cn(
+        'grow',
         compact
           ? 'flex-row items-center justify-center gap-1.5 px-1.5 py-2.5'
           : 'items-center justify-center gap-2 px-1.5 py-3.5',
         colors.fill,
-        selected && 'border-[3px] border-ink',
+        'border-[1.5px]',
+        selected ? 'border-ink' : 'border-transparent',
       )}
       onPress={onPress}
       accessibilityRole="button"

@@ -47,8 +47,8 @@ it('gives stacked marks more room again', async () => {
 it('leaves prose alone in every script, because it already has the room', async () => {
   await renderIn('cjk', <Text variant="body">菜名会保持它被写下时的语言。</Text>)
 
-  // `body` is 17px on 27px, which is 1.59x and already past the floor.
-  expect(leadingOf(screen.getByText('菜名会保持它被写下时的语言。'))).toBe(27)
+  // `body` is 16px on 25px, which is 1.56x and already past the floor.
+  expect(leadingOf(screen.getByText('菜名会保持它被写下时的语言。'))).toBe(25)
 })
 
 /**

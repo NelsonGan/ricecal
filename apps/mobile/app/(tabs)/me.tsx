@@ -228,7 +228,7 @@ export default function MeScreen() {
         {/* The account line closes the card, as in Money2Time: the profile on
           the left, and a quiet Sign out beside it, easy to find without
           reading as the page's main action. The sheet still asks first. */}
-        <View className="min-h-sm flex-row items-center gap-md border-t-2 border-track pt-3.5">
+        <View className="min-h-sm flex-row items-center gap-md border-t border-line pt-3.5">
           <Tappable
             onPress={() => router.push('/settings/account')}
             accessibilityRole="button"

@@ -209,7 +209,7 @@ function SearchPanel({ onPick, onOwn }: { onPick: (foodId: string) => void; onOw
           having looked and not found it, so it belongs after the looking. */}
       <Tappable
         onPress={onOwn}
-        className="flex-row items-center gap-3 rounded-tile border-[3px] border-line border-dashed p-4"
+        className="flex-row items-center gap-3 rounded-tile border border-line border-dashed p-4"
         accessibilityRole="button"
         accessibilityLabel={t('recipes:ingredient.ownTitle')}
       >
@@ -353,7 +353,7 @@ function AmountForm({
           same list the food page and an ingredient row open: picking one
           converts, so the result is shown before it is picked. */}
       {choosing && canPickUnit ? (
-        <View className="rounded-md border-[3px] border-line bg-surface px-4">
+        <View className="rounded-md border border-line bg-surface px-4">
           <MeasureList choices={unitChoices} />
         </View>
       ) : null}

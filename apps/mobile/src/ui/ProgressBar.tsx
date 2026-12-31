@@ -26,7 +26,7 @@ export type ProgressBarProps = {
   /** 0–1. Values above 1 are clamped; the tone is how "over" is communicated. */
   value: number
   tone?: ProgressTone
-  /** Track height in points. 22 for the headline bar, 12 for a macro. */
+  /** Track height in points. 12 for the headline bar, 6 for a macro. */
   height?: number
   /** Animate from empty on mount. Off for bars inside a list. */
   animateOnMount?: boolean
@@ -38,13 +38,13 @@ export type ProgressBarProps = {
  * A rounded progress track.
  *
  * The fill animates via `width` rather than `scaleX` — a scaled bar squashes
- * its own rounded end cap, which is very visible at 22pt tall with a 999px
+ * its own rounded end cap, which is visible at any height with a 999px
  * radius.
  */
 export function ProgressBar({
   value,
   tone = 'pandan',
-  height = 22,
+  height = 12,
   animateOnMount = true,
   accessibilityLabel,
   className,
@@ -137,7 +137,7 @@ export function MacroBar({
         <ProgressBar
           value={value}
           tone={tone}
-          height={10}
+          height={6}
           className="flex-1"
           accessibilityLabel={`${label} ${amount}`}
         />
@@ -161,7 +161,7 @@ export function MacroBar({
       <ProgressBar
         value={value}
         tone={tone}
-        height={compact ? 9 : 12}
+        height={compact ? 5 : 6}
         accessibilityLabel={`${label} ${amount}`}
       />
     </View>

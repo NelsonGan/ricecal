@@ -11,8 +11,8 @@ import Animated, {
 import { cn } from './cn'
 import { Text } from './Text'
 
-const TRACK_HEIGHT = 16
-const THUMB = 34
+const TRACK_HEIGHT = 8
+const THUMB = 28
 
 export type SliderProps = {
   value: number
@@ -143,10 +143,10 @@ export function Slider({
       ) : null}
 
       <GestureDetector gesture={gesture}>
-        {/* Padding widens the touch strip to 44pt without moving the 16pt
+        {/* Padding widens the touch strip to 44pt without moving the 8pt
             track, so the thin visual does not mean a thin target. */}
         <View
-          className="justify-center py-[14px]"
+          className="justify-center py-[18px]"
           onLayout={onLayout}
           accessibilityRole="adjustable"
           accessibilityLabel={accessibilityLabel ?? label}
@@ -166,7 +166,7 @@ export function Slider({
             <Animated.View className="h-full rounded-full bg-pandan" style={fillStyle} />
           </View>
           <Animated.View
-            className="absolute rounded-sm border-[3px] border-pandan bg-surface"
+            className="absolute rounded-full border-2 border-pandan bg-surface"
             style={[{ width: THUMB, height: THUMB }, thumbStyle]}
           />
         </View>

@@ -1,70 +1,63 @@
 import type { ReactNode } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import type { ColorRole } from '@/theme/tokens'
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
 import { cn } from './cn'
+import { IconInkProvider } from './Icon'
 import { Squish, type SquishProps } from './Squish'
 import { Text } from './Text'
 
 /**
- * Seven tones, one rule: never two primaries on a screen. `secondary` and
- * `neutral` are both outlined, and differ only in whether they carry the
- * primary colour — `secondary` is the paired choice next to a primary,
- * `neutral` is the neutral one ("Keep", "Not now").
+ * Seven tones, one rule: never two primaries on a screen. `secondary` is the
+ * paired choice next to a primary, a tint of its colour; `neutral` is the
+ * neutral one ("Keep", "Not now"), a hairline and nothing else.
  *
  * `kaya`, `danger` and `water` exist for onboarding, which rotates its accent
  * per step. Outside that flow the CTA is `primary`.
  */
 const tones = {
   primary: {
-    slab: 'bg-pandan-slab',
     surface: 'bg-pandan',
     label: 'text-on-pandan',
     spinner: 'onPandan',
   },
   secondary: {
-    slab: 'bg-pandan-soft-line',
-    surface: 'bg-surface border-[3px] border-pandan-soft-line',
+    surface: 'bg-pandan-soft',
     label: 'text-pandan-ink',
     spinner: 'pandanInk',
   },
   danger: {
-    slab: 'bg-hibiscus-slab',
     surface: 'bg-hibiscus',
     label: 'text-on-hibiscus',
     spinner: 'onHibiscus',
   },
   kaya: {
-    slab: 'bg-kaya-slab',
     surface: 'bg-kaya',
     label: 'text-on-kaya',
     spinner: 'onKaya',
   },
   water: {
-    slab: 'bg-water-slab',
     surface: 'bg-water',
     label: 'text-on-water',
     spinner: 'onWater',
   },
   neutral: {
-    slab: 'bg-line',
-    surface: 'bg-surface border-[3px] border-line',
-    label: 'text-muted',
-    spinner: 'muted',
+    surface: 'bg-surface border border-line',
+    label: 'text-body',
+    spinner: 'body',
   },
   ghost: {
-    slab: '',
     surface: 'bg-transparent',
     label: 'text-muted',
     spinner: 'muted',
   },
-} satisfies Record<string, { slab: string; surface: string; label: string; spinner: ColorRole }>
+} satisfies Record<string, { surface: string; label: string; spinner: ColorRole }>
 
 const sizes = {
-  sm: { box: 'min-h-sm px-5', radius: radius.sm, depth: slab.sm, text: 'text-[15px]' },
-  md: { box: 'min-h-md px-8', radius: radius.md, depth: slab.lg, text: 'text-[19px]' },
-  lg: { box: 'min-h-lg px-8', radius: radius.sheet, depth: slab.hero, text: 'text-[21px]' },
+  sm: { box: 'min-h-sm px-4', radius: radius.sm, text: 'text-[15px]' },
+  md: { box: 'min-h-md px-7', radius: radius.md, text: 'text-[17px]' },
+  lg: { box: 'min-h-lg px-7', radius: radius.tile, text: 'text-[18px]' },
 } as const
 
 export type ButtonVariant = keyof typeof tones
@@ -72,7 +65,7 @@ export type ButtonSize = keyof typeof sizes
 
 export type ButtonProps = Omit<
   SquishProps,
-  'children' | 'className' | 'slabClassName' | 'depth' | 'radius'
+  'children' | 'className' | 'radius' | 'pressedScale'
 > & {
   children: ReactNode
   variant?: ButtonVariant
@@ -120,30 +113,27 @@ export function Button({
 
   /**
    * A disabled button is its own tone, not a faded copy of another one: the
-   * design gives it a flat grey fill and a shallower slab.
+   * design gives it a flat grey fill.
    *
    * EXCEPT A GHOST, which has no fill to grey out. A ghost is a line of text
    * with a tap target round it, and filling it made a quiet link turn into a
-   * grey slab the moment anything on the screen was in flight — three of them
+   * grey box the moment anything on the screen was in flight — three of them
    * on the password screen, all going solid together while one request ran. It
    * dims its label instead, which is what "not available" looks like for text.
    */
   const ghost = variant === 'ghost'
   const surface = inert && !ghost ? 'bg-disabled' : tone.surface
-  // The slab as well as the surface, and forgetting it is invisible in the
-  // source and unmissable on screen: `Squish` always renders the slab layer,
-  // absolutely filling the box behind a surface that for a ghost is
-  // transparent. Coloured, it IS the grey box.
-  const slabColor = inert && !ghost ? 'bg-disabled-slab' : tone.slab
+  const ink: { role: ColorRole; off?: boolean } = inert
+    ? { role: ghost ? 'faint' : 'onDisabled', off: true }
+    : { role: tone.spinner }
   const label = inert ? (ghost ? 'text-faint' : 'text-on-disabled') : tone.label
-  const depth = ghost ? 0 : inert ? slab.sm : metrics.depth
 
   return (
     <Squish
-      depth={depth}
       radius={metrics.radius}
+      // The ratio that suits a small button moves a full-width one too far.
+      pressedScale={fullWidth ? 0.98 : undefined}
       containerClassName={cn('self-start', fullWidth && 'w-full self-stretch', className)}
-      slabClassName={slabColor}
       className={cn(
         'flex-row items-center justify-center gap-2',
         metrics.box,
@@ -159,11 +149,11 @@ export function Button({
       {/* Laid out but invisible while loading, so the spinner does not resize
           the button and shift everything beside it. */}
       <View className={cn('flex-row items-center gap-2', loading && 'opacity-0')}>
-        {leftIcon}
+        <IconInkProvider value={ink}>{leftIcon}</IconInkProvider>
         <Text variant="button" className={cn(metrics.text, label, labelClassName)}>
           {children}
         </Text>
-        {rightIcon}
+        <IconInkProvider value={ink}>{rightIcon}</IconInkProvider>
       </View>
 
       {loading ? (

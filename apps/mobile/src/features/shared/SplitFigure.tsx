@@ -30,7 +30,7 @@ export function SplitFigure({ text, figure, className }: SplitFigureProps) {
   const at = text.indexOf(figure)
   const before = at < 0 ? '' : text.slice(0, at)
   const after = at < 0 ? '' : text.slice(at + figure.length)
-  const small = cn('font-body-black text-[15px] text-muted', className)
+  const small = cn('font-body-bold text-[15px] text-muted', className)
 
   return (
     <Text

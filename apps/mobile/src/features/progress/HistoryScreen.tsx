@@ -133,7 +133,7 @@ export function HistoryScreen({ metric }: { metric: HistoryMetric }) {
           // or Health Connect. The calorie and water histories stay visible.
           <ReplayMask enabled={metric === 'weight'}>
             <Card contentClassName="gap-0 px-4 pb-1 pt-4">
-              <View className="flex-row items-center justify-between gap-3 border-track border-b-2 pb-3">
+              <View className="flex-row items-center justify-between gap-3 border-line border-b pb-3">
                 <Text variant="subtitle" className="min-w-0 shrink" numberOfLines={1}>
                   {item.title}
                 </Text>
@@ -328,9 +328,7 @@ function WeighInPill({ onPress }: { onPress: () => void }) {
 
   return (
     <Squish
-      depth={0}
       radius={radius.full}
-      slabClassName="bg-transparent"
       className="min-h-sm flex-row items-center gap-1.5 bg-track px-3"
       onPress={onPress}
       accessibilityRole="button"

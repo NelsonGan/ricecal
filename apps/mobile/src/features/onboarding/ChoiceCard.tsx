@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 
+import { radius } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
 import { cn, Icon, type IconProps, Squish, Text } from '@/ui'
 
@@ -41,12 +42,10 @@ export function ChoiceCard({
 
   return (
     <Squish
-      depth={3}
-      radius={20}
+      radius={radius.tile}
       containerClassName={className}
-      slabClassName={selected ? 'bg-pandan-soft-line' : 'bg-line'}
       className={cn(
-        'flex-row items-center gap-3 border-2 px-3.5 py-3',
+        'flex-row items-center gap-3 border-[1.5px] px-3.5 py-3',
         selected ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
       )}
       onPress={onPress}

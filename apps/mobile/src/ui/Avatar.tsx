@@ -19,12 +19,11 @@ const sizes = {
 
 const tones = ['pandan', 'kaya', 'water', 'hibiscus'] as const
 const fills = {
-  pandan: { fill: 'bg-pandan', slab: 'bg-pandan-slab', label: 'text-on-pandan', on: 'onPandan' },
-  kaya: { fill: 'bg-kaya', slab: 'bg-kaya-slab', label: 'text-on-kaya', on: 'onKaya' },
-  water: { fill: 'bg-water', slab: 'bg-water-slab', label: 'text-on-water', on: 'onWater' },
+  pandan: { fill: 'bg-pandan', label: 'text-on-pandan', on: 'onPandan' },
+  kaya: { fill: 'bg-kaya', label: 'text-on-kaya', on: 'onKaya' },
+  water: { fill: 'bg-water', label: 'text-on-water', on: 'onWater' },
   hibiscus: {
     fill: 'bg-hibiscus',
-    slab: 'bg-hibiscus-slab',
     label: 'text-on-hibiscus',
     on: 'onHibiscus',
   },
@@ -114,10 +113,6 @@ export function Avatar({
 
   return (
     <Squish
-      // Flat, with or without a picture. A raised slab under a drawn face made
-      // it taller than a photo beside it, so a row of mixed faces never lined
-      // up, and a Pro ring framed the face and left the slab hanging below.
-      depth={0}
       radius={metrics.radius}
       containerClassName={cn('self-start', className)}
       className={cn('items-center justify-center overflow-hidden', palette.fill)}
@@ -143,6 +138,7 @@ export function Avatar({
           <Icon
             set="ui"
             name="profile"
+            illustrated
             size={Math.round(metrics.box * 0.62)}
             tintColor={colors[palette.on]}
           />
@@ -198,7 +194,7 @@ export function AvatarGroup({
       ))}
       {overflow > 0 ? (
         <View
-          className="items-center justify-center rounded-sm border-[3px] border-surface bg-track"
+          className="items-center justify-center rounded-sm border-2 border-surface bg-track"
           style={{
             width: box,
             height: box,

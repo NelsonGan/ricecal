@@ -199,7 +199,7 @@ function DetailsForm({
       <View className="gap-1.5">
         <Text variant="label">{t('logging:detail.whenRow')}</Text>
         <Tappable
-          className="min-h-[60px] flex-row items-center justify-between gap-3 rounded-md border-[3px] border-line bg-surface px-5"
+          className="min-h-md flex-row items-center justify-between gap-3 rounded-md border border-line bg-surface px-4"
           onPress={() => setPicking(true)}
           accessibilityRole="button"
           accessibilityLabel={t('logging:detail.whenRow')}

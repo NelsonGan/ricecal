@@ -125,7 +125,7 @@ function AmountField({
       className={cn(
         // Sized to the figure, inside the pill: "1,234.5" at most, and the
         // pill's own minimum width keeps the rows lined up.
-        'min-w-[36px] max-w-[88px] border-b-2 pb-0.5 text-center font-body-black text-[17px] text-ink',
+        'min-w-[36px] max-w-[88px] border-b-[1.5px] pb-0.5 text-center font-body-bold text-[17px] text-ink',
         // Pandan, dashed: the line colour of the old field disappeared against
         // the pill's mint, and the rule is the only sign the number is typable.
         typed === null ? 'border-pandan border-dashed' : 'border-pandan',

@@ -93,7 +93,7 @@ export function TrainingStep({ kind, start, end, training, records, unit }: Trai
                 key={record.exerciseId}
                 className={cn(
                   'flex-row items-center gap-2.5 py-2',
-                  index > 0 && 'border-track border-t-2',
+                  index > 0 && 'border-line border-t',
                 )}
               >
                 <Icon set="system" name="trophy" size={18} />

@@ -180,13 +180,13 @@ export function ReviewRow({
           </View>
         </View>
 
-        <View className="flex-row border-track border-t-2 pt-4">
+        <View className="flex-row border-line border-t pt-4">
           {figures.map((figure, index) => (
             <View
               key={figure.key}
               className={cn(
                 'min-w-0 flex-1 items-center gap-1',
-                index > 0 && 'border-track border-l-2',
+                index > 0 && 'border-line border-l',
               )}
             >
               <Icon set="body" name={figure.icon} size={22} />

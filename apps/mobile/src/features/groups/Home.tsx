@@ -390,7 +390,7 @@ function PublicGroups({ onJoined }: { onJoined: (groupId: string) => void }) {
                   <Text variant="caption" numberOfLines={1}>
                     {t('members', { count: group.member_count })}
                     {group.member_count >= GROUP_CAPACITY ? (
-                      <Text variant="caption" className="font-body-bold text-hibiscus-ink">
+                      <Text variant="caption" className="font-body-semibold text-hibiscus-ink">
                         {` · ${t('full')}`}
                       </Text>
                     ) : null}

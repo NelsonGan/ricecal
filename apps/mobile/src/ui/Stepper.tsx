@@ -233,7 +233,7 @@ export function Stepper({
                showed it at all. 128pt clears five of the widest glyphs plus the
                padding, with the decimal point to spare. */
             className={cn(
-              'min-w-[128px] border-b-2 px-2 text-center font-display text-[34px] text-heading',
+              'min-w-[128px] border-b-[1.5px] px-2 text-center font-display text-[34px] text-heading',
               typed === null ? 'border-line border-dashed' : 'border-pandan',
             )}
             // Android reserves room for ascenders this glyph does not use, which

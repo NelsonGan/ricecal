@@ -66,8 +66,10 @@ export function CalorieRing({
     })
   }, [swept, progress])
 
-  const inset = thickness / 2
-  const box = { x: inset, y: inset, width: size - thickness, height: size - thickness }
+  // A point clear of the canvas on every side. A canvas laid out on a fraction
+  // of a pixel loses its last row, which cut the bottom of the ring flat.
+  const inset = thickness / 2 + 1
+  const box = { x: inset, y: inset, width: size - inset * 2, height: size - inset * 2 }
 
   // `PathBuilder` rather than `Path.Make()`: the mutable-path API is deprecated
   // in Skia 2.x and warns on every call. `detach()` over `build()` because the
@@ -102,7 +104,14 @@ export function CalorieRing({
     >
       <Canvas style={{ width: size, height: size }}>
         <Path path={track} style="stroke" strokeWidth={thickness} color={colors.track} />
-        <Path path={arc} style="stroke" strokeWidth={thickness} color={fill} />
+        <Path
+          path={arc}
+          style="stroke"
+          strokeWidth={thickness}
+          // Butt at nothing, or an empty day starts with a dot of progress.
+          strokeCap={swept > 0 ? 'round' : 'butt'}
+          color={fill}
+        />
       </Canvas>
 
       <View

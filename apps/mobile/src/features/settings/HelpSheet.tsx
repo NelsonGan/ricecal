@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import { Button, Icon, type IconProps, Sheet, Squish, Text, useToast } from '@/ui'
 import { DISCORD_INVITE, DISCORD_LOGO } from './discord'
 
@@ -83,27 +83,23 @@ export function HelpSheet({ visible, onClose }: HelpSheetProps) {
       }
     >
       <View className="items-center gap-2">
-        {/* The mark, on the app's own raised plate.
+        {/* The mark, on a plate.
             Every other illustration here is a claymorphic shape that carries
             its own edge; a flat vector on a transparent field floats, and next
             to them it reads as a rendering fault rather than as a logo. A
-            border alone said "boxed"; `Squish` is what every raised thing in
-            this app sits on, so the same slab says "tile" in the design's own
-            vocabulary — and these are `StatTile`'s `track` colours exactly, so
-            it matches the three tiles at the top of the screen behind it.
+            plate in `StatTile`'s `track` fill matches the tiles on the screen
+            behind it.
             Discord's guidance is the mark on a plain field, which is why the
             plate is the app's neutral rather than blurple.
 
-            No `onPress`: it is a plate, not a control. `Squish` renders every
-            layer regardless and declines the touch without a handler. */}
+            No `onPress`: it is a plate, not a control. `Squish` declines
+            the touch without a handler. */}
         <Squish
-          depth={slab.md}
           radius={radius.tile}
           // `self-center`, not `Avatar`'s `self-start`: that one sits in a row,
           // this one in a centred column, and `self-start` overrides the
           // parent's `items-center` and parks the plate against the left edge.
           containerClassName="self-center"
-          slabClassName="bg-line-strong"
           className="bg-track p-3.5"
         >
           <Image

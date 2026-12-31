@@ -103,8 +103,8 @@ export const PlacePin = memo(function PlacePin({
         <View
           className={
             selected
-              ? 'items-center justify-center overflow-hidden rounded-full border-[3px] border-pandan bg-surface'
-              : 'items-center justify-center overflow-hidden rounded-full border-[3px] border-surface bg-surface'
+              ? 'items-center justify-center overflow-hidden rounded-full border-[1.5px] border-pandan bg-surface'
+              : 'items-center justify-center overflow-hidden rounded-full border-2 border-surface bg-surface'
           }
           style={{ width: PIN, height: PIN }}
         >
@@ -176,8 +176,8 @@ export const ClusterPin = memo(function ClusterPin({
       <View
         className={
           selected
-            ? 'h-11 min-w-11 items-center justify-center rounded-full border-[3px] border-pandan-ink bg-pandan px-2'
-            : 'h-11 min-w-11 items-center justify-center rounded-full border-[3px] border-surface bg-pandan px-2'
+            ? 'h-11 min-w-11 items-center justify-center rounded-full border-2 border-pandan-ink bg-pandan px-2'
+            : 'h-11 min-w-11 items-center justify-center rounded-full border-2 border-surface bg-pandan px-2'
         }
       >
         <Text variant="label" className="text-on-pandan">

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image'
-
+import { radius } from '@/theme/tokens'
 import { cn, Icon, type IconProps, Squish, Text } from '@/ui'
 
 /**
@@ -52,14 +52,12 @@ export type SourceOptionProps = {
 export function SourceOption({ label, selected, onPress, logo, icon }: SourceOptionProps) {
   return (
     <Squish
-      depth={3}
-      radius={20}
+      radius={radius.tile}
       // `basis-[47%]` with `grow`, so two fit a row and a lone last tile
       // stretches rather than sitting half-width beside a gap.
       containerClassName="basis-[47%] grow"
-      slabClassName={selected ? 'bg-pandan-soft-line' : 'bg-line'}
       className={cn(
-        'h-[56px] flex-row items-center gap-2.5 border-2 px-3',
+        'h-[56px] flex-row items-center gap-2.5 border-[1.5px] px-3',
         selected ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
       )}
       onPress={onPress}

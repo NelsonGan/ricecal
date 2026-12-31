@@ -335,7 +335,7 @@ function StageRow({ label, state }: { label: string; state: 'done' | 'active' | 
         ) : state === 'active' ? (
           <View className="h-3.5 w-3.5 rounded-full bg-pandan" />
         ) : (
-          <View className="h-5 w-5 rounded-full border-[2.5px] border-line" />
+          <View className="h-5 w-5 rounded-full border border-line" />
         )}
       </View>
       <Text variant="bodyStrong" className={state === 'waiting' ? 'text-muted' : undefined}>

@@ -35,7 +35,7 @@ export function AvatarPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:avatar.previewLabel')}
     >
-      <View className="w-[168px] items-center rounded-[22px] bg-surface px-3 pb-2 pt-3">
+      <View className="w-[168px] items-center rounded-card bg-surface px-3 pb-2 pt-3">
         <AvatarSummary
           outfit={outfit}
           state={{ mood: 'satisfied' }}
@@ -47,7 +47,7 @@ export function AvatarPreview() {
           animated={false}
         />
         {/* The switch in the summary card's corner, as Today draws it. */}
-        <View className="absolute right-2 top-2 h-8 w-8 items-center justify-center rounded-full border-2 border-line bg-surface">
+        <View className="absolute right-2 top-2 h-8 w-8 items-center justify-center rounded-full border border-line bg-surface">
           <Icon set="ui" name="progress-ring" size={18} />
         </View>
       </View>
@@ -80,11 +80,11 @@ export function ChatPhotosPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('chatPhotos.previewLabel')}
     >
-      <View className="w-[220px] gap-4 rounded-[22px] bg-canvas p-3">
+      <View className="w-[220px] gap-4 rounded-card bg-canvas p-3">
         <View className="flex-row items-end gap-2">
           <Avatar name="Aisha" fallback="initial" size="xs" tone="hibiscus" />
           <View>
-            <View className="rounded-[18px] bg-surface p-1">
+            <View className="rounded-tile bg-surface p-1">
               <Photo source={ONBOARDING_ART.nasiLemak} width={136} />
             </View>
             {/* Tucked over the bubble's corner, as the chat tucks them. */}
@@ -92,13 +92,13 @@ export function ChatPhotosPreview() {
               {/* Two the chat's reaction picker really offers. */}
               <Text className="text-[14px] leading-[21px]">❤️</Text>
               <Text className="text-[14px] leading-[21px]">🔥</Text>
-              <Text variant="micro" className="ml-0.5 font-body-bold text-muted">
+              <Text variant="micro" className="ml-0.5 font-body-semibold text-muted">
                 2
               </Text>
             </View>
           </View>
         </View>
-        <View className="self-end rounded-[18px] bg-pandan p-1">
+        <View className="self-end rounded-tile bg-pandan p-1">
           <Photo source={ONBOARDING_ART.laksa} width={120} />
         </View>
       </View>
@@ -122,7 +122,7 @@ export function PastActivityPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:pastActivity.previewLabel')}
     >
-      <View className="w-[224px] gap-2 rounded-[22px] bg-surface p-3">
+      <View className="w-[224px] gap-2 rounded-card bg-surface p-3">
         <Text variant="label" numberOfLines={1} className="text-center">
           {t('activity:manual.add')}
         </Text>

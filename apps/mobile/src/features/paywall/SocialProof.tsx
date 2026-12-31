@@ -95,7 +95,7 @@ function ReviewCard({ review }: { review: PaywallReview }) {
       >
         ”
       </Text>
-      <Text className="pr-6 font-body-bold text-[16px] leading-[23px] text-ink">
+      <Text className="pr-6 font-body-semibold text-[16px] leading-[23px] text-ink">
         {review.quote}
       </Text>
       <View className="flex-row items-center justify-between gap-3">
@@ -198,7 +198,6 @@ function ReviewCarousel() {
           snapToInterval={interval}
           disableIntervalMomentum
           contentOffset={{ x: n * interval, y: 0 }}
-          // No bottom padding for the cards' slab: `Card` reserves its own.
           contentContainerStyle={{ paddingHorizontal: PEEK - GAP / 2 }}
           // `contentOffset` places the first paint on iOS; Android ignores it.
           // Realigned on every size change too: unfolding an iPhone Duo or

@@ -76,8 +76,8 @@ export function Select<T extends string>({
         disabled={disabled}
         className={cn(
           size === 'sm'
-            ? 'min-h-[44px] flex-row items-center gap-2 rounded-sm border-2 border-line bg-surface px-3'
-            : 'min-h-md flex-row items-center gap-3 rounded-md border-[3px] border-line bg-surface px-[18px]',
+            ? 'min-h-[44px] flex-row items-center gap-2 rounded-sm border border-line bg-surface px-3'
+            : 'min-h-md flex-row items-center gap-3 rounded-md border border-line bg-surface px-4',
           disabled && 'opacity-50',
         )}
         accessibilityRole="button"
@@ -87,7 +87,7 @@ export function Select<T extends string>({
       >
         <Text
           variant="bodyStrong"
-          className={cn('flex-1', !selected && 'font-body-bold text-faint')}
+          className={cn('flex-1', !selected && 'font-body-semibold text-faint')}
           numberOfLines={1}
         >
           {selected?.label ?? placeholder}
@@ -108,7 +108,7 @@ export function Select<T extends string>({
                 }}
                 className={cn(
                   'min-h-sm flex-row items-center gap-3 py-4',
-                  index > 0 && 'border-t-2 border-track',
+                  index > 0 && 'border-t border-line',
                 )}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected: isSelected }}
@@ -116,7 +116,7 @@ export function Select<T extends string>({
                 <View className="flex-1 gap-0.5">
                   <Text
                     variant="bodyStrong"
-                    className={cn(isSelected ? 'text-pandan-ink' : 'font-body-bold')}
+                    className={cn(isSelected ? 'text-pandan-ink' : 'font-body-semibold')}
                   >
                     {option.label}
                   </Text>

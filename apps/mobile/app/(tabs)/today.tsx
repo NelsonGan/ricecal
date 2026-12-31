@@ -667,7 +667,7 @@ function TodayContent() {
             >
               {/* The icon is the view being OFFERED, not the one on screen. A
                 toggle that shows its own state has to be read twice. */}
-              <Icon set="ui" name={calendar ? 'list-view' : 'calendar-view'} size={19} />
+              <Icon set="ui" name={calendar ? 'list-view' : 'calendar-view'} size={20} />
             </IconButton>
             {/* The food map, beside the view toggle and the same size: another
                 way of looking at what was eaten. Only once there is something
@@ -793,7 +793,7 @@ function TodayContent() {
                               goal: Math.round(proteinGoal),
                             })}
                             size={ringSize}
-                            thickness={11}
+                            thickness={9}
                             centerLabel={t('logging:today.grams', {
                               value: Math.round(
                                 showGoals ? eaten.protein : Math.abs(proteinLeft),
@@ -814,7 +814,7 @@ function TodayContent() {
                             value={eaten.kcal}
                             goal={budget}
                             size={ringSize}
-                            thickness={11}
+                            thickness={9}
                             centerLabel={energyText(showGoals ? eaten.kcal : Math.abs(left))}
                             centerCaption={
                               showGoals

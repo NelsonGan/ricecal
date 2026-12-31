@@ -58,7 +58,7 @@ export function Tabs<T extends string>({
         key={option.value}
         onPress={() => onChange(option.value)}
         className={cn(
-          'min-h-sm justify-center border-b-[4px] px-1 py-3',
+          'min-h-sm justify-center border-b-2 px-1 py-2.5',
           selected ? 'border-pandan' : 'border-transparent',
         )}
         accessibilityRole="tab"
@@ -82,7 +82,7 @@ export function Tabs<T extends string>({
 
   return (
     <View
-      className={cn('border-b-2 border-track', className)}
+      className={cn('border-b border-line', className)}
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
     >

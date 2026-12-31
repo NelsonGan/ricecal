@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native'
 import { useSettings } from '@/data'
 import { useRequirePro } from '@/features/paywall'
 import { useBack } from '@/lib/navigation'
+import { useThemeColors } from '@/theme/useTheme'
 import {
   AppBar,
   Badge,
@@ -70,6 +71,7 @@ function BaseCard({
   selected: boolean
   onPress: () => void
 }) {
+  const colors = useThemeColors()
   const [width, setWidth] = useState(0)
   // The head is drawn at one size; the picture is wider than the head by as
   // much as pigtails or a flower behind the ear reach past it.
@@ -82,7 +84,7 @@ function BaseCard({
       accessibilityLabel={label}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       className={cn(
-        'flex-1 items-center overflow-hidden rounded-[20px] border-[3px] bg-surface pt-2',
+        'flex-1 items-center overflow-hidden rounded-[20px] border-[1.5px] bg-surface pt-2',
         selected ? 'border-pandan' : 'border-line',
       )}
     >
@@ -102,7 +104,7 @@ function BaseCard({
       </Text>
       {selected ? (
         <View className="absolute right-2 top-2 h-6 w-6 items-center justify-center rounded-full bg-pandan">
-          <Icon set="ui" name="check" size={14} tintColor="#FFFFFF" />
+          <Icon set="ui" name="check" size={14} tintColor={colors.onPandan} />
         </View>
       ) : null}
     </Tappable>
@@ -132,7 +134,7 @@ function SlotTab({
     >
       <View
         className={cn(
-          'h-[40px] w-[40px] items-center justify-center overflow-hidden rounded-[12px] border-2',
+          'h-[40px] w-[40px] items-center justify-center overflow-hidden rounded-[12px] border-[1.5px]',
           // A pale tile in both themes, as exercise drawings sit on: dark
           // sunglasses or a black songkok vanish on a dark one.
           'bg-exercise-tile',
@@ -197,6 +199,7 @@ function same(a: Outfit, b: Outfit): boolean {
  * meal lands.
  */
 export function AvatarScreen() {
+  const colors = useThemeColors()
   const { t } = useTranslation(['avatar', 'common'])
   const back = useBack('/today')
   const toast = useToast()
@@ -300,7 +303,7 @@ export function AvatarScreen() {
         accessibilityRole="button"
         accessibilityLabel={t('title')}
         accessibilityHint={t('biteHint')}
-        className="items-center overflow-hidden rounded-[28px] bg-pandan-soft pt-8"
+        className="items-center overflow-hidden rounded-card bg-pandan-soft pt-8"
       >
         <View
           className="absolute rounded-full bg-pandan-soft-line"
@@ -389,7 +392,7 @@ export function AvatarScreen() {
                   accessibilityState={{ selected }}
                   accessibilityLabel={locked ? `${label}, ${t('pro')}` : label}
                   className={cn(
-                    'items-center justify-center overflow-hidden rounded-[14px] border-2 bg-surface-alt',
+                    'items-center justify-center overflow-hidden rounded-[14px] border-[1.5px] bg-surface-alt',
                     selected ? 'border-pandan' : 'border-transparent',
                   )}
                   style={{ width: tile, height: tile }}
@@ -415,7 +418,7 @@ export function AvatarScreen() {
                   ) : null}
                   {selected ? (
                     <View className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-pandan">
-                      <Icon set="ui" name="check" size={12} tintColor="#FFFFFF" />
+                      <Icon set="ui" name="check" size={12} tintColor={colors.onPandan} />
                     </View>
                   ) : locked ? (
                     <View className="absolute right-1 top-1" pointerEvents="none">

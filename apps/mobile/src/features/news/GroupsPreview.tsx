@@ -71,7 +71,7 @@ export function GroupsBoardPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('groupsBoard.previewLabel')}
     >
-      <View className="w-[208px] gap-2 rounded-[22px] bg-surface p-3">
+      <View className="w-[208px] gap-2 rounded-card bg-surface p-3">
         {[
           { key: 'you', face: <You />, slots: YOURS },
           ...FRIENDS.map((friend) => ({
@@ -107,11 +107,11 @@ export function GroupsChatPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:groupsChat.previewLabel')}
     >
-      <View className="w-[208px] gap-4 rounded-[22px] bg-canvas p-3">
+      <View className="w-[208px] gap-4 rounded-card bg-canvas p-3">
         <View className="flex-row items-end gap-2">
           <Avatar name="Aisha" fallback="initial" size="xs" tone="hibiscus" />
           <View className="flex-1">
-            <View className="overflow-hidden rounded-[18px] bg-surface p-1.5">
+            <View className="overflow-hidden rounded-tile bg-surface p-1.5">
               <FoodPreview
                 variant="tile"
                 name={t('onboarding:tutorial.read.exampleName')}
@@ -123,13 +123,13 @@ export function GroupsChatPreview() {
             <View className="absolute -bottom-3 right-2 flex-row items-center gap-0.5 rounded-full border-2 border-canvas bg-surface px-1.5 py-0.5">
               <Text className="text-[14px] leading-[21px]">❤️</Text>
               <Text className="text-[14px] leading-[21px]">🔥</Text>
-              <Text variant="micro" className="ml-0.5 font-body-bold text-muted">
+              <Text variant="micro" className="ml-0.5 font-body-semibold text-muted">
                 3
               </Text>
             </View>
           </View>
         </View>
-        <View className="self-end rounded-[18px] bg-pandan px-3 py-1">
+        <View className="self-end rounded-tile bg-pandan px-3 py-1">
           <Text className="text-[22px] leading-[30px]">😋</Text>
         </View>
       </View>

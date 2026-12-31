@@ -48,7 +48,7 @@ export function UnitGroups({
   // with. A row of loose chips wrapped "tbsp" and "cups" onto a second line of
   // a five-unit family, and read as eight unrelated buttons.
   return (
-    <View className="gap-3 rounded-md border-[3px] border-line bg-surface p-3">
+    <View className="gap-3 rounded-md border border-line bg-surface p-3">
       {groups.map(({ group, keys: inGroup }) => (
         <View key={group} className="gap-1.5">
           {/* Only when there is more than one family to tell apart: a lone

@@ -184,12 +184,6 @@ function CardEdit({ label, onPress }: { label: string; onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      {/* NOT TINTED, unlike the chrome either side of it. Tinting is right for a
-          chevron or a bin, whose SILHOUETTE is the icon — flatten one of those to
-          a single colour and it still reads. This one is a yellow pencil with a
-          red eraser and every bit of its meaning is in the colour: tinted pandan
-          at 20pt it came out as a plain green lozenge, which is the worst thing
-          an unlabelled control can be. */}
       <Icon set="ui" name="edit" size={20} />
     </Tappable>
   )

@@ -79,7 +79,7 @@ export function Badge({
       {...rest}
     >
       {isText ? (
-        <Text className={cn('font-body-black', sizes[size].label, labels[tone], labelClassName)}>
+        <Text className={cn('font-body-bold', sizes[size].label, labels[tone], labelClassName)}>
           {children}
         </Text>
       ) : (

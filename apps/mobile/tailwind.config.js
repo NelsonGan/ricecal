@@ -18,23 +18,23 @@ const spacing = {
   lg: '22px',
   xl: '32px',
   gutter: '20px',
-  card: '20px',
-  stack: '14px',
+  card: '18px',
+  stack: '12px',
 }
 
 const radius = {
-  sm: '14px',
-  md: '20px',
-  tile: '22px',
-  sheet: '24px',
-  card: '28px',
+  sm: '12px',
+  md: '14px',
+  tile: '16px',
+  sheet: '22px',
+  card: '20px',
   full: '999px',
 }
 
 const hitSize = {
   sm: '44px',
-  md: '56px',
-  lg: '64px',
+  md: '50px',
+  lg: '54px',
 }
 
 /** @type {import('tailwindcss').Config} */
@@ -67,7 +67,6 @@ module.exports = {
         faint: role('faint'),
 
         disabled: role('disabled'),
-        'disabled-slab': role('disabled-slab'),
         'on-disabled': role('on-disabled'),
 
         pandan: {
@@ -116,11 +115,10 @@ module.exports = {
       // single file the way a browser does, so `font-display` and `font-body`
       // each name a concrete .ttf registered by src/theme/fonts.ts.
       fontFamily: {
-        display: ['Baloo2_800ExtraBold'],
-        'display-bold': ['Baloo2_700Bold'],
+        display: ['Baloo2_700Bold'],
         body: ['Nunito_400Regular'],
+        'body-semibold': ['Nunito_600SemiBold'],
         'body-bold': ['Nunito_700Bold'],
-        'body-black': ['Nunito_800ExtraBold'],
       },
       spacing,
       borderRadius: radius,

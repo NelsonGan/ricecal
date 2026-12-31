@@ -288,7 +288,7 @@ const Row = memo(function Row({
           <Tappable
             key={key}
             className={cn(
-              'h-[64px] w-[18.5%] items-center justify-center rounded-[18px] border-[3px]',
+              'h-[64px] w-[18.5%] items-center justify-center rounded-tile border-[1.5px]',
               isSelected ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
             )}
             onPress={() => onChoose(choice.icon)}

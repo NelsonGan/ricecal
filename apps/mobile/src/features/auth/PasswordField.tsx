@@ -2,6 +2,7 @@ import { forwardRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TextInputInstance } from 'react-native'
 
+import { useThemeColors } from '@/theme/useTheme'
 import { Icon, IconButton, TextField, type TextFieldProps } from '@/ui'
 
 export type PasswordFieldProps = Omit<TextFieldProps, 'secureTextEntry' | 'rightSlot'>
@@ -21,6 +22,7 @@ export type PasswordFieldProps = Omit<TextFieldProps, 'secureTextEntry' | 'right
 export const PasswordField = forwardRef<TextInputInstance, PasswordFieldProps>(
   function PasswordField(props, ref) {
     const { t } = useTranslation('auth')
+    const colors = useThemeColors()
     const [shown, setShown] = useState(false)
 
     return (
@@ -40,23 +42,23 @@ export const PasswordField = forwardRef<TextInputInstance, PasswordFieldProps>(
             /**
              * `self-center`, because `IconButton` puts `self-start` on its own
              * container and align-self beats the row's `items-center`; left alone
-             * the eye sits against the top of a 60pt field.
+             * the eye sits against the top of the field.
              *
              * And pulled right, because a 44pt tap target centres its 22pt icon
-             * 22pt from its own edge and the field pads 20pt more, so an
-             * untouched eye floats 42pt in from the border. The negative margin
+             * 22pt from its own edge and the field pads 16pt more, so an
+             * untouched eye floats 38pt in from the border. The negative margin
              * spends the field's padding, not the tap target, which stays 44pt.
              */
             className="-mr-3 self-center"
             onPress={() => setShown((was) => !was)}
             accessibilityLabel={t(shown ? 'password.hide' : 'password.show')}
           >
-            {/* NOT TINTED. These are flat colour illustrations rather than
-                glyphs, so a `tintColor` does not recolour the eye, it flattens
-                the whole drawing to one solid shape — a black blob on the end
-                of the field where an eye should be. The set's own palette is
-                what makes it read as an eye at 22pt. */}
-            <Icon set="system" name={shown ? 'eye-hide' : 'eye-show'} size={22} />
+            <Icon
+              set="system"
+              name={shown ? 'eye-hide' : 'eye-show'}
+              size={22}
+              tintColor={colors.muted}
+            />
           </IconButton>
         }
         {...props}

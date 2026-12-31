@@ -66,7 +66,6 @@ const light = {
 
   // Disabled — a filled control that is off, not a surface.
   disabled: '#DFE4E1',
-  disabledSlab: '#C9D1CC',
   onDisabled: '#9AA5A0',
 
   // Pandan.
@@ -142,7 +141,6 @@ const dark = {
   faint: '#6E7B74',
 
   disabled: '#3C4844',
-  disabledSlab: '#2E3936',
   onDisabled: '#6E7B74',
 
   pandan: '#38D07E',
@@ -199,35 +197,22 @@ export const spacing = {
   /**
    * Interior padding of a card.
    *
-   * The screen designs specify 18 on a 340pt frame; this is that, scaled to the
-   * 393pt phones the app actually runs on. Set to 28 the cards read as roomy
-   * panels rather than the compact tiles the designs draw.
+   * Under the gutter, so what is inside a card reads as held by it. Set to 28
+   * the cards read as roomy panels rather than compact tiles.
    */
-  card: 20,
+  card: 18,
   /** Vertical gap between stacked cards. */
-  stack: 14,
+  stack: 12,
 } as const
 
 /** Radius scale. Nothing in this app has a sharp corner. */
 export const radius = {
-  sm: 14,
-  md: 20,
-  tile: 22,
-  sheet: 24,
-  card: 28,
+  sm: 12,
+  md: 14,
+  tile: 16,
+  sheet: 22,
+  card: 20,
   full: 999,
-} as const
-
-/**
- * Slab depth — the solid drop under a squishy control. Not a blur: it is a
- * second rectangle, so it is rendered as a layer rather than a shadow.
- * See `Squish` for why.
- */
-export const slab = {
-  sm: 4,
-  md: 5,
-  lg: 6,
-  hero: 7,
 } as const
 
 export const motion = {
@@ -250,9 +235,9 @@ export const motion = {
 /** Minimum touch targets, in points. */
 export const hitSize = {
   /** Standard control height. */
-  md: 56,
+  md: 50,
   /** Compact control height — the floor for anything tappable. */
   sm: 44,
   /** Hero / full-width CTA. */
-  lg: 64,
+  lg: 54,
 } as const

@@ -14,7 +14,7 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      'font-family': [{ font: ['display', 'display-bold', 'body', 'body-bold', 'body-black'] }],
+      'font-family': [{ font: ['display', 'body', 'body-semibold', 'body-bold'] }],
       rounded: [{ rounded: ['sm', 'md', 'tile', 'sheet', 'card', 'full'] }],
       'min-h': [{ 'min-h': ['sm', 'md', 'lg'] }],
       'min-w': [{ 'min-w': ['sm', 'md', 'lg'] }],

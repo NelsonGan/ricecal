@@ -535,9 +535,7 @@ export function InlineCamera({
           </IconButton>
 
           <Squish
-            depth={6}
             radius={24}
-            slabClassName="bg-pandan-slab"
             className="h-[62px] w-[62px] items-center justify-center bg-pandan"
             onPress={capture}
             disabled={capturing}

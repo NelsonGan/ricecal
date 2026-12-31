@@ -117,21 +117,18 @@ function LogWays() {
       key: 'snap',
       icon: { set: 'system', name: 'camera' },
       fill: 'bg-pandan-soft',
-      slab: 'bg-pandan-soft-line',
     },
     {
       key: 'describe',
       icon: { set: 'system', name: 'sparkle' },
       fill: 'bg-kaya-soft',
-      slab: 'bg-kaya-soft-line',
     },
     {
       key: 'search',
       icon: { set: 'ui', name: 'search' },
       fill: 'bg-track',
-      slab: 'bg-line-strong',
     },
-  ] as const satisfies ReadonlyArray<{ key: string; icon: IconProps; fill: string; slab: string }>
+  ] as const satisfies ReadonlyArray<{ key: string; icon: IconProps; fill: string }>
 
   return (
     <>
@@ -146,18 +143,16 @@ function LogWays() {
               // A third of the row each, which is the row the sheet draws.
               className="basis-[30%] grow"
             >
-              <View className={cn('rounded-md pt-1', way.slab)}>
-                <View className={cn('items-center gap-2 rounded-md px-2 py-4', way.fill)}>
-                  <Icon {...way.icon} size={30} />
-                  <Text variant="bodyStrong">{t(`tutorial.log.${way.key}`)}</Text>
-                  {/* Two lines, since these went from half the row to a third
+              <View className={cn('grow items-center gap-2 rounded-md px-2 py-4', way.fill)}>
+                <Icon {...way.icon} size={30} />
+                <Text variant="bodyStrong">{t(`tutorial.log.${way.key}`)}</Text>
+                {/* Two lines, since these went from half the row to a third
                       of it: "A photo of the plate" truncated to "A photo of…"
                       on one, and the tiles are stretched to a common height by
                       the row anyway, so the second line costs nothing. */}
-                  <Text variant="meta" numberOfLines={2} className="text-center">
-                    {t(`tutorial.log.${way.key}Body`)}
-                  </Text>
-                </View>
+                <Text variant="meta" numberOfLines={2} className="text-center">
+                  {t(`tutorial.log.${way.key}Body`)}
+                </Text>
               </View>
             </Animated.View>
           ))}
@@ -278,7 +273,7 @@ function Swap({
     <Animated.View
       entering={FadeInDown.delay(settled ? 320 : 120).duration(300)}
       className={cn(
-        'flex-1 items-center gap-1 rounded-md border-[3px] p-4',
+        'flex-1 items-center gap-1 rounded-md border-[1.5px] p-4',
         settled ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
       )}
     >
@@ -311,7 +306,7 @@ function Day() {
               value={1180}
               goal={1900}
               size={122}
-              thickness={15}
+              thickness={10}
               centerLabel="720"
               centerCaption={t('tutorial.day.ringCaption')}
             />

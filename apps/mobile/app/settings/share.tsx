@@ -6,7 +6,7 @@ import { View } from 'react-native'
 import { DISCORD_INVITE, DISCORD_LOGO, SOCIAL_PLATFORMS } from '@/features/settings'
 import { track } from '@/lib/analytics'
 import { useBack } from '@/lib/navigation'
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import {
   AppBar,
   Aside,
@@ -188,14 +188,12 @@ export default function ShareAndEarnScreen() {
           <View className="gap-3.5">
             {([1, 2, 3] as const).map((step) => (
               <View key={step} className="flex-row items-center gap-md" accessible>
-                {/* The numeral on the app's own raised plate, which is what makes
+                {/* The numeral on its own plate, which is what makes
                     three lines of prose read as an ordered list without a bullet
-                    in sight. Same slab the help sheet's logo sits on. */}
+                    in sight. Same plate the help sheet's logo sits on. */}
                 <Squish
-                  depth={slab.sm}
                   radius={radius.full}
                   containerClassName="self-start"
-                  slabClassName="bg-line-strong"
                   className="h-8 w-8 items-center justify-center bg-track"
                 >
                   <Text variant="caption" className="text-ink">

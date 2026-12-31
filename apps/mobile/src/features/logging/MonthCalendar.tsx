@@ -191,7 +191,7 @@ function Legend({ month, today }: { month: string; today: string }) {
                   <DashedRing size={14} color={colors.muted} stroke={1.6} />
                 </View>
               ) : (
-                <View className={cn('h-4 w-4 rounded-[5px] border-2', samples[kind])} />
+                <View className={cn('h-4 w-4 rounded-[5px] border-[1.5px]', samples[kind])} />
               )}
               <Text
                 variant="button"

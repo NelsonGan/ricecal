@@ -55,8 +55,8 @@ export function ListRow({
   const content = (
     <View
       className={cn(
-        'min-h-sm flex-row items-center gap-md py-3.5',
-        divider && 'border-b-2 border-track',
+        'min-h-sm flex-row items-center gap-3 py-3',
+        divider && 'border-b border-line',
         disabled && 'opacity-50',
         className,
       )}
@@ -76,7 +76,7 @@ export function ListRow({
       {/* Tinted: the chevron is chrome, and the illustration's own blue is the
           one colour on the row that means nothing. */}
       {showChevron ? (
-        <Icon set="ui" name="chevron-right" size={20} tintColor={colors.faint} />
+        <Icon set="ui" name="chevron-right" size={18} tintColor={colors.faint} />
       ) : null}
     </View>
   )

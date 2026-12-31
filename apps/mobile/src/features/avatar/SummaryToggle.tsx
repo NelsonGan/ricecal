@@ -29,7 +29,7 @@ export function SummaryToggle({
       accessibilityRole="button"
       accessibilityLabel={t(`toggle.${next}`)}
       className={cn(
-        'h-8 w-8 items-center justify-center rounded-full border-2 border-line bg-surface',
+        'h-8 w-8 items-center justify-center rounded-full border border-line bg-surface',
         className,
       )}
     >

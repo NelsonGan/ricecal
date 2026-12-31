@@ -84,7 +84,7 @@ export function PhotoNotePanel({ photoUri, onLog, onSkip, onRetake }: PhotoNoteP
    * against its parent, and inside a sheet that has slid up from the bottom
    * that frame is nowhere near the keyboard, so it computed no overlap and the
    * buttons sat behind the keys. Less the sheet's own bottom padding, which
-   * the keyboard covers anyway, plus a gap so the button's slab does not sit
+   * the keyboard covers anyway, plus a gap so the button does not sit
    * on the keys, and never negative: with no keyboard the sheet pads itself.
    */
   const keyboard = useReanimatedKeyboardAnimation()

@@ -5,7 +5,7 @@ import { useTextScript } from './TextScript'
 import { TEXT_SCALES } from './textScale'
 
 /**
- * The type ramp from section 02 of the design system. Baloo 2 (`font-display*`)
+ * The type ramp. Baloo 2 (`font-display`)
  * carries numbers, greetings and button labels; Nunito (`font-body*`) carries
  * anything read as a sentence.
  *
@@ -25,45 +25,45 @@ const variants = {
   display: { size: 40, leading: 48, className: 'font-display text-[40px] text-heading' },
   /** A hero number inside a card: the day's total, the week's average. */
   displayMd: { size: 32, leading: 39, className: 'font-display text-[32px] text-heading' },
-  /** Screen titles. Baloo 2 700 — the one place the lighter weight is used. */
-  title: { size: 28, leading: 34, className: 'font-display-bold text-[28px] text-heading' },
+  /** Screen titles. */
+  title: { size: 26, leading: 32, className: 'font-display text-[26px] text-heading' },
   /** The title of a root screen, and the headline over a hero illustration. */
   screenTitle: { size: 26, leading: 32, className: 'font-display text-[26px] text-heading' },
   /** Card and sheet titles. */
-  subtitle: { size: 20, leading: 26, className: 'font-display text-[20px] text-heading' },
+  subtitle: { size: 19, leading: 26, className: 'font-display text-[19px] text-heading' },
   /** In-body headings. Nunito, because it sits above prose. */
-  heading: { size: 22, leading: 29, className: 'font-body-black text-[22px] text-ink' },
+  heading: { size: 20, leading: 27, className: 'font-body-bold text-[20px] text-ink' },
   /** Default prose. */
-  body: { size: 17, leading: 27, className: 'font-body text-[17px] text-body' },
+  body: { size: 16, leading: 25, className: 'font-body text-[16px] text-body' },
   /** Prose that carries weight: a food name, a row title. */
-  bodyStrong: { size: 17, leading: 24, className: 'font-body-black text-[17px] text-ink' },
+  bodyStrong: { size: 16, leading: 23, className: 'font-body-bold text-[16px] text-ink' },
   /** Form labels, toggle titles. */
-  label: { size: 15, leading: 20, className: 'font-body-black text-[15px] text-ink' },
+  label: { size: 15, leading: 20, className: 'font-body-bold text-[15px] text-ink' },
   /** Secondary line under a title: "Mamak · 1 piece". */
-  meta: { size: 14, leading: 19, className: 'font-body-bold text-[14px] text-muted' },
+  meta: { size: 14, leading: 19, className: 'font-body-semibold text-[14px] text-muted' },
   /** Smallest readable text. Weekday initials, badge captions. */
-  caption: { size: 13, leading: 17, className: 'font-body-black text-[13px] text-muted' },
+  caption: { size: 13, leading: 17, className: 'font-body-bold text-[13px] text-muted' },
   /** The all-caps section marker above a card's content. */
   overline: {
-    size: 14,
-    leading: 18,
-    className: 'font-body-black text-[14px] tracking-[1.7px] uppercase text-faint',
+    size: 12,
+    leading: 16,
+    className: 'font-body-bold text-[12px] tracking-[0.8px] uppercase text-muted',
   },
   /**
    * The same marker where three sit side by side — a stat row, a tile. The
    * wider tracking of `overline` wraps "PROTEIN" at that width.
    */
   overlineSm: {
-    size: 12,
-    leading: 15,
-    className: 'font-body-black text-[12px] tracking-[1.1px] uppercase text-faint',
+    size: 11,
+    leading: 14,
+    className: 'font-body-bold text-[11px] tracking-[0.5px] uppercase text-muted',
   },
   /** Axis labels, chip counts, the smallest type in the system. */
-  micro: { size: 11, leading: 14, className: 'font-body-black text-[11px] text-faint' },
+  micro: { size: 11, leading: 14, className: 'font-body-bold text-[11px] text-faint' },
   /** Inline numerals inside a row — kcal counts, weights. */
-  numeric: { size: 22, leading: 28, className: 'font-display text-[22px] text-heading' },
+  numeric: { size: 20, leading: 27, className: 'font-display text-[20px] text-heading' },
   /** Control labels. Sentence case, three words at most. */
-  button: { size: 19, leading: 26, className: 'font-display text-[19px] text-ink' },
+  button: { size: 17, leading: 24, className: 'font-display text-[17px] text-ink' },
 } as const
 
 export type TextVariant = keyof typeof variants

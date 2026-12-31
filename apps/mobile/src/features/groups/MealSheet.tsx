@@ -109,10 +109,10 @@ export function MacroChips({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
-            className={cn('shrink font-body-bold text-body', size)}
+            className={cn('shrink font-body-semibold text-body', size)}
           >
             {t(macro.label)}{' '}
-            <Text className={cn('font-body-black text-ink', size)}>
+            <Text className={cn('font-body-bold text-ink', size)}>
               {t('unit.grams', { value: Math.round(food[macro.key]) })}
             </Text>
           </Text>
@@ -406,7 +406,7 @@ function Reaction({
     onPress()
   }
   const className = cn(
-    'min-h-[36px] min-w-[60px] flex-row items-center justify-center gap-1.5 rounded-full border-2 px-3',
+    'min-h-[36px] min-w-[60px] flex-row items-center justify-center gap-1.5 rounded-full border-[1.5px] px-3',
     selected ? 'border-pandan bg-pandan-soft' : 'border-line bg-surface',
     disabled && 'opacity-60',
   )
@@ -422,7 +422,7 @@ function Reaction({
       </Animated.View>
       <Text
         className={cn(
-          'font-body-black text-[15px] leading-[20px]',
+          'font-body-bold text-[15px] leading-[20px]',
           selected ? 'text-pandan-ink' : 'text-ink',
         )}
       >

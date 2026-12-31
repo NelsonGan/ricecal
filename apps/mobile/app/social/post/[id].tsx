@@ -42,8 +42,7 @@ import {
 const COMMENT_LIMIT = 500
 
 /**
- * Round and flat. An `IconButton` keeps its slab under the face, which pushed
- * the face above the middle of the comment field.
+ * Round, to sit inside the comment field's own rounded end.
  */
 function SendButton({ ready, onPress }: { ready: boolean; onPress: () => void }) {
   const { t } = useTranslation('social')
@@ -102,7 +101,7 @@ function CommentRow({
     router.push({ pathname: '/social/profile/[id]', params: { id: comment.author_id } })
   return (
     <>
-      <View className="border-b-2 border-track px-5 py-3">
+      <View className="border-b border-line px-5 py-3">
         <View className="flex-row items-start gap-3">
           <Tappable
             className="h-[44px] w-[44px] items-center justify-center"
@@ -323,7 +322,7 @@ function OutgoingComment({ item, onRetry }: { item: Outgoing; onRetry: () => voi
   const name = own.data?.display_name ?? ''
   return (
     <Tappable
-      className="border-b-2 border-track px-5 py-3"
+      className="border-b border-line px-5 py-3"
       disabled={!failed}
       onPress={onRetry}
       haptics={failed}

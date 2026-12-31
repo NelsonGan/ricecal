@@ -216,8 +216,8 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
       <View
         className={cn(
           size === 'sm'
-            ? 'min-h-[44px] flex-row items-center gap-2 rounded-sm border-2 bg-surface px-3'
-            : 'min-h-[60px] flex-row items-center gap-3 rounded-md border-[3px] bg-surface px-5',
+            ? 'min-h-[44px] flex-row items-center gap-2 rounded-sm border bg-surface px-3'
+            : 'min-h-md flex-row items-center gap-3 rounded-md border bg-surface px-4',
           border,
           !editable && 'opacity-60',
           className,
@@ -233,7 +233,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
               accessibilityElementsHidden
               className={cn(
                 'absolute inset-x-0 text-faint',
-                size === 'sm' ? 'font-body-black text-[16px]' : 'font-body-bold text-[17px]',
+                size === 'sm' ? 'font-body-bold text-[16px]' : 'font-body-semibold text-[17px]',
               )}
             >
               {placeholder}
@@ -251,8 +251,8 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
             selectTextOnFocus={selectTextOnFocus}
             className={cn(
               size === 'sm'
-                ? 'font-body-black text-[16px] text-ink'
-                : 'font-body-bold text-[17px] text-ink',
+                ? 'font-body-bold text-[16px] text-ink'
+                : 'font-body-semibold text-[17px] text-ink',
               // Android pads an input's sides and iOS does not; without it the
               // drawn placeholder and the typed text start in different places.
               (secureTextEntry || oneLinePlaceholder) && 'px-0',

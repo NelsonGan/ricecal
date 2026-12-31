@@ -243,5 +243,5 @@ function Tile({ tone, children }: { tone?: 'water'; children: ReactNode }) {
 
 /** The hairline every list card in the app puts between rows. */
 export function RowGap({ first, children }: { first: boolean; children: ReactNode }) {
-  return <View className={cn('py-2.5', !first && 'border-track border-t-2')}>{children}</View>
+  return <View className={cn('py-2.5', !first && 'border-line border-t')}>{children}</View>
 }

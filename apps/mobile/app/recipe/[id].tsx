@@ -35,7 +35,7 @@ import {
 } from '@/features/recipes'
 import { MealPhoto } from '@/features/shared'
 import { useBack, useCloseStack } from '@/lib/navigation'
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
 import {
   AppBar,
@@ -395,7 +395,7 @@ export default function RecipeDetailScreen() {
           a photograph and we are waiting on a URL for it. Left out, the box
           opens short and grows by 130pt under the reader a moment later. */}
       {photo || resolvingPhoto ? (
-        <View className="h-[260px] items-center justify-center overflow-hidden rounded-card border-[3px] border-line bg-track">
+        <View className="h-[260px] items-center justify-center overflow-hidden rounded-card border border-line bg-track">
           {photo ? (
             <MealPhoto source={photo} />
           ) : (
@@ -425,10 +425,9 @@ export default function RecipeDetailScreen() {
             // grey sentence read as small print. The pill opens the video.
             <View className="flex-row flex-wrap items-center gap-1.5 pt-1.5">
               <Squish
-                depth={slab.sm}
                 radius={radius.full}
-                slabClassName="bg-line"
-                className="flex-row items-center gap-2 border-[2px] border-line bg-surface py-1 pl-1 pr-3.5"
+                hitSlop={{ top: 5, bottom: 5 }}
+                className="flex-row items-center gap-2 border border-line bg-surface py-1 pl-1 pr-3.5"
                 accessibilityRole="link"
                 accessibilityLabel={`${t('recipes:import.watch', { platform: creditPlatform })}, ${
                   credit.author || creditPlatform
@@ -442,14 +441,8 @@ export default function RecipeDetailScreen() {
                   {credit.author || creditPlatform}
                 </Text>
               </Squish>
-              {/* As tall as the pill's face, and lifted off the slab it sits
-                  on, so the row reads as one line of pills. */}
               {recipe.tags.map((tag) => (
-                <View
-                  key={tag}
-                  className="rounded-full bg-track px-3.5 py-1.5"
-                  style={{ marginBottom: slab.sm }}
-                >
+                <View key={tag} className="rounded-full bg-track px-3.5 py-1.5">
                   <Text variant="caption">{t(`recipes:tag.${tag}`)}</Text>
                 </View>
               ))}
@@ -582,7 +575,7 @@ export default function RecipeDetailScreen() {
             own bookmark below it cannot point anywhere else. */}
         {credit ? (
           <Tappable
-            className="flex-row items-center gap-3 rounded-tile border-[3px] border-line bg-surface px-4 py-3"
+            className="flex-row items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3"
             accessibilityRole="link"
             accessibilityLabel={t('recipes:import.watch', { platform: creditPlatform })}
             onPress={() => {
@@ -606,7 +599,7 @@ export default function RecipeDetailScreen() {
             see `recipes.source_url`. */}
         {recipe.sourceUrl ? (
           <Tappable
-            className="flex-row items-center gap-3 rounded-tile border-[3px] border-line bg-surface px-4 py-3"
+            className="flex-row items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3"
             accessibilityRole="link"
             accessibilityLabel={`${t('recipes:detail.source')}, ${sourceHost(recipe.sourceUrl)}`}
             onPress={() => {

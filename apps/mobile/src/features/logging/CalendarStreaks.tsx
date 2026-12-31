@@ -2,9 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useStreak, useWorkoutOverview } from '@/data'
-import { radius, slab } from '@/theme/tokens'
-import { useTheme } from '@/theme/useTheme'
-import { cn, Icon, type IconProps, Skeleton, Squish, Text } from '@/ui'
+import { radius } from '@/theme/tokens'
+import { Icon, type IconProps, Skeleton, Squish, Text } from '@/ui'
 
 /**
  * The two streaks over the month: days in a row with food logged, and weeks in
@@ -12,7 +11,7 @@ import { cn, Icon, type IconProps, Skeleton, Squish, Text } from '@/ui'
  * open, where the day view has its food streak pill alone, and the calendar
  * under them is the evidence for both.
  *
- * One white pill on a slab, the height of the view buttons opposite it, so the
+ * One white pill, the height of the view buttons opposite it, so the
  * row reads as two matching ends. It replaced two coloured pills with their
  * units written out, which crowded the title; the flame and the dumbbell carry
  * the unit on sight, and the screen reader, which has neither, is told "Food
@@ -24,7 +23,6 @@ import { cn, Icon, type IconProps, Skeleton, Squish, Text } from '@/ui'
  */
 export function CalendarStreaks({ className }: { className?: string }) {
   const { t } = useTranslation(['logging'])
-  const { isDark } = useTheme()
   const food = useStreak()
   const overview = useWorkoutOverview()
 
@@ -48,16 +46,9 @@ export function CalendarStreaks({ className }: { className?: string }) {
 
   return (
     <Squish
-      // A card's rule rather than a button's: in dark mode the slab under a
-      // surface reads as a smudge, so the outline carries the edge instead.
-      depth={isDark ? 0 : slab.sm}
       radius={radius.full}
       containerClassName={className}
-      slabClassName="bg-line"
-      className={cn(
-        'h-[38px] flex-row items-center gap-2.5 bg-surface px-3',
-        isDark && 'border border-line',
-      )}
+      className="h-[38px] flex-row items-center gap-2.5 border border-line bg-surface px-3"
       accessible
       accessibilityLabel={`${said(t('logging:calendar.foodStreak'), days, 'days')}, ${said(
         t('logging:calendar.workoutStreak'),

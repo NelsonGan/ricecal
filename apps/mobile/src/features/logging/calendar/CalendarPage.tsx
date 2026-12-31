@@ -105,7 +105,7 @@ const DayCell = memo(function DayCell({
             ]}
           >
             <Text
-              className="font-body-black text-[10px] leading-[13px]"
+              className="font-body-bold text-[10px] leading-[13px]"
               maxFontSizeMultiplier={1.2}
               style={{ color: ink }}
             >

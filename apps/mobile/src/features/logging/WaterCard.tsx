@@ -5,8 +5,8 @@ import { TextInput, View } from 'react-native'
 import { useAddWater } from '@/data'
 import { SplitFigure } from '@/features/shared/SplitFigure'
 import { DEFAULT_WATER_ML, millilitres, WATER_MAX_ML, WATER_PRESETS } from '@/lib/water'
-import { radius, slab } from '@/theme/tokens'
-import { useTheme, useThemeColors } from '@/theme/useTheme'
+import { radius } from '@/theme/tokens'
+import { useThemeColors } from '@/theme/useTheme'
 import {
   Card,
   cn,
@@ -74,8 +74,8 @@ export function WaterCard({
   paused = false,
   className,
 }: WaterCardProps) {
+  const colors = useThemeColors()
   const { t } = useTranslation(['logging', 'common', 'progress'])
-  const { isDark } = useTheme()
   const toast = useToast()
   const addWater = useAddWater(date)
 
@@ -122,13 +122,13 @@ export function WaterCard({
           `flex-1` surface starts from nothing and may shrink, so it could end
           up shorter than the box's `minHeight`: beside a tall activity card the
           card came out shorter than its tank and clipped the tank's bottom
-          edge and its own slab. */}
-      <Card flush className={className} contentClassName="grow gap-0">
+          edge. */}
+      <Card tone="water" flush className={className} contentClassName="grow gap-0">
         <View
           className="grow"
           style={{ minHeight: minCard }}
           onLayout={(event) => {
-            const next = Math.round(event.nativeEvent.layout.height)
+            const next = Math.ceil(event.nativeEvent.layout.height)
             if (next > 0 && next !== tankHeight) setTankHeight(next)
           }}
         >
@@ -144,7 +144,8 @@ export function WaterCard({
               loading={loading}
               paused={paused}
               height={tankHeight}
-              radius={radius.card}
+              // One less: the card's outline is outside the tank.
+              radius={radius.card - 1}
               accessibilityLabel={t('logging:water.level', {
                 filled: millilitres(ml),
                 goal: millilitres(goalMl),
@@ -156,13 +157,13 @@ export function WaterCard({
                     <Icon set="body" name="water-drop" size={18} />
                     <Text
                       variant="label"
-                      className={cn('shrink', inkOf(onWater, isDark, 'text-ink'))}
+                      className={cn('shrink', inkOf(onWater, 'text-ink'))}
                       numberOfLines={1}
                     >
                       {t('progress:metric.water')}
                     </Text>
                     {/* GHOST, the design system's quietest icon control: no
-                        slab and no fill, just the glyph over the water. A
+                        outline and no fill, just the glyph over the water. A
                         filled disc on a surface that is itself the content read
                         as a sticker stuck on the card. The 44pt box is still
                         there to hit. Only the dry copy can be pressed; the wet
@@ -174,7 +175,12 @@ export function WaterCard({
                       onPress={() => setSheetOpen(true)}
                       accessibilityLabel={t('logging:water.addTitle')}
                     >
-                      <Icon set="ui" name="plus" size={20} />
+                      <Icon
+                        set="ui"
+                        name="plus"
+                        size={20}
+                        tintColor={onWater ? colors.ink : colors.waterInk}
+                      />
                     </IconButton>
                   </View>
                   {/* The figure right under the heading, where the activity
@@ -202,17 +208,12 @@ export function WaterCard({
 
 /**
  * The colour of anything written on the tank. `WaterTank` draws its overlay
- * twice, once on the dry ground and once in the water, and says which. In the
- * water the light palette wants `ink`, not `on-water`:
- * `on-water` is white, the design system's pairing for a label on a water
- * chip, and a figure in white on `#4CC9F0` is about 1.9:1, washing out on
- * exactly the days somebody most wants to read it. Dark ink on that blue is
- * 8:1. The dark palette is the other way round: `on-water` is already
- * near-black there, against a brighter water, and `ink` is the near-white that
- * fails.
+ * twice, once on the dry ground and once in the water, and says which. The water
+ * is a wash (see `WASH` there), so in both palettes the page's own ink reads
+ * on it, where the tank's blues would disappear into it.
  */
-function inkOf(onWater: boolean, isDark: boolean, dry: string) {
-  return onWater ? (isDark ? 'text-on-water' : 'text-ink') : dry
+function inkOf(onWater: boolean, dry: string) {
+  return onWater ? 'text-ink' : dry
 }
 
 /**
@@ -223,9 +224,8 @@ function inkOf(onWater: boolean, isDark: boolean, dry: string) {
  */
 function TankAmount({ ml, goalMl, onWater }: { ml: number; goalMl: number; onWater: boolean }) {
   const { t } = useTranslation(['logging', 'common'])
-  const { isDark } = useTheme()
-  const ink = inkOf(onWater, isDark, 'text-water-ink')
-  const quiet = inkOf(onWater, isDark, 'text-muted')
+  const ink = inkOf(onWater, 'text-water-ink')
+  const quiet = inkOf(onWater, 'text-muted')
   const figure = millilitres(ml)
 
   // Hidden from a screen reader: the tank announces the same pair as a sentence.
@@ -305,17 +305,15 @@ function AddWaterSheet({
         {WATER_PRESETS.map((preset) => (
           <Squish
             key={preset.id}
-            depth={slab.md}
-            radius={radius.md}
+            radius={radius.tile}
             containerClassName="flex-1"
-            slabClassName="bg-water-slab"
-            className="items-center gap-1 rounded-[20px] bg-water px-2 py-4"
+            className="items-center gap-1 bg-water-soft px-2 py-3.5"
             onPress={() => onRecord(preset.ml)}
             accessibilityRole="button"
             accessibilityLabel={t('logging:water.add', { amount: millilitres(preset.ml) })}
           >
             <Icon set="food" name={preset.icon} size={30} />
-            <Text variant="label" className="text-on-water" numberOfLines={1}>
+            <Text variant="label" className="text-water-ink" numberOfLines={1}>
               {t('common:volume.ml', { value: millilitres(preset.ml) })}
             </Text>
           </Squish>
@@ -401,7 +399,7 @@ function CustomAmount({
           keyboardType="number-pad"
           underlineColorAndroid="transparent"
           accessibilityLabel={t('logging:water.customLabel')}
-          className="min-w-0 flex-1 border-line border-b-2 border-dashed pb-1 text-center font-display text-[36px] text-ink"
+          className="min-w-0 flex-1 border-line border-b-[1.5px] border-dashed pb-1 text-center font-display text-[36px] text-ink"
           style={{ paddingVertical: 0 }}
           cursorColor={colors.water}
           selectionColor={colors.water}

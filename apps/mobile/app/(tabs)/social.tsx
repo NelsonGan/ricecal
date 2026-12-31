@@ -205,7 +205,7 @@ function FeedShowChips({
           >
             <Text
               className={cn(
-                'font-body-black text-[14px] leading-[18px]',
+                'font-body-bold text-[14px] leading-[18px]',
                 selected ? 'text-pandan-ink' : 'text-muted',
               )}
             >

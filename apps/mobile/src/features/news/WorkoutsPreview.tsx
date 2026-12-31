@@ -37,7 +37,7 @@ export function WorkoutsPreview() {
       accessibilityRole="image"
       accessibilityLabel={t('news:workouts.previewLabel')}
     >
-      <View className="w-[208px] gap-2 overflow-hidden rounded-[22px] bg-surface p-3">
+      <View className="w-[208px] gap-2 overflow-hidden rounded-card bg-surface p-3">
         <View className="flex-row items-center gap-2.5">
           <ExerciseArt exerciseId={EXERCISE} category="legs" size={40} />
           <Text variant="label" numberOfLines={1} className="shrink">

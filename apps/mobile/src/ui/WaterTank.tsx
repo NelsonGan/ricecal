@@ -16,7 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-import { useThemeColors } from '@/theme/useTheme'
+import { useTheme, useThemeColors } from '@/theme/useTheme'
 import { Skeleton } from './Skeleton'
 
 export type WaterTankProps = {
@@ -74,8 +74,13 @@ const BACK_PERIOD = 5800
 /** How far the surface tips, end to end, at the height of a slosh. In points. */
 const TILT = 7
 
-/** The outline's weight. See `outline` for why the path it follows is inset. */
-const STROKE = 2
+/**
+ * The water is a wash over the tank rather than solid blue, which was the
+ * loudest thing on Today. It is also what lets both palettes write on it in
+ * their ordinary ink: thinner in the dark one, whose ink is near white and
+ * whose water is the brighter blue.
+ */
+const WASH = { light: 0.42, dark: 0.3 } as const
 
 /** How much dry tank is left above the water on a day that met its goal. */
 const BRIM = 2
@@ -132,6 +137,8 @@ export function WaterTank({
   paused = false,
 }: WaterTankProps) {
   const colors = useThemeColors()
+  const { isDark } = useTheme()
+  const wash = isDark ? WASH.dark : WASH.light
   const reduceMotion = useReducedMotion()
 
   // Skia needs a pixel size and this fills whatever it is put in, so the width
@@ -205,31 +212,6 @@ export function WaterTank({
     .addRRect({ rect: { x: 0, y: 0, width, height }, rx: corner, ry: corner })
     .detach()
 
-  /**
-   * The outline, drawn on a path pulled in by half its own width. A stroke
-   * straddles the path it follows, so a full-size path puts half the weight
-   * outside the canvas, and the bottom edge loses more again to the card's
-   * rounded clip: the border was solid on three edges and a hairline along the
-   * bottom.
-   *
-   * Inset by a whole stroke width the border sits a point clear of the canvas
-   * edge, which shows the card through the gap.
-   */
-  const outline = Skia.PathBuilder.Make()
-    .addRRect({
-      rect: {
-        x: STROKE / 2,
-        y: STROKE / 2,
-        // Clamped: `width` is 0 until the first layout, and a rounded rect two
-        // points wide in the wrong direction is not something to hand Skia.
-        width: Math.max(0, width - STROKE),
-        height: Math.max(0, height - STROKE),
-      },
-      rx: Math.max(0, corner - STROKE / 2),
-      ry: Math.max(0, corner - STROKE / 2),
-    })
-    .detach()
-
   // Two surfaces. The back one is slower and taller, so the pair beat against
   // each other rather than travelling as one thick line.
   const back = useWavePath({
@@ -275,20 +257,23 @@ export function WaterTank({
       >
         {width > 0 ? (
           <Canvas style={{ width, height }}>
-            {/* The empty tank, then the water clipped to it, then the outline
-                over both so the water never covers it. */}
+            {/* The empty tank, then the water clipped to it. The card round it
+                draws the outline. */}
             {full ? (
-              <Path path={tank} color={colors.water} />
+              <>
+                <Path path={tank} color={colors.waterSoft} />
+                <Path path={tank} color={colors.waterSoftLine} opacity={0.6} />
+                <Path path={tank} color={colors.water} opacity={wash} />
+              </>
             ) : (
               <>
                 <Path path={tank} color={colors.waterSoft} />
                 <Group clip={tank}>
-                  <Path path={back} color={colors.waterSoftLine} />
-                  <Path path={front} color={colors.water} />
+                  <Path path={back} color={colors.waterSoftLine} opacity={0.6} />
+                  <Path path={front} color={colors.water} opacity={wash} />
                 </Group>
               </>
             )}
-            <Path path={outline} style="stroke" strokeWidth={STROKE} color={colors.waterSoftLine} />
           </Canvas>
         ) : null}
       </View>

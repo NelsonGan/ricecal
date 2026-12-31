@@ -82,7 +82,7 @@ export default function WorkoutsStep() {
           {stats.map((stat, index) => (
             <View
               key={stat.label}
-              className={index > 0 ? 'flex-1 border-l-2 border-line pl-3' : 'flex-1'}
+              className={index > 0 ? 'flex-1 border-l border-line pl-3' : 'flex-1'}
             >
               <Text variant="overlineSm" numberOfLines={1}>
                 {stat.label}

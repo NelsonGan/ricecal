@@ -11,10 +11,10 @@ import { motion } from '@/theme/tokens'
 import { cn } from './cn'
 import { Tappable, type TappableProps } from './Tappable'
 
-const TRACK_WIDTH = 76
-const TRACK_HEIGHT = 42
-const KNOB = 34
-const PADDING = 4
+const TRACK_WIDTH = 52
+const TRACK_HEIGHT = 32
+const KNOB = 26
+const PADDING = 3
 const TRAVEL = TRACK_WIDTH - KNOB - PADDING * 2
 
 export type SwitchProps = Omit<TappableProps, 'onPress' | 'children'> & {

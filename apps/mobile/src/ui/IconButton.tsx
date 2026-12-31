@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 
-import { radius, slab } from '@/theme/tokens'
+import { radius } from '@/theme/tokens'
 import { useThemeColors } from '@/theme/useTheme'
 import { cn } from './cn'
+import { IconInkProvider } from './Icon'
 import { Squish, type SquishProps } from './Squish'
 
 const tones = {
-  primary: { slab: 'bg-pandan-slab', surface: 'bg-pandan' },
-  neutral: { slab: 'bg-line', surface: 'bg-surface border-[3px] border-line' },
-  subtle: { slab: 'bg-line-strong', surface: 'bg-track' },
-  ghost: { slab: '', surface: 'bg-transparent' },
+  primary: { surface: 'bg-pandan' },
+  neutral: { surface: 'bg-surface border border-line' },
+  subtle: { surface: 'bg-track' },
+  ghost: { surface: 'bg-transparent' },
 } as const
 
 const sizes = {
@@ -22,7 +23,7 @@ const sizes = {
    * The 44pt floor is MOVED rather than waived here too, and further: a caller
    * owes this one a `hitSlop` of 8.
    */
-  xxs: { box: 'w-[28px] h-[28px]', radius: radius.sm - 4, depth: slab.sm },
+  xxs: { box: 'w-[28px] h-[28px]', radius: radius.sm - 4 },
   /**
    * Smaller than the 44pt floor, and only where the button has to LINE UP with
    * something that is not a button — the view toggle beside the streak badge on
@@ -32,11 +33,11 @@ const sizes = {
    * `hitSlop` that takes the touch target back to 44. `IconButton` cannot supply
    * one itself, because the slop it needs depends on what is next to it.
    */
-  xs: { box: 'w-[38px] h-[38px]', radius: radius.sm - 2, depth: slab.sm },
+  xs: { box: 'w-[38px] h-[38px]', radius: radius.sm - 2 },
   /** The floor for anything tappable. */
-  sm: { box: 'w-[44px] h-[44px]', radius: radius.sm, depth: slab.sm },
-  md: { box: 'w-[56px] h-[56px]', radius: 18, depth: slab.md },
-  lg: { box: 'w-[64px] h-[64px]', radius: radius.tile, depth: slab.lg },
+  sm: { box: 'w-[44px] h-[44px]', radius: radius.sm },
+  md: { box: 'w-[50px] h-[50px]', radius: radius.md },
+  lg: { box: 'w-[54px] h-[54px]', radius: radius.tile },
 } as const
 
 export type IconButtonVariant = keyof typeof tones
@@ -44,7 +45,7 @@ export type IconButtonSize = keyof typeof sizes
 
 export type IconButtonProps = Omit<
   SquishProps,
-  'children' | 'className' | 'slabClassName' | 'depth' | 'radius'
+  'children' | 'className' | 'radius' | 'pressedScale'
 > & {
   children: ReactNode
   variant?: IconButtonVariant
@@ -83,13 +84,16 @@ export function IconButton({
   const metrics = sizes[size]
   const colors = useThemeColors()
   const inert = Boolean(disabled || loading)
+  const ink = disabled
+    ? ({ role: 'onDisabled', off: true } as const)
+    : variant === 'primary'
+      ? ({ role: 'onPandan' } as const)
+      : undefined
 
   return (
     <Squish
-      depth={variant === 'ghost' ? 0 : disabled ? slab.sm : metrics.depth}
       radius={metrics.radius}
       containerClassName={cn('self-start', className)}
-      slabClassName={disabled ? 'bg-disabled-slab' : tone.slab}
       className={cn(
         'items-center justify-center',
         metrics.box,
@@ -102,7 +106,9 @@ export function IconButton({
       accessibilityState={{ ...accessibilityState, disabled: inert, busy: loading }}
       {...rest}
     >
-      <View className={loading ? 'opacity-0' : undefined}>{children}</View>
+      <View className={loading ? 'opacity-0' : undefined}>
+        <IconInkProvider value={ink}>{children}</IconInkProvider>
+      </View>
       {loading ? (
         <View className="absolute inset-0 items-center justify-center">
           <ActivityIndicator size="small" color={colors.pandanInk} />

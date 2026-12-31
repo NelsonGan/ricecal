@@ -494,7 +494,7 @@ const CELL_TEXT = {
  */
 const cellClass = (done: boolean, typing: boolean) =>
   cn(
-    'h-[38px] rounded-sm border-2 px-1 text-center font-body-black text-[16px] text-ink',
+    'h-[38px] rounded-sm border-[1.5px] px-1 text-center font-body-bold text-[16px] text-ink',
     done ? 'bg-transparent' : 'bg-surface-alt',
     typing ? 'border-pandan bg-surface' : 'border-transparent',
   )

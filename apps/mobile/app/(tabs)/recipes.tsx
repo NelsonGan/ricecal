@@ -243,14 +243,7 @@ function RecipesTabContent() {
               accessibilityState={{ expanded: searchOpen }}
               onPress={toggleSearch}
             >
-              <Icon
-                set="ui"
-                name={searchOpen ? 'close' : 'search'}
-                size={20}
-                // Search is a shaded illustration, so a flat tint erases the
-                // lens and handle. Close is a single-colour control glyph.
-                tintColor={searchOpen ? colors.onPandan : undefined}
-              />
+              <Icon set="ui" name={searchOpen ? 'close' : 'search'} size={20} />
             </IconButton>
             <IconButton
               variant="primary"

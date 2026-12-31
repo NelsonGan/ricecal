@@ -478,6 +478,7 @@ export function PlacePickerSheet({
               >
                 <IconButton
                   size="xs"
+                  hitSlop={3}
                   variant="neutral"
                   onPress={onClose}
                   accessibilityLabel={t('common:action.close')}
@@ -507,6 +508,7 @@ export function PlacePickerSheet({
                 >
                   <IconButton
                     size="xs"
+                    hitSlop={3}
                     variant="neutral"
                     onPress={locateMe}
                     accessibilityLabel={t('places:current')}
