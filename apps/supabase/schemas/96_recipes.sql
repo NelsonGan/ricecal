@@ -545,6 +545,10 @@ grant execute on function public.save_shared_recipe_copy to authenticated, servi
 -- between and this refuses with `recipe_changed` rather than undo it. Null skips
 -- the check.
 --
+-- A new recipe may bring its own `id` in `p_recipe`, minted once by the form. A
+-- save whose answer was lost and is sent again then lands on the same recipe,
+-- where it used to add a second one sharing the first one's photo.
+--
 -- Answers the photo it took off the recipe, so the app deletes the object that
 -- was really there and not the one it remembers.
 -- ---------------------------------------------------------------------------
@@ -564,6 +568,7 @@ as $$
 declare
   v_user  uuid := (select auth.uid());
   v_id    uuid := p_recipe_id;
+  v_new   boolean := false;
   v_photo text;
   r       record;
 begin
@@ -577,20 +582,36 @@ begin
   end if;
 
   select * into r from pg_catalog.jsonb_to_record(p_recipe) as x(
-    name text, servings integer, steps text, icon_set public.icon_set, icon_name text,
+    id uuid, name text, servings integer, steps text, icon_set public.icon_set, icon_name text,
     photo_path text, prep_minutes integer, cook_minutes integer, tags text[]
   );
 
+  -- A new recipe the form named itself may already be here, from a save whose
+  -- answer was lost. Then this one goes on top of it. Asked before the insert,
+  -- so the free limit does not count the recipe against itself.
+  if v_id is null and r.id is not null then
+    select s.id into v_id
+      from public.recipes s where s.id = r.id and s.owner_id = v_user;
+  end if;
+
   if v_id is null then
     insert into public.recipes (
-      owner_id, name, servings, steps, icon_set, icon_name, photo_path,
+      id, owner_id, name, servings, steps, icon_set, icon_name, photo_path,
       prep_minutes, cook_minutes, tags
     ) values (
+      coalesce(r.id, pg_catalog.gen_random_uuid()),
       v_user, r.name, r.servings, r.steps, r.icon_set, r.icon_name, r.photo_path,
       r.prep_minutes, r.cook_minutes, coalesce(r.tags, '{}')
     )
+    on conflict (id) do nothing
     returning recipes.id into v_id;
-  else
+    v_new := v_id is not null;
+    -- The first try was still being written when this one looked for it. The
+    -- insert waited for it, and it is there now.
+    v_id := coalesce(v_id, r.id);
+  end if;
+
+  if not v_new then
     -- Locked first, so of two saves at once the second sees the first one's list.
     select s.photo_path into v_photo
       from public.recipes s
@@ -635,7 +656,7 @@ begin
 
   -- An edit may be clearing the link; a new recipe with none needs no row. The
   -- star shares the row and is not touched.
-  if p_source_url is not null or p_recipe_id is not null then
+  if p_source_url is not null or not v_new then
     insert into public.recipe_private as v (recipe_id, owner_id, source_url)
     values (v_id, v_user, p_source_url)
     on conflict (recipe_id) do update set source_url = excluded.source_url;

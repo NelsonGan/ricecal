@@ -130,6 +130,17 @@ describe('with save_recipe on the server', () => {
     })
   })
 
+  it('names a new recipe the same way on every try, and never renames a stored one', async () => {
+    mockAnswers['rpc save_recipe'] = refused
+    const input = { ...recipe(), newId: 'minted' }
+    await save(input)
+    expect(mockRows.save_recipe).toMatchObject({ p_recipe_id: null, p_recipe: { id: 'minted' } })
+
+    mockAnswers['rpc save_recipe'] = saved()
+    await save({ ...recipe('old-recipe'), newId: 'minted' })
+    expect((mockRows.save_recipe as { p_recipe: object }).p_recipe).not.toHaveProperty('id')
+  })
+
   it('never falls back to separate requests when the save itself was refused', async () => {
     mockAnswers['rpc save_recipe'] = refused
     expect(await save(recipe('old-recipe'))).toBe(refused.error)
