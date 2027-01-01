@@ -36,6 +36,14 @@ import { Wheel } from '../Wheel'
 const user = userEvent.setup()
 
 describe('Button', () => {
+  it('keeps the Create label in its native parent when the group sheet clears the name', async () => {
+    const { rerender } = await render(<Button loading>Create</Button>)
+    const parent = screen.getByText('Create').parent
+    await rerender(<Button disabled>Create</Button>)
+    expect(screen.getByText('Create').parent).toBe(parent)
+    expect(parent?.props.collapsable).toBe(false)
+  })
+
   it('fires onPress', async () => {
     const onPress = jest.fn()
     await render(<Button onPress={onPress}>Add food</Button>)

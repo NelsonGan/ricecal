@@ -157,8 +157,13 @@ export function Button({
       {...rest}
     >
       {/* Laid out but invisible while loading, so the spinner does not resize
-          the button and shift everything beside it. */}
-      <View className={cn('flex-row items-center gap-2', loading && 'opacity-0')}>
+          the button and shift everything beside it. Keep the label's native
+          parent when opacity returns to normal. Android can otherwise try to
+          reparent the text while the group creation sheet is closing. */}
+      <View
+        collapsable={false}
+        className={cn('flex-row items-center gap-2', loading && 'opacity-0')}
+      >
         {leftIcon}
         <Text variant="button" className={cn(metrics.text, label, labelClassName)}>
           {children}
